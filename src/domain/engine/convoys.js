@@ -101,7 +101,7 @@ const humanPlayer = state => {
 /** Effectif annoncé d'un convoi croisé : arrondi (« ≈ N unités »). */
 export const roughAmount = n => n >= 10 ? Math.max(10, Math.round(n / 10) * 10) : n;
 function neutralContact(state, x, y) {
-  if (state.mode !== 'realtime') return;
+  if (state.mode !== 'realtime' || state.tutorialMode) return; // V17.16 : jamais de question dans le tutoriel
   const me = humanPlayer(state);
   if (!me || (x.nationId !== me && y.nationId !== me)) return; // deux IA neutres : elles laissent passer
   if (pairTreaty(state, x.nationId, y.nationId, 'alliance')) return; // alliés : rien
