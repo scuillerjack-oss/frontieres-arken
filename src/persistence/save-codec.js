@@ -2,6 +2,7 @@ import { REALTIME_SCHEMA_VERSION, SAVE_SCHEMA_VERSION, SHORT_GAME_SCHEMA_VERSION
 import { SHORT_GAME_LENGTH } from '../domain/game-length.js';
 import { storyFromOldSave } from '../domain/story.js';
 import { ensureLeaders, initialTension, ARCHETYPE_TO_LEGACY_TRAIT } from '../domain/leaders.js';
+import { sanitizeHelpMissions } from '../domain/realtime/help-missions.js';
 import { ensureMysteryIsland } from '../domain/mystery-island.js';
 
 const WOUND_TYPES = [...LAND_UNIT_TYPES, 'warship'];
@@ -146,6 +147,7 @@ function completeRealtime(copy) {
   copy.endOffer = copy.endOffer && typeof copy.endOffer === 'object' ? copy.endOffer : { peaceSince: null, nextOfferDay: null };
   copy.rt = copy.rt && typeof copy.rt === 'object' ? copy.rt : {};
   // V17.16 : rencontres en mer à décider (champ absent tant qu'il n'y en a jamais eu : empreinte des anciennes parties intacte).
+  sanitizeHelpMissions(copy); // V17.16.1 : missions d'aide (champ absent des anciennes sauvegardes : rien à faire)
   if ('pendingSeaContacts' in copy) copy.pendingSeaContacts = Array.isArray(copy.pendingSeaContacts) ? copy.pendingSeaContacts.filter(c => c && typeof c === 'object' && c.id) : [];
   return copy;
 }

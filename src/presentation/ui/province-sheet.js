@@ -5,7 +5,8 @@ import { LAND_UNIT_TYPES, RECRUIT_ORDER, RULES } from '../../domain/constants.js
 import {
   availableForces, bombardStatus, buildingIncome, embarkStatus, guestsAt, hasPassage, isPortPoint,
   legalDestinations, queueBombard, queueConstruction, queueMoveOrder, queueRecruitment, seaMoveRefusal,
-  seaRoutesFrom, shipRepairInfo, spendableTreasury, stationedAt, planItinerary, queueRouteOrder, jointAllies, allyContribution, attackForecast, ralliesOf
+  seaRoutesFrom, shipRepairInfo, spendableTreasury, stationedAt, planItinerary, queueRouteOrder, jointAllies, allyContribution, attackForecast, ralliesOf,
+  homeDanger, lockDaysLeft
 } from '../../domain/game-engine.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { BOMBARD_RULE_TEXT, bombardPreviewText, canBombardFrom, pendingBombardChip } from '../bombard-view.js';
@@ -62,8 +63,14 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   const fort=fortInfo(state,selected),fortChip=fort.level?`<span class="info-chip fort-chip">${fort.text}${troops.entrenched?' · troupes cachées':''}</span>`:'';
   const mineHere=!mine&&stationedAt(state,selected,state.playerNationId),unitsText=e=>[['infantry','fantassins'],['cavalry','cavaliers'],['armor','blindés'],['artillery',
     'artilleurs']].filter(([k])=>e.units?.[k]).map(([k,l])=>`${e.units[k]} ${l}`).concat(e.warships?[`${e.warships} navire${e.warships>1?'s':''}`]:[]).join(' · ');
-  const guestChips=guestsAt(state,selected).filter(e=>e.nationId!==state.playerNationId&&(mine||relation==='alliance')).map(e=>`<span class="info-chip passage-chip">🤝 Renforts ${nation(e.nationId).short} stationnés ici (défendent la province) : ${unitsText(e)}</span>`).join('');
-  const mineChip=mineHere?`<span class="info-chip passage-chip">⚔ Vos troupes stationnées ici : ${unitsText(mineHere)}</span>`:'';
+  // V17.16.1 : aide bloquée chez l'allié (RULES.realtime.helpMission.days jours) — reçue (« 🤝 Aide de X ») ou envoyée (« 🔒 »).
+  const landCount=e=>LAND_UNIT_TYPES.reduce((n,k)=>n+(e.units?.[k]||0),0),dayWord=n=>`${n} jour${n>1?'s':''}`;
+  const guestChips=guestsAt(state,selected).filter(e=>e.nationId!==state.playerNationId&&(mine||relation==='alliance')).map(e=>{const left=safeEngine(()=>lockDaysLeft(state,e.nationId,p.ownerId),0);
+    return mine&&left?`<span class="info-chip passage-chip aid-chip">🤝 Aide de ${nation(e.nationId).short} : ${landCount(e)} troupes, encore ${dayWord(left)}<small style="display:block">${unitsText(e)} · elles défendent la province avec vous</small></span>`
+      :`<span class="info-chip passage-chip">🤝 Renforts ${nation(e.nationId).short} stationnés ici (défendent la province) : ${unitsText(e)}</span>`;}).join('');
+  const lockLeft=mineHere?safeEngine(()=>lockDaysLeft(state,state.playerNationId,p.ownerId),0):0,early=lockLeft?safeEngine(()=>homeDanger(state,state.playerNationId),null):null;
+  const mineChip=mineHere?(lockLeft?`<span class="info-chip passage-chip aid-chip">🔒 Aide envoyée à ${nation(p.ownerId).short} : ${landCount(mineHere)} troupes, bloquées encore ${dayWord(lockLeft)}<small style="display:block">${unitsText(mineHere)} · ${early?`retour anticipé autorisé : ${province(early.provinceId).name} est en grand danger`:'rappel impossible avant la fin de l’aide promise (sauf grand danger chez vous)'}</small></span>`
+    :`<span class="info-chip passage-chip">⚔ Vos troupes stationnées ici : ${unitsText(mineHere)}</span>`):'';
   // V14.2 (Jack) : navires en convalescence expliqués, avec PV actuels et tours restants (mes navires, ici ou chez l'allié).
   const shipChip=(mine||mineHere)?shipRepairChip(safeEngine(()=>shipRepairInfo(state,selected,state.playerNationId),null)):'';
   const bombardChips=mine?pendingBombardChip(state,selected,id=>province(id).name).map(c=>`<span class="info-chip bombard-chip">${c.text} <button class="chip-cancel" data-cancel-bombard="${c.id}">Annuler</button></span>`).join(''):''; // V14.4
@@ -76,8 +83,8 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   $('#sheetInfo').innerHTML=island?`${islandChips}${rallyChips}${forcesHtml}${shipChip}${mineChip}${naval}${island.canDiplo&&!mine?nationChips(p.ownerId):''}`
     :`${allyChip}<span class="info-chip">${structures}</span>${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${forcesHtml}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`;
   // V13.3 (Jack) : un seul bouton pour parler à un dirigeant — « Échanger publiquement » est dans la Diplomatie.
-  const actions=island?[...(island.canMove?[['move',mine?'Déplacer / Débarquer':'Déplacer mes troupes']]:[]),...(island.canDiplo?[['diplo','Diplomatie']]:[])]:mine?[['move','Déplacer / Attaquer'],['recruit','Recruter'],['build','Construire'],...(canBombardFrom(state,map,selected)?[['bombard','💥 Bombarder']]:[])]:mineHere?[['move','Déplacer mes troupes'],['diplo','Diplomatie']]:[['diplo','Diplomatie']];
-  $('#sheetActions').innerHTML=actions.map(([id,label])=>`<button data-sheet-action="${id}" class="${id==='diplo'||id==='talk'?'secondary':''}">${label}</button>`).join('');$('#provinceSheet').dataset.province=selected;$('#provinceSheet').hidden=false;placeTutorial();
+  const actions=island?[...(island.canMove?[['move',mine?'Déplacer / Débarquer':'Déplacer mes troupes']]:[]),...(island.canDiplo?[['diplo','Diplomatie']]:[])]:mine?[['move','Déplacer / Attaquer'],['recruit','Recruter'],['build','Construire'],...(canBombardFrom(state,map,selected)?[['bombard','💥 Bombarder']]:[])]:mineHere?[lockLeft&&!early?['move',`🔒 Bloquées encore ${dayWord(lockLeft)}`,true]:['move','Déplacer mes troupes'],['diplo','Diplomatie']]:[['diplo','Diplomatie']];
+  $('#sheetActions').innerHTML=actions.map(([id,label,off])=>`<button data-sheet-action="${id}" class="${id==='diplo'||id==='talk'?'secondary':''}"${off?' disabled style="opacity:.55" title="Aide promise : rappel impossible avant la fin (sauf grand danger chez vous)"':''}>${label}</button>`).join('');$('#provinceSheet').dataset.province=selected;$('#provinceSheet').hidden=false;placeTutorial();
   document.querySelectorAll('[data-sheet-action]').forEach(button=>button.onclick=()=>({move:startMove,recruit:openRecruit,build:openBuild,bombard:openBombard,diplo:()=>openDiplomacy(p.ownerId),talk:()=>openTalkCompose(p.ownerId)})[button.dataset.sheetAction]());
   bindBalloonChips(showProvinceSheet);
   document.querySelectorAll('[data-cancel-bombard]').forEach(b=>b.onclick=()=>{const r=cancelPendingOrder(state,b.dataset.cancelBombard);if(!r.ok)return toast(r.error);render();showProvinceSheet();toast('Bombardement annulé ; les navires sont de nouveau disponibles.');});
@@ -132,7 +139,7 @@ function openForceSelection(fromId,toId){
     const v=provinceTroopView(state,map,toId),cap=Object.values(state.nations).some(n=>n.capitalId===toId);
     return `<p class="sea-warn">${v.known?`👁 En face : ${v.text}.`:'⚠ Garnison inconnue : la province est hors de vue.'}${cap?' C’est une capitale, souvent la mieux gardée.':''}${toId===MYSTERY_ISLAND_ID?` Île mystérieuse : un allié qui y débarque le même ${rtOn()?'jour':'tour'} la prend avec vous (super banque partagée). L’attaque sera connue de toutes les nations.`:''}</p>`;})():''}`:'';
   const routeNote=plan?`<p class="route-note">🧭 Itinéraire en un seul ordre : <b>${plan.path.map(id=>province(id).name).join(' → ')}</b> · environ ${durationText(plan.days)} (escale d’un jour à chaque étape). Vos troupes repartent seules à chaque étape ; elles ne traversent que vos provinces et celles de vos alliés.${seaPlan||!bySea||!available.warships?'':' Les navires de guerre restent au port (ils ne vont que par mer).'}${seaPlan&&available.warships&&seaPlan.path.join()!==plan.path.join()?` Avec des navires de guerre, le trajet passe par la mer seule : ${seaPlan.path.map(id=>province(id).name).join(' → ')} (environ ${durationText(seaPlan.days)}).`:''}</p>`:'';
-  const passageNote=passage?`<p class="passage-note">🤝 ${PASSAGE_TEXT} : vos troupes stationneront à ${province(toId).name}${province(toId).name===nation(to.ownerId).short?'':` (${nation(to.ownerId).short})`} et la défendront avec votre allié.</p>`:'';
+  const passageNote=passage?`<p class="passage-note">🤝 ${PASSAGE_TEXT} : vos troupes stationneront à ${province(toId).name}${province(toId).name===nation(to.ownerId).short?'':` (${nation(to.ownerId).short})`} et la défendront avec votre allié.${rtOn()&&toId!==MYSTERY_ISLAND_ID?` <b class="aid-lock-warn">🔒 Ces troupes resteront bloquées ${RULES.realtime.helpMission.days} jours chez ${nation(to.ownerId).short}</b> : impossible de les rappeler avant (sauf grand danger chez vous)${safeEngine(()=>lockDaysLeft(state,state.playerNationId,to.ownerId),0)?' ; le compte repart aussi pour vos troupes déjà chez lui':''}.`:''}</p>`:'';
   const truceText=()=>{const t=truceWarning(state,state.playerNationId,to.ownerId,nation(to.ownerId).short);return t&&rtOn()?realtimeText(t):t;},truceNote=attack&&truceText()?`<p class="sea-warn truce-warn">${truceText()}</p>`:'';
   const fortNote=attack&&fortAttackWarning(state,toId)?`<p class="sea-warn fort-warn">${fortAttackWarning(state,toId)}</p>`:'';
   actionModal(attack?(bySea?'Préparer un débarquement':'Préparer une attaque'):passage?'Passage chez un allié':'Préparer un déplacement',
@@ -164,7 +171,7 @@ function openForceSelection(fromId,toId){
     n])=>n).map(([key,n])=>`${n} ${unitKeys[key].toLowerCase()}`).concat(warships?[`${warships} navire${warships>1?'s':''}`]:[]).join(', ')||'Aucune force';
     if(!quantity)return toast('Sélectionne au moins une unité');
     confirmationModal(attack?'Confirmer l’attaque':passage?'Confirmer le passage':'Confirmer le déplacement',
-      `<div class="order-detail"><span>Action : ${attack?'attaquer':passage?`stationner chez ${nation(to.ownerId).short} (allié)`:'déplacer les forces'}</span><span>Origine : ${province(fromId).name}</span>\
+      `<div class="order-detail"><span>Action : ${attack?'attaquer':passage?`stationner chez ${nation(to.ownerId).short} (allié)${rtOn()&&toId!==MYSTERY_ISLAND_ID?` · 🔒 bloquées ${RULES.realtime.helpMission.days} jours`:''}`:'déplacer les forces'}</span><span>Origine : ${province(fromId).name}</span>\
 <span>Province visée : ${province(toId).name}</span>${plan?`<span>Itinéraire : ${plan.path.map(id=>province(id).name).join(' → ')} (environ ${durationText(plan.days)})</span>`:''}${!plan&&bySea?`<span>Trajet : par mer, ${rtOn()?`${seaDays(route.turns)} jours`:`${route.turns} tours`}</span>`:''}<span>Quantité : ${description}</span><span>Coût : 0 or</span><span>\
 Trésor après ordre : ${state.nations[state.playerNationId].treasury} or</span>${truceNote?`<span class="sea-warn truce-warn">${truceText()}</span>`:''}</div>`,()=>{const result=queueRouteOrder(state,map,{nationId:state.playerNationId,fromId,toId,units,warships}); /* V17.13 : un seul ordre, même lointain */
       if(!result.ok)return toast(result.error);$('#actionDialog').close();setSelected(null);render();toast(rtOn()?'Ordre donné : les troupes partent':'Ordre ajouté à la planification');

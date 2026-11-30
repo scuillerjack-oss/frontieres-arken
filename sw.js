@@ -74,6 +74,7 @@ const ASSETS=[
   './src/domain/realtime/rules.js',
   './src/domain/realtime/itinerary.js',
   './src/domain/realtime/joint.js',
+  './src/domain/realtime/help-missions.js',
   './src/domain/game-engine.js',
   './src/domain/leaders.js',
   './src/domain/mystery-island.js',

@@ -129,6 +129,12 @@ export const REALTIME_RULES = freezeDeep({
   // §9 Fin de partie et classement (V17.8)
   ranking: { province: 100, capital: 150, troopGoldPerPoint: 20, treasuryGoldPerPoint: 20, noFamineDaysPerPoint: 50, refreshEveryDays: 10 },
   end: { peaceDays: 90, reofferDays: 180 },
+  // V17.16.1 (retour de bêta du 30/11/2026 : « l'aide arrive puis repart aussitôt » ; Jack, 21 h 02 : verrou symétrique) :
+  // toute aide envoyée chez un allié (IA → joueur, joueur → IA, IA → IA) y reste bloquée `days` jours ; chaque nouvelle
+  // arrivée relance le compte. Fin du verrou : l'aide d'une IA rentre seule (prolongée de `extendDays` tant que dure la guerre
+  // contre l'agresseur, au plus `maxDays` depuis son arrivée) ; celle du joueur redevient libre. `cooldownDays` : une IA dont
+  // l'aide vient de rentrer n'en renvoie pas avant ce délai. Règles : docs/V17-cahier-des-charges.md, section V17.16.1.
+  helpMission: { days: 90, extendDays: 30, maxDays: 180, cooldownDays: 30 },
   // §10 Pubs et Premium (V17.7)
   ads: { rewardedMinMinutes: 5, rewardedMaxMinutes: 10, forcedEveryMinutes: 10, rewardMinGold: 10, rewardRoundTo: 5 },
   premium: { priceEur: 1.99, starterPackEur: 2.99, starterPackTokens: 3 },
