@@ -119,7 +119,7 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
   assert.ok(state.transports.some(t => t.toId === ISLE) && state.transports.some(t => t.toId !== ISLE), 'convois vers l’île et vers une voisine');
   for (let i = 0; i < 400 && !state.gameOver; i++) E.advanceDay(state, map);
   // after400 : empreinte calculée en V17.11 (gardée pour mémoire) ; after400v1716 : même calcul en V17.16 (artillerie, forteresses, rencontres en mer) ;
-  // after400v17161 : V17.16.1 (l'aide d'Aurel chez Roc-Épine reste 90 jours, prolongée pendant la guerre, au lieu de repartir aussitôt).
+  // after400v17161 : V17.16.1 (l'aide d'Aurel chez Roc-Épine reste 170 jours (90 + relance + prolongation pendant la guerre) au lieu de repartir aussitôt).
   assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v17161, '400 jours plus tard : état identique, au bit près');
 });
 

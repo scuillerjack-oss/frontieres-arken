@@ -303,6 +303,7 @@ export function journalEntry(event, map, playerNationId = null) {
       : `Plus d’alliance avec ${nationName(map,event.target)} : le convoi ne peut plus y accoster et rentre au port ami le plus proche, ${provinceDef(map,event.toId)?.name || 'un port ami'} (${safeNum(event.amount)} unités, ${safeNum(event.turns)} tours).` };
     case 'stationed-recalled': return { priority:3, type:'PASSAGE', category:'neutral', text:`Plus d’alliance avec ${nationName(map,event.target)} : ${safeNum(event.amount)} unités quittent ${where} et rentrent à ${provinceDef(map,event.toId)?.name || 'leur base'}.` };
     case 'stationed-lost': if (event.eliminated) return { priority:3, type:'PASSAGE', category:'lost', text:`${nationName(map,event.nationId)} est éliminée : ses ${safeNum(event.amount)} unités stationnées à ${where} se dispersent.` };
+      if (event.noHome) return { priority:3, type:'PASSAGE', category:'lost', text:`Guerre entre ${nationName(map,event.nationId)} et ${nationName(map,event.target)} : sans aucune province où se replier, les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} stationnées à ${where} se dispersent.` };
       return { priority:3, type:'PASSAGE', category:'lost', text:`Plus d’alliance avec ${nationName(map,event.target)} et plus aucune province où rentrer : ${safeNum(event.amount)} unités perdues à ${where}.` };
     // V16.2 : le co-propriétaire de l'île mystérieuse perd sa part (alliance rompue, île perdue, nation éliminée).
     case 'mystery-coowner-lost': {

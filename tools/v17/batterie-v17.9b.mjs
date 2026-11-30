@@ -29,6 +29,7 @@ import { RULES } from '../../src/domain/constants.js';
 import { advanceDay, aiNationOfDay, answerPeaceOffer, answerSeaContact, createRealtimeGame, gameDaysOf, peaceOfferPending, pendingSeaContacts, queueDiplomaticOrder, realtimeRanking } from '../../src/domain/game-engine.js';
 import { archetypeOf } from '../../src/domain/leaders.js';
 import { granaryOf } from '../../src/domain/realtime/food.js';
+import { aidCountAt } from '../../src/domain/realtime/help-missions.js';
 import { decodeRealtimeSave, encodeSave } from '../../src/persistence/save-codec.js';
 import { armyGoldByNation } from './partie-jours.mjs';
 
@@ -100,6 +101,8 @@ function earlyAidDepartures(s, locks, events, day) {
     if (e.type !== 'march-departed' && e.type !== 'convoy-departed') continue;
     const m = locks.find(x => x.nationId === e.nationId && x.until > day && x.host === s.provinces[e.fromId]?.ownerId);
     if (!m || s.provinces[e.toId]?.ownerId === m.host) continue;
+    // Troupes de passage ou en surplus : libres. Violation seulement si ce départ laisse moins que les troupes bloquées.
+    if (aidCountAt(s, e.nationId, m.host) >= Math.min(m.locked ?? 0, m.lockedBefore ?? Infinity)) continue;
     if (events.some(x => x.type === 'aid-leave' && x.reason === 'danger' && x.nationId === e.nationId)) continue;
     if (!(s.diplomacy.treaties || []).some(t => t.active !== false && t.type === 'alliance' && t.parties.includes(m.host) && t.parties.includes(e.nationId))) continue; // alliance rompue : règle existante
     bad.push(`aide ${e.nationId} repartie de chez ${m.host} avant la fin (verrou jusqu'au ${m.until})`);
@@ -148,7 +151,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
           s.orders = s.orders.filter(o => !(o.kind === 'diplomacy' && o.nationId === a && o.target === b));
           if (queueDiplomaticOrder(s, { nationId: a, target: b, action: 'break', war: true }).ok) g.aid.betrayalsForced++; }
       }
-      const locks = (s.helpMissions || []).map(m => ({ ...m }));
+      const locks = (s.helpMissions || []).map(m => ({ ...m, lockedBefore: aidCountAt(s, m.nationId, m.host) }));
       advanceDayAs(s, day, passive);
       if (invariants) for (const v of earlyAidDepartures(s, locks, s.events.slice(ev), day)) note(v);
       // Comptes de la partie

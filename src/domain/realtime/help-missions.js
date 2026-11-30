@@ -3,8 +3,9 @@
 // envoyée chez un allié (IA → joueur, joueur → IA, IA → IA) y reste bloquée RULES.realtime.helpMission.days jours.
 // Module pur (sans DOM, sans hasard). Règles : docs/V17-cahier-des-charges.md, section « V17.16.1 — aide alliée ».
 //
-// `state.helpMissions = [{ nationId, host, start, until, against:[…], extensions }]` : une mission par paire
-// (nation qui aide, allié aidé), qui couvre toutes ses troupes stationnées chez cet allié. Champ facultatif : absent des
+// `state.helpMissions = [{ nationId, host, start, until, locked, against:[…], extensions }]` : une mission par paire
+// (nation qui aide, allié aidé) ; `locked` = nombre de ses unités chez cet allié réellement arrivées EN AIDE (les seules
+// retenues : une armée de passage, une escale ou un surplus restent libres). Champ facultatif : absent des
 // anciennes sauvegardes (les troupes d'une IA déjà stationnées reçoivent une mission au premier jour ; celles du joueur restent
 // libres).
 //  - Création / relance : une arrivée de troupes chez l'allié par droit de passage (marche ou convoi, hors escale d'itinéraire,
@@ -42,6 +43,12 @@ export function stationedCountAt(state, nationId, host) {
   return (state.stationed || []).filter(e => e.nationId === nationId && state.provinces[e.provinceId]?.ownerId === host)
     .reduce((n, e) => n + unitCount(legacyForce(e)), 0);
 }
+/** Troupes de `nationId` chez `host` : stationnées, plus en marche (ou en mer) d'une province de `host` à une autre. */
+export function aidCountAt(state, nationId, host) {
+  const inside = id => state.provinces[id]?.ownerId === host;
+  return stationedCountAt(state, nationId, host) + [...(state.marches || []), ...(state.transports || [])]
+    .filter(x => x.nationId === nationId && !x.returning && inside(x.fromId) && inside(x.toId)).reduce((n, x) => n + unitCount(legacyForce(x)), 0);
+}
 /** Nations qui menacent `host` (en guerre contre lui, ou qui l'ont attaqué récemment), hors `helper`. */
 export const threatsTo = (state, host, helper) => aliveNations(state)
   .filter(n => n !== host && n !== helper && (atWar(state, host, n) || recentAggressions(state, 3).some(a => a.attacker === n && a.victim === host)));
@@ -78,19 +85,24 @@ export function homeDanger(state, nationId) {
   return null;
 }
 
-/** Arrivée de troupes chez un allié : la mission commence, ou son compte repart. Renvoie la mission. */
+/**
+ * Arrivée de troupes d'aide chez un allié : la mission commence, ou son compte repart (plafonné à maxDays depuis la PREMIÈRE
+ * arrivée) ; `amount` unités de plus sont bloquées (`locked`). Seules ces unités sont retenues : d'autres troupes de la même
+ * nation chez cet allié (de passage, venues avant ou en surplus) restent libres. Renvoie la mission.
+ */
 export function startMission(state, nationId, host, provinceId, amount, { silent = false } = {}) {
   state.helpMissions = helpMissions(state);
   let m = missionOf(state, nationId, host);
-  const until = state.day + H().days;
+  const add = Math.max(0, Math.floor(Number(amount) || 0));
   // Mission sur le retour : une étape du retour (marche vers un port de l'allié) ne relance rien ; une NOUVELLE aide (après le
   // délai de cooldownDays) repart de zéro.
   if (m?.leaving) {
     if (state.day - (m.leftDay ?? state.day) < H().cooldownDays) return m;
     state.helpMissions = state.helpMissions.filter(x => x !== m); m = null;
   }
-  if (!m) { m = { nationId, host, start: state.day, until, against: threatsTo(state, host, nationId), extensions: 0 }; state.helpMissions.push(m); }
-  else { m.until = Math.max(m.until, until); for (const n of threatsTo(state, host, nationId)) if (!m.against.includes(n)) m.against.push(n); m.against.sort(); }
+  if (!m) { m = { nationId, host, start: state.day, until: state.day + H().days, against: threatsTo(state, host, nationId), extensions: 0, locked: 0 }; state.helpMissions.push(m); }
+  else { m.until = Math.max(m.until, Math.min(state.day + H().days, m.start + H().maxDays)); for (const n of threatsTo(state, host, nationId)) if (!m.against.includes(n)) m.against.push(n); m.against.sort(); }
+  m.locked = Math.min((Number(m.locked) || 0) + add, aidCountAt(state, nationId, host));
   if (!silent) state.events.push({ turn: state.turn, day: state.day, type: 'aid-lock', nationId, target: host, provinceId, amount, days: m.until - state.day, until: m.until });
   return m;
 }
@@ -110,11 +122,14 @@ export function noteAidArrivals(state, fromEvent) {
     const provinceId = e.toId, host = state.provinces[provinceId]?.ownerId, key = `${e.nationId}|${provinceId}`;
     if (done.has(key) || !host || host === e.nationId || !hasPassage(state, e.nationId, host)) continue;
     if (!(state.stationed || []).some(x => x.nationId === e.nationId && x.provinceId === provinceId)) continue;
+    // Déplacement d'une province de l'allié à une autre (avance vers la province menacée, étape d'un retour) : ce n'est pas une
+    // nouvelle aide — rien n'est relancé ni bloqué en plus.
+    if (state.provinces[e.fromId]?.ownerId === host) continue;
     // Escale d'un itinéraire : l'armée repart le lendemain, elle n'est pas « en aide » ici.
     if ((state.orders || []).some(o => o.kind === 'move' && o.status === 'pending' && o.stopover && o.nationId === e.nationId && o.fromId === provinceId)) continue;
     if (!lockable(state, e.nationId, provinceId)) continue;
     done.add(key);
-    const amount = (state.events.slice(fromEvent).filter(x => x.passage && x.nationId === e.nationId && x.toId === provinceId && (x.type === 'movement' || x.type === 'convoy-arrived'))).reduce((n, x) => n + (Number(x.amount) || 0), 0);
+    const amount = (state.events.slice(fromEvent).filter(x => x.passage && x.nationId === e.nationId && x.toId === provinceId && (x.type === 'movement' || x.type === 'convoy-arrived') && state.provinces[x.fromId]?.ownerId !== host)).reduce((n, x) => n + (Number(x.amount) || 0), 0);
     startMission(state, e.nationId, host, provinceId, amount);
   }
 }
@@ -128,15 +143,18 @@ export function syncHelpMissions(state) {
   if (!isRealtime(state)) return;
   // Champ créé à la première mission seulement (empreinte des parties sans aide intacte, comme pendingSeaContacts en V17.16).
   // Une mission sur le retour reste cooldownDays jours même sans troupes chez l'allié (étape du retour en marche vers un port).
+  // Une mission sur le retour reste tant que ses troupes sont chez l'allié ou en route sur ses terres (jamais re-verrouillées).
+  const enRoute = m => [...(state.marches || []), ...(state.transports || [])].some(x => x.nationId === m.nationId && state.provinces[x.toId]?.ownerId === m.host);
   const keep = m => m && typeof m === 'object' && hasPassage(state, m.nationId, m.host)
-    && (stationedCountAt(state, m.nationId, m.host) > 0 || (m.leaving && state.day - (m.leftDay ?? 0) < H().cooldownDays));
+    && (m.leaving ? stationedCountAt(state, m.nationId, m.host) > 0 || enRoute(m) || state.day - (m.leftDay ?? 0) < H().cooldownDays
+      : (m.locked = Math.min(Number(m.locked) || 0, aidCountAt(state, m.nationId, m.host))) > 0);
   if ('helpMissions' in state) state.helpMissions = helpMissions(state).filter(keep);
   for (const e of state.stationed || []) {
     const host = state.provinces[e.provinceId]?.ownerId;
     if (!host || host === e.nationId || state.controllers?.[e.nationId] !== 'ai') continue;
     if (missionOf(state, e.nationId, host) || !lockable(state, e.nationId, e.provinceId) || !hasPassage(state, e.nationId, host)) continue;
     if ((state.orders || []).some(o => o.kind === 'move' && o.status === 'pending' && o.nationId === e.nationId && o.fromId === e.provinceId)) continue;
-    startMission(state, e.nationId, host, e.provinceId, unitCount(legacyForce(e)), { silent: true });
+    startMission(state, e.nationId, host, e.provinceId, stationedCountAt(state, e.nationId, host), { silent: true });
   }
   for (const m of [...helpMissions(state)]) if (state.controllers?.[m.nationId] !== 'ai' && state.day >= m.until) {
     state.events.push({ turn: state.turn, day: state.day, type: 'aid-unlock', nationId: m.nationId, target: m.host, amount: stationedCountAt(state, m.nationId, m.host) });
@@ -149,21 +167,34 @@ export function syncHelpMissions(state) {
  * autre province du même allié, depuis un point de rassemblement (attaque commune), au tour par tour, et en grand danger chez
  * soi (`early: true` : retour anticipé, à annoncer au journal).
  */
-export function lockRefusal(state, { nationId, fromId, toId, hostName = null }) {
+export function lockRefusal(state, { nationId, fromId, toId, amount = 0, hostName = null }) {
   const host = state.provinces[fromId]?.ownerId;
   if (!host || host === nationId) return null;
   const left = lockDaysLeft(state, nationId, host);
   if (!left) return null;
   if (state.provinces[toId]?.ownerId === host) return null;
   if (rallyFor(state, nationId, fromId)) return null;
+  const { locked, free } = lockedAt(state, nationId, host);
+  if (amount <= free) return null; // troupes de passage ou en surplus : libres
   const danger = homeDanger(state, nationId);
   if (danger) return { early: true, danger: danger.provinceId };
-  return { error: `🔒 Aide bloquée : ces troupes restent chez ${hostName || 'votre allié'} encore ${left} jour${left > 1 ? 's' : ''} (aide promise : ${H().days} jours). Retour anticipé seulement si votre capitale (ou votre dernière province) est en grand danger.` };
+  return { error: `🔒 Aide bloquée : ${locked} troupes restent chez ${hostName || 'votre allié'} encore ${left} jour${left > 1 ? 's' : ''} (aide promise : ${H().days} jours)${free > 0 ? ` ; ${free} seulement sont libres` : ''}. Retour anticipé seulement si votre capitale (ou votre dernière province) est en grand danger.` };
+}
+/**
+ * Troupes bloquées de `nationId` chez `host` et troupes encore libres de partir (stationnées chez l'allié − déjà en partance
+ * hors de ses terres − bloquées). { locked: 0, free: tout } sans verrou.
+ */
+export function lockedAt(state, nationId, host) {
+  const total = stationedCountAt(state, nationId, host);
+  const leaving = (state.orders || []).filter(o => o.kind === 'move' && o.status === 'pending' && o.nationId === nationId && state.provinces[o.fromId]?.ownerId === host && state.provinces[o.toId]?.ownerId !== host)
+    .reduce((n, o) => n + COMBAT_TYPES.filter(k => k !== 'warship').reduce((a, k) => a + (o.units?.[k] || 0), 0), 0);
+  const locked = lockDaysLeft(state, nationId, host) ? Math.min(total, Math.max(0, Math.floor(Number(missionOf(state, nationId, host)?.locked ?? total)))) : 0;
+  return { locked, free: Math.max(0, total - leaving - locked) };
 }
 /** Assainit le champ à la lecture d'une sauvegarde. */
 export function sanitizeHelpMissions(copy) {
   // (les champs facultatifs `leaving` / `leftDay` d'une mission d'IA sur le retour sont gardés tels quels)
   if (!('helpMissions' in copy)) return;
   copy.helpMissions = Array.isArray(copy.helpMissions) ? copy.helpMissions.filter(m => m && typeof m === 'object' && typeof m.nationId === 'string' && typeof m.host === 'string' && Number.isFinite(m.until))
-    .map(m => ({ ...m, start: Number.isFinite(m.start) ? m.start : m.until - H().days, against: Array.isArray(m.against) ? m.against.filter(x => typeof x === 'string') : [], extensions: Math.max(0, Math.floor(Number(m.extensions) || 0)) })) : [];
+    .map(m => ({ ...m, locked: Number.isFinite(m.locked) ? Math.max(0, Math.floor(m.locked)) : 1e9, start: Number.isFinite(m.start) ? m.start : m.until - H().days, against: Array.isArray(m.against) ? m.against.filter(x => typeof x === 'string') : [], extensions: Math.max(0, Math.floor(Number(m.extensions) || 0)) })) : [];
 }

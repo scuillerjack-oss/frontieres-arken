@@ -56,7 +56,8 @@ const settleStationed = (state, map) => { stationedBetrayals(state, map); settle
  * V17.16.1 (Jack, 30/11/2026 : « mettre volontairement des troupes chez un allié puis agir en traître et l'attaquer ») : une
  * GUERRE éclate entre l'invité et l'hôte (trahison de l'un ou de l'autre, déclaration) → les troupes de l'invité stationnées
  * chez l'hôte ne rentrent pas : une bataille commence aussitôt dans la province (3 assauts, déjà à terre : pas de malus de
- * débarquement). Repoussées, elles se replient vers leur province la plus proche (sinon leur capitale). Une fin d'alliance
+ * débarquement). Repoussées, elles se replient vers leur province la plus proche (sinon leur capitale) ; une nation sans
+ * aucune province perd ces troupes (« stationed-lost », journal). Une fin d'alliance
  * SANS guerre les renvoie chez elles (settleStationed, inchangé). Le verrou d'aide (help-missions.js) n'y change rien.
  */
 function stationedBetrayals(state, map) {
@@ -70,7 +71,11 @@ function stationedBetrayals(state, map) {
     const own = id => Boolean(id) && state.provinces[id]?.ownerId === e.nationId;
     const near = ((map?.provinces || []).find(d => d.id === e.provinceId)?.landConnections || []).filter(own).sort()[0];
     const capital = state.nations[e.nationId]?.capitalId;
-    const home = near || (own(capital) ? capital : null) || Object.keys(state.provinces).sort().find(own) || e.provinceId;
+    const home = near || (own(capital) ? capital : null) || Object.keys(state.provinces).sort().find(own) || null;
+    if (!home) { // plus aucune province où se replier : les troupes se dispersent (perte annoncée au journal)
+      state.events.push({ turn: state.turn, day: state.day, type: 'stationed-lost', nationId: e.nationId, target: owner, provinceId: e.provinceId, amount, noHome: true });
+      continue;
+    }
     const betrayal = [...state.events].reverse().find(x => x.type === 'betrayal' && x.turn === state.turn && [x.nationId, x.target].includes(owner) && [x.nationId, x.target].includes(e.nationId));
     state.events.push({ turn: state.turn, day: state.day, type: 'stationed-betrayal', nationId: e.nationId, attacker: e.nationId, defender: owner, target: owner, provinceId: e.provinceId, amount, ...(betrayal ? { betrayer: betrayal.nationId } : {}) });
     joinBattle(state, e.provinceId, [{ nationId: e.nationId, force, originIds: [home], retreatTo: [home], mode: 'land' }], state.day);

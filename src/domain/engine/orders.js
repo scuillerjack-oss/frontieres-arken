@@ -126,7 +126,7 @@ export function queueMoveOrder(state, map, { nationId, fromId, toId, units = {},
   // V10 : les navires de guerre ne se battent qu'en mer ; ils ne se déplacent que par mer.
   if (ships && route.type !== 'sea') return { ok: false, error: 'Les navires de guerre ne se déplacent que par mer' };
   // V17.16.1 : aide envoyée chez un allié = bloquée RULES.realtime.helpMission.days jours (retour anticipé : grand danger chez soi).
-  const lock = guest && state.mode === 'realtime' ? lockRefusal(state, { nationId, fromId, toId, hostName: nationName(map, from.ownerId) }) : null;
+  const lock = guest && state.mode === 'realtime' ? lockRefusal(state, { nationId, fromId, toId, amount: sum(committed), hostName: nationName(map, from.ownerId) }) : null;
   if (lock?.error) return { ok: false, error: lock.error, locked: true };
   if (lock?.early) state.events.push({ turn: state.turn, day: state.day, type: 'aid-leave', reason: 'danger', nationId, target: from.ownerId, provinceId: fromId, toId, dangerId: lock.danger, amount: sum(committed) });
   return queuedOrder(state, { kind: 'move', nationId, fromId, toId, units: committed, warships: ships, routeType: route.type, ...(route.type === 'sea' ? { via: route.via, turns: route.turns } : {}), ...(passage ? { passage: true } : {}), ...(guest ? { guest: true } : {}) });

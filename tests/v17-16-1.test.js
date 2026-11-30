@@ -15,7 +15,8 @@ import { queueMoveOrder } from '../src/domain/engine/orders.js';
 import { queueDiplomaticOrder } from '../src/domain/engine/diplomacy.js';
 import { recallStationed } from '../src/domain/engine/ai-help.js';
 import { addStationed, stationedAt } from '../src/domain/passage.js';
-import { homeDanger, lockDaysLeft, missionOf, noteAidArrivals, startMission, syncHelpMissions } from '../src/domain/realtime/help-missions.js';
+import { homeDanger, lockDaysLeft, lockedAt, missionOf, noteAidArrivals, startMission, syncHelpMissions } from '../src/domain/realtime/help-missions.js';
+import { queueRouteOrder } from '../src/domain/realtime/itinerary.js';
 import { journalEntry } from '../src/domain/engine/journal.js';
 import { decodeRealtimeSave, encodeSave } from '../src/persistence/save-codec.js';
 import { root } from './helpers/sources.js';
@@ -224,6 +225,94 @@ test('V17.16.1 : vraie traversée du joueur → verrou à l’arrivée, troupes 
   assert.equal(troopsOf(s, 'valmorne'), before, 'aucune troupe perdue ni dupliquée');
 });
 
+// --- 4 bis. Relecture : seules les troupes arrivées EN AIDE sont bloquées -----------------------------------------------
+/** Valmorne (joueur) allié de Roc-Épine, 30 fantassins d'aide bloqués à Belrivage (p07) ; p08 donnée à `p08Owner`. */
+function transitGame(p08Owner) {
+  const s = game('transit', []);
+  playerAidAt(s);
+  s.provinces.p08.ownerId = p08Owner;
+  if (p08Owner === 'noireflamme') { s.diplomacy.wars.push({ active: true, participants: ['valmorne', 'noireflamme'], started: 1 }); s.provinces.p08.units = { infantry: 2, cavalry: 0, armor: 0, artillery: 0 }; }
+  s.provinces.p03.units.infantry = 60;
+  return s;
+}
+test('V17.16.1 (relecture) : une armée qui traverse un allié où une aide est bloquée passe sans être bloquée ni relancer le verrou', () => {
+  const s = transitGame('valmorne');
+  const until = missionOf(s, 'valmorne', 'roc-epine').until, before = s.provinces.p08.units.infantry;
+  const r = queueRouteOrder(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p08', units: { infantry: 20 } });
+  assert.ok(r.ok, r.error); assert.deepEqual(r.plan.path, ['p03', 'p07', 'p06', 'p08']);
+  const evs = [];
+  for (let d = 0; d < 80; d++) { const f = s.events.length; advanceDay(s, map); evs.push(...s.events.slice(f)); }
+  assert.equal(evs.filter(e => e.type === 'route-stopped').length, 0, 'aucune étape refusée');
+  assert.equal(evs.filter(e => e.type === 'aid-lock').length, 0, 'aucun nouveau verrou');
+  assert.equal(s.provinces.p08.units.infantry, before + 20, 'arrivée à destination');
+  assert.equal(stationedAt(s, 'p07', 'valmorne').units.infantry, 30, 'l’aide reste');
+  assert.equal(missionOf(s, 'valmorne', 'roc-epine').until, until, 'compte de l’aide d’origine inchangé');
+  assert.equal(missionOf(s, 'valmorne', 'roc-epine').locked, 30);
+});
+test('V17.16.1 (relecture) : une attaque qui passe chez un allié avec une aide bloquée arrive jusqu’à l’ennemi', () => {
+  const s = transitGame('noireflamme');
+  const r = queueRouteOrder(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p08', units: { infantry: 40 } });
+  assert.ok(r.ok, r.error);
+  const evs = [];
+  for (let d = 0; d < 90; d++) { const f = s.events.length; advanceDay(s, map); evs.push(...s.events.slice(f)); }
+  assert.equal(evs.filter(e => e.type === 'route-stopped').length, 0);
+  assert.equal(evs.filter(e => e.type === 'aid-lock').length, 0);
+  assert.equal(s.provinces.p08.ownerId, 'valmorne', 'province ennemie prise');
+  assert.equal(stationedAt(s, 'p07', 'valmorne').units.infantry, 30);
+});
+test('V17.16.1 (relecture) : surplus libre, bloquées retenues ; déplacement interne sans relance ; plafond de 180 jours', () => {
+  const s = game('surplus', []);
+  playerAidAt(s);
+  addStationed(s, 'valmorne', 'p07', { units: { infantry: 15 } }); // troupes en plus (venues sans verrou)
+  assert.deepEqual(lockedAt(s, 'valmorne', 'roc-epine'), { locked: 30, free: 15 });
+  assert.ok(queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p07', toId: 'p03', units: { infantry: 15 } }).ok, 'le surplus part');
+  const r = queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p07', toId: 'p03', units: { infantry: 1 } });
+  assert.equal(r.ok, false); assert.match(r.error, /30 troupes restent chez Roc-Épine/);
+  s.orders = [];
+  // Déplacement d'une province de l'allié à une autre : ni relance ni verrou en plus.
+  const m = missionOf(s, 'valmorne', 'roc-epine'), until = m.until;
+  days(s, 20);
+  addStationed(s, 'valmorne', 'p06', { units: { infantry: 5 } });
+  let f = s.events.length;
+  s.events.push({ turn: s.turn, type: 'movement', nationId: 'valmorne', fromId: 'p07', toId: 'p06', amount: 5, passage: true, target: 'roc-epine' });
+  noteAidArrivals(s, f);
+  assert.equal(m.until, until); assert.equal(m.locked, 30);
+  // Plafond : nouvelles arrivées de l'extérieur, jamais au-delà de 180 jours après la première.
+  for (let k = 0; k < 4; k++) {
+    days(s, 60);
+    addStationed(s, 'valmorne', 'p07', { units: { infantry: 1 } });
+    f = s.events.length;
+    s.events.push({ turn: s.turn, type: 'movement', nationId: 'valmorne', fromId: 'p03', toId: 'p07', amount: 1, passage: true, target: 'roc-epine' });
+    noteAidArrivals(s, f);
+    const mm = missionOf(s, 'valmorne', 'roc-epine');
+    if (mm) assert.ok(mm.until <= mm.start + H.maxDays, `verrou ${mm.until} > ${mm.start + H.maxDays}`);
+  }
+});
+test('V17.16.1 (relecture) : une aide d’IA qui rentre par une étape chez l’allié n’est jamais re-verrouillée', () => {
+  const s = game('retour', ['roc-epine']);
+  ally(s, 'valmorne', 'roc-epine');
+  // Roc-Épine stationnée à Sylvaren (p02, intérieur de Valmorne) : elle doit d'abord marcher jusqu'au port (p03).
+  addStationed(s, 'roc-epine', 'p02', { units: { infantry: 40 } });
+  startMission(s, 'roc-epine', 'valmorne', 'p02', 40);
+  const evs = [];
+  for (let d = 0; d < H.days + 80; d++) { const f = s.events.length; advanceDay(s, map); evs.push(...s.events.slice(f)); }
+  assert.equal(evs.filter(e => e.type === 'aid-lock').length, 0, 'aucun verrou au retour');
+  assert.equal(evs.filter(e => e.type === 'aid-leave').length, 1);
+  assert.equal(stationedAt(s, 'p02', 'roc-epine'), null); assert.equal(stationedAt(s, 'p03', 'roc-epine'), null);
+});
+test('V17.16.1 (relecture) : guerre déclarée à un invité sans aucune province → ses troupes stationnées sont perdues (journal)', () => {
+  const s = game('sansprovince', []);
+  playerAidAt(s, { infantry: 25 });
+  for (const id of Object.keys(s.provinces)) if (s.provinces[id].ownerId === 'valmorne') s.provinces[id].ownerId = 'aurel';
+  s.diplomacy.treaties = s.diplomacy.treaties.filter(t => t.type !== 'alliance');
+  s.diplomacy.wars.push({ active: true, participants: ['valmorne', 'roc-epine'], started: s.turn });
+  advanceDay(s, map);
+  const lost = s.events.find(e => e.type === 'stationed-lost' && e.noHome);
+  assert.ok(lost); assert.equal(lost.amount, 25);
+  assert.equal((s.battles || []).filter(b => b.provinceId === 'p07').length, 0);
+  assert.match(journalEntry(lost, map, 'valmorne').text, /sans aucune province où se replier, les 25 unités de Valmorne stationnées à .+ se dispersent/);
+});
+
 // --- 5. Exceptions : alliance rompue sans guerre, province conquise ------------------------------------------------
 test('V17.16.1 : alliance rompue sans guerre pendant le verrou → les troupes rentrent (règle existante), mission retirée', () => {
   const s = game('rupture', []);
@@ -299,10 +388,11 @@ test('V17.16.1 : sauvegarde/rechargement avec missions ; ancienne sauvegarde ave
 // --- 8. Interface ------------------------------------------------------------------------------------------------
 test('V17.16.1 : fiche, fenêtre d’ordre et diplomatie disent le verrou et la trahison', () => {
   const sheet = read('src/presentation/ui/province-sheet.js');
-  assert.match(sheet, /🤝 Aide de \$\{nation\(e\.nationId\)\.short\} : \$\{landCount\(e\)\} troupes, encore \$\{dayWord\(left\)\}/);
-  assert.match(sheet, /🔒 Aide envoyée à \$\{nation\(p\.ownerId\)\.short\} : \$\{landCount\(mineHere\)\} troupes, bloquées encore/);
+  assert.match(sheet, /🤝 Aide de \$\{nation\(e\.nationId\)\.short\} : \$\{Math\.min\(held,landCount\(e\)\)\} troupes, encore \$\{dayWord\(left\)\}/);
+  assert.match(sheet, /🔒 Aide envoyée à \$\{nation\(p\.ownerId\)\.short\} : \$\{lock\.locked\} troupes, bloquées encore/);
+  assert.match(sheet, /libres de partir/);
   assert.match(sheet, /🔒 Ces troupes resteront bloquées \$\{RULES\.realtime\.helpMission\.days\} jours chez/);
-  assert.match(sheet, /\['move',`🔒 Bloquées encore \$\{dayWord\(lockLeft\)\}`,true\]/);
+  assert.match(sheet, /lockLeft&&!early&&!lock\.free\?\['move',`🔒 Bloquées encore \$\{dayWord\(lockLeft\)\}`,true\]/);
   assert.match(read('src/presentation/overview-view.js'), /⚔ Trahir : rompre et attaquer/);
   assert.match(read('src/presentation/ui/diplomacy-screen.js'), /war:action==='betray'/);
   assert.match(read('sw.js'), /realtime\/help-missions\.js/);

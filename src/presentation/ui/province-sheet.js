@@ -6,7 +6,7 @@ import {
   availableForces, bombardStatus, buildingIncome, embarkStatus, guestsAt, hasPassage, isPortPoint,
   legalDestinations, queueBombard, queueConstruction, queueMoveOrder, queueRecruitment, seaMoveRefusal,
   seaRoutesFrom, shipRepairInfo, spendableTreasury, stationedAt, planItinerary, queueRouteOrder, jointAllies, allyContribution, attackForecast, ralliesOf,
-  homeDanger, lockDaysLeft
+  homeDanger, lockDaysLeft, lockedAt
 } from '../../domain/game-engine.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { BOMBARD_RULE_TEXT, bombardPreviewText, canBombardFrom, pendingBombardChip } from '../bombard-view.js';
@@ -65,11 +65,13 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
     'artilleurs']].filter(([k])=>e.units?.[k]).map(([k,l])=>`${e.units[k]} ${l}`).concat(e.warships?[`${e.warships} navire${e.warships>1?'s':''}`]:[]).join(' · ');
   // V17.16.1 : aide bloquée chez l'allié (RULES.realtime.helpMission.days jours) — reçue (« 🤝 Aide de X ») ou envoyée (« 🔒 »).
   const landCount=e=>LAND_UNIT_TYPES.reduce((n,k)=>n+(e.units?.[k]||0),0),dayWord=n=>`${n} jour${n>1?'s':''}`;
-  const guestChips=guestsAt(state,selected).filter(e=>e.nationId!==state.playerNationId&&(mine||relation==='alliance')).map(e=>{const left=safeEngine(()=>lockDaysLeft(state,e.nationId,p.ownerId),0);
-    return mine&&left?`<span class="info-chip passage-chip aid-chip">🤝 Aide de ${nation(e.nationId).short} : ${landCount(e)} troupes, encore ${dayWord(left)}<small style="display:block">${unitsText(e)} · elles défendent la province avec vous</small></span>`
+  const guestChips=guestsAt(state,selected).filter(e=>e.nationId!==state.playerNationId&&(mine||relation==='alliance')).map(e=>{const left=safeEngine(()=>lockDaysLeft(state,e.nationId,p.ownerId),0),held=left?safeEngine(()=>lockedAt(state,e.nationId,p.ownerId).locked,0):0;
+    return mine&&left&&held?`<span class="info-chip passage-chip aid-chip">🤝 Aide de ${nation(e.nationId).short} : ${Math.min(held,landCount(e))} troupes, encore ${dayWord(left)}<small style="display:block">${unitsText(e)} · elles défendent la province avec vous</small></span>`
       :`<span class="info-chip passage-chip">🤝 Renforts ${nation(e.nationId).short} stationnés ici (défendent la province) : ${unitsText(e)}</span>`;}).join('');
-  const lockLeft=mineHere?safeEngine(()=>lockDaysLeft(state,state.playerNationId,p.ownerId),0):0,early=lockLeft?safeEngine(()=>homeDanger(state,state.playerNationId),null):null;
-  const mineChip=mineHere?(lockLeft?`<span class="info-chip passage-chip aid-chip">🔒 Aide envoyée à ${nation(p.ownerId).short} : ${landCount(mineHere)} troupes, bloquées encore ${dayWord(lockLeft)}<small style="display:block">${unitsText(mineHere)} · ${early?`retour anticipé autorisé : ${province(early.provinceId).name} est en grand danger`:'rappel impossible avant la fin de l’aide promise (sauf grand danger chez vous)'}</small></span>`
+  // V17.16.1 (relecture) : seules les troupes arrivées EN AIDE sont bloquées ; une armée de passage ou un surplus restent libres.
+  const lock=mineHere?safeEngine(()=>lockDaysLeft(state,state.playerNationId,p.ownerId)?lockedAt(state,state.playerNationId,p.ownerId):null,null):null;
+  const lockLeft=lock?.locked?safeEngine(()=>lockDaysLeft(state,state.playerNationId,p.ownerId),0):0,early=lockLeft?safeEngine(()=>homeDanger(state,state.playerNationId),null):null;
+  const mineChip=mineHere?(lockLeft?`<span class="info-chip passage-chip aid-chip">🔒 Aide envoyée à ${nation(p.ownerId).short} : ${lock.locked} troupes, bloquées encore ${dayWord(lockLeft)}<small style="display:block">${unitsText(mineHere)}${lock.free?` · ${lock.free} libres de partir`:''} · ${early?`retour anticipé autorisé : ${province(early.provinceId).name} est en grand danger`:'rappel impossible avant la fin de l’aide promise (sauf grand danger chez vous)'}</small></span>`
     :`<span class="info-chip passage-chip">⚔ Vos troupes stationnées ici : ${unitsText(mineHere)}</span>`):'';
   // V14.2 (Jack) : navires en convalescence expliqués, avec PV actuels et tours restants (mes navires, ici ou chez l'allié).
   const shipChip=(mine||mineHere)?shipRepairChip(safeEngine(()=>shipRepairInfo(state,selected,state.playerNationId),null)):'';
@@ -83,7 +85,7 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   $('#sheetInfo').innerHTML=island?`${islandChips}${rallyChips}${forcesHtml}${shipChip}${mineChip}${naval}${island.canDiplo&&!mine?nationChips(p.ownerId):''}`
     :`${allyChip}<span class="info-chip">${structures}</span>${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${forcesHtml}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`;
   // V13.3 (Jack) : un seul bouton pour parler à un dirigeant — « Échanger publiquement » est dans la Diplomatie.
-  const actions=island?[...(island.canMove?[['move',mine?'Déplacer / Débarquer':'Déplacer mes troupes']]:[]),...(island.canDiplo?[['diplo','Diplomatie']]:[])]:mine?[['move','Déplacer / Attaquer'],['recruit','Recruter'],['build','Construire'],...(canBombardFrom(state,map,selected)?[['bombard','💥 Bombarder']]:[])]:mineHere?[lockLeft&&!early?['move',`🔒 Bloquées encore ${dayWord(lockLeft)}`,true]:['move','Déplacer mes troupes'],['diplo','Diplomatie']]:[['diplo','Diplomatie']];
+  const actions=island?[...(island.canMove?[['move',mine?'Déplacer / Débarquer':'Déplacer mes troupes']]:[]),...(island.canDiplo?[['diplo','Diplomatie']]:[])]:mine?[['move','Déplacer / Attaquer'],['recruit','Recruter'],['build','Construire'],...(canBombardFrom(state,map,selected)?[['bombard','💥 Bombarder']]:[])]:mineHere?[lockLeft&&!early&&!lock.free?['move',`🔒 Bloquées encore ${dayWord(lockLeft)}`,true]:['move','Déplacer mes troupes'],['diplo','Diplomatie']]:[['diplo','Diplomatie']];
   $('#sheetActions').innerHTML=actions.map(([id,label,off])=>`<button data-sheet-action="${id}" class="${id==='diplo'||id==='talk'?'secondary':''}"${off?' disabled style="opacity:.55" title="Aide promise : rappel impossible avant la fin (sauf grand danger chez vous)"':''}>${label}</button>`).join('');$('#provinceSheet').dataset.province=selected;$('#provinceSheet').hidden=false;placeTutorial();
   document.querySelectorAll('[data-sheet-action]').forEach(button=>button.onclick=()=>({move:startMove,recruit:openRecruit,build:openBuild,bombard:openBombard,diplo:()=>openDiplomacy(p.ownerId),talk:()=>openTalkCompose(p.ownerId)})[button.dataset.sheetAction]());
   bindBalloonChips(showProvinceSheet);

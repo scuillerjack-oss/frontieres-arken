@@ -2233,3 +2233,23 @@ le jour suivant), et l'aidant renvoyait souvent des troupes le même jour (va-et
     toutes restées 90 jours (1) ou 120 jours avec prolongation (17).
 - Chrome mobile simulé (Playwright, 390 × 844) : fiche de Belrivage (aide envoyée, bouton bloqué), fiche de Branvale (aide de
   Roc-Épine), fenêtre d'ordre vers l'allié (avertissement), Diplomatie (« ⚔ Trahir »), aucune erreur de script.
+
+### V17.16.1 — corrections après relecture (PR #59)
+- **Bloquant corrigé** : le verrou était rangé par paire (nation, allié) sans compter les troupes : une armée qui ne faisait que
+  traverser un allié (itinéraire, escale, attaque qui passe chez lui) était refusée à l'étape dès qu'une aide y était
+  bloquée, puis re-verrouillée 90 jours en relançant le compte de l'aide d'origine. Maintenant la mission suit **le nombre
+  d'unités réellement arrivées en aide** (`locked`) : seules celles-ci sont retenues ; troupes de passage, escales et surplus
+  restent libres (`lockedAt` : bloquées / libres). La fiche dit « N troupes bloquées … · F libres de partir » et le bouton
+  reste actif s'il y a des troupes libres. Tests de bout en bout (`advanceDay`) : traversée p03 → p07 → p06 → p08 avec une aide
+  bloquée à p07 (aucune étape refusée, aucun verrou, compte inchangé) et attaque qui traverse l'allié jusqu'à l'ennemi.
+- Un déplacement d'une province de l'allié à une autre (avance vers la province menacée, étape d'un retour) n'est plus une
+  nouvelle aide : ni relance ni verrou ; les troupes en marche à l'intérieur de l'allié restent comptées dans la mission.
+  Relance par une nouvelle arrivée plafonnée à 180 jours depuis la **première** arrivée.
+- Une aide d'IA qui rentre n'est jamais re-verrouillée : la mission « sur le retour » reste tant que ses troupes sont chez
+  l'allié ou en route sur ses terres.
+- Trahison d'un invité qui n'a plus aucune province : ses troupes stationnées sont perdues, avec une ligne au journal (au lieu
+  d'un repli vers la province même).
+- Batterie courte après correction : 40 parties (0 erreur, 0 violation, 0 écart de troupes, 78 sauvegardes identiques) et
+  20 parties joueur `--trahisons` (0 erreur, 0 violation, 0 écart, 21 sauvegardes identiques, 65 guerres forcées →
+  79 attaques sur place). L'invariant « aide repartie avant la fin » compte désormais les troupes : un départ n'est fautif que
+  s'il laisse chez l'allié moins que les troupes bloquées.
