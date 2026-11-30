@@ -30,7 +30,7 @@ const until = (s, cond, max = 400) => { let n = 0; while (!cond() && n < max) { 
 
 // --- RULES.realtime ---------------------------------------------------------------------------------------------------
 test('V17.1 : RULES.realtime porte les valeurs du cahier (lecture seule)', () => {
-  assert.equal(R.clock.msPerDay, 2000); assert.equal(R.clock.fastMsPerDay, 1000); assert.equal(R.clock.maxDaysPerTick, 4);
+  assert.equal(R.clock.msPerDay, 1000); assert.equal(R.clock.fastMsPerDay, 500); // V17.15 : 2 s → 1 s, ×2 = 0,5 s assert.equal(R.clock.maxDaysPerTick, 4);
   assert.deepEqual(R.startDate, { year: 2027, month: 1, day: 1 });
   assert.deepEqual(R.gameDays, { normal: 5479, short: 2557 }); assert.deepEqual(R.gamePeriods, { normal: 183, short: 86 });
   assert.equal(R.daysPerPeriod, 30); assert.equal(R.incomeDays, 50); // V17.9b : 50 jours (avant 60), +20 % de revenus
@@ -77,15 +77,15 @@ test('V17.1 : alertes de fin (« Il reste 1 an » le 1er janvier 2041, « Dernie
   const short = E.endAlertDays(game({ gameLength: 40 }));
   assert.equal(E.formatDate(short[0].day), '1er juillet 2033'); assert.equal(short[1].day, 2557 - 29);
 });
-test('V17.1 : horloge de l\'interface — 2 s par jour, en pause par défaut, au plus 4 jours rattrapés', () => {
+test('V17.1 : horloge de l\'interface — 1 s par jour (V17.15 ; 2 s avant), en pause par défaut, au plus 4 jours rattrapés', () => {
   const c = createDayClock({ now: 0 });
   assert.equal(dueDays(c, 10000), 0, 'nouvelle horloge en pause');
   setClockPaused(c, false, 10000);
-  assert.equal(dueDays(c, 11999), 0); assert.equal(dueDays(c, 12000), 1); assert.equal(dueDays(c, 16000), 2);
+  assert.equal(dueDays(c, 10999), 0); assert.equal(dueDays(c, 11000), 1); assert.equal(dueDays(c, 13000), 2);
   assert.equal(dueDays(c, 60000), 4, 'téléphone gelé : 4 jours au plus');
   syncClockHolds(c, { hidden: true }, 60000); assert.equal(dueDays(c, 70000), 0, 'page cachée : le temps s\'arrête');
-  syncClockHolds(c, { hidden: false }, 70000); assert.equal(dueDays(c, 72000), 1);
-  const fast = createDayClock({ now: 0, paused: false, speed: 2 }); assert.equal(dueDays(fast, 3000), 3, '×2 : 1 s par jour');
+  syncClockHolds(c, { hidden: false }, 70000); assert.equal(dueDays(c, 71000), 1);
+  const fast = createDayClock({ now: 0, paused: false, speed: 2 }); assert.equal(dueDays(fast, 1500), 3, '×2 : 0,5 s par jour');
 });
 
 // --- Revenus -----------------------------------------------------------------------------------------------------------
@@ -332,9 +332,10 @@ test('V17.1 : moteur temps réel pur (src/domain/realtime/) : ni DOM, ni Math.ra
 // --- Tour par tour inchangé ----------------------------------------------------------------------------------------
 // V17.11 : la carte change pour tous les modes (îles espacées, 10 routes vers l'île au lieu de 5) : les empreintes du tour
 // par tour sont reprises à la V17.11 (celles de la V16.4.1 restent dans tools/v17 pour mémoire). Moteur du tour par tour inchangé.
-test('V17.1 : le tour par tour est inchangé (empreintes de la V17.11, graine 0 : IA, joueur scripté, sauvegarde, atouts, tutoriel)', () => {
+// V17.15 : empreintes refaites (artillerie 90 PV / 110 dégâts) ; avec l'ancienne artillerie, identiques à la V17.11 (vérifié).
+test('V17.1 : le tour par tour est inchangé (empreintes de la V17.15, graine 0 : IA, joueur scripté, sauvegarde, atouts, tutoriel)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'arken-v171-'));
-  for (const [ref, extra] of [['tools/v17/empreintes-tour-par-tour-v17.11.json', []], ['tools/v17/empreintes-tour-par-tour-v17.11-40-tours.json', ['--longueur=40']]]) {
+  for (const [ref, extra] of [['tools/v17/empreintes-tour-par-tour-v17.15.json', []], ['tools/v17/empreintes-tour-par-tour-v17.15-40-tours.json', ['--longueur=40']]]) {
     const out = join(dir, `${extra.length}.json`);
     const r = spawnSync(process.execPath, ['tools/equilibre.mjs', '--empreintes', '--graines=1', `--ecrire=${out}`, ...extra], { cwd: root, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
