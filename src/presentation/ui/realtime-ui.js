@@ -14,7 +14,7 @@
 
 import { RULES } from '../../domain/constants.js';
 import {
-  advanceDay, executePendingOrders, formatDate, incomeFor, peaceOfferPending, proposalsToAnswer, recallConvoy, recallMarch
+  advanceDay, executePendingOrders, formatDate, incomeFor, peaceOfferPending, proposalsToAnswer, recallConvoy, recallMarch, seaContactPending
 } from '../../domain/game-engine.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { seaFatePopups } from '../alliances-view.js';
@@ -42,17 +42,21 @@ import { syncRanking } from './ranking-ui.js';
 import { TUTO_SPEED, isTutorial, tutorialAllowsPlay } from '../tutorial.js';
 import { tuto, tutoStep } from './tutorials.js';
 import { trackMissions } from './boosts-ui.js';
+import { offerSeaContactIfDue } from './sea-contact-ui.js';
 
 const SPEED_KEY = 'frontieres-arken-vitesse'; // réglage du téléphone (§11) : jamais dans la partie
 // V17.8 : la fenêtre de paix générale (décision de fin) et le choix d'une nouvelle partie arrêtent aussi le temps.
 const END_HOLDS = ['#peaceDialog', '#nationDialog', '#replaceSaveDialog'];
-const OUT_OF_GAME = ['#settingsDialog', '#helpDialog', '#boostDialog', '#palmaresDialog', '#premiumDialog', '#endDialog'].concat(END_HOLDS);
+// V17.16 : la question « troupes détectées » (rencontre en mer avec une nation neutre) arrête aussi le temps.
+const SEA_HOLDS = ['#seaContactDialog'];
+const OUT_OF_GAME = ['#settingsDialog', '#helpDialog', '#boostDialog', '#palmaresDialog', '#premiumDialog', '#endDialog'].concat(END_HOLDS).concat(SEA_HOLDS);
 // V17.7 : menus hors jeu dont l'ouverture est un « moment calme » pour la pub imposée (jamais l'écran Premium ni la fin).
 // V17.9 : l'écran Atouts n'en fait plus partie (boutique : jamais de pub imposée par-dessus, ad-ui.js ACTION_DIALOGS).
 const CALM_MENUS = ['#settingsDialog', '#helpDialog', '#palmaresDialog'];
 let menuWasOpen = false;
 let tickerOpen = 'journal'; // V17.10.2 : ce que le toucher du bandeau du haut ouvre (« talk » = fil des messages, sinon le Journal)
 let famineDay = null; // jour du dernier bandeau de famine (début ou rappel), pour au plus un rappel tous les 30 jours
+let seaResume = false; // V17.16 : le temps tournait quand la question « troupes détectées » est arrivée → il repart après la réponse
 let lastBeat = 0; // V17.8 : temps réellement joué (horloge qui tourne), state.rt.playMs, pour l'écran de fin
 let clock = null, clockGame = null, timer = 0, gate = null, alerts = [], seen = new Set(), lastDock = '', lastTicker = '', lastAlerts = '';
 const now = () => (globalThis.performance?.now?.() ?? Date.now());
@@ -241,6 +245,7 @@ export function syncRealtime() {
   const days = dueDays(clock, t);
   // V17.8 : la boucle s'arrête dès qu'une offre de paix générale arrive (elle doit toujours être montrée, temps arrêté).
   const dayBefore = state.day;
+  // V17.16 : sur une rencontre en mer à décider (« Attention, troupes détectées »), advanceDay n'avance plus (moteur).
   for (let i = 0; i < days && !state.gameOver && !peaceOfferPending(state); i++) advanceDay(state, map);
   let months = 0; for (let d = dayBefore + 1; d <= state.day; d++) if ((d - 1) % 30 === 0) months++; // V17.9 : mois de jeu joués (missions)
   if (days || changed) refresh();
@@ -248,9 +253,22 @@ export function syncRealtime() {
   // V17.9 : missions des Atouts en temps réel (jamais dans le tutoriel) : faits du joueur et mois de jeu joués.
   if ((days || changed) && !isTutorial(state)) { const fresh = state.events.slice(eventStart); for (let k = 0; k < months; k++) fresh.push({ type: 'month-played' }); if (fresh.length) trackMissions(fresh); }
   if (state.gameOver) { save(); setClockPaused(clock, true, t); drawDock(); showEndScreen(); return; }
+  if (!state.gameOver && seaContactPending(state)) askSeaContact(t);
   syncRanking(); // V17.8 : écran 🏆 ouvert suivi tous les 10 jours ; offre de paix générale (arrête le temps)
   saveFor('day');
   drawHud(); drawDock(); drawTicker(); drawAlerts();
+}
+/** V17.16 : rencontre en mer avec une nation neutre — jeu en PAUSE et fenêtre « Engager le combat ? » ; après la réponse,
+ *  bandeaux et journal à jour, sauvegarde, et le temps repart s'il tournait. */
+function askSeaContact(t) {
+  if (!clock.paused) { seaResume = true; setClockPaused(clock, true, t); lastDock = ''; lastTicker = ''; }
+  const from = state.events.length;
+  offerSeaContactIfDue(() => {
+    collectBanners(state.events.slice(from)); refresh();
+    if (seaContactPending(state)) return; // autre question en attente : elle s'ouvre au battement suivant
+    if (seaResume) { seaResume = false; setClockPaused(clock, false, now()); }
+    lastDock = ''; lastTicker = ''; drawDock(); drawTicker();
+  });
 }
 /** V17.9 : le tutoriel est-il en cours ? (le temps y va à 1 jour par seconde, jamais d'offre Premium) */
 const inTutorial = () => tutoStep !== null && isTutorial(state);

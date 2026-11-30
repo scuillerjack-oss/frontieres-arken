@@ -83,7 +83,7 @@ function playTutorial({ attackPct = 50, recallLate = false } = {}) {
   run();                                                     // les assauts
   const issue = tutorialStepView(i, s).text; ev('ok');
   ev('journal-closed'); ev('ok');                            // journal, famine
-  move('p03', 'p14', 100, 3);                                // la mer
+  move('p03', 'p13', 100, 3);                                // la mer
   { const b = s.balloons[0]; assert.equal(E.queueBalloonSend(s, map, { nationId: ME, balloonId: b.id, to: 'aurel' }).ok, true); go(); ev('balloon-open'); ev('balloon-send'); }
   assert.equal(E.queueDiplomaticOrder(s, { nationId: ME, target: 'roc-epine', action: 'alliance' }).ok, true); go(); ev('alliance:roc-epine');
   run();                                                     // la réponse
@@ -177,7 +177,7 @@ test('tutoriel : parcours complet joué avec le vrai moteur — bataille en 3 as
   assert.ok(s.day < 60, `entraînement court : ${s.day} jours`);
   assert.ok(!s.gameOver);
   assert.ok(!s.nations[ME].food.famine);
-  assert.ok(s.transports.some(t => t.nationId === ME && t.toId === 'p14'), 'le convoi est parti');
+  assert.ok(s.transports.some(t => t.nationId === ME && t.toId === 'p13'), 'le convoi est parti');
   assert.ok(s.balloons[0].to === 'aurel' || s.balloons[0].over === 'aurel');
   // Sauvegarde du tutoriel au milieu : relue telle quelle.
   assert.deepEqual(decodeRealtimeSave(encodeSave(s)).state.tutorialRun, s.tutorialRun);
@@ -223,7 +223,7 @@ test('tutoriel : chaque geste réel est émis par l’interface (glisser, ▶ �
     /tuto\('unit-open'\)/, /tuto\('recall'\)/, /tuto\('battle-open'\)/, /tuto\('balloon-send'\)/, /tuto\('ranking'\)/, /tuto\(`select:\$\{id\}`\)/, /tuto\('recruit'\)/,
     /tuto\(`\$\{action\}:\$\{target\}`\)/, /tuto\('journal-closed'\)/]) assert.match(app, re);
   assert.deepEqual(moveEvents({ routeType: 'land', fromId: 'p01', toId: 'p02' }), ['move-land', 'move:p01-p02']);
-  assert.deepEqual(moveEvents({ routeType: 'sea', fromId: 'p03', toId: 'p14' }), ['move-sea', 'move:p03-p14']);
+  assert.deepEqual(moveEvents({ routeType: 'sea', fromId: 'p03', toId: 'p13' }), ['move-sea', 'move:p03-p13']);
 });
 
 test('tutoriel : rejouable depuis ⚙ et depuis l’accueil, proposé au premier lancement, remplace l’ancien tutoriel et le mini tuto', () => {

@@ -2,7 +2,8 @@
 // Les tests de verrouillage V6 restent sur arken-v1-map (tests/helpers/fixtures.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { arkenV9Map as map, provinceByIdV9 as byId, ARKEN_V9_MAP_ID } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map, ARKEN_V9_MAP_ID } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tour par tour)
+const byId = id => map.provinces.find(p => p.id === id);
 import { arkenV1Map } from '../src/map/arken-v1-map.js';
 import { validateMapDefinition } from '../src/map/validate-map.js';
 import { createGameState } from '../src/state/create-game-state.js';

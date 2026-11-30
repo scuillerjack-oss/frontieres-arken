@@ -1,7 +1,7 @@
 // V10 — interface (retours bêta V9, points 4 à 8) : fonctions pures de présentation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { createGameState } from '../src/state/create-game-state.js';
 import { RULES } from '../src/domain/constants.js';
 import { mapFrameTransform, territoryOutline, territoryBorders, nationsAtWarWith, trimPolyline, orderPath, missingUnitPrerequisites, unitPrerequisiteText, buildingUnavailableReason } from '../src/presentation/map-orders-view.js';
@@ -142,9 +142,9 @@ test('V10 : nouvelles catégories du journal stylées (pillage, élimination, af
 
 test('V13.2 : aide « maritime » courte et juste (anneau, point de port, 40 jours (V17.9), interception, escorte ; V14.2 : 85 %)', () => {
   const text = TUTORIAL_GUIDE.find(x => x.id === 'maritime').text;
-  assert.match(text, /anneau/);
-  assert.match(text, /point de port ⚓ que vous possédez/);
-  assert.match(text, /40 jours de mer/); // V17.9 : temps réel
+  // V17.16 : un port par nation, relié à toutes les autres (plus d'anneau).
+  assert.match(text, /Un port ⚓ par nation, relié à toutes les autres et à l’île/);
+  assert.match(text, /40 jours de mer vers une voisine, 60 vers une nation opposée, 80 vers l’île/);
   assert.match(text, /port \+ usine/);
   assert.match(text, /intercepté/);
   assert.match(text, /escorter/);

@@ -145,6 +145,8 @@ function completeRealtime(copy) {
   copy.bombardOrders = Array.isArray(copy.bombardOrders) ? copy.bombardOrders : [];
   copy.endOffer = copy.endOffer && typeof copy.endOffer === 'object' ? copy.endOffer : { peaceSince: null, nextOfferDay: null };
   copy.rt = copy.rt && typeof copy.rt === 'object' ? copy.rt : {};
+  // V17.16 : rencontres en mer à décider (champ absent tant qu'il n'y en a jamais eu : empreinte des anciennes parties intacte).
+  if ('pendingSeaContacts' in copy) copy.pendingSeaContacts = Array.isArray(copy.pendingSeaContacts) ? copy.pendingSeaContacts.filter(c => c && typeof c === 'object' && c.id) : [];
   return copy;
 }
 /** Une sauvegarde (objet brut ou décodé) est-elle une partie en temps réel ? */

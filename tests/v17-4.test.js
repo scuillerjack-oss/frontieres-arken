@@ -62,9 +62,9 @@ test('V17.4 : départ à l’équilibre — production 32, consommation 29,5, r�
     assert.equal(f.production, 3200, id); assert.equal(f.consumption, 2950, id); assert.equal(f.perDay, 250, id);
     assert.equal(f.reserve, 90000, id); assert.equal(f.granary, 576000, id); assert.equal(f.famine, false); assert.equal(f.alert, false);
   }
-  // V17.9b : le vrai départ de Valmorne (complément) reste nourri : +42 produits, 33,5 mangés.
+  // V17.16 : plus de complément de départ pour Valmorne — même départ que les autres nations.
   const v = E.foodStatus(E.createRealtimeGame({ map, playerNationId: ME, seed: 'v174' }), ME);
-  assert.equal(v.production, 4200); assert.equal(v.consumption, 3350);
+  assert.equal(v.production, 3200); assert.equal(v.consumption, 2950);
   day(s);
   assert.equal(E.foodStatus(s, ME).reserve, 90250, '+2,5 vivres le premier jour, compté en centièmes');
   day(s, 9);

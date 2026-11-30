@@ -1,6 +1,6 @@
 {
- "regles": "c349e2f13ba1db1f476a8f26e583901c49638e0361731f5e16b04490e4b31490",
- "carte": "5ef7e0991ac9c362b803ac8bc53f1a77fca4c7517fed17bf6ad70e6774151750",
+ "regles": "ae19e372f0b1e8c195908e2b3483821c2acb81ddd2c6d4881b705a4990fde88f",
+ "carte": "4f47442bf9b2c6010df577f464c5274384bb79bb7086fc2d4790b8504ee45090",
  "api": [
   "BALLOON_ORDER_KINDS",
   "CEASEFIRE_PROPOSAL_BONUS",
@@ -27,6 +27,7 @@
   "allAllied",
   "allyContribution",
   "answerPeaceOffer",
+  "answerSeaContact",
   "attackForecast",
   "availableForces",
   "balloonBuildStatus",
@@ -115,6 +116,7 @@
   "peaceDays",
   "peaceOfferPending",
   "pendingBalloonOrders",
+  "pendingSeaContacts",
   "perceivedForce",
   "perceivedStrength",
   "periodOfDay",
@@ -152,6 +154,7 @@
   "resolveInterturn",
   "respondToProposal",
   "retreatFromBattle",
+  "seaContactPending",
   "seaMoveRefusal",
   "seaRoutesFrom",
   "seaTravelTurns",
@@ -182,37 +185,37 @@
    "chaine": "f5d7ecee527971ba0e3e7d0073ff320cf4c55924c575ac955376f82e1e1f6d5d"
   },
   "script/empreinte-0/valmorne": {
-   "etat": "59c7a26af4ebd7d076d3b87ecc13ed0bb7e98f4140d1ce911563bea9d49e7106",
-   "journal": "ebeac625b885874b0dd077a7474159e4c2038b09fce5812e3c1e49cb902e8f73",
+   "etat": "3a6c7e89e92efcd573f30d56ac2c774076f801f133623779aaa43812506a21d7",
+   "journal": "24d63ad1e849690eae7c06c1b224753eb837e9f4d72a252c2f1add18ff44a64d",
    "classement": "281689df37527d15a1802603636ac98f53bc58929afbe745fc369eaee8a66276",
    "ordres": "3b485fed44f5d613cb53855dc6d188a6eab52786881508d5abc2baa7d098cfe8",
    "tour": 23,
    "fin": "player-eliminated",
    "vainqueur": "roc-epine",
    "evenements": 399,
-   "chaine": "96f132c214f8f6dc3ff996c10592df3fd40cd4189a03418560ff55d7022eb56e"
+   "chaine": "617d6b3691088dfa8ca5d49e04592224fd79c054a6927facc6b67ed2d1d7bb51"
   },
   "ia/empreinte-0/roc-epine": {
-   "etat": "baa9a5d46d6f2df0fbecd544d59253ff42cc20527f6bd096db1f6b63db02f8e6",
-   "journal": "b1d15acb85e0d7e389786f3bd2bf50d860fc9acb586506a42b926b707b958eb8",
+   "etat": "6a83fc3efcf7d758c950e0932759530d69392c9c798f9e3facdd46e41d1407d0",
+   "journal": "baf8df5a3b114b4d69b9c988f78b500d78536613c03853e5407b10f459f688c0",
    "classement": "056740a9f8c5e828f5cfe5960c5db2d61c139143055fbed67bf536552e33717c",
    "ordres": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "tour": 81,
    "fin": "turn-limit",
    "vainqueur": "roc-epine",
    "evenements": 1487,
-   "chaine": "5db015f89cb9a03de5c31d8db7a2f13787ec950695138d5f857e8c483a7927ea"
+   "chaine": "f7095b2c1e731a4f234885212c55a832e945144967112b9258e5d3078ffb9ff6"
   },
   "script/empreinte-0/roc-epine": {
-   "etat": "33b7518fbb37f4acab1e2ec08768680d4dfa34c9a238b7adc26c7a3e15382b50",
-   "journal": "00faac2f773c16fd311686df1e1f6b74fe8daaa3fb14d01fe1941e226c1fcb88",
+   "etat": "989b89e1a264d462fae5ed48cbff71b7d43f836952afed43f061ece16d397ff4",
+   "journal": "eb01264d3795734002da6b8ee7d4adfe8b12c98da6eed2bea96510b963fbdad7",
    "classement": "9f4f08a682786240749a2d482c92166b7c22ad4b97a033ed1882f7ada77dc250",
    "ordres": "03c26658b2abbdb3c7ff06cad962abe393adccc0f52776d9a0679e949293d719",
    "tour": 63,
    "fin": "player-eliminated",
    "vainqueur": "aurel",
    "evenements": 1099,
-   "chaine": "e9ec966e47864613cbf8b1902ed57dfd8f97797f1d2adb5324d41f36b80669f2"
+   "chaine": "baf2249690446c00110b5e8c94327ecf76e297ef905aa43adc88ebd11956a56d"
   },
   "ia/empreinte-0/noireflamme": {
    "etat": "32e04d2ba57b4302717da1c1926b890800526813e27eecf3ef075a613d898370",
@@ -226,26 +229,26 @@
    "chaine": "f304ecc8ef403cfa092d3e5fefe791ff07993e342b8147bdf1903c27e34fc621"
   },
   "script/empreinte-0/noireflamme": {
-   "etat": "4802757105f810b35384471bb2faf35dd5c1a9aab97dd7dd86dd2bbb915f9b21",
-   "journal": "972a3579762c3b6af3ba99d1b6bc4f0d1265d37c154fc43c12d599f3cf75a899",
+   "etat": "0a188ea7bf808865fa4d056be9b67c2ec1c37ae9f6493525c1bb0343988ffdea",
+   "journal": "ef70bdab1d4eca7ab3a913801c8c3c1edc559e148bee28c5402fbedd303b909f",
    "classement": "8e8de93cdcb054e3055811000b27d6ab6071b168bf8a787bb5c5e776015e3753",
    "ordres": "85e83077170ffb67ec6c0543a5af67e30fd7c4dc57b8752e6c079f6fa79fe58c",
    "tour": 56,
    "fin": "player-eliminated",
    "vainqueur": "aurel",
    "evenements": 1082,
-   "chaine": "df5525da66c75a1abb9865a0a9cbc23a925b5432d0b86a1f33ad154d764168f6"
+   "chaine": "7591d2f13ef8cdd8fb6e39d3cb5eccd29617eaaf67fcbefb7a515971fd1c5603"
   },
   "ia/empreinte-0/oroel": {
-   "etat": "d6220da6f84e6bf0f496bd2e1151fd6ee0d67aa9229708353dbd202a27529a65",
-   "journal": "ccfa79306c72419a04e62539239fc755612b39109490ce325a3526d46a3b4705",
+   "etat": "020f4d8a58daae6bd02c0eda747eee4d65d04f8602596b58bac9d9fd63d3713b",
+   "journal": "1ab31f96948aaf3ec2d4704c28d1b644b82ffac97ed1ca31b1795bcc2ee99b89",
    "classement": "b25c30492745058fddbb73fbe0196e9a461543ee1509672a46db7576edfe993f",
    "ordres": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "tour": 81,
    "fin": "turn-limit",
    "vainqueur": "oroel",
    "evenements": 1397,
-   "chaine": "6fb8cf8c9a340c7bb86153605e72e7428084a5aa3bc8d61a689ec280e05558a5"
+   "chaine": "3158bec399d2a31ffa33c17b3c0596245bcf9a31fbd5cca7dcc8b447888c91a1"
   },
   "script/empreinte-0/oroel": {
    "etat": "b4b5bd275c44adc930ea111ec4d3685918c36bc741fface446af3eea9314440a",
@@ -259,92 +262,92 @@
    "chaine": "cfefc306cb52b0f35a29da425441517a5fe5279d827e278c988cb89c327cba50"
   },
   "ia/empreinte-0/aurel": {
-   "etat": "1cfa33bcacd9a398ca1e9635fd40c0fd397dd47f5082a5482364f47846b8e592",
-   "journal": "a7ba0d4c044ae0daf675154aa6d9c214d6c8b2ca3970bb69facfe8591934543d",
+   "etat": "a194d0b2ecc5f6d483dfc78b3511d729caf6818ebfcc117f47f4cb967c6f075b",
+   "journal": "0d7b405315825e1789b1f107ab60d94d73ba7a5d73d36e568c88eeae4c8e02ef",
    "classement": "b96dda47847c498020b2c89a544fbe74b45e9da7d060ce5d4859f4b37b086b9e",
    "ordres": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "tour": 81,
    "fin": "turn-limit",
    "vainqueur": "oroel",
    "evenements": 1501,
-   "chaine": "0e8e59550c790fc79467424125b4de9ee9075ab022d05a7da1a2c1048d9c067f"
+   "chaine": "551621b4a44eaf321b6a51577b87e7f98343fe6be95b9bfeefaf455fb31c80dc"
   },
   "script/empreinte-0/aurel": {
-   "etat": "0cb03195d9964934791c605d3858d7e7c74ec835cc93ca31667b2de30071203d",
-   "journal": "1e371e93adbfa25f043101c875bd082f17d93255900dd8010d425aa6cb614e4e",
-   "classement": "c5bbbaa4fcd147b5ca6bb16c936dd4f301c74e05d09df662e6e1cf1cfb17f5cf",
-   "ordres": "8be97002f6730a2d4e885de9dff4b14d6d422738c57ee042e0fdca643a9d7b1f",
-   "tour": 81,
-   "fin": "turn-limit",
-   "vainqueur": "roc-epine",
-   "evenements": 1688,
-   "chaine": "a62f8eb110ed91440c83cb4e96a9079c056a756cfc34f1a7dff101e14b64e854"
+   "etat": "24f8c5f9ef9487f38c1bd48f3b79bb85c050236588a98fd9e7570850f46b09b7",
+   "journal": "b2747fc4ca1c18bca119257ac3ffb826a6a3102d7edba29d618e6ead49f38703",
+   "classement": "45e35d4ff7b0fa2e58204774b5a491cb26ea8f54b2f064618d5b195a5440e9f3",
+   "ordres": "fdfbc8af271b9842429036f6f9fc3bbf544ef6d2519e479ca87498fc11cdd170",
+   "tour": 67,
+   "fin": "player-eliminated",
+   "vainqueur": "noireflamme",
+   "evenements": 1392,
+   "chaine": "f05ce4aef9dda098a19bb917951c0adb95be47330f1588e5ae4f34df506596d7"
   },
   "sauvegarde/valmorne": {
-   "etat": "bc44c3a81e0504e742e402cf41cb24f87a47be39a7456c25323b29486be74a5e",
-   "journal": "eaf6e7ff2d3bb70845da7b926c56b821f349065fb1a12bf892214561ec3c947a",
+   "etat": "b0ccf004552a2aa4d7c9fa2707e071f3543741d395177a04e30999db07fffbb9",
+   "journal": "56d15a8c27810972e59f8dfb6399f24c45c42a04f41d5b6b41031b5772ed12b6",
    "classement": "2e3acc09d83cdadd308c96b8a1589b22245caee610d8d39ebc6cea6ff1b18f8d",
    "ordres": "cddac409af28e6cd68768222e4f17a494787c43071020f8edec5b86ed5e69c8e",
    "tour": 23,
    "fin": "player-eliminated",
    "vainqueur": "roc-epine",
    "evenements": 392,
-   "chaine": "09711950f08afbb49576bd223953e4210ffeb68f51a2f9f5a21f10564c30e5d1"
+   "chaine": "4c91b40a6621171346574be6ff722d8d7c39716d658bba32b850eb88982a18cc"
   },
   "atouts/valmorne": {
-   "etat": "3552652b82abe4ce4cfa9f3a38cc97098db0495492d2d8824de38c7a21ac90d7",
-   "journal": "5afd07c28dbddeccf1609d7e9eba61fc02326e14d84913948c214f989afb6eb2",
+   "etat": "5ee5f4faaac6bb5f769a9b2b6287d20613646c5353c634a3db14d166c5845b57",
+   "journal": "5bea9b0bd538aedf4cf9d1777a80c24ddca95e330b4979961dfc2cf4c4c4c564",
    "classement": "41bc08683849e7d7385dc82a90cf87a769d7b60d78d7f3176aa9ce1fbefa4754",
    "ordres": "790c32d59aea75a65bb4048f982f246d8ce4a00cc9fbab122c807a9cfac227e3",
    "tour": 15,
    "fin": "player-eliminated",
    "vainqueur": "roc-epine",
    "evenements": 272,
-   "chaine": "d5c0b8755ceb0b4a872f0bde297b376cd32a0cd8107d38c5dbacb11b866db12e"
+   "chaine": "ae2c6d82f522af94609e5b3866c6c0f703ea90a215a1024936427787f0a928ab"
   },
   "sauvegarde/roc-epine": {
-   "etat": "3b2d2bf5e92bb9fee410d2584196c0fdb4ff84f6c09637ed50a0623109c50a49",
-   "journal": "2358f2bbc8763e318aad5f5382cc337b8e241b839e2212b958e60798482b29a0",
+   "etat": "600abc82a093b0b8a57a0e297749277e76d1e584d472345f0e3e1b59047691d2",
+   "journal": "1807402916ca900380eb62595830198490a245e7a527c326b6155cb5e4d80a75",
    "classement": "2df3ced473cc2edf34ef0bed38deaeb3baca726c67fda2b56a63e2f45387fde2",
    "ordres": "c53701adcafa93201746fe439fa6edb29e6c5a8e89fd0f6e6af02a3b2bf9107a",
    "tour": 59,
    "fin": "player-eliminated",
    "vainqueur": "valmorne",
    "evenements": 1113,
-   "chaine": "9d1052e9915899bb70e7abb9301a6a7f499e2177cf88c6a39688a50d2c37ac62"
+   "chaine": "d3631317f9e7f962eabd06cf64ea62ed2db8640356620539ea93416bb2986331"
   },
   "atouts/roc-epine": {
-   "etat": "1775288f609fcd4b9168b7dc5e94f3d1eee2b76ced38d2f40d63aae9b17418f6",
-   "journal": "78a2c94841a195ac35ff0c127540456f991f5df53629007946ae87694b98ef68",
-   "classement": "32d96b9374215cdd378cc0aa97c0448f419acb635e2ba03b60d43f98131ebd02",
-   "ordres": "3990812f5976ba9c45cfa83a0ce709a28f22d596954cb0536c56ddebe173f5fa",
-   "tour": 81,
-   "fin": "turn-limit",
+   "etat": "228bc274f344386d4226ca1f59cb1490ba20f8e0f9c685e3c25d68d6fadd88ab",
+   "journal": "f4af9a0c99c6ee2a4d32034eae4a394e6b40a9a6d25ddb8de2faafa5d65471a7",
+   "classement": "4f68a2d09fc40fe6540ffdfb1cc5b24ae0955c39e97d2b47c1417a9e545a25cf",
+   "ordres": "f984c1e490d3846a5a9e5bf7856f22515c11da3a6efba9704c795d176735bcda",
+   "tour": 73,
+   "fin": "player-eliminated",
    "vainqueur": "noireflamme",
-   "evenements": 1520,
-   "chaine": "5109dfc5a407a3df34606f5af6ee32f59eca98c9d04ff375c9b82d24322576c9"
+   "evenements": 1374,
+   "chaine": "353126845e4ac27bd429bfba15953b0a3b21766ec6e77404ceb7ff7cd5114670"
   },
   "sauvegarde/noireflamme": {
-   "etat": "e7c36ad63030b9fc0f8c8f33791181452541e0596c9a0e72af7b18ed71c4022d",
-   "journal": "7bd1ea1b15b80408c3dfa525b01ab76957873256d49d91f89f7403585de94640",
+   "etat": "3fbf6eb87789f458b4b9c70b66c53d2ecf0bae8a0ba81bd6a863fb38a44d373d",
+   "journal": "e17f01a08f8499a7453d455b13e05c8cccaa4d0e9ad78f2de7178c7abd54c052",
    "classement": "2bf845256a70341af937b1d4fcbc24ed06021d5795f2f57a707dd6cd9c4b1e9e",
    "ordres": "b924e3d19808cb23121fe712b47a20db6a3125e79355016ddbe1e4756b3d0143",
    "tour": 51,
    "fin": "player-eliminated",
    "vainqueur": "aurel",
    "evenements": 938,
-   "chaine": "d678172e7f8a03d092105e91532f393554c2b2bd7fcadbe0f7b47b0d23e17912"
+   "chaine": "18f2a3d3868ee947312730c426301fccbe2f019db63f05d8a579a5d2da961fe3"
   },
   "atouts/noireflamme": {
-   "etat": "fb66963e233ba2dbf54793b18d4011571549902d5278809cf0bdbc0036cfd450",
-   "journal": "91c0ff85cad8b011b07a74c1e396478453beddeac51c931282a93446fa3d1156",
+   "etat": "887998606f74545427f28991787662697da0f7b5151666f87ac22f8c73a918ff",
+   "journal": "938f9ebcafb7d58e5adb944210fa31744b8beae4e3f88861f110ba211f4e05e7",
    "classement": "9f2dd5eadff1651ed35b30030ba6832ff3c6cdfb1cacb45e851dd49e88ba8b2f",
    "ordres": "82c4b79283f117b1f6c249c36b89085cbe9fa9c8923e4364f127493e4cbd98a0",
    "tour": 51,
    "fin": "player-eliminated",
    "vainqueur": "aurel",
    "evenements": 990,
-   "chaine": "4d8771ab526de13f07b99eb27b70246fec4a5bf79ff0e1651f15a6a6908bc499"
+   "chaine": "78abe72cdaea59a2035393c405ec18fd9f92bd1762b1cb7fe6190226dd81731e"
   },
   "sauvegarde/oroel": {
    "etat": "da7a7c95ce380de1b2f47b5769cd5fcc63758792a09fa453189e1eee889b8b36",
@@ -369,37 +372,37 @@
    "chaine": "e4dc994ed852d1b6465060e1814b68deab40dafaa6ba4ca44b4de8622b08dcc9"
   },
   "sauvegarde/aurel": {
-   "etat": "7b4c8e326d100f9d25e7fedce55affd5cb7565d4086075489e86c10ffa201fe8",
-   "journal": "2533e71d921340bbc4b0df4a30037a64842c8430c5baf8e044f644a6f62a8c28",
+   "etat": "b304249ba9a9692ab0e6f719d368b66c0f73032eee2e938f9d99fe6055ac01d7",
+   "journal": "b0042aa5febd06b4804662b540fb0404480ec009eacf1c33dff95eca137f6ecc",
    "classement": "386d61f08b06df8dfec810c1d1dfcddab0ca758d665fcfd43c69cb2f8a0c4d15",
-   "ordres": "7da0494986960317ecbf68283ce0990d06bb153588a98998777251073b246855",
+   "ordres": "cbe26e8d0646c1072e5b89740c36b2b630a78a8734c3ec1a02d4e1454a225bdf",
    "tour": 81,
    "fin": "turn-limit",
    "vainqueur": "roc-epine",
-   "evenements": 1717,
-   "chaine": "285b75fef6728e530c5eec34a90b777732813eb3d49149d9038f3c827839b548"
+   "evenements": 1716,
+   "chaine": "10a610ff9f2da46068ec17fccc88d316f54f2a67018d43e014afa969206340ae"
   },
   "atouts/aurel": {
-   "etat": "8dc868cb18ae838bdcc26d976f26f16f6ccde0588e647a1ac18c429d938404df",
-   "journal": "32ea44ed432a05ea6bb6f62a840ddf68be594fd52e5e67f2279462f093f6677c",
-   "classement": "d64852f863f36c0e9619f93d51be3c06738f9af1f3758a18df7f7577195ff295",
-   "ordres": "9b3bf97801e51fb940aed452f760435abf13e87c66e5c16a7f4309c2d72c3836",
-   "tour": 47,
+   "etat": "1310d01111f41bf6cba2928be1e4bea19281397bcd8c5025924e0afb35e3964e",
+   "journal": "5da12364e3da5c4dc40c0934c76def316c79a8a17f3966731371a77ffa880a4d",
+   "classement": "fe7ca08d92573327c5339a54f2f3329fb83ca3e06b9498d840f412a9b93c4a1b",
+   "ordres": "1c08e93d3470b2b3ecf13888cae6d959afec8024f4cdb9a8479cd2d5ffd131fb",
+   "tour": 46,
    "fin": "player-eliminated",
    "vainqueur": "roc-epine",
-   "evenements": 849,
-   "chaine": "9d8ed285a4be7d608d9e925a7b526d9fe015e618cf4292fcc8d7b15c2b63bf48"
+   "evenements": 812,
+   "chaine": "1405e765ca96b903c12674f61b61ff836c9c2f182deada5f436aa0b9b59e576c"
   },
   "tutoriel": {
-   "etat": "4f846eccd7b1d1792704636c983257d8f916dfba4f6abef22f40e16cfb5b2d37",
-   "journal": "3d07d903d5f270c533f71ca9b04f52cbedcb7424482ea7cc2b35555c8d419bad",
+   "etat": "cde90185899833ed27c7ce4300c984cc854957d4d03a5af24694e00482fc6633",
+   "journal": "3dd8771f3506e326f2b828a8f27b91cb890e75d84a880d27dd32bf580c9c5efa",
    "classement": "8ce7af48ae8da6d6bb9b6c1aec87670f61ee1715eefbf3b245666f1664fbdc50",
    "ordres": "cb91d48f237111f72832559740440cab222735c68c4647a048df7752f738f213",
    "tour": 27,
    "fin": "player-eliminated",
    "vainqueur": "roc-epine",
    "evenements": 251,
-   "chaine": "4aac8b624660550a8ae7d532073349a5e96df54265620bbcf23e67d716910945"
+   "chaine": "fb90e240fa0137ee1439cc991fd3972e966be9bd8874eb52b8d4e24c6b0a4a65"
   }
  }
 }

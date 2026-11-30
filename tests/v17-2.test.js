@@ -208,9 +208,9 @@ test('V17.2 : plusieurs nations (B2) — une 2e nation en guerre rejoint la bata
 
 test('V17.2 : débarquement — bataille en 3 assauts à 85 % ; repoussé, le convoi rembarque et rentre (même durée que l\'aller)', () => {
   const s = game();
-  s.provinces.p05.units = inf(250); s.provinces.p05.buildings.fort = 3; s.provinces.p05.buildings.port = 0; s.provinces.p05.warships = 0;
-  s.provinces.p02.units.infantry = 300; war(s, ME, 'roc-epine');
-  const r = E.queueMoveOrder(s, map, { nationId: ME, fromId: 'p02', toId: 'p05', units: { infantry: 300 } }); assert.ok(r.ok, r.error);
+  s.provinces.p07.units = inf(250); s.provinces.p07.buildings.fort = 3; s.provinces.p07.buildings.port = 0; s.provinces.p07.warships = 0;
+  s.provinces.p03.units.infantry = 300; war(s, ME, 'roc-epine');
+  const r = E.queueMoveOrder(s, map, { nationId: ME, fromId: 'p03', toId: 'p07', units: { infantry: 300 } }); assert.ok(r.ok, r.error);
   E.executePendingOrders(s, map);
   const c = s.transports[0], ev = s.events.length;
   untilDay(s, c.arriveDay + 8);
@@ -218,7 +218,7 @@ test('V17.2 : débarquement — bataille en 3 assauts à 85 % ; repoussé, le co
   assert.equal(a.length, 3); assert.equal(a[0].naval, true); assert.deepEqual(a.map(x => x.day - a[0].day), [0, 3, 6]);
   const b = evs(s, ev, 'battle')[0]; assert.equal(b.naval, true); assert.equal(b.landingPct, Math.round(RULES.combat.landingPenalty * 100));
   const back = s.transports.find(t => t.returning && t.nationId === ME);
-  assert.ok(back, 'le convoi rentre'); assert.equal(back.toId, 'p02'); assert.equal(back.turns, c.turns); assert.equal(back.arriveDay - back.departDay, c.turns);
+  assert.ok(back, 'le convoi rentre'); assert.equal(back.toId, 'p03'); assert.equal(back.turns, c.turns); assert.equal(back.arriveDay - back.departDay, c.turns);
   assert.ok(evs(s, ev, 'battle-retreat').some(e => e.naval && e.reason === 'repelled'));
 });
 
@@ -240,7 +240,7 @@ const awaitImport = await import('../src/domain/realtime/battles.js');
 
 test('V17.2 : bombardement en ordre permanent — tous les 10 jours, +4 par navire, +10 au plus ; s\'arrête à la paix ; brèche qui se referme', () => {
   const s = game();
-  const from = 'p02', to = 'p05';
+  const from = 'p03', to = 'p07';
   s.provinces[to].buildings.fort = 2; s.provinces[to].buildings.port = 0; s.provinces[from].warships = 3; war(s, ME, 'roc-epine');
   const st = E.bombardStatus(map, s, { nationId: ME, fromId: from });
   assert.ok(st.ok, st.reason);

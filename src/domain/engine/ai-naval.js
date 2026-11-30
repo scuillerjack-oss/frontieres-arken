@@ -109,7 +109,10 @@ export function aiNavalOrders(state, map, nationId, owned, base, threshold, canA
     // Marge plus prudente que sur terre : la cible a plusieurs tours pour se renforcer pendant la traversée.
     // V14.1 (cahier V14 §3 point 4) : un peu plus de goût pour la mer — marge réduite (0,25 → 0,10) sauf vers une
     // capitale (0,35 : pas de débarquement suicide sur les capitales).
-    const isCap = id => Object.values(state.nations).some(n => n.capitalId === id);
+    // V17.16 (temps réel, un port par nation) : le port d'une île touche sa capitale, qui renforce en 2 jours pendant la
+    // bataille ; l'IA compte ce débarquement comme un débarquement sur la capitale (marge plus forte, armée plus grosse).
+    const capNext = id => isRealtime(state) && Object.values(state.nations).some(n => (map.provinces.find(d => d.id === n.capitalId)?.landConnections || []).includes(id));
+    const isCap = id => Object.values(state.nations).some(n => n.capitalId === id) || capNext(id);
     // V15.1 : une capitale dont la nation se bat déjà contre un tiers est moins périlleuse à viser (elle a moins de renforts à y envoyer).
     const busy = owner => Object.keys(state.nations).some(n => n !== nationId && n !== owner && pairWar(state, owner, n));
     // V15.1 : tard dans la partie, une côte qu'on ne voit pas est sûrement bien plus garnie que l'estimation prudente.

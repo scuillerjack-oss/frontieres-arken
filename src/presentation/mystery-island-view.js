@@ -32,7 +32,7 @@ export function islandSheetView(state, map, playerId, name, provinceName) {
   const routes = seaRoutesFrom(map, MYSTERY_ISLAND_ID).map(r => r.via);
   const myPorts = routes.filter(id => state.provinces[id]?.ownerId === playerId).map(provinceName);
   const D = RULES.realtime.durations, rt = state.mode === 'realtime'; // V17.5b : en jours en temps réel
-  const route = `⛵ Routes : ${rt ? `${MI.routeTurns * D.landPerSeaTurn} jours` : `${MI.routeTurns} tours`} depuis chacun des 10 ports, 2 par nation (contre ${rt ? `${RULES.naval.ringTurns * D.landPerSeaTurn} jours` : RULES.naval.ringTurns} entre deux nations voisines) ; depuis l’île, débarquement chez n’importe quelle nation${myPorts.length ? `. Vous embarquez pour l’île depuis ${myPorts.join(', ')}` : ''}`;
+  const route = `⛵ Routes : ${rt ? `${MI.routeTurns * D.landPerSeaTurn} jours` : `${MI.routeTurns} tours`} depuis le port de chaque nation (contre ${rt ? `${RULES.naval.ringTurns * D.landPerSeaTurn} jours` : RULES.naval.ringTurns} entre deux nations voisines, ${rt ? `${RULES.naval.farTurns * D.landPerSeaTurn} jours` : RULES.naval.farTurns} entre nations opposées) ; depuis l’île, débarquement chez n’importe quelle nation${myPorts.length ? `. Vous embarquez pour l’île depuis ${myPorts.join(', ')}` : ''}`;
   const chips = [
     `🏝 ${MYSTERY_ISLAND_NAME} : ${status}. Garnison toujours visible par tous`,
     bank, route,

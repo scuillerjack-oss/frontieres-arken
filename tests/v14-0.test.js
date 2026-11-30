@@ -14,7 +14,7 @@ import { reputation } from '../src/domain/leaders.js';
 import { talkLineLists } from '../src/domain/talk.js';
 import { truceWarning } from '../src/presentation/truce-warning.js';
 import { COMBAT_TYPES, totalHp, legacyForce } from '../src/domain/combat.js';
-import { arkenV9Map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as arkenV9Map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant
 import { createGameState } from '../src/state/create-game-state.js';
 import { map, freshState, assertInvariants } from './helpers/fixtures.js';
 

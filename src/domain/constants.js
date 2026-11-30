@@ -42,7 +42,8 @@ export const RULES = Object.freeze({
   // (les dégâts reçus par la garnison sont divisés par ce facteur).
   // V13.3 (Jack : « +30 % ne se sent pas ») : la forteresse retirait 10 / 20 / 30 % des dégâts reçus (V16.0 : 5 / 10 / 15 %)
   // (avant : dégâts divisés par 1,1 / 1,2 / 1,3, soit seulement −9 / −17 / −23 %).
-  fortDefense:[1,1/.95,1/.9,1/.85], // V16.0 (Jack) : −5 % de dégâts reçus par niveau (avant −10 %)
+  // V17.16 (Jack, 30/11/2026) : −3,33 % de dégâts reçus par niveau, −10 % au niveau 3 (V16.0 : −5 %, −15 % au niveau 3).
+  fortDefense:[1,1/(1-.1/3),1/(1-.2/3),1/.9],
   navalTransportPowerFactor:.12,
   warChestAmount:30,
   // V10 : prise de la capitale d'une nation = le conquérant reçoit cette part du trésor actuel du vaincu.
@@ -106,7 +107,8 @@ export const RULES = Object.freeze({
   // tours, length = longueur de la route en unités de la carte (1536 × 1536). 1 tour = 1 étape en mer.
   // V17.11 : ringTurns = durée unique des 5 routes de l'anneau sur la carte Leonardo (map.equalSeaRoutes), toujours plus
   // courte que les 10 routes vers l'île (mysteryIsland.routeTurns). Temps réel : × durations.landPerSeaTurn (40 et 80 jours).
-  naval:{ stageLength:150, minTurns:2, ringTurns:2 },
+  // V17.15 : farTurns = routes entre nations non voisines (60 jours en temps réel), toujours plus courtes que l'île (80).
+  naval:{ stageLength:150, minTurns:2, ringTurns:2, farTurns:3 },
   // V14.4 (retour de Jack : « débarquements presque toujours repoussés par les forteresses ») : bombardement d'une
   // forteresse côtière par les navires de guerre. Brèche = part de la protection de la forteresse neutralisée (en %).
   // Calibré par simulation : docs/V14.4-cahier-des-charges.md, Réalisé, Équipe gameplay.

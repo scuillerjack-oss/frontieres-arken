@@ -9,7 +9,8 @@ import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { addStationed, hasPassage } from '../passage.js';
 import { addToProvince, emptyForceLocal, fight, lossCount, unitCount } from './battles.js';
 import { isPortPoint, laneOf, routeTurns, seaDestinations, seaRoutesFrom } from './sea-routes.js';
-import { departureDiplomacy, pairWar, provinceDef } from './shared.js';
+import { ensureWar } from './diplomacy.js';
+import { departureDiplomacy, pairTreaty, pairWar, provinceDef } from './shared.js';
 import { continueRoute, routeFields } from '../realtime/itinerary.js';
 
 // --- V10 marine : convois, étapes en mer, interceptions, débarquements (docs/V10-marine.md) -----------------
@@ -89,6 +90,82 @@ function convoysMeet(state, x, y) {
   if (met) { (x.met ||= []).push(y.id); (y.met ||= []).push(x.id); }
   return met;
 }
+// --- V17.16 : rencontres en mer (demande de Jack, docs/V17-cahier-des-charges.md « V17.16 — rencontres en mer ») ------------
+// Ennemis : combat naval automatique (ci-dessus). Alliés : rien. Neutres (ni guerre ni alliance) dont l'un des convois est au
+// joueur humain : « rencontre à décider » (state.pendingSeaContacts, sauvegardée) ; l'interface met le jeu en pause et pose
+// la question « Engager le combat ? ». Neutres entre deux IA : l'IA laisse passer (rien). Une seule question par paire.
+const humanPlayer = state => {
+  const me = state.playerNationId;
+  return me && state.controllers?.[me] !== 'ai' && !state.nations?.[me]?.eliminated ? me : null;
+};
+/** Effectif annoncé d'un convoi croisé : arrondi (« ≈ N unités »). */
+export const roughAmount = n => n >= 10 ? Math.max(10, Math.round(n / 10) * 10) : n;
+function neutralContact(state, x, y) {
+  if (state.mode !== 'realtime' || state.tutorialMode) return; // V17.16 : jamais de question dans le tutoriel
+  const me = humanPlayer(state);
+  if (!me || (x.nationId !== me && y.nationId !== me)) return; // deux IA neutres : elles laissent passer
+  if (pairTreaty(state, x.nationId, y.nationId, 'alliance')) return; // alliés : rien
+  if (!convoysMeet(state, x, y)) return;
+  const [mine, other] = x.nationId === me ? [x, y] : [y, x];
+  state.seaContactSequence = Math.max(1, Number(state.seaContactSequence) || 1);
+  const contact = { id: `sc${state.seaContactSequence++}`, day: state.day, nationId: other.nationId, convoyId: mine.id, otherId: other.id,
+    amount: roughAmount(unitCount(legacyForce(other))), warships: Number(other.warships) || 0, myWarships: Number(mine.warships) || 0,
+    fromId: mine.fromId, toId: mine.toId, truce: pairTreaty(state, me, other.nationId, 'ceasefire') };
+  (state.pendingSeaContacts ||= []).push(contact);
+  state.events.push({ turn: state.turn, type: 'sea-contact', nationId: me, target: other.nationId, contactId: contact.id, convoyId: mine.id, otherConvoyId: other.id,
+    fromId: mine.fromId, toId: mine.toId, amount: contact.amount, warships: contact.warships });
+}
+/** Deux convois ennemis sans aucun navire de guerre : personne ne peut tirer. Une ligne au journal si le joueur est concerné. */
+function unarmedCrossing(state, x, y) {
+  const me = humanPlayer(state);
+  if (state.mode !== 'realtime' || !me || (x.nationId !== me && y.nationId !== me) || !convoysMeet(state, x, y)) return;
+  const [mine, other] = x.nationId === me ? [x, y] : [y, x];
+  state.events.push({ turn: state.turn, type: 'sea-crossing', nationId: me, target: other.nationId, convoyId: mine.id, otherConvoyId: other.id, fromId: mine.fromId, toId: mine.toId, unarmed: true });
+}
+/** Rencontres à décider encore valables (les deux convois toujours en mer) ; les autres sont oubliées. */
+export function pendingSeaContacts(state) {
+  if (!Array.isArray(state.pendingSeaContacts) || !state.pendingSeaContacts.length) return [];
+  const alive = id => (state.transports || []).some(t => t.id === id && convoyAlive(t));
+  state.pendingSeaContacts = state.pendingSeaContacts.filter(c => alive(c.convoyId) && alive(c.otherId) && !pairWar(state, state.playerNationId, c.nationId));
+  return state.pendingSeaContacts;
+}
+/** Une question « Engager le combat ? » attend-elle le joueur ? (le temps ne doit pas avancer) */
+export const seaContactPending = state => pendingSeaContacts(state).length > 0;
+/** Combat naval immédiat entre deux convois (le premier attaque). Convois coulés retirés. */
+function convoyBattle(state, atk, def) {
+  const survivors = navalClash(state, { attackerId: atk.nationId, attackerForce: legacyForce(atk), t: def, kind: 'sea', provinceId: def.via });
+  writeConvoy(atk, survivors);
+  state.transports = state.transports.filter(convoyAlive);
+}
+/**
+ * Réponse du joueur à une rencontre en mer. `engage` : guerre déclarée à cette nation (règles de guerre existantes :
+ * ensureWar — trahison si une trêve récente est rompue) et bataille navale tout de suite ; les autres rencontres
+ * en attente avec la même nation deviennent aussi des combats (nations désormais ennemies). Sinon : rien, les deux continuent.
+ */
+export function answerSeaContact(state, { contactId, engage }) {
+  const list = pendingSeaContacts(state), c = list.find(x => x.id === contactId);
+  if (!c) return { ok: false, error: 'Ces convois se sont éloignés' };
+  const me = state.playerNationId;
+  if (!engage) {
+    state.pendingSeaContacts = list.filter(x => x !== c);
+    state.events.push({ turn: state.turn, type: 'sea-contact-pass', nationId: me, target: c.nationId, contactId: c.id, convoyId: c.convoyId, fromId: c.fromId, toId: c.toId, day: state.day });
+    return { ok: true, engaged: false };
+  }
+  if (pairTreaty(state, me, c.nationId, 'alliance')) { state.pendingSeaContacts = list.filter(x => x !== c); return { ok: false, error: 'Vous êtes alliés : pas de combat' }; }
+  const from = state.events.length;
+  ensureWar(state, me, c.nationId);
+  const fights = list.filter(x => x.nationId === c.nationId);
+  state.pendingSeaContacts = list.filter(x => x.nationId !== c.nationId);
+  let battles = 0;
+  for (const f of [c, ...fights.filter(x => x !== c)]) {
+    const mine = state.transports.find(t => t.id === f.convoyId), other = state.transports.find(t => t.id === f.otherId);
+    if (!mine || !other || !convoyAlive(mine) || !convoyAlive(other)) continue;
+    if (!mine.warships && !other.warships) { state.events.push({ turn: state.turn, type: 'sea-crossing', nationId: me, target: c.nationId, convoyId: mine.id, otherConvoyId: other.id, fromId: mine.fromId, toId: mine.toId, unarmed: true }); continue; }
+    convoyBattle(state, mine, other); battles++;
+  }
+  for (let i = from; i < state.events.length; i++) if (!Number.isFinite(state.events[i].day)) state.events[i].day = state.day;
+  return { ok: true, engaged: true, battles };
+}
 /** V17.1 : jours de traversée restants au moment de l'interception par le port d'arrivée (1 étape au tour par tour). */
 const interceptAt = state => state.mode === 'realtime' ? RULES.realtime.durations.interceptDaysLeft : 1;
 function navalEncounters(state) {
@@ -98,8 +175,9 @@ function navalEncounters(state) {
     const here = atSea.filter(t => laneKey(t) === lane);
     for (let i = 0; i < here.length; i++) for (let j = i + 1; j < here.length; j++) {
       const x = here[i], y = here[j];
-      if (x.nationId === y.nationId || !pairWar(state, x.nationId, y.nationId) || !convoyAlive(x) || !convoyAlive(y)) continue;
-      if (!x.warships && !y.warships) continue;
+      if (x.nationId === y.nationId || !convoyAlive(x) || !convoyAlive(y)) continue;
+      if (!pairWar(state, x.nationId, y.nationId)) { neutralContact(state, x, y); continue; } // V17.16
+      if (!x.warships && !y.warships) { unarmedCrossing(state, x, y); continue; }
       if (!convoysMeet(state, x, y)) continue;
       // Le convoi le mieux armé est l'agresseur (égalité : identifiant le plus petit) ; tout le monde tire en même temps.
       const [atk, def] = (y.warships > x.warships) ? [y, x] : [x, y];

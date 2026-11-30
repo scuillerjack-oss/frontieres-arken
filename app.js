@@ -21,6 +21,7 @@ import { openCoalition } from './src/presentation/ui/event-popups.js';
 import { installLive } from './src/presentation/ui/live-ui.js';
 import { installRealtime } from './src/presentation/ui/realtime-ui.js';
 import { installRanking } from './src/presentation/ui/ranking-ui.js';
+import { installSeaContact } from './src/presentation/ui/sea-contact-ui.js';
 import { installAds } from './src/presentation/ui/ad-ui.js';
 import { openArmy, openHelp, openPalmares, renderJournal, resolveTurn } from './src/presentation/ui/turn-flow.js';
 import {
@@ -94,5 +95,6 @@ function handleAppBack(){
 installAudio();addEventListener('popstate',handleAppBack);addEventListener('resize',measureFrame);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');setup();startPlay();installLive(); // V16.4 : tour en direct
 installRealtime(); // V17.1 : partie en temps réel (horloge des jours)
 installRanking(); // V17.8 : écran 🏆 et paix générale
+installSeaContact(); // V17.16 : « Attention, troupes détectées » (rencontre en mer avec une nation neutre)
 installAds(); // V17.7 : icône 🎁 (pub récompensée) ; pubs imposées aux moments calmes (realtime-ui.js)
 

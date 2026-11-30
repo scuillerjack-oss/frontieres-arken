@@ -41,6 +41,7 @@ const ASSETS=[
   './src/presentation/ui/premium-ui.js',
   './src/presentation/ranking-view.js',
   './src/presentation/ui/ranking-ui.js',
+  './src/presentation/ui/sea-contact-ui.js',
   './src/presentation/ui/map-units-layer.js',
   './src/domain/engine/ai-help.js',
   './src/domain/engine/ai-naval.js',

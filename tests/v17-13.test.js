@@ -70,14 +70,15 @@ test('V17.13 : itinéraire le plus rapide par ses provinces et celles d’un all
   assert.equal(p.days, p.legs.reduce((n, l) => n + l.days, 0) + STOPOVER_DAYS);
   const isle = planItinerary(map, s, 'valmorne', 'p01', 'p21');
   assert.deepEqual(isle.legs.map(l => l.type), ['land', 'sea']);
-  // Sans alliance, on ne traverse pas Oroël : rien au-delà de ses ports.
+  // V17.15 : un port par nation, relié à tous les autres. Sans alliance, on ne traverse pas Oroël : rien au-delà de son port.
   const reach = reachableProvinces(map, s, 'valmorne', 'p01');
-  assert.ok(reach.has('p14') && reach.has('p21') && !reach.has('p13') && !reach.has('p16'));
-  // Avec l'alliance, l'autre bout de la carte devient atteignable en un ordre (escales chez l'allié).
+  for (const id of ['p07', 'p09', 'p13', 'p19', 'p21']) assert.ok(reach.has(id), id);
+  assert.ok(!reach.has('p14') && !reach.has('p16'));
+  // Avec l'alliance, l'intérieur d'Oroël devient atteignable en un ordre (escale à Glacenoire).
   ally(s, 'valmorne', 'oroel');
   assert.ok(reachableProvinces(map, s, 'valmorne', 'p01').has('p16'));
-  const far = planItinerary(map, s, 'valmorne', 'p01', 'p09'); // Noireflamme, par les ports d'Oroël
-  assert.ok(far && far.path.includes('p13') && far.legs.length >= 3, JSON.stringify(far?.path));
+  const far = planItinerary(map, s, 'valmorne', 'p01', 'p15');
+  assert.deepEqual(far.path, ['p01', 'p03', 'p13', 'p15'], JSON.stringify(far?.path));
   assert.ok(!reachableProvinces(map, s, 'valmorne', 'p01').has('p10')); // au-delà d'une province ennemie : non
   assert.equal(planItinerary(map, s, 'valmorne', 'p01', 'p01'), null);
 });

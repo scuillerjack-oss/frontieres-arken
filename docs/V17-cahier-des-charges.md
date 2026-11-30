@@ -2050,3 +2050,79 @@ bouton hors écran, 0 erreur JS (hors favicon du serveur local).
 simulations montrent que le Conquérant s'effondre (0,5 conquête par partie au lieu de 3, 0 victoire sur 40) : chaque nation
 n'a plus qu'un point de débarquement, son port, toujours le mieux défendu, et toutes les nations peuvent l'atteindre. Question
 posée à Jack avant de fusionner.
+
+## V17.16 — un port par nation, routes vers toutes les nations, forteresses à −3,33 % (demandes de Jack du 30/11/2026)
+
+**Ce qui a été fait.**
+- **Un port par nation**, voisin de sa capitale : Branvale (Valmorne), Basse-Roche… voir `PORTS_V9` (p03, p07, p09, p13, p19).
+  Choix : aucune route droite ne traverse une île (vérifié par calcul de segments). Les autres points de port ne sont plus
+  des ports.
+- **Routes vers toutes les nations** : 10 routes de nation à nation + 5 vers l'île. Les routes ne sont pas dessinées pour
+  le joueur. Durées cohérentes avec la carte : nations voisines sur la couronne 40 jours, nations opposées 60 jours, île
+  80 jours (inchangée). Choix de l'équité : les vraies distances entre ports sont très inégales (Noireflamme – Oroël :
+  322, Valmorne – Solmara : 1 175) ; des durées au mètre près avantageraient certaines nations. Jack : « s'il y a 30 jours
+  entre deux voisines, il ne faut pas la même durée pour aller à l'opposé » — respecté (40 / 60).
+- **Forteresses** : −3,33 % de dégâts reçus par niveau, −10 % au niveau 3 (avant −5 % / −15 %).
+- **IA** : un débarquement sur un port voisin d'une capitale compte comme un débarquement sur la capitale (marge plus
+  forte : la capitale renforce le port pendant la bataille). Héros : un agresseur devient « menace publique » à sa 3e
+  victime (avant 2), coalition 35 % (avant 60 %), riposte dès 80 % de sa force (avant 50 %).
+- **Valmorne** : bonus de départ de la V17.9b retiré (+40 fantassins à 2 provinces, une ferme) — il compensait une
+  capitale sans port, ce qui est désormais le cas de toutes.
+- Tour par tour (gelé, tests de non-régression) : garde l'ancienne géographie (`arkenV9MapClassic`).
+
+**Calculs demandés par Jack (100 parties d'IA, temps réel, mêmes graines).**
+
+| Réglage | Victoires par nation | Conquérant | Éliminations / partie | Parties avec élimination avant 2 ans |
+|---|---|---|---|---|
+| V17.14 (2 ports, anneau) | 14 à 27 % (Valmorne 27) | 9 % | 1,2 | 19 |
+| 1 port, routes partout, forts −5 % | 14 à 25 % | 4 % | 2,1 | 46 |
+| idem, forts −3,33 % | 11 à 32 % (Valmorne 32) | 7 % | 2,15 | 44 |
+| idem, **sans aucune forteresse** | 14 à 31 % | 7 % | 2,2 | 44 |
+| idem, forts −3,33 %, sans bonus Valmorne | 18 à 23 % | 7 % | 2,15 | 55 |
+| **retenu** (+ réglages IA ci-dessus) | **17 à 22 %** | **8 %** | 2,14 | 56 |
+
+Conclusions : les forteresses ne sont pas la cause (même sans forteresse, le Conquérant reste à 7 %) ; l'équilibre entre
+nations est le meilleur mesuré depuis la V17 ; le Conquérant gagne autant qu'avant (8 % contre 9 %), loin des 30-35 % voulus
+face à un joueur passif ; les parties sont plus violentes (2 éliminations par partie au lieu de 1). Le Traître devient le
+caractère qui attaque le plus (test V17.5b mis à jour, écart signalé à Jack) : équilibrage des caractères à reprendre.
+## V17.16 — rencontres en mer (demande de Jack du 30/11/2026)
+
+> « Sur terre comme en mer, si des troupes ennemies se croisent, elles entrent en guerre automatiquement (combat). Si ce sont
+> des troupes alliées, il ne se passe rien. Si ce sont des troupes neutres qui se croisent en mer, il faut mettre le jeu en
+> pause avec un message d'alerte. » (branche `v17.16-rencontres-mer`, partie de `v17.16-un-port`)
+
+**Ce qui existait déjà.** En mer, deux convois de nations en guerre sur la même route se battaient une fois (sens opposés : le
+jour où leurs positions se croisent ; même sens : à moins de `meetSameDirectionDays` jours), si l'un au moins avait des navires
+de guerre (seuls les navires tirent). Sur terre, deux armées en sens opposés sur la même frontière se battaient si toutes deux
+partaient attaquer l'autre (entrer chez quelqu'un = guerre). Rien n'était prévu pour deux convois neutres.
+
+**Réalisé.**
+- **Mer, ennemis** : comportement existant gardé (combat naval automatique avec le moteur de combat existant, `navalClash`).
+  Convois ennemis sans aucun navire de guerre : pas de combat possible ; si le joueur est concerné, une ligne au journal
+  (« aucun navire de guerre de part et d'autre, pas de combat possible »).
+- **Mer, alliés** : rien.
+- **Mer, neutres (ni guerre ni alliance) dont l'un des convois est au joueur** (que le joueur croise une IA ou l'inverse) :
+  le moteur (`engine/convoys.js`) enregistre une rencontre à décider dans `state.pendingSeaContacts` (sauvegardée ; champ créé
+  seulement à la première rencontre, donc les empreintes des anciennes parties ne bougent pas) et un événement `sea-contact`.
+  Tant qu'une rencontre attend, `advanceDay` n'avance plus (le temps est arrêté, aussi après rechargement) ; `advanceDays`
+  s'arrête dessus. Une seule question par paire de convois (registre `met` existant). Rencontre oubliée si l'un des deux
+  convois a disparu entre-temps.
+- **Fenêtre** (`src/presentation/ui/sea-contact-ui.js`, `#seaContactDialog` dans `index.html`) : le jeu passe EN PAUSE et
+  affiche « ⚠ Attention, troupes détectées — un convoi de <nation> (≈ N unités, dont X navires de guerre) croise le vôtre en
+  mer… Engager le combat ? ». Avertissements : aucun navire de guerre des deux côtés (personne ne tirerait), trêve en cours
+  (l'attaquer peut être une trahison). Boutons :
+  - **Engager le combat** : guerre déclarée à cette nation (règles existantes `ensureWar` : traités rompus, trahison si
+    alliance/trêve récente) et bataille navale tout de suite (le joueur attaque) ; les autres rencontres en attente avec la
+    même nation deviennent aussi des combats.
+  - **Laisser passer** : rien, les deux convois continuent.
+  Après la réponse : sauvegarde, bandeaux, et le temps repart s'il tournait avant la question. Le bouton « retour » ne ferme
+  pas la question (elle se rouvre). Pas de pub imposée tant qu'une question attend.
+- **Neutres entre deux IA** : l'IA laisse passer (rien, aucune trace sur les convois).
+- **Terre** : deux armées de nations DÉJÀ en guerre qui se croisent se battent maintenant aussi quand l'une rentre chez elle
+  (avant : seulement si les deux partaient attaquer). Alliés : jamais. Neutres : ne peuvent pas se croiser chez eux (entrer
+  chez l'autre = guerre, règle existante) ; neutres en transit chez un tiers : rien.
+- **Journal** : une ligne par rencontre — combat en mer (« Interception en pleine mer… », existant), contact neutre
+  (« ⚠ Troupes détectées… »), laisser passer (« Vous laissez passer le convoi de… »), croisement sans navire de guerre.
+- **Tests** : `tests/v17-16-rencontres.test.js` (ennemis sens opposés → combat une fois ; alliés → rien ; neutres joueur →
+  rencontre en attente et temps arrêté ; « Engager » → guerre + combat ; « Laisser passer » → rien ; deux IA neutres → rien ;
+  sauvegarde/rechargement avec rencontre en attente ; terre ennemis/alliés ; branchements de l'interface).

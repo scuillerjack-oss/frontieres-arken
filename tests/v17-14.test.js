@@ -17,8 +17,8 @@ test('V17.14 : en temps réel, toutes les capitales sont à l’intérieur des t
     assert.ok(!isPortPoint(map, cap));
     assert.ok(def(cap).landConnections.some(n => def(n).port), `${cap} touche un port de sa nation`);
   }
-  // Comme Valmorne : voisine des deux ports quand l'île le permet (Oroël : Nordhème ne touche que Glacenoire).
-  for (const id of ['valmorne', 'roc-epine', 'noireflamme', 'aurel']) assert.equal(def(CAPITALS_V9[id]).landConnections.filter(n => def(n).port).length, 2, id);
+  // V17.15 : un seul port par nation, toujours voisin de la capitale.
+  for (const id of Object.keys(CAPITALS_V9)) assert.equal(def(CAPITALS_V9[id]).landConnections.filter(n => def(n).port).length, 1, id);
 });
 test('V17.14 : la garnison de capitale suit la capitale ; Valmorne inchangée', () => {
   const s = createRealtimeGame({ map, playerNationId: 'valmorne', seed: 'capitales-2' });

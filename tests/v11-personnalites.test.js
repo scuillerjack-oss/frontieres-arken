@@ -1,7 +1,7 @@
 // V11 — personnalités des dirigeants, diplomatie IA, tension et échanges publics (docs/V11-contrat.md).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { createGameState } from '../src/state/create-game-state.js';
 import { resolveInterturn, planAIOrders, queueDiplomaticOrder, setRelation, journalEntry, eventKnownToPlayer, buildTurnJournal, gameRanking } from '../src/domain/game-engine.js';
 import { encodeSave, decodeSave, migrateSave } from '../src/persistence/save-codec.js';

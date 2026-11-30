@@ -17,7 +17,7 @@ import { RULES } from '../src/domain/constants.js';
 import { launchView, wholeMapView, showsWholeMap, screenPoint, WHOLE_MAP_LABEL, LAUNCH_MAX_ZOOM } from '../src/presentation/launch-view.js';
 import { zoomOneScale } from '../src/presentation/map-am3-view.js';
 import { journalCategoryClass } from '../src/presentation/map-orders-view.js';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { createGameState } from '../src/state/create-game-state.js';
 import { assertInvariants } from './helpers/fixtures.js';
 
