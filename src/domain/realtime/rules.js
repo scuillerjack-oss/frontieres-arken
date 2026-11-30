@@ -57,7 +57,10 @@ export const REALTIME_RULES = freezeDeep({
   // +40 fantassins à Sylvaren et Branvale, et une ferme à Valmorne pour les nourrir (vivres : +42 / jour, 33,5 mangés).
   // V17.16 : bonus retiré — toutes les capitales sont désormais à l'intérieur des terres (V17.14) avec un seul port (V17.16) ;
   // avec lui, Valmorne gagnait 31 % des parties d'IA (relecture V17.14 et batterie V17.16).
-  start: { capital: null, province: null, nation: {} },
+  // V17.17 (Jack : « un bonus juste ») : mesuré sur 100 parties d'IA, Valmorne n'est plus lésée sans bonus — elle gagnait le
+  // plus (29 %, la moins éliminée). Le bonus juste compense donc les autres côtes : + fantassins au port de chaque autre nation
+  // (le plus pour les deux nations les moins gagnantes). Résultat : 18 à 23 % de victoires par nation (docs/V17 « V17.17 »).
+  start: { capital: null, province: null, nation: { 'roc-epine': { p07: { infantry: 20 } }, noireflamme: { p09: { infantry: 30 } }, oroel: { p13: { infantry: 20 } }, aurel: { p19: { infantry: 30 } } } },
   // §3 Économie (coûts inchangés) : revenus « par mois » affichés = revenu par tour ÷ 2
   // V17.9b : revenus par mois (30 jours) = revenu par tour × 30 ÷ incomeDays (50) — affichés tels quels par l'interface.
   income: { perMonth: { province: 2.4, bank: 3, factory: 1.8, port: 1.2, islandBank: 6 }, recapEveryDays: 30 },
@@ -111,11 +114,20 @@ export const REALTIME_RULES = freezeDeep({
       jitter: .12,
       // V17.9b (Jack : le Conquérant gagne le plus souvent, ~30-35 % face à un joueur passif) : marge 0,85, recrute tous les
       // 10 jours avec 3 lots de blindés de plus, une proie à la fois (2e dès 1,6 fois sa force), trêves rompues après 8 à 14 périodes.
-      conquerant: { margin: .85, warMargin: .78, attacks: 3, extraLots: 3, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [1, 3], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6 },
-      heros: { menaceVictims: 3, menaceMemory: 12, coalitionChance: .35, strikeMenaceStrength: .8 },
-      traitre: { opportunityChance: .2, opportunityRatio: .8, courtChance: .35, courtFromPeriod: [5, 10], busyRatio: .85, calmRatio: .6, maxAllies: 2, restPeriods: [12, 30] },
+      conquerant: { margin: .85, warMargin: .78, attacks: 3, extraLots: 3, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [4, 7], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 2, anyPrey: true, capitalMargin: .1, avoidGuarded: .6, maxAllies: 9, maxInvasions: 2, ignoreBlind: false },
+      // V17.17 (Jack : « dès qu'une nation est en guerre contre deux autres, le Héros essaie d'intervenir ») : réglage V17.16
+      // retiré (3 victimes, 35 %, 80 % de sa force → 2, 60 %, 50 %). warVictims : victimes qui font une nation belliqueuse
+      // (agressions des warMemory dernières périodes, ou guerres qu'elle a ouvertes et mène encore) ; coalitionChance : chance,
+      // par période, que le Héros entre en guerre contre elle s'il a au moins strikeMenaceStrength de sa force (ou un allié
+      // parmi ses victimes) ; il propose son alliance à chaque victime (allyVictimChance par période). defendOwnOnly : pour UNE
+      // agression isolée, il ne riposte que si la victime est lui-même ou son allié (le reste passe par la règle des 2 victimes).
+      heros: { menaceVictims: 2, menaceMemory: 12, coalitionChance: .6, strikeMenaceStrength: .5, warVictims: 2, warMemory: 12, allyVictimChance: .8, defendOwnOnly: true, noVictimAlliance: false },
+      traitre: { opportunityChance: .2, opportunityRatio: .8, courtChance: .35, courtFromPeriod: [5, 10], busyRatio: .85, calmRatio: .6, maxAllies: 2, restPeriods: [12, 30], peacePeriods: 3 },
       // V17.9b : le Bâtisseur recrute moins en paix (85 % des fenêtres sautées) et garde 60 or (il gagnait 1 partie sur 3).
-      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85 }
+      // V17.17 (Jack : face à une nation extrêmement dangereuse, il peut s'allier, par exemple avec le Héros, pour la contrer) :
+      // dangerProvinces : provinces tenues qui font une nation « extrêmement dangereuse » ; dangerChance : chance par période de
+      // proposer son alliance à chaque nation qui peut la contrer (le Héros et ceux qu'elle combat d'abord), jusqu'à dangerMaxAllies.
+      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85, dangerProvinces: 10, dangerChance: .5, dangerMaxAllies: 3 }
     }
   },
   // §7 Rythmes du monde

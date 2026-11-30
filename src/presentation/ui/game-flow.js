@@ -26,7 +26,7 @@ import {
 } from './session.js';
 import { showEndScreen } from './turn-flow.js';
 import {
-  offerTutorial, stopTuto, tutorial, updateTutoEntry
+  requireTutorialFirst, stopTuto, tutorial, tutorialGate, updateTutoEntry
 } from './tutorials.js';
 
 export function showWelcome(){
@@ -57,6 +57,7 @@ function replaceSaveText(){
   $('#replaceSaveMessage').textContent=`${g?`La partie en cours (${nation(g.playerNationId).name}${g.mode==='realtime'?`, ${formatDate(g.day)}`:''})`:'La partie sauvegardée sur cet appareil'} sera effacée : nation, provinces, armées, trésor. Une partie abandonnée ne compte pas au palmarès. Vos jetons, vos atouts et votre palmarès sont gardés. Vous pourrez reprendre la même nation ou une autre.`;
 }
 export function beginNewGame(){
+  if(requireTutorialFirst())return; // V17.17 : obligatoire la première fois
   const hasStoredSave=Boolean(localStorage.getItem(SAVE_KEY));
   // V17.8 : une partie terminée est déjà comptée au palmarès (rien à perdre) : pas de confirmation.
   if(state?.gameOver){if(recordFinishedGame(profile,state).counted)saveMyProfile();openNationChoice();return;}
@@ -93,4 +94,4 @@ function openNationChoice(){
       tutorial('map','Votre carte stratégique',TUTORIAL_GUIDE[1].text);});
   $('#nationDialog').showModal();
 }
-export function setup(){const raw=load(),saved=hydrateState(raw);$('#continueGame').hidden=!saved;showSaveNotice(raw);setActiveScreen(document,'welcome');updateTutoEntry();offerTutorial();}
+export function setup(){const raw=load(),saved=hydrateState(raw);$('#continueGame').hidden=!saved;showSaveNotice(raw);setActiveScreen(document,'welcome');updateTutoEntry();tutorialGate(Boolean(raw));}

@@ -75,6 +75,7 @@ function playTutorial({ attackPct = 50, recallLate = false } = {}) {
   run();                                                     // l'armée avance
   if (recallLate) { while (marchesOf(s, ME).some(m => !m.returning)) E.advanceDay(s, map); ev(tutorialStepView(i, s).on[0]); }
   else { const m = s.marches.find(x => x.fromId === 'p01' && !x.returning); assert.equal(E.recallMarch(s, { nationId: ME, marchId: m.id }).ok, true); ev('unit-open'); ev('recall'); }
+  ev('ok');                                                  // V17.17 : itinéraire (aller n'importe où)
   move(TUTO_BATTLE.attackFrom, TUTO_BATTLE.province, attackPct);
   move(TUTO_BATTLE.reinforceFrom, TUTO_BATTLE.province);
   run();                                                     // en marche
@@ -84,10 +85,12 @@ function playTutorial({ attackPct = 50, recallLate = false } = {}) {
   const issue = tutorialStepView(i, s).text; ev('ok');
   ev('journal-closed'); ev('ok');                            // journal, famine
   move('p03', 'p13', 100, 3);                                // la mer
+  ev('ok');                                                  // V17.17 : troupes détectées en mer
   { const b = s.balloons[0]; assert.equal(E.queueBalloonSend(s, map, { nationId: ME, balloonId: b.id, to: 'aurel' }).ok, true); go(); ev('balloon-open'); ev('balloon-send'); }
   assert.equal(E.queueDiplomaticOrder(s, { nationId: ME, target: 'roc-epine', action: 'alliance' }).ok, true); go(); ev('alliance:roc-epine');
   run();                                                     // la réponse
   const answer = tutorialStepView(i, s).text; ev('ok');
+  ev('ok');                                                  // V17.17 : attaque commune et point de rassemblement ⚑
   ev('select:p21'); ev('ranking'); ev('ok'); ev('ok'); ev('ok');
   return { s, i, log, waited, issue, answer };
 }
@@ -232,7 +235,7 @@ test('tutoriel : rejouable depuis ⚙ et depuis l’accueil, proposé au premier
   assert.match(app, /\$\('#replayTutorial'\)\.onclick=\(\)=>\{\$\('#settingsDialog'\)\.close\(\);startTutorial\(\);\}/);
   assert.match(app, /\$\('#welcomeTutorial'\)\.onclick=\(\)=>startTutorial\(\{resume:true\}\)/);
   assert.match(app, /async function offerTutorial\(\)\{if\(tutorialOffered\(\)\)return;markTutorialOffered\(\);/);
-  assert.match(app, /setup\(\)\{[^\n]*offerTutorial\(\);\}/);
+  assert.match(app, /setup\(\)\{[^\n]*tutorialGate\(Boolean\(raw\)\);\}/); // V17.17 : obligatoire au premier lancement (sinon proposé)
   assert.match(app, /createTutorialState\(\{map\}\)/);
   // Relecture : ⚙ → Jouer le tutoriel pendant une vraie partie : la partie est écrite avant d'être remplacée (aucun jour perdu).
   const tu = flatSource('src/presentation/ui/tutorials.js');

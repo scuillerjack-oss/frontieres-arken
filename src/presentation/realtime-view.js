@@ -234,6 +234,10 @@ export function eventBanners(events, me, names) {
       out.push({ key: `famine:${e.day ?? e.turn}`, kind: 'famine', tone: 'bad', icon: '🌾', text: 'Famine ! Vos troupes se battent moins bien et désertent', action: { type: 'food' } });
     } else if (e.type === 'famine-end' && e.nationId === me) {
       out.push({ key: `famine-end:${e.day ?? e.turn}`, kind: 'famine', tone: 'good', icon: '🌾', text: 'Les vivres sont revenus', action: { type: 'food' } });
+    } else if (e.type === 'sea-ambush' && e.target === me) {
+      // V17.17 : laissé passer, l'autre convoi attaque quand même.
+      out.push({ key: `ambush:${e.contactId}`, kind: 'sea', tone: 'bad', icon: '⚔',
+        text: `Le convoi de ${names.nation(e.nationId)} attaque quand même : c’est la guerre`, action: { type: 'journal' } });
     } else if (e.type === 'final-days') {
       const text = e.alert === 'year' ? 'Il reste 1 an avant la fin de la partie' : e.alert === 'half-year' ? 'Il reste 6 mois avant la fin de la partie' : 'Dernier mois de la partie';
       out.push({ key: `final:${e.alert}`, kind: 'final', tone: 'warn', icon: '⏳', text, action: { type: 'journal' } });

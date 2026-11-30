@@ -2,6 +2,7 @@
 // Module pur (aucun DOM, aucun Math.random) : tout aléa est dérivé de state.seed (docs/V11-contrat.md).
 import { scaleTurn } from './game-length.js';
 import { combatValue, provinceForce, legacyForce } from './combat.js';
+import { RULES } from './constants.js';
 
 /** V15.1 : une nation réduite à ce nombre de provinces peut être achevée (doit rester égal à RULES.ai.finishProvinces). */
 export const FINISH_PROVINCES = 3;
@@ -312,6 +313,14 @@ export function leaderHint(state, nationId) {
 }
 
 // --- Décisions diplomatiques selon la personnalité ----------------------------------------------------------
+/** V17.17 : une nation (≠ from, ≠ target) a-t-elle agressé au moins 2 nations récemment, ou tient-elle l'équivalent de 2 nations conquises ? */
+function againstThreat(state, target, from) {
+  const R = RULES.realtime?.ai?.personality, victims = {};
+  if (!R) return false;
+  for (const a of state.ai?.aggressions || []) if (a.turn >= state.turn - R.heros.warMemory && a.attacker !== from && a.attacker !== target) (victims[a.attacker] ||= new Set()).add(a.victim);
+  if (Object.values(victims).some(v => v.size >= R.heros.warVictims)) return true;
+  return aliveNations(state).some(id => id !== from && id !== target && Object.values(state.provinces || {}).filter(p => p.ownerId === id).length >= R.batisseur.dangerProvinces);
+}
 /** Une IA accepte-t-elle l'alliance proposée par `from` ? (le Traître accepte tout). */
 export function acceptsAlliance(state, target, from) {
   const arch = archetypeOf(state, target);
@@ -324,11 +333,14 @@ export function acceptsAlliance(state, target, from) {
     // et trois amabilités lui font oublier une agression, voire un Traître démasqué.
     case 'heros': {
       // V17.5b (temps réel) : une victime d'agression récente trouve plus facilement un allié chez le Héros (tension < 55).
-      const c = charmOf(state, target, from), victim = state.mode === 'realtime' && recentAggressions(state, 10).some(a => a.victim === from && a.attacker !== target);
+      // V17.17 : face à une nation belliqueuse (2 victimes) ou extrêmement dangereuse, tout autre proposant compte comme un allié contre elle.
+      const c = charmOf(state, target, from), victim = state.mode === 'realtime' && (recentAggressions(state, 10).some(a => a.victim === from && a.attacker !== target) || againstThreat(state, target, from));
       return t < (victim ? 55 : 40) + 5 * c && (!aggressor || c >= 3) && (!fromRevealedTraitor || c >= 3);
     }
     case 'batisseur': return t < 50 && !fromRevealedTraitor;
-    case 'conquerant': return t < 25 && strengthOf(state, from) >= strengthOf(state, target);
+    // V17.17 (temps réel) : il veut la carte — au plus `maxAllies` allié à la fois (chaque alliance lui retire une proie).
+    case 'conquerant': return t < 25 && strengthOf(state, from) >= strengthOf(state, target)
+      && !(state.mode === 'realtime' && aliveNations(state).filter(n => n !== target && allied(state, target, n)).length >= RULES.realtime.ai.personality.conquerant.maxAllies);
     default: return true;
   }
 }

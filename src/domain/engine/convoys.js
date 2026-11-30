@@ -9,9 +9,12 @@ import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { addStationed, hasPassage } from '../passage.js';
 import { addToProvince, emptyForceLocal, fight, lossCount, unitCount } from './battles.js';
 import { isPortPoint, laneOf, routeTurns, seaDestinations, seaRoutesFrom } from './sea-routes.js';
-import { ensureWar } from './diplomacy.js';
+import { ensureWar, recentTruce } from './diplomacy.js';
 import { departureDiplomacy, pairTreaty, pairWar, provinceDef } from './shared.js';
 import { continueRoute, routeFields } from '../realtime/itinerary.js';
+import { archetypeOf, chance } from '../leaders.js';
+import { levelOf } from '../difficulty.js';
+import { warmonger } from '../realtime/personalities.js';
 
 // --- V10 marine : convois, étapes en mer, interceptions, débarquements (docs/V10-marine.md) -----------------
 /** Convoi : { id, nationId, fromId, toId, via, stage, turns, units, warships, wounds }.
@@ -138,6 +141,38 @@ function convoyBattle(state, atk, def) {
   state.transports = state.transports.filter(convoyAlive);
 }
 /**
+ * V17.17 — Rencontre en mer, le joueur a répondu « Laisser passer » : le dirigeant IA de l'autre convoi attaque-t-il quand
+ * même ? Seulement avec des navires de guerre (seuls les navires tirent), et selon son caractère :
+ *  - Conquérant : dès qu'il a commencé à faire la guerre (même délai que sur terre, Facile compris) et que sa flotte vaut au
+ *    moins `margin` fois celle du joueur (marge du niveau de difficulté comprise) ; il ne rompt pas une trêve récente ;
+ *  - Traître : opportuniste — un avantage net (2 fois la flotte du joueur, ou un convoi sans escorte), une fois sur deux,
+ *    jamais en Facile ; il n'hésite pas à rompre une trêve (c'est une trahison) ;
+ *  - Héros : seulement si le joueur est une nation belliqueuse (en guerre contre au moins 2 nations qu'il a attaquées) ;
+ *  - Bâtisseur : jamais.
+ * Déterministe (graine de la partie). Renvoie la raison ('conquest' | 'opportunity' | 'menace') ou null.
+ */
+export function seaAmbushReason(state, theirs, mine) {
+  const ai = theirs.nationId, me = mine.nationId;
+  if (state.mode !== 'realtime' || state.controllers?.[ai] !== 'ai' || state.nations?.[ai]?.eliminated || pairTreaty(state, ai, me, 'alliance')) return null;
+  const ships = Number(theirs.warships) || 0, mineShips = Number(mine.warships) || 0;
+  if (!ships) return null;
+  const lvl = levelOf(state), ratio = mineShips ? ships / mineShips : Infinity;
+  const C = RULES.realtime.ai.personality.conquerant;
+  switch (archetypeOf(state, ai)) {
+    case 'conquerant': {
+      const start = C.startPeriods[0] + (lvl.warDelay || 0);
+      if (state.turn < start || recentTruce(state, ai, me)) return null;
+      return ratio >= C.margin + (lvl.marginAdd || 0) ? 'conquest' : null;
+    }
+    case 'traitre':
+      if (lvl.oneAttack) return null; // Facile
+      return (ratio >= 2 || !mineShips) && chance(state, 'sea-ambush', ai, mine.id, theirs.id) < .5 ? 'opportunity' : null;
+    case 'heros':
+      return warmonger(state, ai) === me && ratio >= 1 + (lvl.marginAdd || 0) ? 'menace' : null;
+    default: return null;
+  }
+}
+/**
  * Réponse du joueur à une rencontre en mer. `engage` : guerre déclarée à cette nation (règles de guerre existantes :
  * ensureWar — trahison si une trêve récente est rompue) et bataille navale tout de suite ; les autres rencontres
  * en attente avec la même nation deviennent aussi des combats (nations désormais ennemies). Sinon : rien, les deux continuent.
@@ -149,7 +184,19 @@ export function answerSeaContact(state, { contactId, engage }) {
   if (!engage) {
     state.pendingSeaContacts = list.filter(x => x !== c);
     state.events.push({ turn: state.turn, type: 'sea-contact-pass', nationId: me, target: c.nationId, contactId: c.id, convoyId: c.convoyId, fromId: c.fromId, toId: c.toId, day: state.day });
-    return { ok: true, engaged: false };
+    // V17.17 (Jack) : le joueur laisse passer, mais l'autre dirigeant peut décider d'attaquer quand même (son caractère, la
+    // situation) : guerre (règles existantes : ensureWar, trahison si trêve récente) et bataille navale tout de suite.
+    const mine = state.transports.find(t => t.id === c.convoyId), other = state.transports.find(t => t.id === c.otherId);
+    const why = mine && other ? seaAmbushReason(state, other, mine) : null;
+    if (!why) return { ok: true, engaged: false };
+    const from = state.events.length;
+    ensureWar(state, c.nationId, me);
+    state.events.push({ turn: state.turn, type: 'sea-ambush', nationId: c.nationId, target: me, reason: why, contactId: c.id, convoyId: mine.id, otherConvoyId: other.id, fromId: c.fromId, toId: c.toId });
+    convoyBattle(state, other, mine);
+    // Les autres rencontres en attente avec cette nation : la guerre est déclarée, elles deviennent des combats ordinaires.
+    state.pendingSeaContacts = (state.pendingSeaContacts || []).filter(x => x.nationId !== c.nationId);
+    for (let i = from; i < state.events.length; i++) if (!Number.isFinite(state.events[i].day)) state.events[i].day = state.day;
+    return { ok: true, engaged: false, ambushed: true, reason: why };
   }
   if (pairTreaty(state, me, c.nationId, 'alliance')) { state.pendingSeaContacts = list.filter(x => x !== c); return { ok: false, error: 'Vous êtes alliés : pas de combat' }; }
   const from = state.events.length;

@@ -6,9 +6,13 @@
 //  - Choix pondérés : une cible n'est pas « la plus faible » à coup sûr ; elle est tirée au sort, les plus faibles et les
 //    plus proches ayant plus de chances (`weightedPick`). Le tirage change de période en période.
 //  - Menace publique (`publicMenace`) : ce que tout le monde voit (agressions récentes, Conquérant démasqué), jamais le
-//    caractère caché d'un dirigeant. Le Héros s'organise contre elle ; le Traître s'en sert de prétexte.
+//    caractère caché d'un dirigeant. Le Traître s'en sert de prétexte.
+//  - V17.17 (Jack, 30/11/2026) : « belliqueux » (`warmonger`) — une nation en guerre contre au moins deux autres qu'elle a
+//    attaquées (en même temps, ou l'une après l'autre dans l'année) : le Héros intervient contre elle, joueur compris.
+//    « Extrêmement dangereuse » (`dangerousNation`) — une nation qui tient l'équivalent de 2 nations conquises : le Bâtisseur
+//    cherche des alliés pour la contrer.
 import { RULES } from '../constants.js';
-import { aliveNations, chance, recentAggressions } from '../leaders.js';
+import { aliveNations, atWar, chance, recentAggressions } from '../leaders.js';
 
 const P = () => RULES.realtime.ai.personality;
 
@@ -40,5 +44,37 @@ export function publicMenace(state, viewer) {
   const victims = {};
   for (const a of recentAggressions(state, cfg.menaceMemory)) if (a.attacker !== viewer && alive.has(a.attacker)) (victims[a.attacker] ||= new Set()).add(a.victim);
   const ranked = Object.entries(victims).filter(([, v]) => v.size >= cfg.menaceVictims).sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]));
+  return ranked[0]?.[0] || null;
+}
+/**
+ * V17.17 — Victimes d'agression de chaque nation vivante (hors `viewer`) : les nations qu'elle a attaquées dans les
+ * `warMemory` dernières périodes (l'une après l'autre), et celles qu'elle a attaquées plus tôt et qu'elle combat encore (en
+ * même temps). Une riposte (guerre « justifiée », défense, aide à un allié) n'est jamais une agression : le Héros qui
+ * intervient ne devient pas lui-même belliqueux. Seulement ce qui est public.
+ */
+export function aggressorVictims(state, viewer = null) {
+  const cfg = P().heros, alive = new Set(aliveNations(state)), out = {};
+  for (const a of state.ai?.aggressions || []) {
+    if (a.attacker === viewer || !alive.has(a.attacker) || !alive.has(a.victim) || a.attacker === a.victim) continue;
+    if (a.turn >= state.turn - cfg.warMemory || atWar(state, a.attacker, a.victim)) (out[a.attacker] ||= new Set()).add(a.victim);
+  }
+  return out;
+}
+/** V17.17 — La nation belliqueuse (au moins `warVictims` victimes, la plus belliqueuse d'abord), jamais `viewer`, sinon null. */
+export function warmonger(state, viewer) {
+  const ranked = Object.entries(aggressorVictims(state, viewer)).filter(([, v]) => v.size >= P().heros.warVictims)
+    .sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]));
+  return ranked[0]?.[0] || null;
+}
+const provinceCount = (state, id) => Object.values(state.provinces || {}).filter(p => p.ownerId === id).length;
+/**
+ * V17.17 — La nation « extrêmement dangereuse » aux yeux de `viewer` : celle qui tient au moins `dangerProvinces` provinces
+ * (l'équivalent de 2 nations conquises en plus des siennes ; la carte compte 4 provinces par nation), la plus grande
+ * d'abord. Public (qui possède quoi). Jamais `viewer`, joueur compris.
+ */
+export function dangerousNation(state, viewer) {
+  const min = P().batisseur.dangerProvinces;
+  const ranked = aliveNations(state).filter(id => id !== viewer).map(id => [id, provinceCount(state, id)]).filter(([, n]) => n >= min)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   return ranked[0]?.[0] || null;
 }
