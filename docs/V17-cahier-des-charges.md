@@ -2032,3 +2032,21 @@ bouton hors écran, 0 erreur JS (hors favicon du serveur local).
   1er au nombre de provinces : 21 parties sur 120 (avant : 23). Le test « le Conquérant attaque le plus » mesure désormais
   40 parties au lieu de 8 (sur 8 parties, l'écart était dans le bruit).
 - Tests : `tests/v17-14.test.js` ; tests du classement et des fins mis à jour (nouvelles capitales).
+
+## V17.15 — recrutement, artillerie, vitesse (retours de Jack du 30/11/2026, 15 h 46)
+
+**Ce qui a été fait.**
+- **Recrutement** classé du moins puissant (en haut) au plus puissant (en bas) : infanterie, cavalerie, artillerie,
+  blindés, navire de guerre (`RECRUIT_ORDER`). Par unité, PV, dégâts et prix montent dans cet ordre (vérifié par test).
+- **Artillerie** plus puissante, même prix : 60 → 90 PV, 90 → 110 dégâts (25 or). Elle reste entre la cavalerie et le
+  blindé. Équilibre des caractères vérifié sur 40 parties d'IA : inchangé (Conquérant 7,4 assauts, Traître 7,2).
+  Empreintes du tour par tour refaites (`tools/v17/empreintes-tour-par-tour-v17.15*.json`) : avec l'ancienne artillerie,
+  elles sont identiques à celles de la V17.11 (vérifié).
+- **Vitesse** : le ×2 d'avant devient la vitesse normale (1 jour par seconde au lieu de 2 s) et le ×2 Premium vaut l'ancien
+  ×4 (0,5 s par jour). L'or et les vivres par jour ne changent pas : ils arrivent deux fois plus vite en temps réel.
+  Les pubs restent calculées en minutes réelles.
+
+**Reporté en V17.16** : un port par nation et des routes entre toutes les nations. Fait sur une branche, mais les
+simulations montrent que le Conquérant s'effondre (0,5 conquête par partie au lieu de 3, 0 victoire sur 40) : chaque nation
+n'a plus qu'un point de débarquement, son port, toujours le mieux défendu, et toutes les nations peuvent l'atteindre. Question
+posée à Jack avant de fusionner.

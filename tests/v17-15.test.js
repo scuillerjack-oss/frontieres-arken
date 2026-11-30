@@ -1,0 +1,27 @@
+// V17.15 — retours de Jack du 30/11/2026 (15 h 46) : recrutement classé par puissance, artillerie renforcée, vitesse.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { RECRUIT_ORDER, RULES } from '../src/domain/constants.js';
+import { root } from './helpers/sources.js';
+
+const C = RULES.combat.units, U = RULES.units;
+test('V17.15 : recrutement du moins puissant au plus puissant, et du moins cher au plus cher', () => {
+  assert.deepEqual(RECRUIT_ORDER, ['infantry', 'cavalry', 'artillery', 'armor', 'warship']);
+  const perUnit = RECRUIT_ORDER.map(k => ({ k, hp: C[k].hp, dmg: C[k].damage, price: U[k].cost / U[k].amount }));
+  for (let i = 1; i < perUnit.length; i++) {
+    const a = perUnit[i - 1], b = perUnit[i];
+    assert.ok(b.hp > a.hp && b.dmg > a.dmg, `${b.k} plus puissant que ${a.k}`);
+    assert.ok(b.price > a.price, `${b.k} plus cher que ${a.k}`);
+  }
+  assert.match(readFileSync(join(root, 'src/presentation/ui/province-sheet.js'), 'utf8'), /sort\(\(\[a\],\[b\]\)=>RECRUIT_ORDER\.indexOf\(a\)-RECRUIT_ORDER\.indexOf\(b\)\)/);
+});
+test('V17.15 : artillerie plus puissante, même prix (90 PV, 110 dégâts, 25 or)', () => {
+  assert.deepEqual(C.artillery, { hp: 90, damage: 110 });
+  assert.equal(U.artillery.cost, 25);
+});
+test('V17.15 : vitesse — le ×2 d’avant devient la normale (1 jour / s), le ×2 vaut l’ancien ×4 (0,5 s)', () => {
+  assert.equal(RULES.realtime.clock.msPerDay, 1000);
+  assert.equal(RULES.realtime.clock.fastMsPerDay, 500);
+});

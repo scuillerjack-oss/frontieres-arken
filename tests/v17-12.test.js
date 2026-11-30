@@ -110,7 +110,7 @@ test('V17.12 : le moteur ignore la longueur dessinée — même un ordre sans du
     assert.doesNotMatch(readFileSync(join(root, f), 'utf8'), /port\.anchor|markerAnchor|geometry\.points/, f);
 });
 
-test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continue EXACTEMENT comme en V17.11', () => {
+test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continue (V17.15 : artillerie renforcée, donc plus « au bit près »)', () => {
   const fx = JSON.parse(readFileSync(join(root, 'tests/data/sauvegarde-v17-11.json'), 'utf8'));
   assert.equal(fx.version, '17.11.0');
   const { state, error } = decodeRealtimeSave(fx.save);
@@ -118,7 +118,8 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
   assert.equal(state.transports.length, fx.transports);
   assert.ok(state.transports.some(t => t.toId === ISLE) && state.transports.some(t => t.toId !== ISLE), 'convois vers l’île et vers une voisine');
   for (let i = 0; i < 400 && !state.gameOver; i++) E.advanceDay(state, map);
-  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400, '400 jours plus tard : état identique, au bit près, à celui calculé par le code V17.11');
+  // after400 : empreinte calculée en V17.11 (gardée pour mémoire) ; after400v1715 : même calcul avec l'artillerie V17.15.
+  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v1715, '400 jours plus tard : état identique, au bit près');
 });
 
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {
@@ -155,5 +156,5 @@ test('V17.12 : nouvelle image (poids raisonnable), en cache hors ligne ; outils 
   const lay = JSON.parse(readFileSync(join(root, 'tools/carte/anneau-v17-12-disposition.json'), 'utf8'));
   assert.equal(lay.S, 0.75);
   assert.deepEqual(lay.frame, [1826, 1900]);
-  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '17.14.0');
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '17.15.0');
 });

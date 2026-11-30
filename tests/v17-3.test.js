@@ -237,26 +237,26 @@ test('V17.3 : message d’événement — pause, armées en approche, dernier fa
 });
 
 // --- Horloge -------------------------------------------------------------------------------------------------------
-test('V17.3 : horloge — 0,5 jour par seconde, ×2 = 1 jour par seconde, rattrapage plafonné à 4, pause, arrêts hors jeu', () => {
+test('V17.3 : horloge — V17.15 : 1 jour par seconde, ×2 = 2 jours par seconde, rattrapage plafonné à 4, pause, arrêts hors jeu', () => {
   const c = createDayClock({ now: 0 });
   assert.equal(c.paused, true, 'nouvelle partie ou partie reprise : en pause (§1.4)');
   assert.equal(daysPerSecond(c), 0); assert.equal(dueDays(c, 60000), 0, 'en pause, rien ne passe');
   setClockPaused(c, false, 60000);
-  assert.equal(daysPerSecond(c), .5);
+  assert.equal(daysPerSecond(c), 1);
   let days = 0; for (let t = 60250; t <= 120000; t += 250) days += dueDays(c, t);
-  assert.equal(days, 30, 'une minute de jeu = 30 jours');
-  setClockSpeed(c, 2, 120000); assert.equal(daysPerSecond(c), 1);
+  assert.equal(days, 60, 'une minute de jeu = 60 jours');
+  setClockSpeed(c, 2, 120000); assert.equal(daysPerSecond(c), 2);
   days = 0; for (let t = 120250; t <= 130000; t += 250) days += dueDays(c, t);
-  assert.equal(days, 10, '×2 : 10 jours en 10 s');
+  assert.equal(days, 20, '×2 : 20 jours en 10 s');
   assert.equal(dueDays(c, 190000), 4, 'téléphone gelé une minute : 4 jours au plus, le reste est oublié');
-  assert.equal(dueDays(c, 190500), 0);
+  assert.equal(dueDays(c, 190400), 0);
   syncClockHolds(c, { menu: true }, 191000); assert.equal(dueDays(c, 200000), 0, 'Réglages / Aide / Premium… ouverts : le temps s’arrête');
   syncClockHolds(c, { menu: false, hidden: true }, 200000); assert.equal(dueDays(c, 210000), 0, 'appli en arrière-plan');
-  syncClockHolds(c, { hidden: false }, 210000); assert.equal(dueDays(c, 211000), 1);
-  setClockPaused(c, true, 211000); assert.equal(dueDays(c, 300000), 0);
+  syncClockHolds(c, { hidden: false }, 210000); assert.equal(dueDays(c, 210500), 1);
+  setClockPaused(c, true, 210500); assert.equal(dueDays(c, 300000), 0);
   // Changer de vitesse ne fait ni perdre ni gagner de jour entamé.
   const d = createDayClock({ now: 0, paused: false }); dueDays(d, 1500); setClockSpeed(d, 2, 1500);
-  assert.equal(dueDays(d, 1500), 0); assert.equal(dueDays(d, 1750), 1, '¾ de jour en ×1 = ¾ de jour en ×2');
+  assert.equal(dueDays(d, 1500), 0); assert.equal(dueDays(d, 1750), 1, '½ jour en ×1 = ½ jour en ×2 (V17.15)');
 });
 test('V17.3 : sauvegarde — tous les 10 jours, à chaque pause / ordre / arrière-plan, jamais plus d’une fois par seconde', () => {
   const g = createSaveGate({ day: 1, now: 0 });

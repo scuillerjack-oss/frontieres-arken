@@ -11,8 +11,9 @@ const freezeDeep = o => { for (const v of Object.values(o)) if (v && typeof v ==
 export const REALTIME_RULES = freezeDeep({
   // §1 Le temps
   clock: {
-    msPerDay: 2000,          // 1 jour = 2 s en ×1
-    fastMsPerDay: 1000,      // ×2 (Premium) : 1 s par jour
+    // V17.15 (Jack, 30/11/2026 : « le ×2 actuel devient la vitesse normale, et le ×2 vaut le ×4 actuel ») : 2 s → 1 s, 1 s → 0,5 s.
+    msPerDay: 1000,          // 1 jour = 1 s en ×1
+    fastMsPerDay: 500,       // ×2 (Premium) : 0,5 s par jour
     tickMs: 250,             // l'interface compte le temps écoulé tous les 250 ms
     maxDaysPerTick: 4        // au plus 4 jours rattrapés d'un coup (téléphone lent)
   },

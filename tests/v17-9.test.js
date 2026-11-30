@@ -206,7 +206,7 @@ test('tutoriel : le temps est en pause pendant les explications, ▶ seulement a
   assert.equal(tutorialPausesAt(TUTORIAL_STEPS.findIndex(x => x.id === 'pause')), false, 'l’étape « pause » laisse tourner le temps jusqu’à ⏸');
   assert.match(tutorialHint(TUTORIAL_STEPS.findIndex(x => x.id === 'banque'), 'play'), /en pause pendant cette explication/);
   assert.match(tutorialHint(0, 'fast'), /réservé au Premium/);
-  assert.equal(TUTO_SPEED, 2);
+  assert.equal(TUTO_SPEED, 1); // V17.15 : 1 jour par seconde, comme avant (c'est aussi la vitesse normale)
   const ui = readSource('src/presentation/ui/realtime-ui.js');
   assert.match(ui, /if \(inTutorial\(\) && mode !== 'pause'\) \{/);
   assert.match(ui, /tuto\(mode === 'fast' \? 'fast' : 'play'\);\n    if \(!tutorialAllowsPlay\(tutoStep\)\) return true;\n    setClockSpeed\(clock, TUTO_SPEED, t\)/, '⏩ n’ouvre jamais l’offre Premium dans le tutoriel');
@@ -247,7 +247,7 @@ test('tutoriel : rejouable depuis ⚙ et depuis l’accueil, proposé au premier
 test('aide (?) réécrite pour le temps réel : règles lues dans RULES.realtime, aucun « tour »', () => {
   for (const x of TUTORIAL_GUIDE) { noTour(x.text, `aide « ${x.id} »`); assert.ok(x.text.length <= 280, x.id); }
   const g = id => TUTORIAL_GUIDE.find(x => x.id === id).text;
-  assert.match(g('time'), new RegExp(`1 jour toutes les ${R.clock.msPerDay / 1000} secondes`));
+  assert.match(g('time'), /1 jour par seconde/); // V17.15
   assert.match(g('move'), new RegExp(`${R.durations.land * R.durations.landDistance.min} à ${R.durations.land * R.durations.landDistance.max} jours`));
   assert.match(g('food'), new RegExp(`${R.food.provinceDaily} vivres par jour`));
   assert.match(g('battle'), new RegExp(`${R.battle.assaults} assauts, un tous les ${R.battle.assaultEveryDays} jours`));

@@ -206,9 +206,9 @@ test('sauvegarde : migration 8 → 9, les ballons disparaissent sans rembourseme
 // --- PV lisibles ---------------------------------------------------------------------------------------------------
 test('PV lisibles : « Régiment : X PV · Y dégâts par assaut » calculé comme le combat', () => {
   const capital = normalizeForce({ units: { infantry: 200, cavalry: 10, armor: 6, artillery: 2 } });
-  // PV : 200×10 + 10×35 + 6×240 + 2×60 = 3910 ; dégâts : 200×5 + 10×20 + 6×120 + 2×90 = 2100.
-  assert.deepEqual(regimentStats(capital), { hp: 3910, maxHp: 3910, damage: 2100, wounded: false });
-  assert.equal(regimentText(regimentStats(capital)), 'Régiment : 3910 PV · 2100 dégâts par assaut');
+  // V17.15 (artillerie 90 PV / 110 dégâts) : PV 200×10 + 10×35 + 6×240 + 2×90 = 3970 ; dégâts 200×5 + 10×20 + 6×120 + 2×110 = 2140.
+  assert.deepEqual(regimentStats(capital), { hp: 3970, maxHp: 3970, damage: 2140, wounded: false });
+  assert.equal(regimentText(regimentStats(capital)), 'Régiment : 3970 PV · 2140 dégâts par assaut');
   assert.equal(regimentText(null), 'Régiment : effectif inconnu');
   // Blessés : PV restants, et le feu baisse au prorata (comme dans resolveBattle).
   const hurt = normalizeForce({ units: { infantry: 100 }, wounds: { infantry: 200 } });

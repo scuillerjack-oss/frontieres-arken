@@ -18,7 +18,7 @@ export function buyLabel({ billing = false, price = null, fallback = '' } = {}) 
  */
 export function premiumScreenHtml(profile, { billing = false, prices = {}, from = '' } = {}) {
   const perks = `<ul class="premium-perks">
-<li><b aria-hidden="true">⏩</b><span><strong>Vitesse ×2</strong><small>Un jour de jeu par seconde au lieu de deux. ▶ reste disponible pour revenir en ×1.</small></span></li>
+<li><b aria-hidden="true">⏩</b><span><strong>Vitesse ×2</strong><small>Deux jours de jeu par seconde au lieu d’un. ▶ reste disponible pour revenir en ×1.</small></span></li>
 <li><b aria-hidden="true">🚫</b><span><strong>Plus aucune pub imposée</strong><small>Les pubs 🎁 restent là si vous voulez leur bonus : c’est vous qui choisissez.</small></span></li>
 <li><b aria-hidden="true">∞</b><span><strong>Achat unique, à vie</strong><small>Pas d’abonnement. Jamais d’or ni de troupes à vendre : seulement du confort.</small></span></li></ul>`;
   if (profile?.premium) {
