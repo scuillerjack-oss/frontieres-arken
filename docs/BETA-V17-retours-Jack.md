@@ -144,3 +144,19 @@ Retours de Jack (résumés) :
 2. Routes maritimes pour que chaque nation puisse aller chez chaque nation ; un seul port par nation.
 3. Vitesse : le ×2 actuel devient la vitesse normale, et le futur ×2 vaut le ×4 actuel (gagner de l'or plus vite, joueur
    plus accro).
+
+### 30/11/2026 — 20 h 57 — caractères, Valmorne, tutoriel (traité en V17.17)
+1. Valmorne : le bonus retiré en V17.16 doit être remplacé par un bonus juste — Valmorne ne doit pas être lésée par
+   rapport aux autres nations, surtout quand le joueur choisit sa nation.
+2. Héros : ne pas le rendre plus lent à se liguer (réglage V17.16 à retirer). Règle voulue : dès qu'une nation est en
+   guerre contre deux autres (en même temps ou l'une après l'autre), le Héros essaie d'intervenir.
+3. Traître : propose des alliances qu'il annule lui-même ; il reste un traître.
+4. Conquérant : veut conquérir la carte, donc agressif. Il n'a pas besoin de gagner toutes les parties : bons ou mauvais
+   choix selon les parties, mais toujours agressif. Cohérent avec la difficulté (facile, normal, difficile).
+5. Bâtisseur : construit avant tout ; mais face à une nation extrêmement dangereuse (qui a envahi 2 ou 3 nations, joueur
+   compris), il peut s'allier, par exemple avec le Héros, pour la contrer.
+6. Rencontre en mer : la pause et la question sont parfaites (même 5 minutes réelles, pas de problème). Si le joueur
+   « laisse passer » mais que l'autre dirigeant décide d'attaquer quand même, le combat a lieu, avec un message au journal.
+7. Tutoriel : à mettre à jour à chaque nouvelle version (très important) ; OBLIGATOIRE au premier lancement, rejouable à
+   tout moment. Retour bêta : une fois lancé, le jeu devient facile et addictif, mais un joueur qui l'aurait téléchargé
+   l'aurait désinstallé, trop complexe au début.
