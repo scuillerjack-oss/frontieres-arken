@@ -58,9 +58,10 @@ export const REALTIME_RULES = freezeDeep({
   // V17.16 : bonus retiré — toutes les capitales sont désormais à l'intérieur des terres (V17.14) avec un seul port (V17.16) ;
   // avec lui, Valmorne gagnait 31 % des parties d'IA (relecture V17.14 et batterie V17.16).
   // V17.17 (Jack : « un bonus juste ») : mesuré sur 100 parties d'IA, Valmorne n'est plus lésée sans bonus — elle gagnait le
-  // plus (29 %, la moins éliminée). Le bonus juste compense donc les autres côtes : + fantassins au port de chaque autre nation
-  // (le plus pour les deux nations les moins gagnantes). Résultat : 18 à 23 % de victoires par nation (docs/V17 « V17.17 »).
-  start: { capital: null, province: null, nation: { 'roc-epine': { p07: { infantry: 20 } }, noireflamme: { p09: { infantry: 30 } }, oroel: { p13: { infantry: 20 } }, aurel: { p19: { infantry: 30 } } } },
+  // plus (29 %, la moins éliminée). Le bonus juste compense donc les 4 autres : un peu d'or de départ (`gold`), le plus pour
+  // les deux nations les moins gagnantes (des fantassins aux ports rendaient tous les débarquements plus durs). Mesures :
+  // docs/V17 « V17.17 ».
+  start: { capital: null, province: null, nation: { 'roc-epine': { gold: 5 }, noireflamme: { gold: 45 }, oroel: { gold: 30 }, aurel: { gold: 15 } } },
   // §3 Économie (coûts inchangés) : revenus « par mois » affichés = revenu par tour ÷ 2
   // V17.9b : revenus par mois (30 jours) = revenu par tour × 30 ÷ incomeDays (50) — affichés tels quels par l'interface.
   income: { perMonth: { province: 2.4, bank: 3, factory: 1.8, port: 1.2, islandBank: 6 }, recapEveryDays: 30 },
@@ -127,7 +128,7 @@ export const REALTIME_RULES = freezeDeep({
       // V17.17 (Jack : face à une nation extrêmement dangereuse, il peut s'allier, par exemple avec le Héros, pour la contrer) :
       // dangerProvinces : provinces tenues qui font une nation « extrêmement dangereuse » ; dangerChance : chance par période de
       // proposer son alliance à chaque nation qui peut la contrer (le Héros et ceux qu'elle combat d'abord), jusqu'à dangerMaxAllies.
-      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85, dangerProvinces: 10, dangerChance: .5, dangerMaxAllies: 3 }
+      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85, dangerProvinces: 10, dangerChance: .5, dangerMaxAllies: 3, dangerFight: false }
     }
   },
   // §7 Rythmes du monde

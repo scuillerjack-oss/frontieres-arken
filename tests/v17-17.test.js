@@ -274,3 +274,12 @@ test('V17.17 tutoriel : à jour — un port relié à toutes les nations, itiné
   assert.match(readFileSync(new URL('../docs/V17-cahier-des-charges.md', import.meta.url), 'utf8'), /chaque nouvelle version met le tutoriel à jour/i);
   assert.match(readSource('src/presentation/tutorial.js'), /CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR/);
 });
+
+// --- Valmorne : bonus juste ---------------------------------------------------------------------------------------------
+test('V17.17 bonus juste : Valmorne sans bonus (elle gagnait le plus), or de départ en plus pour les 4 autres nations', () => {
+  const S = RULES.realtime.start.nation;
+  assert.equal(S.valmorne, undefined);
+  const s = E.createRealtimeGame({ map, playerNationId: ME, seed: 'bonus' });
+  const base = s.nations.valmorne.treasury;
+  for (const id of ['roc-epine', 'noireflamme', 'oroel', 'aurel']) assert.equal(s.nations[id].treasury, base + S[id].gold, id);
+});

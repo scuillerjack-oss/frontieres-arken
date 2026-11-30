@@ -99,7 +99,7 @@ function warTargets(state, map, id, arch) {
   for (const n of alive) if (pairWar(state, id, n)) out.add(n);
   if (arch === 'batisseur') {
     // V17.17 : allié d'une nation qui combat la nation extrêmement dangereuse, il la contre aussi (avec sa prudence : marge 1,4).
-    const danger = isRealtime(state) ? dangerousNation(state, id) : null;
+    const danger = isRealtime(state) && PERS().batisseur.dangerFight ? dangerousNation(state, id) : null;
     if (danger && !pairTreaty(state, id, danger, 'alliance') && !recentTruce(state, id, danger) && reachable(state, map, id, danger)
       && alive.some(n => n !== danger && pairTreaty(state, id, n, 'alliance') && pairWar(state, n, danger))) out.add(danger);
     return out; // sinon, ne se bat que menacé (déjà en guerre)

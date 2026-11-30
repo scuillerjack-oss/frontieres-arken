@@ -33,9 +33,9 @@ test('V17.16 : forteresse −3,33 % de dégâts reçus par niveau, −10 % au ni
   assert.deepEqual([1, 2, 3].map(l => fortReductionPct(l)), [3, 7, 10]); // affiché arrondi (3,33 % ; 6,67 % ; 10 %)
   assert.ok(Math.abs(1 / RULES.fortDefense[1] - (1 - 1 / 30)) < 1e-9 && Math.abs(1 / RULES.fortDefense[3] - .9) < 1e-9);
 });
-test('V17.16 : bonus de départ de Valmorne retiré (V17.17 : « bonus juste » — compensation au port des 4 autres nations)', () => {
+test('V17.16 : bonus de départ de Valmorne retiré (V17.17 : « bonus juste » — un peu d’or de départ pour les 4 autres nations)', () => {
   assert.equal(RULES.realtime.start.nation.valmorne, undefined);
-  for (const [id, port] of [['roc-epine', 'p07'], ['noireflamme', 'p09'], ['oroel', 'p13'], ['aurel', 'p19']]) assert.ok(RULES.realtime.start.nation[id][port].infantry > 0, id);
+  for (const id of ['roc-epine', 'noireflamme', 'oroel', 'aurel']) assert.ok(RULES.realtime.start.nation[id].gold > 0, id);
 });
 test('V17.16 : la géographie d’avant reste disponible pour les tests du tour par tour', () => {
   assert.equal(arkenV9MapClassic.provinces.filter(p => p.port && !p.neutral).length, 10);
