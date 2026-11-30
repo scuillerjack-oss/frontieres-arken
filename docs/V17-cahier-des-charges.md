@@ -1953,3 +1953,62 @@ référence), `v17-6` (zoom minimal avec le cadre de référence), `v9-map` (cad
 maximal, glisser jusqu'à la répétition, toucher une province (fiche de Branvale), envoyer un convoi Branvale → île
 (« par mer, 80 jours », jeton « 78 j » après 2 jours) ; 0 erreur JS. Captures avant / après au zoom minimal :
 `docs/assets/v17-12-zoom-min-avant-844x390.jpg`, `docs/assets/v17-12-zoom-min-apres-844x390.jpg`.
+
+## V17.13 — retours de bêta du 30/11/2026
+
+Retours de Jack : voir `docs/BETA-V17-retours-Jack.md` (30/11). Fusion autorisée par Jack dans la conversation.
+
+**Ce qui a été fait.**
+- **Glisser qui dézoomait** (`app.js`) : un doigt dont le « lever » n'arrivait pas sur la carte (relâché sur une fiche, une
+  fenêtre, hors de l'écran) restait compté ; le doigt suivant faisait un « pincement » avec ce doigt fantôme, et un simple
+  glisser zoomait. Désormais le premier doigt posé (`isPrimary`) repart d'une liste vide, et les levers sont lus sur toute
+  la page. `setPointerCapture` protégé.
+- **Dirigeants** (`assignLeaders`, `leaders.js`) : nouvelle option `previous` (caractères de la partie précédente,
+  mémorisés sur l'appareil, clé `frontieres-arken-derniers-dirigeants`). Parmi les 24 répartitions, rangées au hasard de la
+  graine, la première où aucune nation ne garde son caractère. Sur 500 parties d'affilée : 0 répétition, chaque nation a
+  eu chacun des 4 caractères. Sans partie précédente : tirage d'avant, inchangé. Le tirage était déjà aléatoire à chaque
+  partie (vérifié) ; il pouvait simplement retomber sur le même caractère (1 chance sur 4).
+- **Itinéraires** (nouveau `src/domain/realtime/itinerary.js`) : un seul ordre va n'importe où. Chemin le plus rapide (en
+  jours) par les frontières et les routes maritimes, en ne traversant que ses provinces et celles d'un allié ; la dernière
+  province peut être n'importe laquelle (attaque, débarquement, renfort, passage). L'ordre part vers la 1re étape et emporte
+  la suite (`route`, `finalId`, sauvegardés dans les marches et les convois) ; à chaque étape, l'armée repart le lendemain
+  (escale d'un jour). Étape intermédiaire devenue hostile : l'armée s'arrête (journal « Itinéraire interrompu »), jamais de
+  guerre involontaire. Navires de guerre : par la mer seulement. Carte : toutes les provinces atteignables sont vertes (le
+  tutoriel garde les seules voisines) ; fenêtre : « 🧭 Itinéraire en un seul ordre : Valmorne → Sylvaren → Île
+  mystérieuse · environ 98 jours ». L'IA garde ses ordres d'une étape.
+- **Attaque commune et point de rassemblement** (nouveau `src/domain/realtime/joint.js`) :
+  - cause du retard de l'allié : en temps réel l'ordre du joueur part tout de suite, l'allié IA ne décidait qu'à son jour
+    de décision (tous les 10 jours) ; il arrivait des semaines après la bataille ;
+  - **départ commun** : dès que le demandeur (joueur ou IA) lance l'attaque vers la cible d'un engagement accepté (« Prends
+    l'île avec moi » → l'île, « Attaque X avec moi » → une province de X), chaque allié IA qui tient parole part le même
+    jour vers la même province (troupes stationnées au point de rassemblement chez le demandeur : toutes ; point de
+    rassemblement chez lui : 70 % ; sinon 70 % de sa province la mieux garnie reliée à la cible). Une seule fois par
+    engagement, et seulement si le demandeur engage au moins 20 unités (relecture : pas de « vagues » d'un soldat).
+    Ordre annulé au départ (origine perdue, province assiégée…) : l'allié ne part pas. Vers l'île, toutes les routes durent 80 jours : ils débarquent ensemble ;
+  - **point de rassemblement** (idée de Jack) : à l'accord, un point de port du demandeur ou de l'allié relié à la cible,
+    le plus juste pour les deux (plus petit « trajet le plus long » depuis les deux capitales ; égalité : chez l'allié).
+    Annoncé au journal (« ⚑ Point de rassemblement avec Roc-Épine pour prendre l'île mystérieuse : Sylvaren »), drapeau ⚑
+    sur la carte, ligne dans la fiche. L'allié y envoie la moitié des troupes de ses 2 provinces les mieux garnies ; elles y
+    attendent (l'IA ne les rappelle pas tant que l'engagement dure). Le joueur peut y envoyer les siennes et lancer de là,
+    ou lancer d'ailleurs : l'allié part le même jour ;
+  - le **Traître** annonce un point de rassemblement… et ne vient jamais (inchangé).
+- **Issue probable** (fenêtre d'attaque, `attackForecast`) : 3 assauts sans renfort, avec le vrai moteur, seulement si la
+  garnison est visible ; l'allié qui partira avec vous est compté. Exemple du retour de Jack : 1 300 fantassins contre la
+  garnison de l'île (1 014 unités dont 18 blindés et 6 artilleurs : 15 330 PV contre 13 000) → défaite. « Une garnison se
+  compte en PV, pas en nombre. » Aucune règle de combat ni la garnison de l'île n'a changé.
+- **Continents décoratifs** : `assets/continents-decor.jpg` (2465 × 1140, 115 Ko, généré par
+  `tools/carte/continents-decor.py`, déterministe) remplit l'océan entre deux répétitions du monde (2 continents et des îles
+  dans la brume, étiquettes « Terres inconnues ») ; non touchables, sans effet sur le jeu. Prévu pour une future mise à jour
+  qui les rendra accessibles.
+
+**Non modifié, à trancher par Jack** : capitales sur un port. Oroël n'est pas la seule : Roc-Épine, Noireflamme, Oroël et
+Solmara ont leur capitale sur une province portuaire ; seule Valmorne l'a à l'intérieur des terres.
+
+**Relecture indépendante** : 1 point bloquant corrigé (l'allié partait seul si l'ordre du joueur était annulé au départ),
+plus : départ commun une seule fois par engagement, drapeau ⚑ retiré après une rupture d'alliance ou le départ, trajet par
+la mer seule affiché quand on envoie des navires.
+**Tests** : `tests/v17-13.test.js` (18 tests). Versions des anciens tests montées à 17.13.0.
+**Vérifié** dans Chrome mobile simulé (Playwright, 844 × 390 et 390 × 844, tactile) : zoom minimal (continents des deux
+côtés), glisser jusqu'à la répétition, doigt fantôme puis glisser (zoom inchangé : 0,527 → 0,527), Valmorne → île en un
+ordre (6 destinations vertes, itinéraire et issue probable affichés), escale à Sylvaren puis convoi parti seul ; aucun
+bouton hors écran, 0 erreur JS (hors favicon du serveur local).

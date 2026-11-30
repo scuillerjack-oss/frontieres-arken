@@ -44,6 +44,7 @@ import { departMoves, marchArrivals, marchEncounters } from './marches.js';
 import { joinBattle, resolveBattles } from './battles.js';
 import { aiReact, deferAnswers, releaseAnswers } from './ai-schedule.js';
 import { dailyEnd } from './end.js';
+import { jointDepartures, organizeRallies } from './joint.js';
 
 const R = RULES.realtime;
 const settleStationed = (state, map) => { settlePassage(state, map); settleMysteryIsland(state); };
@@ -88,7 +89,10 @@ export function executePendingOrders(state, map, { random = () => seededRandom(s
   // V17.2 : « Bombarder » devient un ordre permanent, qui tire tous les 10 jours (bombardTick).
   registerBombardOrders(state, locked);
   const bombarded = resolveBombardments(state, map, [], fought);
-  departMoves(state, map, locked);
+  const departed = departMoves(state, map, locked);
+  // V17.13 : attaque commune — l'allié engagé part le même jour que le demandeur (ordre vraiment parti), vers la même province.
+  const joint = jointDepartures(state, map, departed);
+  if (joint.length) { departMoves(state, map, joint); locked.push(...joint); }
   lighthouseAlerts(state);
   settleStationed(state, map);
   resolveDiplomacy(state, locked, random, map);
@@ -98,6 +102,7 @@ export function executePendingOrders(state, map, { random = () => seededRandom(s
   // V17.5 : un message adressé à une IA reçoit (peut-être) sa réponse à la prochaine décision de cette IA (1 à 10 jours).
   rt.talkInbox.push(...published.filter(m => m.to && !m.replyTo && state.controllers?.[m.to] === 'ai').map(m => m.id));
   resolveHelpRequests(state, map, locked, id => legalDestinations(map, state, id));
+  organizeRallies(state, map); // V17.13 : point de rassemblement des engagements « île » / « attaque »
   rt.periodOrders.push(...locked.filter(o => BALLOON_REPORT_KINDS.has(o.kind)));
   markDays(rt.fought, fought, state.day); markDays(rt.bombarded, bombarded || [], state.day);
   const done = new Set(pending.map(o => o.id));

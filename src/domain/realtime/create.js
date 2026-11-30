@@ -24,8 +24,8 @@ export function applyRealtimeStart(state, map) {
   }
   return state;
 }
-export function createRealtimeGame({ map, playerNationId, seed = 'arken-v0', difficulty, gameLength }) {
-  const state = createGameState({ map, playerNationId, seed, difficulty, gameLength });
+export function createRealtimeGame({ map, playerNationId, seed = 'arken-v0', difficulty, gameLength, previousLeaders = null }) {
+  const state = createGameState({ map, playerNationId, seed, difficulty, gameLength, previousLeaders });
   state.mode = 'realtime';
   applyRealtimeStart(state, map);
   state.schemaVersion = REALTIME_SCHEMA_VERSION;

@@ -725,3 +725,13 @@ body.rt-on .live-line{font-size:.74rem;line-height:1.22;-webkit-line-clamp:2}
 .zoom button,.boost-map-btn,.whole-map-btn,.gift-btn{background-color:#0a2231}
 .rt-dock{background:#071722}
 #map{-webkit-user-select:none;user-select:none}
+/* V17.13 : continents décoratifs (pas encore accessibles) et point de rassemblement d'une attaque commune */
+.map-decor{pointer-events:none}
+.decor-name{text-anchor:middle;dominant-baseline:central;font:italic 700 70px Georgia,'Times New Roman',serif;letter-spacing:.32em;fill:#eef5f7;stroke:#0b2c40;stroke-width:5px;stroke-linejoin:round;paint-order:stroke;opacity:.5;pointer-events:none}
+.rally-flag{pointer-events:none}
+.rally-flag circle{fill:#0b2433;stroke:#e2bf73;stroke-width:4}
+.rally-flag text{fill:#e2bf73;font:700 30px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle}
+.forecast{margin:8px 0 2px;padding:7px 9px;border-radius:10px;border:1px solid #4d6b7c;background:#0c2b3d;font-size:.74rem;line-height:1.35}
+.forecast.win{border-color:#4fb37a}.forecast.lose{border-color:#d9645d}
+.forecast small{display:block;color:#a9bcc6}
+.route-note{font-size:.74rem;color:#d6e4ea}

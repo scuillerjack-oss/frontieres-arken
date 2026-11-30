@@ -14,6 +14,7 @@ import { embark, stampConvoy, trucesOf } from '../engine/convoys.js';
 import { ensureWar } from '../engine/diplomacy.js';
 import { departureDiplomacy, pairTreaty, pairWar } from '../engine/shared.js';
 import { fireFactorFor } from './food.js';
+import { continueRoute, routeFields } from './itinerary.js';
 
 const D = RULES.realtime.durations;
 const hasUnits = f => COMBAT_TYPES.some(k => f.units[k] > 0);
@@ -42,14 +43,15 @@ function nextMarchId(state) {
   return `m${state.marchSequence++}`;
 }
 /** Une armée prend la route : elle quitte sa province maintenant (elle ne la défend plus). */
-export function createMarch(state, { nationId, fromId, toId, force, startDay = state.day, returning = false, passage = false, guest = false, map = null, days: fixed = null }) {
+export function createMarch(state, { nationId, fromId, toId, force, startDay = state.day, returning = false, passage = false, guest = false, map = null, days: fixed = null, carry = null }) {
   const owner = state.provinces[toId]?.ownerId ?? null;
   const legacy = toLegacy(force), days = fixed ?? landTravelDays(legacy.units, map, fromId, toId);
   const m = {
     id: nextMarchId(state), kind: 'land', nationId, fromId, toId, ...legacy, startDay, arriveDay: startDay + days,
     targetOwner: owner, hostile: !returning && owner !== nationId && !hasPassage(state, nationId, owner), truces: trucesOf(state, nationId),
     ...(returning ? {} : departureDiplomacy(state, nationId, owner)),
-    ...(returning ? { returning: true } : {}), ...(passage ? { passage: true } : {}), ...(guest ? { guest: true } : {})
+    ...(returning ? { returning: true } : {}), ...(passage ? { passage: true } : {}), ...(guest ? { guest: true } : {}),
+    ...(returning ? {} : routeFields(carry)), ...(!returning && carry?.joint ? { joint: carry.joint } : {}) // V17.13 : suite de l'itinéraire, attaque commune
   };
   (state.marches ||= []).push(m);
   return m;
@@ -59,6 +61,7 @@ export function createMarch(state, { nationId, fromId, toId, force, startDay = s
  * un convoi (embark). Mêmes refus qu'au tour par tour : passage perdu, origine perdue.
  */
 export function departMoves(state, map, orders) {
+  const departed = []; // V17.13 : ordres réellement partis (pour le départ commun de l'allié)
   const moves = orders.filter(x => x.kind === 'move').sort((a, b) => a.fromId.localeCompare(b.fromId) || a.toId.localeCompare(b.toId) || a.nationId.localeCompare(b.nationId) || String(a.id).localeCompare(String(b.id)));
   for (const o of moves) {
     const owner = state.provinces[o.toId]?.ownerId, from = state.provinces[o.fromId];
@@ -78,13 +81,15 @@ export function departMoves(state, map, orders) {
     }
     const force = takeOrderForces(state, o);
     if (!force || !hasUnits(force)) continue;
+    departed.push(o);
     if (o.routeType === 'sea') embark(state, map, o, force);
     else {
-      const m = createMarch(state, { nationId: o.nationId, fromId: o.fromId, toId: o.toId, force, passage: Boolean(o.passage), guest: Boolean(o.guest), map });
+      const m = createMarch(state, { nationId: o.nationId, fromId: o.fromId, toId: o.toId, force, passage: Boolean(o.passage), guest: Boolean(o.guest), map, carry: o });
       state.events.push({ turn: state.turn, type: 'march-departed', nationId: o.nationId, fromId: o.fromId, toId: o.toId, provinceId: o.toId, marchId: m.id, amount: unitCount(force), arriveDay: m.arriveDay, hostile: m.hostile });
     }
     state.ai?.replay?.push({ turn: state.turn, nationId: o.nationId, action: 'move', target: o.toId });
   }
+  return departed;
 }
 /** Jours déjà parcourus par une marche à la fin du jour `day`. */
 const progressed = (m, day) => Math.max(0, day + 1 - m.startDay);
@@ -139,10 +144,11 @@ export function marchArrivals(state, map, fought, day = state.day) {
     for (const m of arriving.filter(x => x.toId === toId)) {
       const force = marchForce(m), owner = target?.ownerId;
       if (m.returning) { arriveHome(state, m, force); continue; }
-      if (owner === m.nationId) { addToProvince(target, force); state.events.push({ turn: state.turn, type: 'movement', nationId: m.nationId, fromId: m.fromId, toId, amount: unitCount(force) }); continue; }
+      if (owner === m.nationId) { addToProvince(target, force); state.events.push({ turn: state.turn, type: 'movement', nationId: m.nationId, fromId: m.fromId, toId, amount: unitCount(force) }); continueRoute(state, map, m, toId, force); continue; }
       if (hasPassage(state, m.nationId, owner)) {
         addStationed(state, m.nationId, toId, force);
         state.events.push({ turn: state.turn, type: 'movement', nationId: m.nationId, fromId: m.fromId, toId, amount: unitCount(force), passage: true, target: owner });
+        continueRoute(state, map, m, toId, force); // V17.13 : escale chez l'allié, l'armée repart le lendemain
         continue;
       }
       if (m.passage) { state.events.push({ turn: state.turn, type: 'attack-cancelled', nationId: m.nationId, fromId: m.fromId, provinceId: toId, reason: 'passage-lost' }); sendBack(state, m, force, day); continue; }

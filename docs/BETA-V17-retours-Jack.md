@@ -115,3 +115,21 @@ nations voisines (5 routes, l'anneau). **Vert** : 10 routes droites, une par por
 
 → Confirme R6 (priorité haute). Sur la capture : au zoom minimal, Solmara ne tient même pas à l'écran ; une armée
 en marche (« 30 j ») est cachée sous la barre du temps en bas ; vivres encore à virgule (R3).
+
+### 30/11/2026 — 9 h 22 — bêta V17.12 (traité en V17.13)
+Retours de Jack (résumés) :
+1. En glissant à droite ou à gauche pour regarder la carte, parfois ça dézoome. → **corrigé** (doigt « fantôme »).
+2. Attaque de l'île mystérieuse avec un allié : il ne rejoint que quand il reste ~80 troupes à tuer. → **corrigé** (départ
+   commun le même jour).
+3. 1 300 soldats contre 1 000 sur l'île et « je me suis fait déglinguer » ; l'île finalement prise. → **issue probable**
+   affichée avant d'attaquer (la garnison compte 18 blindés : 15 330 PV contre 13 000).
+4. Idée : **point de rassemblement** pour attaquer avec un allié (l'île ou une nation), sur le port de la nation concernée
+   si les deux territoires sont opposés. → **fait**.
+5. Les caractères des dirigeants ne changent pas d'une partie à l'autre (« si le Traître est Noireflamme à la 1re partie,
+   il ne peut pas l'être à la 2e »). → **fait** (jamais le même caractère que la partie précédente).
+6. « La capitale d'Oroël est sur le port, c'est la seule nation comme ça. » → **vérifié, non modifié** : 4 capitales sur 5
+   sont des provinces portuaires (Roc-Épine, Noireflamme, Oroël, Solmara) ; seule Valmorne a sa capitale à l'intérieur.
+   Question posée à Jack.
+7. Déplacement de plusieurs provinces en une seule action, même à l'autre bout de la carte. → **fait** (itinéraires).
+8. Dézoom complet : du vide à gauche et à droite → **continents décoratifs** (« Terres inconnues »), accessibles un jour
+   dans une mise à jour.

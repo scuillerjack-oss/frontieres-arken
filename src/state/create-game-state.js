@@ -10,14 +10,15 @@ const emptyUnits = () => Object.fromEntries(LAND_UNIT_TYPES.map(id => [id, 0]));
 // V10 : blessures (PV perdus) par type d'unité, navires compris. Voir src/domain/combat.js.
 export const emptyWounds = () => Object.fromEntries([...LAND_UNIT_TYPES, 'warship'].map(id => [id, 0]));
 
-export function createGameState({ map, playerNationId, seed = 'arken-v0', difficulty, gameLength }) {
+export function createGameState({ map, playerNationId, seed = 'arken-v0', difficulty, gameLength, previousLeaders = null }) {
   const checked = validateMapDefinition(map);
   if (!checked.valid) throw new Error(`invalid_map:${checked.errors.join(',')}`);
   const nationIds = map.nations.map(n => n.id);
   if (!nationIds.includes(playerNationId)) throw new Error('invalid_player_nation');
   const capitals=Object.fromEntries(nationIds.map(id=>[id,map.provinces.find(p=>p.initialOwner===id).id]));
   // V11 : 4 archétypes redistribués selon la graine entre les nations IA, cachés au joueur (docs/V11-contrat.md).
-  const leaders = assignLeaders(seed, nationIds.filter(id => id !== playerNationId));
+  // V17.13 : jamais le même caractère que la partie précédente pour une même nation (previousLeaders, facultatif).
+  const leaders = assignLeaders(seed, nationIds.filter(id => id !== playerNationId), previousLeaders);
   const startUnits = id => ({ ...emptyUnits(), ...(Object.values(capitals).includes(id) ? START_UNITS.capital : START_UNITS.province) });
   // V16.2 : garnison de l'île mystérieuse = 3 × toutes les troupes d'une nation en début de partie, lues sur l'état initial.
   const firstNation = map.provinces.filter(p => p.initialOwner === nationIds[0]);

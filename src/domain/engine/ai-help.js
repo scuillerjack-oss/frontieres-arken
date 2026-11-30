@@ -62,6 +62,8 @@ export function recallStationed(state, map, nationId, owned) {
     if (!needed && (danger || bound)) continue;
     // V16.2 : sur l'île mystérieuse (co-propriété), les troupes gardent l'île : elles ne rentrent que si l'on a besoin d'elles.
     if (!needed && isMysteryIsland(e.provinceId)) continue;
+    // V17.13 : troupes massées au point de rassemblement d'une attaque commune promise : elles attendent le départ commun.
+    if (!needed && activeHelpPacts(state, nationId).some(p => p.rally === e.provinceId)) continue;
     // V14.1 (« À surveiller » V14.0) : plus de va-et-vient — des troupes envoyées en aide il y a moins de STATION_MIN_TURNS
     // tours restent (escale comprise), sauf si l'on a besoin d'elles chez soi.
     if (!needed && state.turn - (aiMemory(state, nationId).helpSent?.[host] ?? -99) < STATION_MIN_TURNS) continue;

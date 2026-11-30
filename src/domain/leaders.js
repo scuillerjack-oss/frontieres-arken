@@ -32,12 +32,29 @@ export function chance(state, ...keys) {
 }
 export const pickFrom = (state, list, ...keys) => list[Math.floor(chance(state, ...keys) * list.length) % list.length];
 
-/** Redistribution des 4 archétypes entre les nations IA (ordre de la carte), selon la graine. */
-export function assignLeaders(seed, aiNationIds) {
+/** Toutes les façons de ranger une liste (4 archétypes : 24). */
+const permutations = list => list.length <= 1 ? [list] : list.flatMap((x, i) => permutations([...list.slice(0, i), ...list.slice(i + 1)]).map(rest => [x, ...rest]));
+/**
+ * Redistribution des 4 archétypes entre les nations IA (ordre de la carte), selon la graine.
+ * V17.13 (bêta de Jack : « si le Traître est Noireflamme à la 1re partie, il ne peut pas l'être à la 2e ») : `previous`
+ * (facultatif) = caractères de la partie précédente, { nationId: archetype }. Aucune nation ne garde alors le caractère
+ * qu'elle avait : parmi les 24 répartitions, rangées au hasard de la graine, la première où personne ne garde le sien
+ * (s'il n'y en a pas, celle qui en garde le moins). Sans `previous` : tirage d'avant, inchangé.
+ */
+export function assignLeaders(seed, aiNationIds, previous = null) {
   const pool = [...ARCHETYPES], st = { seed };
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(chance(st, 'leaders', i) * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  return Object.fromEntries(aiNationIds.map((id, i) => [id, { archetype: i < pool.length ? pool[i] : pool[Math.floor(chance(st, 'leaders-extra', id) * pool.length)], revealed: false }]));
+  const before = previous && typeof previous === 'object' ? previous : null;
+  let order = pool;
+  if (before && aiNationIds.some((id, i) => i < ARCHETYPES.length && before[id])) {
+    const kept = perm => aiNationIds.reduce((n, id, i) => n + (i < perm.length && before[id] === perm[i] ? 1 : 0), 0);
+    const ranked = permutations(ARCHETYPES).map(perm => ({ perm, r: chance(st, 'leaders-new', perm.join()) })).sort((a, b) => a.r - b.r);
+    order = ranked.reduce((best, x) => kept(x.perm) < kept(best.perm) ? x : best, ranked[0]).perm;
+  }
+  return Object.fromEntries(aiNationIds.map((id, i) => [id, { archetype: i < order.length ? order[i] : order[Math.floor(chance(st, 'leaders-extra', id) * order.length)], revealed: false }]));
 }
+/** V17.13 : caractères d'une partie, { nationId: archetype } (à garder pour la partie suivante). */
+export const leadersSnapshot = state => Object.fromEntries(Object.entries(state?.leaders || {}).filter(([, l]) => ARCHETYPES.includes(l?.archetype)).map(([id, l]) => [id, l.archetype]));
 /** Toute nation pilotée par l'IA a un dirigeant (simulations IA contre IA, anciennes sauvegardes). */
 export function ensureLeaders(state) {
   state.leaders ||= {};

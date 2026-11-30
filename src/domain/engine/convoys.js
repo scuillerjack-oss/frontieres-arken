@@ -10,6 +10,7 @@ import { addStationed, hasPassage } from '../passage.js';
 import { addToProvince, emptyForceLocal, fight, lossCount, unitCount } from './battles.js';
 import { isPortPoint, laneOf, routeTurns, seaDestinations, seaRoutesFrom } from './sea-routes.js';
 import { departureDiplomacy, pairWar, provinceDef } from './shared.js';
+import { continueRoute, routeFields } from '../realtime/itinerary.js';
 
 // --- V10 marine : convois, étapes en mer, interceptions, débarquements (docs/V10-marine.md) -----------------
 /** Convoi : { id, nationId, fromId, toId, via, stage, turns, units, warships, wounds }.
@@ -34,7 +35,7 @@ export function embark(state, map, o, force) {
   const id = `c${state.transportSequence++}`, turns = seaDuration(state, route.turns);
   state.transports.push({ id, nationId: o.nationId, fromId: o.fromId, toId: o.toId, via: route.via, lane: [o.fromId, route.via].sort().join('|'), stage: 0, turns, departed: state.turn,
     truces: trucesOf(state, o.nationId), ...(state.mode === 'realtime' ? departureDiplomacy(state, o.nationId, state.provinces[o.toId]?.ownerId) : {}), ...(o.navalStrike ? { strike: true } : {}), ...(o.passage ? { passage: true } : {}), ...(allyPortOf(state, o) ? { allyPort: allyPortOf(state, o) } : {}
-    ), ...(state.mode === 'realtime' ? { departDay: state.day, arriveDay: state.day + turns } : {}), ...toLegacy(force) });
+    ), ...(state.mode === 'realtime' ? { departDay: state.day, arriveDay: state.day + turns } : {}), ...routeFields(o), ...(o.joint ? { joint: o.joint } : {}), ...toLegacy(force) });
   state.events.push({ turn: state.turn, type: 'convoy-departed', nationId: o.nationId, fromId: o.fromId, toId: o.toId, convoyId: id, turns, escort: force.units.warship, amount: unitCount(force) });
 }
 // V14.0 : convoi parti du port d'un allié (troupes stationnées qui rembarquent) : on retient l'allié, pour ne pas perdre
@@ -213,6 +214,8 @@ export function resolveTransports(state, map, fought, { onLanding = null } = {})
       if (target.ownerId === t.nationId) {
         addToProvince(target, force);
         state.events.push({ turn: state.turn, type: 'convoy-arrived', nationId: t.nationId, fromId: t.fromId, toId, provinceId: toId, amount: unitCount(force), returning: Boolean(t.returning) });
+        // V17.13 : escale d'un itinéraire — l'armée (escorte comprise) repart le lendemain vers l'étape suivante.
+        if (!t.returning && t.route?.length && continueRoute(state, map, t, toId, force)) continue;
         if (!t.returning) dockEscort(state, map, toId, t.nationId, t.fromId, laneKey(t), t.turns);
         continue;
       }
@@ -220,6 +223,7 @@ export function resolveTransports(state, map, fought, { onLanding = null } = {})
         // V13.4 : chez un allié, le convoi débarque paisiblement : ses troupes stationnent (droit de passage).
         addStationed(state, t.nationId, toId, force);
         state.events.push({ turn: state.turn, type: 'convoy-arrived', nationId: t.nationId, fromId: t.fromId, toId, provinceId: toId, amount: unitCount(force), passage: true, target: target.ownerId });
+        if (t.route?.length) continueRoute(state, map, t, toId, force); // V17.13 : escale chez l'allié
         continue;
       }
       if (t.passage) {

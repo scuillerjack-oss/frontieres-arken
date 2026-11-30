@@ -28,7 +28,13 @@ import {
 } from './src/presentation/ui/tutorials.js';
 
 new MutationObserver(()=>{if(tutoStep!==null)raiseMiniTuto();if(tutoStep!==null)queueMicrotask(refreshTuto);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+// V17.13 (bêta de Jack : « quand on glisse à droite ou à gauche, parfois ça dézoome ») : un doigt dont le « lever » n'arrivait
+// pas sur la carte (relâché sur une fiche, une fenêtre, hors de l'écran) restait compté ; le doigt suivant faisait alors un
+// « pincement » avec ce doigt fantôme et le simple glisser zoomait / dézoomait. Désormais : le premier doigt posé
+// (isPrimary) repart d'une liste vide, et tout « lever » est lu sur toute la page (pas seulement sur la carte).
+const freshPointers=event=>event.isPrimary!==false;
 viewport.addEventListener('pointerdown',event=>{
+  if(freshPointers(event)){pointers.clear();if(pinching){setPinching(false);setPinchStart(null);}}
   pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,type:event.pointerType});
   if(event.pointerType==='touch'&&pointers.size===2){const [a,b]=[...pointers.values()],rect=viewport.getBoundingClientRect();setPinching(true);setDrag(null);
     setPinchStart({distance:pointerDistance(a,b),scale,x:tx,y:ty,left:rect.left,top:rect.top,centerX:frameSize.width/2,centerY:frameSize.height/2,mid:{x:(a.x+b.x)/2-rect.left,y:(a.y+b.y)/2-rect.top}}
@@ -42,11 +48,12 @@ viewport.addEventListener('pointermove',event=>{
     centerX:pinchStart.centerX,centerY:pinchStart.centerY,startDistance:pinchStart.distance,currentDistance:pointerDistance(a,b),maxScale:MAX_ZOOM,minScale:minZoom});setScale(next.scale);
     setTx(next.x);setTy(next.y);setIgnoreClickUntil(Date.now()+600);clampTransform();event.preventDefault();return;}
   if(!drag||drag.pointerId!==event.pointerId)return;
-  if(!drag.panning&&Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>6){drag.panning=true;viewport.setPointerCapture?.(drag.pointerId);setIgnoreClickUntil(Date.now()+400);}
+  if(!drag.panning&&Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>6){drag.panning=true;try{viewport.setPointerCapture?.(drag.pointerId);}catch{}setIgnoreClickUntil(Date.now()+400);}
   if(drag.panning){setTx(tx+(event.clientX-drag.lastX));setTy(ty+(event.clientY-drag.lastY));drag.lastX=event.clientX;drag.lastY=event.clientY;clampTransform();}
 });
 const endPointer=event=>{pointers.delete(event.pointerId);if(pointers.size<2&&pinching){setPinching(false);setPinchStart(null);setIgnoreClickUntil(Date.now()+600);centerIfWholeMap();updateLabelScale();}if(drag?.pointerId===event.pointerId){if(drag.panning){setIgnoreClickUntil(Date.now()+400);tuto('pan');}setDrag(null);}}; // V17.9 : tutoriel (faire glisser la carte)
 viewport.addEventListener('pointerup',endPointer);viewport.addEventListener('pointercancel',endPointer);
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,event=>{if(pointers.has(event.pointerId))endPointer(event);},true); // V17.13 : lever hors de la carte
 
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('#tutorialOk').onclick=()=>$('#tutorialBubble').hidden=true;
