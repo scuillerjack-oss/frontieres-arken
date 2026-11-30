@@ -97,12 +97,17 @@ const duration = m => Math.max(1, m.arriveDay - m.startDay);
 /**
  * Rencontre en chemin (§5.6) : deux armées ennemies sur la même frontière en sens opposés se battent en rase campagne le jour
  * où la somme de leurs avancées atteint le trajet entier (3 passes, sans forteresse, sans prise) ; une seule fois.
+ * V17.16 (Jack : « des troupes ennemies qui se croisent entrent en guerre automatiquement ») : deux nations DÉJÀ en guerre
+ * se battent aussi quand l'une des armées rentre chez elle ou n'est pas en route pour attaquer ; deux armées qui partent
+ * chacune envahir l'autre se battent (entrer chez quelqu'un = guerre). Alliés : jamais. Neutres en transit (droit de
+ * passage chez un tiers) : rien.
  */
 export function marchEncounters(state, day = state.day) {
   const list = [...(state.marches || [])].sort((a, b) => String(a.id).localeCompare(String(b.id)));
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i], b = list[j];
-    if (a.fromId !== b.toId || a.toId !== b.fromId || a.nationId === b.nationId || !a.hostile || !b.hostile || a.returning || b.returning) continue;
+    if (a.fromId !== b.toId || a.toId !== b.fromId || a.nationId === b.nationId) continue;
+    if (!pairWar(state, a.nationId, b.nationId) && (!a.hostile || !b.hostile || a.returning || b.returning)) continue;
     if ((a.met || []).includes(b.id) || pairTreaty(state, a.nationId, b.nationId, 'alliance')) continue;
     if (!hasUnits(marchForce(a)) || !hasUnits(marchForce(b))) continue;
     const da = duration(a), db = duration(b);

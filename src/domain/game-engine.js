@@ -41,6 +41,7 @@ export {
   aiNationOfDay, dateOfDay, dayOfDate, endAlertDays, formatDate, formatShortDate, gameDaysOf, gamePeriodsOf, isRealtime, periodOfDay
 } from './realtime/clock.js';
 export { landTravelDays, recallConvoy, recallMarch } from './realtime/marches.js';
+export { answerSeaContact, pendingSeaContacts, seaContactPending } from './engine/convoys.js'; // V17.16 : rencontres en mer
 export { createRealtimeGame } from './realtime/create.js';
 // V17.13 : itinéraires en un seul ordre, attaques communes et points de rassemblement, issue probable d'une attaque.
 export { planItinerary, queueRouteOrder, reachableProvinces, STOPOVER_DAYS } from './realtime/itinerary.js';
