@@ -206,7 +206,7 @@ test('tutoriel : le temps est en pause pendant les explications, ▶ seulement a
   assert.equal(tutorialPausesAt(TUTORIAL_STEPS.findIndex(x => x.id === 'pause')), false, 'l’étape « pause » laisse tourner le temps jusqu’à ⏸');
   assert.match(tutorialHint(TUTORIAL_STEPS.findIndex(x => x.id === 'banque'), 'play'), /en pause pendant cette explication/);
   assert.match(tutorialHint(0, 'fast'), /réservé au Premium/);
-  assert.equal(TUTO_SPEED, 2);
+  assert.equal(TUTO_SPEED, 1); // V17.15 : 1 jour par seconde, comme avant (c'est aussi la vitesse normale)
   const ui = readSource('src/presentation/ui/realtime-ui.js');
   assert.match(ui, /if \(inTutorial\(\) && mode !== 'pause'\) \{/);
   assert.match(ui, /tuto\(mode === 'fast' \? 'fast' : 'play'\);\n    if \(!tutorialAllowsPlay\(tutoStep\)\) return true;\n    setClockSpeed\(clock, TUTO_SPEED, t\)/, '⏩ n’ouvre jamais l’offre Premium dans le tutoriel');

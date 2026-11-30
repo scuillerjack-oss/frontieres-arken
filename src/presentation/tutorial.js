@@ -38,8 +38,8 @@ export const TUTO_SEA = Object.freeze({ from: 'p03', to: 'p14' });
 export const TUTO_TREASURY = 220;
 /** Provinces du joueur qui ont déjà une ferme (niveau 1) : production ≥ consommation au départ. */
 export const TUTO_FARMS = Object.freeze(['p01', 'p02', 'p03']);
-/** Pendant les étapes « regarder », le temps du tutoriel va en ×2 (V17.15 : 0,5 s par jour ; vraie partie : 1 s). */
-export const TUTO_SPEED = 2;
+/** Pendant les étapes « regarder », le temps du tutoriel va à 1 jour par seconde (V17.15 : c'est aussi la vitesse normale). */
+export const TUTO_SPEED = 1;
 
 const R = RULES.realtime, D = R.durations, B = RULES.buildings, U = RULES.units;
 const perMonth = n => `${String(n).replace('.', ',')} or / mois`;

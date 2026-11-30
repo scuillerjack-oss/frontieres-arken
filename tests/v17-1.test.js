@@ -30,7 +30,7 @@ const until = (s, cond, max = 400) => { let n = 0; while (!cond() && n < max) { 
 
 // --- RULES.realtime ---------------------------------------------------------------------------------------------------
 test('V17.1 : RULES.realtime porte les valeurs du cahier (lecture seule)', () => {
-  assert.equal(R.clock.msPerDay, 1000); assert.equal(R.clock.fastMsPerDay, 500); // V17.15 : 2 s → 1 s, ×2 = 0,5 s assert.equal(R.clock.maxDaysPerTick, 4);
+  assert.equal(R.clock.msPerDay, 1000); assert.equal(R.clock.fastMsPerDay, 500); assert.equal(R.clock.maxDaysPerTick, 4); // V17.15 : 2 s → 1 s, ×2 = 0,5 s
   assert.deepEqual(R.startDate, { year: 2027, month: 1, day: 1 });
   assert.deepEqual(R.gameDays, { normal: 5479, short: 2557 }); assert.deepEqual(R.gamePeriods, { normal: 183, short: 86 });
   assert.equal(R.daysPerPeriod, 30); assert.equal(R.incomeDays, 50); // V17.9b : 50 jours (avant 60), +20 % de revenus

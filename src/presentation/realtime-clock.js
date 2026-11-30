@@ -6,7 +6,7 @@
 import { RULES } from '../domain/constants.js';
 
 const C = RULES.realtime.clock;
-/** Nouvelle horloge, en pause par défaut. `speed` : 1 (2 s par jour) ou 2 (1 s par jour, Premium — V17.7). */
+/** Nouvelle horloge, en pause par défaut. `speed` : 1 (1 s par jour) ou 2 (0,5 s par jour, Premium — V17.7 ; V17.15 : deux fois plus vite). */
 export function createDayClock({ now = 0, paused = true, speed = 1 } = {}) {
   return { lastNow: now, carryMs: 0, paused: Boolean(paused), speed: speed === 2 ? 2 : 1, holds: new Set() };
 }
@@ -49,7 +49,7 @@ function dueDaysCarry(clock, now) {
   clock.lastNow = now;
   if (isClockRunning(clock)) clock.carryMs = Math.min(clock.carryMs + elapsed, msPerDayOf(clock) - 1);
 }
-/** Jours de jeu par seconde réelle (affichage, tests) : 0,5 en ×1, 1 en ×2, 0 en pause. */
+/** Jours de jeu par seconde réelle (affichage, tests) : 1 en ×1, 2 en ×2 (V17.15), 0 en pause. */
 export const daysPerSecond = clock => isClockRunning(clock) ? 1000 / msPerDayOf(clock) : 0;
 
 /**
