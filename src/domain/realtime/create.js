@@ -25,7 +25,8 @@ export function applyRealtimeStart(state, map) {
   return state;
 }
 export function createRealtimeGame({ map, playerNationId, seed = 'arken-v0', difficulty, gameLength, previousLeaders = null }) {
-  const state = createGameState({ map, playerNationId, seed, difficulty, gameLength, previousLeaders });
+  // V17.14 : capitales hors des ports (demande de Jack du 30/11/2026), en temps réel seulement.
+  const state = createGameState({ map, playerNationId, seed, difficulty, gameLength, previousLeaders, inlandCapitals: true });
   state.mode = 'realtime';
   applyRealtimeStart(state, map);
   state.schemaVersion = REALTIME_SCHEMA_VERSION;

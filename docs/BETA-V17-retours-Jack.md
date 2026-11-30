@@ -133,3 +133,14 @@ Retours de Jack (résumés) :
 7. Déplacement de plusieurs provinces en une seule action, même à l'autre bout de la carte. → **fait** (itinéraires).
 8. Dézoom complet : du vide à gauche et à droite → **continents décoratifs** (« Terres inconnues »), accessibles un jour
    dans une mise à jour.
+
+### 30/11/2026 — 15 h 24 — capitales (traité en V17.14)
+« Déplace les capitales en dehors des ports pour chaque nation. » → **fait** : Faucongris, Cendrelac, Tréfond, Clairazur
+(Valmorne inchangée).
+
+### 30/11/2026 — 15 h 46 — recrutement, routes, vitesse (traité en V17.15)
+1. Recrutement classé du moins puissant (en haut) au plus puissant (en bas), prix cohérents ; l'artillerie trop faible pour
+   son prix → la rendre un peu plus puissante plutôt que moins chère.
+2. Routes maritimes pour que chaque nation puisse aller chez chaque nation ; un seul port par nation.
+3. Vitesse : le ×2 actuel devient la vitesse normale, et le futur ×2 vaut le ×4 actuel (gagner de l'or plus vite, joueur
+   plus accro).

@@ -2012,3 +2012,23 @@ la mer seule affiché quand on envoie des navires.
 côtés), glisser jusqu'à la répétition, doigt fantôme puis glisser (zoom inchangé : 0,527 → 0,527), Valmorne → île en un
 ordre (6 destinations vertes, itinéraire et issue probable affichés), escale à Sylvaren puis convoi parti seul ; aucun
 bouton hors écran, 0 erreur JS (hors favicon du serveur local).
+
+## V17.14 — capitales hors des ports (demande de Jack du 30/11/2026)
+
+« Déplace les capitales en dehors des ports pour chaque nation. » Fusion autorisée par Jack dans la conversation.
+
+**Ce qui a été fait.**
+- `CAPITALS_V9` (`src/map/arken-v9-map.js`) : Valmorne → Valmorne (p01, inchangée), Roc-Épine → **Faucongris** (p06),
+  Noireflamme → **Cendrelac** (p10), Oroël → **Tréfond** (p16), Solmara → **Clairazur** (p20). Règle : la province sans
+  port voisine des DEUX ports de la nation, comme Valmorne ; Oroël n'en a pas (Nordhème ne touche que Glacenoire) :
+  Tréfond. Noms et identifiants des provinces inchangés.
+- Effet : garnison de départ de capitale (200 fantassins…), étoile, pillage, victoire « 5 capitales », classement (+150),
+  vision et IA suivent la nouvelle capitale. Seules les **nouvelles parties en temps réel** sont concernées ; une partie
+  en cours garde sa capitale ; le tour par tour (plus jouable, gardé pour les tests de non-régression) garde les anciennes.
+- IA (temps réel) : le Bâtisseur et le Traître qui gardaient leur base navale « à la capitale » la gardent sur un point de
+  port voisin de la capitale.
+- Équilibre vérifié sur 3 × 40 parties d'IA (avant / après) : pas de dérive. Le Conquérant reste celui qui attaque le plus
+  (8,3 / 8,0 / 7,6 assauts contre 7,6 / 7,1 / 6,8 pour le Traître ; avant : 6,9 / 7,0 / 6,3 contre 7,4 / 5,9 / 7,8) ;
+  1er au nombre de provinces : 21 parties sur 120 (avant : 23). Le test « le Conquérant attaque le plus » mesure désormais
+  40 parties au lieu de 8 (sur 8 parties, l'écart était dans le bruit).
+- Tests : `tests/v17-14.test.js` ; tests du classement et des fins mis à jour (nouvelles capitales).

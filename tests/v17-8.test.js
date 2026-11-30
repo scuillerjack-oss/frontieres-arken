@@ -48,7 +48,7 @@ test('V17.8 : formule du classement — 100 / province, +150 / capitale, 1 / 20 
   assert.deepEqual({ ...K }, { province: 100, capital: 150, troopGoldPerPoint: 20, treasuryGoldPerPoint: 20, noFamineDaysPerPoint: 50, refreshEveryDays: 10 });
   const s = game();
   s.day = 251; s.nations[ME].treasury = 419;
-  give(s, ['p05', 'p21'], ME); // une capitale étrangère et l'île mystérieuse
+  give(s, ['p06', 'p21'], ME); // une capitale étrangère (V17.14 : Faucongris) et l'île mystérieuse
   const sc = E.nationScore(s, ME), gold = goldByHand(s, ME);
   assert.equal(sc.provinces, 6); assert.equal(sc.capitals, 2);
   assert.equal(sc.troopGold, Math.floor(gold));
@@ -100,7 +100,7 @@ test('V17.8 : photo du classement tous les 10 jours, jours de famine comptés ch
 test('V17.8 : conquête — les cinq capitales = victoire immédiate, au jour même ; écran de fin daté', () => {
   const s = game();
   untilDay(s, 40);
-  give(s, ['p05', 'p09', 'p13', 'p17'], ME);
+  give(s, ['p06', 'p10', 'p16', 'p20'], ME); // V17.14 : capitales hors des ports
   E.advanceDay(s, map);
   assert.equal(s.gameOver.reason, 'capitals'); assert.equal(s.gameOver.winnerId, ME); assert.equal(s.gameOver.day, 40);
   assert.equal(s.gameOver.scoring, 'points'); assert.equal(s.gameOver.ranking[0].nationId, ME);
@@ -113,7 +113,7 @@ test('V17.8 : dernière nation debout = conquête du monde ; défaite du joueur 
   // Toutes les autres nations éliminées sans tenir toutes les capitales (une capitale neutre, cas d'école).
   for (const id of NATIONS.filter(x => x !== ME)) { s.nations[id].eliminated = true; }
   give(s, ['p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11', 'p12', 'p13', 'p14', 'p15', 'p16', 'p17', 'p18', 'p19', 'p20'], ME);
-  s.provinces.p17.ownerId = null;
+  s.provinces.p20.ownerId = null; // V17.14 : capitale de Solmara
   E.advanceDay(s, map);
   assert.equal(s.gameOver.reason, 'last-nation'); assert.equal(s.gameOver.winnerId, ME);
   // Défaite : le joueur n'a plus de province.
