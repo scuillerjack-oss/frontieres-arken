@@ -30,7 +30,7 @@ import { planAIOrders } from '../engine/ai.js';
 import { advanceBalloonsDay, balloonPeriodReports, resolveBalloonShots, sendBalloonsNow } from '../engine/balloons.js';
 import { bombardTick, registerBombardOrders, repairForts, resolveBombardments } from '../engine/bombard.js';
 import { updateCoalition } from '../engine/coalition.js';
-import { resolveTransports, stampConvoy } from '../engine/convoys.js';
+import { resolveTransports, seaContactPending, stampConvoy } from '../engine/convoys.js';
 import { hostilityWar, proposalAlive, resolveAllianceBreaks, resolveDiplomacy } from '../engine/diplomacy.js';
 import { incomeBreakdown, incomeFor } from '../engine/income.js';
 import { buildPermanentJournal, buildTurnJournal } from '../engine/journal.js';
@@ -190,6 +190,8 @@ function periodEnd(state, map) {
  */
 export function advanceDay(state, map, { random = () => seededRandom(state) } = {}) {
   if (!isRealtime(state) || state.gameOver) return state;
+  // V17.16 : une rencontre en mer attend la décision du joueur (« Engager le combat ? ») : le temps n'avance pas.
+  if (seaContactPending(state)) return state;
   const rt = realtimeLedger(state), day = state.day, eventStart = state.events.length;
   state.turn = periodOfDay(day);
   // 1) Ordres du jour. V17.5 : réponses dues aujourd'hui, réactions de l'IA du jour (retraite, rappel, renfort), son
@@ -245,8 +247,8 @@ export function advanceDay(state, map, { random = () => seededRandom(state) } = 
   state.turn = periodOfDay(state.day);
   return state;
 }
-/** Plusieurs jours d'affilée (outils, tests). */
+/** Plusieurs jours d'affilée (outils, tests). S'arrête sur une rencontre en mer à décider (V17.16). */
 export function advanceDays(state, map, count, options) {
-  for (let i = 0; i < count && !state.gameOver; i++) advanceDay(state, map, options);
+  for (let i = 0; i < count && !state.gameOver && !seaContactPending(state); i++) advanceDay(state, map, options);
   return state;
 }

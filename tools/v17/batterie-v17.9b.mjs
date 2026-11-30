@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { arkenV9Map as map } from '../../src/map/arken-v9-map.js';
 import { RULES } from '../../src/domain/constants.js';
-import { advanceDay, aiNationOfDay, answerPeaceOffer, createRealtimeGame, gameDaysOf, peaceOfferPending, realtimeRanking } from '../../src/domain/game-engine.js';
+import { advanceDay, aiNationOfDay, answerPeaceOffer, answerSeaContact, createRealtimeGame, gameDaysOf, peaceOfferPending, pendingSeaContacts, realtimeRanking } from '../../src/domain/game-engine.js';
 import { archetypeOf } from '../../src/domain/leaders.js';
 import { granaryOf } from '../../src/domain/realtime/food.js';
 import { decodeRealtimeSave, encodeSave } from '../../src/persistence/save-codec.js';
@@ -163,6 +163,8 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
 }
 /** Un jour, la nation du joueur simulé décidant comme une IA Normale les jours où elle déciderait. */
 function advanceDayAs(s, day, passive = false) {
+  // V17.16 : rencontre en mer avec une nation neutre — le joueur simulé laisse passer (comme l'IA), sinon le temps n'avance plus.
+  for (const c of [...pendingSeaContacts(s)]) answerSeaContact(s, { contactId: c.id, engage: false });
   const me = s.playerNationId, human = s.controllers[me] === 'human' && !passive;
   if (human) { s.controllers[me] = 'ai'; if (aiNationOfDay(s, day) !== me) s.controllers[me] = 'human'; }
   try { advanceDay(s, map); } finally { if (human) s.controllers[me] = 'human'; }

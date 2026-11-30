@@ -2085,3 +2085,44 @@ Conclusions : les forteresses ne sont pas la cause (même sans forteresse, le Co
 nations est le meilleur mesuré depuis la V17 ; le Conquérant gagne autant qu'avant (8 % contre 9 %), loin des 30-35 % voulus
 face à un joueur passif ; les parties sont plus violentes (2 éliminations par partie au lieu de 1). Le Traître devient le
 caractère qui attaque le plus (test V17.5b mis à jour, écart signalé à Jack) : équilibrage des caractères à reprendre.
+## V17.16 — rencontres en mer (demande de Jack du 30/11/2026)
+
+> « Sur terre comme en mer, si des troupes ennemies se croisent, elles entrent en guerre automatiquement (combat). Si ce sont
+> des troupes alliées, il ne se passe rien. Si ce sont des troupes neutres qui se croisent en mer, il faut mettre le jeu en
+> pause avec un message d'alerte. » (branche `v17.16-rencontres-mer`, partie de `v17.16-un-port`)
+
+**Ce qui existait déjà.** En mer, deux convois de nations en guerre sur la même route se battaient une fois (sens opposés : le
+jour où leurs positions se croisent ; même sens : à moins de `meetSameDirectionDays` jours), si l'un au moins avait des navires
+de guerre (seuls les navires tirent). Sur terre, deux armées en sens opposés sur la même frontière se battaient si toutes deux
+partaient attaquer l'autre (entrer chez quelqu'un = guerre). Rien n'était prévu pour deux convois neutres.
+
+**Réalisé.**
+- **Mer, ennemis** : comportement existant gardé (combat naval automatique avec le moteur de combat existant, `navalClash`).
+  Convois ennemis sans aucun navire de guerre : pas de combat possible ; si le joueur est concerné, une ligne au journal
+  (« aucun navire de guerre de part et d'autre, pas de combat possible »).
+- **Mer, alliés** : rien.
+- **Mer, neutres (ni guerre ni alliance) dont l'un des convois est au joueur** (que le joueur croise une IA ou l'inverse) :
+  le moteur (`engine/convoys.js`) enregistre une rencontre à décider dans `state.pendingSeaContacts` (sauvegardée ; champ créé
+  seulement à la première rencontre, donc les empreintes des anciennes parties ne bougent pas) et un événement `sea-contact`.
+  Tant qu'une rencontre attend, `advanceDay` n'avance plus (le temps est arrêté, aussi après rechargement) ; `advanceDays`
+  s'arrête dessus. Une seule question par paire de convois (registre `met` existant). Rencontre oubliée si l'un des deux
+  convois a disparu entre-temps.
+- **Fenêtre** (`src/presentation/ui/sea-contact-ui.js`, `#seaContactDialog` dans `index.html`) : le jeu passe EN PAUSE et
+  affiche « ⚠ Attention, troupes détectées — un convoi de <nation> (≈ N unités, dont X navires de guerre) croise le vôtre en
+  mer… Engager le combat ? ». Avertissements : aucun navire de guerre des deux côtés (personne ne tirerait), trêve en cours
+  (l'attaquer peut être une trahison). Boutons :
+  - **Engager le combat** : guerre déclarée à cette nation (règles existantes `ensureWar` : traités rompus, trahison si
+    alliance/trêve récente) et bataille navale tout de suite (le joueur attaque) ; les autres rencontres en attente avec la
+    même nation deviennent aussi des combats.
+  - **Laisser passer** : rien, les deux convois continuent.
+  Après la réponse : sauvegarde, bandeaux, et le temps repart s'il tournait avant la question. Le bouton « retour » ne ferme
+  pas la question (elle se rouvre). Pas de pub imposée tant qu'une question attend.
+- **Neutres entre deux IA** : l'IA laisse passer (rien, aucune trace sur les convois).
+- **Terre** : deux armées de nations DÉJÀ en guerre qui se croisent se battent maintenant aussi quand l'une rentre chez elle
+  (avant : seulement si les deux partaient attaquer). Alliés : jamais. Neutres : ne peuvent pas se croiser chez eux (entrer
+  chez l'autre = guerre, règle existante) ; neutres en transit chez un tiers : rien.
+- **Journal** : une ligne par rencontre — combat en mer (« Interception en pleine mer… », existant), contact neutre
+  (« ⚠ Troupes détectées… »), laisser passer (« Vous laissez passer le convoi de… »), croisement sans navire de guerre.
+- **Tests** : `tests/v17-16-rencontres.test.js` (ennemis sens opposés → combat une fois ; alliés → rien ; neutres joueur →
+  rencontre en attente et temps arrêté ; « Engager » → guerre + combat ; « Laisser passer » → rien ; deux IA neutres → rien ;
+  sauvegarde/rechargement avec rencontre en attente ; terre ennemis/alliés ; branchements de l'interface).
