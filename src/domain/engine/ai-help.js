@@ -120,7 +120,7 @@ export function aidMissionReturns(state, map) {
   if (!isRealtime(state)) return;
   const H = RULES.realtime.helpMission;
   for (const m of [...helpMissions(state)]) {
-    if (m.nationId === state.playerNationId || state.controllers?.[m.nationId] !== 'ai' || state.day < m.until) continue;
+    if (state.controllers?.[m.nationId] !== 'ai' || state.day < m.until) continue;
     if (!hasPassage(state, m.nationId, m.host) || !stationedCountAt(state, m.nationId, m.host)) continue;
     const war = !m.leaving && (m.against || []).find(n => !state.nations[n]?.eliminated && atWar(state, m.host, n));
     if (war && m.until - m.start + H.extendDays <= H.maxDays) {
@@ -141,12 +141,14 @@ export function aidMissionReturns(state, map) {
     }
     // Mission « sur le retour » (`leaving`) : chaque jour, les contingents encore chez l'allié (étape vers un port) repartent ;
     // elle disparaît quand plus aucune de ses troupes n'est chez l'allié (syncHelpMissions).
-    if (left && !m.leaving) {
+    // Aucune route pour rentrer (ex. son seul port a été pris) : le verrou prend fin quand même, les troupes restent chez
+    // l'allié (elles le défendent) et repartent dès qu'une route existe (`noRoute`).
+    if ((left || stuck) && !m.leaving) {
       m.leaving = true; m.leftDay = state.day;
       const mem = aiMemory(state, m.nationId);
       (mem.helpEnded ||= {})[m.host] = state.day; (mem.recalled ||= {})[m.host] = state.turn;
     }
-    void stuck;
+    if (m.leaving) { if (stuck && !left) m.noRoute = true; else delete m.noRoute; }
   }
 }
 /** V14.1 : après un envoi d'aide, les troupes restent au moins ce nombre de tours chez l'allié (sauf besoin chez soi). */

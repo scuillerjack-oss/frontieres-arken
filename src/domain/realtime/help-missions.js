@@ -133,14 +133,13 @@ export function syncHelpMissions(state) {
   if ('helpMissions' in state) state.helpMissions = helpMissions(state).filter(keep);
   for (const e of state.stationed || []) {
     const host = state.provinces[e.provinceId]?.ownerId;
-    if (!host || host === e.nationId || state.controllers?.[e.nationId] !== 'ai' || e.nationId === state.playerNationId) continue;
+    if (!host || host === e.nationId || state.controllers?.[e.nationId] !== 'ai') continue;
     if (missionOf(state, e.nationId, host) || !lockable(state, e.nationId, e.provinceId) || !hasPassage(state, e.nationId, host)) continue;
     if ((state.orders || []).some(o => o.kind === 'move' && o.status === 'pending' && o.nationId === e.nationId && o.fromId === e.provinceId)) continue;
     startMission(state, e.nationId, host, e.provinceId, unitCount(legacyForce(e)), { silent: true });
   }
-  const me = state.playerNationId;
-  for (const m of [...helpMissions(state)]) if (m.nationId === me && state.day >= m.until) {
-    state.events.push({ turn: state.turn, day: state.day, type: 'aid-unlock', nationId: me, target: m.host, amount: stationedCountAt(state, me, m.host) });
+  for (const m of [...helpMissions(state)]) if (state.controllers?.[m.nationId] !== 'ai' && state.day >= m.until) {
+    state.events.push({ turn: state.turn, day: state.day, type: 'aid-unlock', nationId: m.nationId, target: m.host, amount: stationedCountAt(state, m.nationId, m.host) });
     state.helpMissions = state.helpMissions.filter(x => x !== m);
   }
 }

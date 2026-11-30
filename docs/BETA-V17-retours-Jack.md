@@ -144,3 +144,9 @@ Retours de Jack (résumés) :
 2. Routes maritimes pour que chaque nation puisse aller chez chaque nation ; un seul port par nation.
 3. Vitesse : le ×2 actuel devient la vitesse normale, et le futur ×2 vaut le ×4 actuel (gagner de l'or plus vite, joueur
    plus accro).
+
+### 30/11/2026 — 20 h 58 — aide alliée qui repart aussitôt (traité en V17.16.1)
+« Un allié m'a envoyé des troupes par la mer pour m'aider ; les troupes sont arrivées puis sont reparties instantanément. »
+→ **corrigé** : l'aide envoyée chez un allié reste bloquée 90 jours (IA comme joueur, décision de Jack de 21 h 02), prolongée
+tant que la guerre contre l'agresseur dure ; retour anticipé seulement si la capitale de l'aidant est en grand danger. En plus
+(Jack, 21 h 12) : une guerre entre l'invité et l'hôte fait attaquer les troupes stationnées sur place (« ⚔ Trahir »).

@@ -85,7 +85,7 @@ function checkDay(s, ctx) {
     if (seen.has(key)) bad.push(`mission en double ${key}`); seen.add(key);
     if (m.until - s.day > H.days) bad.push(`verrou ${key} trop long (${m.until - s.day} j)`);
     if (s.controllers[m.nationId] === 'ai' && !m.leaving && s.day > m.until + 1) bad.push(`verrou éternel ${key} (échu le ${m.until})`);
-    if (m.leaving && s.day - m.leftDay > 120) bad.push(`retour sans fin ${key} (parti le ${m.leftDay})`);
+    if (m.leaving && !m.noRoute && s.day - m.leftDay > 120) bad.push(`retour sans fin ${key} (parti le ${m.leftDay})`);
   }
   for (const e of s.stationed || []) {
     const owner = s.provinces[e.provinceId]?.ownerId;
@@ -184,6 +184,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
         if (e.type === 'bombardment' && e.harbor) explained -= (e.harbor.attackerLost || 0) + (e.harbor.defenderLost || 0);
         if (e.type === 'famine-desertion') explained -= Object.values(e.deserted || {}).reduce((a, b) => a + b, 0);
       }
+      for (const m of s.helpMissions || []) if (m.noRoute) g.aid.noRouteDays = (g.aid.noRouteDays || 0) + 1;
       for (const id of NATIONS) { const f = g.famine[id]; if (!s.nations[id].eliminated && s.nations[id].food?.famine) { f.days++; f.run++; f.longest = Math.max(f.longest, f.run); } else f.run = 0; }
       if (invariants) {
         for (const v of checkDay(s, ctx)) note(v);
@@ -256,7 +257,7 @@ export function summarizeBattery(games) {
     rencontresEnChemin: round(mean(ok.map(x => x.fieldBattles)), 2), interceptions: round(mean(ok.map(x => x.interceptions)), 2),
     trahisonsParPartie: round(mean(ok.map(x => x.betrayals.length)), 2), trahisonsParCaractere: count(bet, b => b.byArch), ciblesDesTrahisons: count(bet, b => b.targetArch),
     alliancesParPartie: round(mean(ok.map(x => x.alliances)), 2),
-    aideAlliee: Object.fromEntries(['locks', 'extends', 'done', 'danger', 'unlocks', 'betrayalAttacks', 'betrayalsForced'].map(k => [k, ok.reduce((a, x) => a + (x.aid?.[k] || 0), 0)]).concat([['plusLongSejourJours', Math.max(0, ...ok.map(x => x.aid?.longestStay || 0))]])),
+    aideAlliee: Object.fromEntries(['locks', 'extends', 'done', 'danger', 'unlocks', 'betrayalAttacks', 'betrayalsForced', 'noRouteDays'].map(k => [k, ok.reduce((a, x) => a + (x.aid?.[k] || 0), 0)]).concat([['plusLongSejourJours', Math.max(0, ...ok.map(x => x.aid?.longestStay || 0))]])),
     victoiresDuJoueur: ok[0]?.player ? ok.filter(x => x.winnerId === x.player).length : null,
     vainqueurIAParCaracterePct: ok[0]?.player ? (() => { const w = ok.filter(x => x.winnerId !== x.player); const c = {}; for (const x of w) c[x.winnerArch] = (c[x.winnerArch] || 0) + 1; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, round(100 * v / Math.max(1, ok.length))])); })() : null,
     variete: (() => {
