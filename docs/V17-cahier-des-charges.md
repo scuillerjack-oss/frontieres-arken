@@ -2050,3 +2050,38 @@ bouton hors écran, 0 erreur JS (hors favicon du serveur local).
 simulations montrent que le Conquérant s'effondre (0,5 conquête par partie au lieu de 3, 0 victoire sur 40) : chaque nation
 n'a plus qu'un point de débarquement, son port, toujours le mieux défendu, et toutes les nations peuvent l'atteindre. Question
 posée à Jack avant de fusionner.
+
+## V17.16 — un port par nation, routes vers toutes les nations, forteresses à −3,33 % (demandes de Jack du 30/11/2026)
+
+**Ce qui a été fait.**
+- **Un port par nation**, voisin de sa capitale : Branvale (Valmorne), Basse-Roche… voir `PORTS_V9` (p03, p07, p09, p13, p19).
+  Choix : aucune route droite ne traverse une île (vérifié par calcul de segments). Les autres points de port ne sont plus
+  des ports.
+- **Routes vers toutes les nations** : 10 routes de nation à nation + 5 vers l'île. Les routes ne sont pas dessinées pour
+  le joueur. Durées cohérentes avec la carte : nations voisines sur la couronne 40 jours, nations opposées 60 jours, île
+  80 jours (inchangée). Choix de l'équité : les vraies distances entre ports sont très inégales (Noireflamme – Oroël :
+  322, Valmorne – Solmara : 1 175) ; des durées au mètre près avantageraient certaines nations. Jack : « s'il y a 30 jours
+  entre deux voisines, il ne faut pas la même durée pour aller à l'opposé » — respecté (40 / 60).
+- **Forteresses** : −3,33 % de dégâts reçus par niveau, −10 % au niveau 3 (avant −5 % / −15 %).
+- **IA** : un débarquement sur un port voisin d'une capitale compte comme un débarquement sur la capitale (marge plus
+  forte : la capitale renforce le port pendant la bataille). Héros : un agresseur devient « menace publique » à sa 3e
+  victime (avant 2), coalition 35 % (avant 60 %), riposte dès 80 % de sa force (avant 50 %).
+- **Valmorne** : bonus de départ de la V17.9b retiré (+40 fantassins à 2 provinces, une ferme) — il compensait une
+  capitale sans port, ce qui est désormais le cas de toutes.
+- Tour par tour (gelé, tests de non-régression) : garde l'ancienne géographie (`arkenV9MapClassic`).
+
+**Calculs demandés par Jack (100 parties d'IA, temps réel, mêmes graines).**
+
+| Réglage | Victoires par nation | Conquérant | Éliminations / partie | Parties avec élimination avant 2 ans |
+|---|---|---|---|---|
+| V17.14 (2 ports, anneau) | 14 à 27 % (Valmorne 27) | 9 % | 1,2 | 19 |
+| 1 port, routes partout, forts −5 % | 14 à 25 % | 4 % | 2,1 | 46 |
+| idem, forts −3,33 % | 11 à 32 % (Valmorne 32) | 7 % | 2,15 | 44 |
+| idem, **sans aucune forteresse** | 14 à 31 % | 7 % | 2,2 | 44 |
+| idem, forts −3,33 %, sans bonus Valmorne | 18 à 23 % | 7 % | 2,15 | 55 |
+| **retenu** (+ réglages IA ci-dessus) | **17 à 22 %** | **8 %** | 2,14 | 56 |
+
+Conclusions : les forteresses ne sont pas la cause (même sans forteresse, le Conquérant reste à 7 %) ; l'équilibre entre
+nations est le meilleur mesuré depuis la V17 ; le Conquérant gagne autant qu'avant (8 % contre 9 %), loin des 30-35 % voulus
+face à un joueur passif ; les parties sont plus violentes (2 éliminations par partie au lieu de 1). Le Traître devient le
+caractère qui attaque le plus (test V17.5b mis à jour, écart signalé à Jack) : équilibrage des caractères à reprendre.

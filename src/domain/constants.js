@@ -42,7 +42,8 @@ export const RULES = Object.freeze({
   // (les dégâts reçus par la garnison sont divisés par ce facteur).
   // V13.3 (Jack : « +30 % ne se sent pas ») : la forteresse retirait 10 / 20 / 30 % des dégâts reçus (V16.0 : 5 / 10 / 15 %)
   // (avant : dégâts divisés par 1,1 / 1,2 / 1,3, soit seulement −9 / −17 / −23 %).
-  fortDefense:[1,1/.95,1/.9,1/.85], // V16.0 (Jack) : −5 % de dégâts reçus par niveau (avant −10 %)
+  // V17.16 (Jack, 30/11/2026) : −3,33 % de dégâts reçus par niveau, −10 % au niveau 3 (V16.0 : −5 %, −15 % au niveau 3).
+  fortDefense:[1,1/(1-.1/3),1/(1-.2/3),1/.9],
   navalTransportPowerFactor:.12,
   warChestAmount:30,
   // V10 : prise de la capitale d'une nation = le conquérant reçoit cette part du trésor actuel du vaincu.
