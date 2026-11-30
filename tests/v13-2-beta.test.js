@@ -186,7 +186,7 @@ test('écran : bornes, mode suggéré au dominant, ordre transmis', () => {
 
 // --- 4. Solmara ------------------------------------------------------------------------------------------------
 test('Aurel s\'appelle désormais Solmara (identifiant, couleur et blason inchangés)', () => {
-  assert.deepEqual(nation('aurel'), { id: 'aurel', name: 'Alliance de Solmara', short: 'Solmara', color: '#2aa99b', crest: 'sun' });
+  assert.deepEqual(nation('aurel'), { id: 'aurel', name: 'Alliance de Solmara', short: 'Solmara', color: '#2aa99b', crest: 'sun', capital: 'p20' }); // V17.14 : capitale hors des ports
   assert.ok(!arkenV9Map.nations.some(n => /Aurel\b/.test(n.name)));
 });
 

@@ -10,12 +10,21 @@ const emptyUnits = () => Object.fromEntries(LAND_UNIT_TYPES.map(id => [id, 0]));
 // V10 : blessures (PV perdus) par type d'unité, navires compris. Voir src/domain/combat.js.
 export const emptyWounds = () => Object.fromEntries([...LAND_UNIT_TYPES, 'warship'].map(id => [id, 0]));
 
-export function createGameState({ map, playerNationId, seed = 'arken-v0', difficulty, gameLength, previousLeaders = null }) {
+/**
+ * V17.14 : capitale de départ d'une nation. `inland` (parties en temps réel, les seules jouables) : `capital` de la carte,
+ * hors des ports ; sinon (tour par tour, gardé pour les tests de non-régression) : sa 1re province, comme avant.
+ */
+export function capitalOf(map, nationId, inland = false) {
+  const set = inland ? map.nations?.find(n => n.id === nationId)?.capital : null;
+  if (set && map.provinces.some(p => p.id === set && p.initialOwner === nationId)) return set;
+  return map.provinces.find(p => p.initialOwner === nationId)?.id ?? null;
+}
+export function createGameState({ map, playerNationId, seed = 'arken-v0', difficulty, gameLength, previousLeaders = null, inlandCapitals = false }) {
   const checked = validateMapDefinition(map);
   if (!checked.valid) throw new Error(`invalid_map:${checked.errors.join(',')}`);
   const nationIds = map.nations.map(n => n.id);
   if (!nationIds.includes(playerNationId)) throw new Error('invalid_player_nation');
-  const capitals=Object.fromEntries(nationIds.map(id=>[id,map.provinces.find(p=>p.initialOwner===id).id]));
+  const capitals=Object.fromEntries(nationIds.map(id=>[id,capitalOf(map,id,inlandCapitals)]));
   // V11 : 4 archétypes redistribués selon la graine entre les nations IA, cachés au joueur (docs/V11-contrat.md).
   // V17.13 : jamais le même caractère que la partie précédente pour une même nation (previousLeaders, facultatif).
   const leaders = assignLeaders(seed, nationIds.filter(id => id !== playerNationId), previousLeaders);

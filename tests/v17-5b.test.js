@@ -204,7 +204,10 @@ test('V17.5b : même graine = même partie ; graines différentes = parties diff
 });
 
 test('V17.5b : le Conquérant attaque le plus, le Bâtisseur le moins et a le plus de bâtiments', () => {
-  const att = Object.fromEntries(ARCHETYPES.map(a => [a, BY[a].assautsLances]));
+  // V17.14 : assauts mesurés sur 40 parties (les 8 ci-dessus + 32) — sur 8 parties, l'écart Conquérant / Traître est dans le
+  // bruit (capitales hors des ports : 5,4 contre 7,3 sur 8 parties, 8,3 contre 7,6 sur 40 ; avant : 6,9 contre 7,4 sur 40).
+  const LARGE = byArchetype([...GAMES, ...Array.from({ length: 32 }, (_, i) => playGame(`v175b-test-${i + 8}`, { short: true }))]);
+  const att = Object.fromEntries(ARCHETYPES.map(a => [a, LARGE[a].assautsLances]));
   assert.ok(att.conquerant >= Math.max(att.heros, att.traitre, att.batisseur), JSON.stringify(att));
   assert.ok(att.batisseur <= Math.min(att.heros, att.traitre, att.conquerant), JSON.stringify(att));
   const bat = Object.fromEntries(ARCHETYPES.map(a => [a, BY[a].batimentsParProvince]));

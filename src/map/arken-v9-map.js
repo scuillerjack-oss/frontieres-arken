@@ -14,7 +14,12 @@ import { ARKEN_V9_DATA as D } from './arken-v9-data.js';
 export const ARKEN_V9_MAP_ID = 'arken-v9-leonardo';
 const SEA_ZONE = 'mer-arken';
 
-export const nationsV9 = Object.freeze(D.nations.map(n => Object.freeze({ ...n })));
+// V17.14 (demande de Jack du 30/11/2026 : « déplace les capitales en dehors des ports pour chaque nation ») : toutes les
+// capitales sont à l'intérieur des terres, comme Valmorne. Choix : la province sans port voisine des DEUX ports de la nation
+// (Roc-Épine, Noireflamme, Solmara, comme Valmorne) ; Oroël n'en a pas (Nordhème ne touche que Glacenoire) : Tréfond.
+// Seules les nouvelles parties sont concernées (une partie en cours garde sa capitale, state.nations[id].capitalId).
+export const CAPITALS_V9 = Object.freeze({ valmorne: 'p01', 'roc-epine': 'p06', noireflamme: 'p10', oroel: 'p16', aurel: 'p20' });
+export const nationsV9 = Object.freeze(D.nations.map(n => Object.freeze({ ...n, capital: CAPITALS_V9[n.id] })));
 
 const xy = ([x, y]) => ({ x, y });
 
@@ -27,7 +32,7 @@ export const arkenV9Map = Object.freeze({
   frame: { width: D.imageSize[0], height: D.imageSize[1] },
   image: { href: D.source, width: D.imageSize[0], height: D.imageSize[1] },
   islands: D.islands,
-  // L'ordre p01..p20 est conservé : la capitale d'une nation est sa 1re province (create-game-state.js). p21 vient après.
+  // L'ordre p01..p20 est conservé. Capitale : `capital` de la nation (V17.14), sinon sa 1re province. p21 vient après.
   provinces: D.provinces.map(p => ({
     id: p.id,
     name: p.name,

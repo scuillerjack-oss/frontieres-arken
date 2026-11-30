@@ -48,7 +48,10 @@ export function navalBase(map, state, owned) {
   const score = p => (hasOrQueued(state, p.id, 'port') ? 2 : 0) + (hasOrQueued(state, p.id, 'factory') ? 1 : 0);
   const nationId = state.provinces[owned[0]?.id]?.ownerId;
   const across = p => Math.min(Infinity, ...seaDestinations(map, p.id).filter(d => state.provinces[d.id]?.ownerId !== nationId).map(d => defenseOf(state, d.id, map, nationId)));
-  const capital = state.nations[nationId]?.capitalId, home = chance(state, 'base-home', nationId) < (RULES.ai.baseAtCapital[archetypeOf(state, nationId)] || 0), atCapital = p => home && p.id === capital ? 1 : 0;
+  const capital = state.nations[nationId]?.capitalId, home = chance(state, 'base-home', nationId) < (RULES.ai.baseAtCapital[archetypeOf(state, nationId)] || 0);
+  // V17.14 (temps réel) : capitales hors des ports — « base à la capitale » = un point de port voisin de la capitale.
+  const nearCapital = id => id === capital || (isRealtime(state) && (map.provinces.find(d => d.id === capital)?.landConnections || []).includes(id));
+  const atCapital = p => home && nearCapital(p.id) ? 1 : 0;
   // V16.2 : l'île mystérieuse n'est jamais la base navale (on n'y construit ni port ni usine).
   const sorted = owned.filter(p => isPortPoint(map, p.id) && !isMysteryIsland(p.id))
     .sort((a, b) => score(b) - score(a) || seaRouteCount(map, b.id) - seaRouteCount(map, a.id) || atCapital(b) - atCapital(a) || across(a) - across(b) || a.id.localeCompare(b.id));

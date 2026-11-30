@@ -41,7 +41,7 @@ test('V9 : identifiants, noms, nations, couleurs et biomes identiques à la V6',
   // V13.2 (décision de Jack) : seul le NOM affiché d'Aurel change (« Solmara », trop proche d'Oroël à l'oreille) ;
   // l'identifiant `aurel`, la couleur et le blason restent ceux de la V6 (ils sont dans les sauvegardes).
   const renamed = { aurel: { name: 'Alliance de Solmara', short: 'Solmara' } };
-  assert.deepEqual(map.nations.map(n => ({ ...n })), arkenV1Map.nations.map(n => ({ ...n, ...(renamed[n.id] || {}) })));
+  assert.deepEqual(map.nations.map(({ capital, ...n }) => n), arkenV1Map.nations.map(n => ({ ...n, ...(renamed[n.id] || {}) }))); // V17.14 : + capital
   for (const [i, p] of NATION_PROVINCES.entries()) {
     const old = arkenV1Map.provinces[i];
     assert.deepEqual([p.id, p.name, p.initialOwner, p.biome], [old.id, old.name, old.initialOwner, old.biome]);
