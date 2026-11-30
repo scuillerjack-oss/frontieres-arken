@@ -11,8 +11,9 @@ const freezeDeep = o => { for (const v of Object.values(o)) if (v && typeof v ==
 export const REALTIME_RULES = freezeDeep({
   // §1 Le temps
   clock: {
-    msPerDay: 2000,          // 1 jour = 2 s en ×1
-    fastMsPerDay: 1000,      // ×2 (Premium) : 1 s par jour
+    // V17.15 (Jack, 30/11/2026 : « le ×2 actuel devient la vitesse normale, et le ×2 vaut le ×4 actuel ») : 2 s → 1 s, 1 s → 0,5 s.
+    msPerDay: 1000,          // 1 jour = 1 s en ×1
+    fastMsPerDay: 500,       // ×2 (Premium) : 0,5 s par jour
     tickMs: 250,             // l'interface compte le temps écoulé tous les 250 ms
     maxDaysPerTick: 4        // au plus 4 jours rattrapés d'un coup (téléphone lent)
   },
@@ -45,7 +46,8 @@ export const REALTIME_RULES = freezeDeep({
     // V17.11 (schéma de Jack) : routes droites, TOUTES égales par type : les 5 routes de l'anneau = sea, les 10 routes
     // port → île mystérieuse = islandSea (une par point de port, 2 par nation). L'île est plus loin que la voisine.
     sea: 40,                 // mer, entre deux nations voisines (anneau) : RULES.naval.ringTurns × landPerSeaTurn
-    islandSea: 80,           // vers / depuis l'île mystérieuse, depuis n'importe lequel des 10 ports : routeTurns × landPerSeaTurn
+    islandSea: 80,           // vers / depuis l'île mystérieuse, depuis le port de chaque nation (V17.15 : 1 par nation) : routeTurns × landPerSeaTurn
+    farSea: 60,              // V17.15 : entre deux nations non voisines sur la couronne : RULES.naval.farTurns × landPerSeaTurn
     interceptDaysLeft: 20,   // interception par le port d'arrivée quand il reste 20 jours de traversée
     landPerSeaTurn: 20       // conversion des durées maritimes « en tours » de la carte (2 tours = 40 j, 4 = 80 j)
   },

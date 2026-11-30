@@ -1,7 +1,7 @@
 // Interface — fiche d'une province et ses ordres : déplacer, recruter, construire, bombarder.
 
 import { recruitPreview } from '../../domain/boosts.js';
-import { LAND_UNIT_TYPES, RULES } from '../../domain/constants.js';
+import { LAND_UNIT_TYPES, RECRUIT_ORDER, RULES } from '../../domain/constants.js';
 import {
   availableForces, bombardStatus, buildingIncome, embarkStatus, guestsAt, hasPassage, isPortPoint,
   legalDestinations, queueBombard, queueConstruction, queueMoveOrder, queueRecruitment, seaMoveRefusal,
@@ -176,7 +176,7 @@ Trésor après ordre : ${state.nations[state.playerNationId].treasury} or</span>
 function openRecruit(){
   const p=state.provinces[selected],pendingBuild=Object.fromEntries(state.productionQueue.filter(o=>o.kind==='building'&&o.provinceId===selected).map(o=>[o.type,o.remaining]));
   for(const o of state.orders)if(o.kind==='construction'&&o.provinceId===selected&&o.status==='pending')pendingBuild[o.type]??=RULES.buildings[o.type]?.turns||1;
-  const items=Object.entries(RULES.units).map(([key,r])=>{const reason=unitPrerequisiteText(r,p.buildings,pendingBuild);return{key,r,reason,blocked:Boolean(reason)};});
+  const items=Object.entries(RULES.units).sort(([a],[b])=>RECRUIT_ORDER.indexOf(a)-RECRUIT_ORDER.indexOf(b)).map(([key,r])=>{const reason=unitPrerequisiteText(r,p.buildings,pendingBuild);return{key,r,reason,blocked:Boolean(reason)};});
   actionModal('Recrutement',province(selected).name,
     `<div class="treasury-context"><span>Trésor actuel</span><b>${state.nations[state.playerNationId].treasury} or</b></div><div class="treasury-context"><span>Disponible après réserves</span><b>${spendableTreasury(state,
     state.playerNationId)} or</b></div>${items.map(({key,r,blocked,reason}

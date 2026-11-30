@@ -1,7 +1,7 @@
 // V16.1 — retour du ballon d'observation. Cahier : docs/V16-cahier-des-charges.md (« V16.1 », Règles précises retenues).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { createGameState } from '../src/state/create-game-state.js';
 import { RULES } from '../src/domain/constants.js';
 import { encodeSave, decodeSave } from '../src/persistence/save-codec.js';

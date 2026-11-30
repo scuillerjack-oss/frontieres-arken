@@ -43,6 +43,7 @@ test('V17.9b : troupes de départ du temps réel (RULES.realtime.start) — sans
   }
 });
 
+// V17.15 : un seul port par nation — la base navale de Solmara est toujours Lunémont (le tirage entre ports égaux reste en place).
 test('V17.9b : base navale entre deux ports équivalents tirée à la graine (Solmara ne fait plus toujours face à Roc-Épine)', () => {
   assert.equal(R.ai.baseTieBreak, true);
   const picks = new Set();
@@ -51,14 +52,12 @@ test('V17.9b : base navale entre deux ports équivalents tirée à la graine (So
     const owned = map.provinces.filter(p => s.provinces[p.id].ownerId === 'aurel');
     picks.add(navalBase(map, s, owned).id);
   }
-  assert.deepEqual([...picks].sort(), ['p17', 'p19']);
+  assert.deepEqual([...picks].sort(), ['p19']);
   // Toujours stable dans une même partie, et un port déjà construit reste la base.
   const s = allAi('tie-stable'), owned = map.provinces.filter(p => s.provinces[p.id].ownerId === 'aurel');
   const a = navalBase(map, s, owned).id;
   assert.equal(navalBase(map, s, owned).id, a);
-  const other = a === 'p17' ? 'p19' : 'p17';
-  s.provinces[other].buildings.port = 1;
-  assert.equal(navalBase(map, s, owned).id, other);
+  assert.equal(a, 'p19'); // V17.15 : seul port de Solmara
 });
 
 test('V17.9b : Valmorne ne vide plus sa capitale (sans port) au redéploiement de l\'IA', () => {

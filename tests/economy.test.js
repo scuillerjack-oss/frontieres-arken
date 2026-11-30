@@ -18,7 +18,7 @@ test('règles économiques figées', () => {
 test('coûts des unités figés', () => {
   const u = RULES.units;
   assert.deepEqual(Object.fromEntries(Object.entries(u).map(([k, r]) => [k, [r.amount, r.cost, r.turns, r.power]])), {
-    infantry: [20, 20, 1, 1], cavalry: [5, 20, 1, 3], armor: [1, 30, 2, 12], artillery: [1, 25, 2, 8], warship: [1, 65, 3, 30] // V13 : ballon supprimé
+    infantry: [20, 20, 1, 1], cavalry: [5, 20, 1, 3], armor: [1, 30, 2, 12], artillery: [1, 25, 2, 10], warship: [1, 65, 3, 30] // V13 : ballon supprimé
   });
 });
 

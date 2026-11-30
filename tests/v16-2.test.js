@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { validateMapDefinition } from '../src/map/validate-map.js';
 import { createGameState } from '../src/state/create-game-state.js';
 import { LAND_UNIT_TYPES, RULES, SAVE_SCHEMA_VERSION } from '../src/domain/constants.js';
@@ -473,7 +473,7 @@ test('interface : fiche « Île mystérieuse » (garnison, super banque +10, rou
   assert.equal(v.kicker, 'Île mystérieuse · neutre');
   assert.ok(v.chips.some(c => /Garnison toujours visible par tous/.test(c)));
   assert.ok(v.chips.some(c => /Super banque : \+10 or par tour/.test(c)));
-  assert.ok(v.chips.some(c => /Routes : 4 tours depuis chacun des 10 ports, 2 par nation \(contre 2 entre deux nations voisines\)/.test(c) && /depuis Sylvaren, Branvale/.test(c)));
+  assert.ok(v.chips.some(c => /Routes : 4 tours depuis le port de chaque nation \(contre 2 entre deux nations voisines, 3 entre nations opposées\)/.test(c) && /depuis Sylvaren, Branvale/.test(c)));
   assert.ok(v.chips.some(c => /pour la garder, il faut y laisser des troupes/.test(c)));
   assert.equal(v.canMove, false);
   const { s: j } = jointCapture('fiche-2');

@@ -30,7 +30,7 @@ const until = (s, cond, max = 400) => { let n = 0; while (!cond() && n < max) { 
 
 // --- RULES.realtime ---------------------------------------------------------------------------------------------------
 test('V17.1 : RULES.realtime porte les valeurs du cahier (lecture seule)', () => {
-  assert.equal(R.clock.msPerDay, 2000); assert.equal(R.clock.fastMsPerDay, 1000); assert.equal(R.clock.maxDaysPerTick, 4);
+  assert.equal(R.clock.msPerDay, 1000); assert.equal(R.clock.fastMsPerDay, 500); // V17.15 : 2 s → 1 s, ×2 = 0,5 s assert.equal(R.clock.maxDaysPerTick, 4);
   assert.deepEqual(R.startDate, { year: 2027, month: 1, day: 1 });
   assert.deepEqual(R.gameDays, { normal: 5479, short: 2557 }); assert.deepEqual(R.gamePeriods, { normal: 183, short: 86 });
   assert.equal(R.daysPerPeriod, 30); assert.equal(R.incomeDays, 50); // V17.9b : 50 jours (avant 60), +20 % de revenus
@@ -77,15 +77,15 @@ test('V17.1 : alertes de fin (« Il reste 1 an » le 1er janvier 2041, « Dernie
   const short = E.endAlertDays(game({ gameLength: 40 }));
   assert.equal(E.formatDate(short[0].day), '1er juillet 2033'); assert.equal(short[1].day, 2557 - 29);
 });
-test('V17.1 : horloge de l\'interface — 2 s par jour, en pause par défaut, au plus 4 jours rattrapés', () => {
+test('V17.1 : horloge de l\'interface — 1 s par jour (V17.15 ; 2 s avant), en pause par défaut, au plus 4 jours rattrapés', () => {
   const c = createDayClock({ now: 0 });
   assert.equal(dueDays(c, 10000), 0, 'nouvelle horloge en pause');
   setClockPaused(c, false, 10000);
-  assert.equal(dueDays(c, 11999), 0); assert.equal(dueDays(c, 12000), 1); assert.equal(dueDays(c, 16000), 2);
+  assert.equal(dueDays(c, 10999), 0); assert.equal(dueDays(c, 11000), 1); assert.equal(dueDays(c, 13000), 2);
   assert.equal(dueDays(c, 60000), 4, 'téléphone gelé : 4 jours au plus');
   syncClockHolds(c, { hidden: true }, 60000); assert.equal(dueDays(c, 70000), 0, 'page cachée : le temps s\'arrête');
-  syncClockHolds(c, { hidden: false }, 70000); assert.equal(dueDays(c, 72000), 1);
-  const fast = createDayClock({ now: 0, paused: false, speed: 2 }); assert.equal(dueDays(fast, 3000), 3, '×2 : 1 s par jour');
+  syncClockHolds(c, { hidden: false }, 70000); assert.equal(dueDays(c, 71000), 1);
+  const fast = createDayClock({ now: 0, paused: false, speed: 2 }); assert.equal(dueDays(fast, 1500), 3, '×2 : 0,5 s par jour');
 });
 
 // --- Revenus -----------------------------------------------------------------------------------------------------------
@@ -157,9 +157,9 @@ test('V17.1 : par la mer, RULES.realtime.durations.sea entre deux nations, islan
   const s = game(), me = 'valmorne';
   s.provinces.p03.units.infantry = 100;
   assert.ok(E.queueMoveOrder(s, map, { nationId: me, fromId: 'p03', toId: 'p21', units: { infantry: 60 } }).ok);
-  assert.ok(E.queueMoveOrder(s, map, { nationId: me, fromId: 'p02', toId: 'p05', units: { infantry: 20 } }).ok);
+  assert.ok(E.queueMoveOrder(s, map, { nationId: me, fromId: 'p03', toId: 'p07', units: { infantry: 40 } }).ok); // V17.15 : un port par nation
   E.executePendingOrders(s, map);
-  const isle = s.transports.find(t => t.toId === 'p21'), ring = s.transports.find(t => t.toId === 'p05');
+  const isle = s.transports.find(t => t.toId === 'p21'), ring = s.transports.find(t => t.toId === 'p07');
   assert.equal(isle.turns, ISLE); assert.deepEqual([isle.departDay, isle.arriveDay], [1, 1 + ISLE]);
   assert.equal(ring.turns, SEA); assert.deepEqual([ring.departDay, ring.arriveDay], [1, 1 + SEA]);
   assert.equal(until(s, () => !s.transports.some(t => t.id === ring.id)), SEA, `débarquement le jour ${1 + SEA}`);
@@ -178,12 +178,12 @@ test('V17.1 : rappel en route — demi-tour, le retour dure le temps déjà parc
   assert.equal(E.recallMarch(s, { nationId: 'aurel', marchId: 'm1' }).ok, false);
 });
 test('V17.1 : rappel d\'un convoi en mer — il rentre au port de départ en autant de jours qu\'il en a passé en mer', () => {
-  const s = game(), me = 'valmorne', inf0 = s.provinces.p02.units.infantry;
-  E.queueMoveOrder(s, map, { nationId: me, fromId: 'p02', toId: 'p05', units: { infantry: 20 } }); E.executePendingOrders(s, map);
+  const s = game(), me = 'valmorne', inf0 = s.provinces.p03.units.infantry;
+  E.queueMoveOrder(s, map, { nationId: me, fromId: 'p03', toId: 'p07', units: { infantry: 20 } }); E.executePendingOrders(s, map);
   E.advanceDays(s, map, 25);
   const r = E.recallConvoy(s, { nationId: me, convoyId: s.transports[0].id });
   assert.ok(r.ok); assert.equal(r.arriveDay, s.day + 25);
-  assert.equal(until(s, () => s.provinces.p02.units.infantry === inf0), 25);
+  assert.equal(until(s, () => s.provinces.p03.units.infantry === inf0), 25);
   assert.equal(s.transports.length, 0);
 });
 test('V17.1 : rencontre en chemin — deux armées ennemies en sens opposés sur la même frontière se battent une fois, au milieu', () => {
@@ -206,8 +206,8 @@ test('V17.1 : rencontre en chemin — deux armées ennemies en sens opposés sur
 });
 test('V17.1 : interception par le port d\'arrivée quand il reste 30 jours de traversée', () => {
   const s = game(), me = 'valmorne';
-  s.provinces.p05.buildings.port = 1; s.provinces.p05.warships = 3; war(s, me, 'roc-epine');
-  E.queueMoveOrder(s, map, { nationId: me, fromId: 'p02', toId: 'p05', units: { infantry: 20 } }); E.executePendingOrders(s, map);
+  s.provinces.p07.buildings.port = 1; s.provinces.p07.warships = 3; war(s, me, 'roc-epine'); // V17.15 : un port par nation
+  E.queueMoveOrder(s, map, { nationId: me, fromId: 'p03', toId: 'p07', units: { infantry: 20 } }); E.executePendingOrders(s, map);
   const c = s.transports[0], ev = s.events.length;
   until(s, () => s.events.slice(ev).some(e => e.type === 'interception'), 70);
   const hit = s.events.slice(ev).find(e => e.type === 'interception');
@@ -332,9 +332,10 @@ test('V17.1 : moteur temps réel pur (src/domain/realtime/) : ni DOM, ni Math.ra
 // --- Tour par tour inchangé ----------------------------------------------------------------------------------------
 // V17.11 : la carte change pour tous les modes (îles espacées, 10 routes vers l'île au lieu de 5) : les empreintes du tour
 // par tour sont reprises à la V17.11 (celles de la V16.4.1 restent dans tools/v17 pour mémoire). Moteur du tour par tour inchangé.
-test('V17.1 : le tour par tour est inchangé (empreintes de la V17.11, graine 0 : IA, joueur scripté, sauvegarde, atouts, tutoriel)', () => {
+// V17.15 : empreintes refaites (artillerie 90 PV / 110 dégâts) ; avec l'ancienne artillerie, identiques à la V17.11 (vérifié).
+test('V17.1 : le tour par tour est inchangé (empreintes de la V17.15, graine 0 : IA, joueur scripté, sauvegarde, atouts, tutoriel)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'arken-v171-'));
-  for (const [ref, extra] of [['tools/v17/empreintes-tour-par-tour-v17.11.json', []], ['tools/v17/empreintes-tour-par-tour-v17.11-40-tours.json', ['--longueur=40']]]) {
+  for (const [ref, extra] of [['tools/v17/empreintes-tour-par-tour-v17.15.json', []], ['tools/v17/empreintes-tour-par-tour-v17.15-40-tours.json', ['--longueur=40']]]) {
     const out = join(dir, `${extra.length}.json`);
     const r = spawnSync(process.execPath, ['tools/equilibre.mjs', '--empreintes', '--graines=1', `--ecrire=${out}`, ...extra], { cwd: root, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);

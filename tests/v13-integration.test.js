@@ -1,7 +1,7 @@
 // V13 — corrections issues de la relecture indépendante (intégration des lots mer / vision / alliances).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { createGameState } from '../src/state/create-game-state.js';
 import { resolveInterturn, respondToProposal, planAIOrders, journalEntry } from '../src/domain/game-engine.js';
 import { helpDecision, queueHelpRequest, helpEnemies } from '../src/domain/alliances.js';

@@ -22,8 +22,10 @@ export function landingCoast(map, endId) {
  * Leonardo), toutes les routes de l'anneau durent RULES.naval.ringTurns, quelle que soit leur longueur dessinée ; les 10
  * routes vers l'île durent toutes RULES.mysteryIsland.routeTurns (plus long que l'anneau).
  */
+// V17.15 : routes entre nations non voisines sur la couronne (map.farSeaRoutes) : RULES.naval.farTurns.
+const isFar = (map, a, b) => (map?.farSeaRoutes || []).some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 export const routeTurns = (a, b, length, map) => isMysteryIsland(a) || isMysteryIsland(b) ? RULES.mysteryIsland.routeTurns
-  : map?.equalSeaRoutes ? RULES.naval.ringTurns : seaTravelTurns(length);
+  : map?.equalSeaRoutes ? (isFar(map, a, b) ? RULES.naval.farTurns : RULES.naval.ringTurns) : seaTravelTurns(length);
 /** Routes maritimes au départ d'une province (qu'un port y soit construit ou non), toujours dans les deux sens. */
 export function seaRoutesFrom(map, fromId) {
   return (map.maritimeRoutes || []).filter(([a, b]) => a === fromId || b === fromId).map(([a, b]) => {

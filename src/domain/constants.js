@@ -13,6 +13,8 @@ export const NATION_IDS = Object.freeze(['arken', 'valdor', 'kael', 'sol', 'nery
 // V13 : le ballon d'observation est supprimé (remplacé par la vision : src/domain/vision.js, docs/V13-vision.md).
 export const LAND_UNIT_TYPES = Object.freeze(['infantry', 'cavalry', 'armor', 'artillery']);
 export const NAVAL_UNIT_TYPES = Object.freeze(['warship']);
+// V17.15 (Jack) : menu Recrutement du moins puissant (en haut, le moins cher) au plus puissant (en bas, le plus cher).
+export const RECRUIT_ORDER = Object.freeze(['infantry', 'cavalry', 'artillery', 'armor', 'warship']);
 // V17.4 : la ferme (temps réel seulement, 5 niveaux, docs/V17-cahier-des-charges.md §4.1).
 export const BUILDING_TYPES = Object.freeze(['bank', 'factory', 'fort', 'port', 'farm']);
 // Troupes de départ (create-game-state.js) : la capitale, et chacune des 3 autres provinces d'une nation.
@@ -33,7 +35,7 @@ export const RULES = Object.freeze({
     infantry:{label:'Infanterie',amount:20,cost:20,turns:1,power:1},
     cavalry:{label:'Cavalerie',amount:5,cost:20,turns:1,power:3},
     armor:{label:'Blindés',amount:1,cost:30,turns:2,power:12,requiresFactory:true},
-    artillery:{label:'Artillerie',amount:1,cost:25,turns:2,power:8,defensePower:4,requiresFactory:true},
+    artillery:{label:'Artillerie',amount:1,cost:25,turns:2,power:10,defensePower:5,requiresFactory:true}, // V17.15 : power 8 → 10
     warship:{label:'Navire de guerre',amount:1,cost:65,turns:3,power:30,requiresFactory:true,requiresPort:true}
   },
   // Forteresse : −5 % de dégâts reçus par niveau (V16.0 ; V13.3 : −10 %), niveau 0 à 3, appliqué UNIQUEMENT au défenseur
@@ -54,7 +56,9 @@ export const RULES = Object.freeze({
       infantry:{hp:10,damage:5},
       cavalry:{hp:35,damage:20},
       armor:{hp:240,damage:120},
-      artillery:{hp:60,damage:90},
+      // V17.15 (Jack : « l'artilleur n'est pas assez puissant pour ce qu'il coûte : plutôt que de le rendre moins cher, le rendre
+      // un peu plus puissant ») : 60 → 90 PV, 90 → 110 dégâts. Reste entre la cavalerie et le blindé (ordre du recrutement).
+      artillery:{hp:90,damage:110},
       warship:{hp:700,damage:260}
     },
     // multipliers[tireur][cible] (1 par défaut).
@@ -102,7 +106,8 @@ export const RULES = Object.freeze({
   // tours, length = longueur de la route en unités de la carte (1536 × 1536). 1 tour = 1 étape en mer.
   // V17.11 : ringTurns = durée unique des 5 routes de l'anneau sur la carte Leonardo (map.equalSeaRoutes), toujours plus
   // courte que les 10 routes vers l'île (mysteryIsland.routeTurns). Temps réel : × durations.landPerSeaTurn (40 et 80 jours).
-  naval:{ stageLength:150, minTurns:2, ringTurns:2 },
+  // V17.15 : farTurns = routes entre nations non voisines (60 jours en temps réel), toujours plus courtes que l'île (80).
+  naval:{ stageLength:150, minTurns:2, ringTurns:2, farTurns:3 },
   // V14.4 (retour de Jack : « débarquements presque toujours repoussés par les forteresses ») : bombardement d'une
   // forteresse côtière par les navires de guerre. Brèche = part de la protection de la forteresse neutralisée (en %).
   // Calibré par simulation : docs/V14.4-cahier-des-charges.md, Réalisé, Équipe gameplay.

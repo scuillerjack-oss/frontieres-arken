@@ -23,22 +23,22 @@ export const TUTO_SAVE_KEY = 'frontieres-arken-tutoriel-save';
 export const TUTO_OFFER_KEY = 'frontieres-arken-tutoriel-propose';
 export const TUTO_SEED = 'tutoriel-v17-9';
 /** Version du scénario : une partie de tutoriel d'une autre version (tour par tour V14.3) n'est jamais reprise. */
-export const TUTO_VERSION = 179;
+export const TUTO_VERSION = 180; // V17.15 : convoi vers Glacenoire (un port par nation)
 export const TUTO_NATION = 'valmorne';
 /** Seule nation dirigée par l'IA : le futur allié (il répond vraiment à la proposition, à sa prochaine décision). */
 export const TUTO_ALLY = 'roc-epine';
-/** Nation qui occupe Haut-Bois (province attaquée) et Nordhème (but du convoi). Passive : elle ne donne aucun ordre. */
+/** Nation qui occupe Haut-Bois (province attaquée) et Glacenoire (but du convoi ; V17.15 : seul port d'Oroël). Passive : elle ne donne aucun ordre. */
 export const TUTO_RIVAL = 'oroel';
 /** Province occupée par la nation rivale, sur l'île du joueur : la bataille du tutoriel. Garnison réglée (tests) pour que
  *  l'attaque à 50 % tienne 2 assauts et que le renfort parti de Sylvaren rejoigne le 3e. */
 export const TUTO_BATTLE = Object.freeze({ province: 'p04', garrison: 90, fort: 1, attackFrom: 'p03', reinforceFrom: 'p02' });
 /** Armée qu'on envoie puis qu'on rappelle. */
 export const TUTO_MARCH = Object.freeze({ from: 'p01', to: 'p02', watchDays: 4 });
-export const TUTO_SEA = Object.freeze({ from: 'p03', to: 'p14' });
+export const TUTO_SEA = Object.freeze({ from: 'p03', to: 'p13' });
 export const TUTO_TREASURY = 220;
 /** Provinces du joueur qui ont déjà une ferme (niveau 1) : production ≥ consommation au départ. */
 export const TUTO_FARMS = Object.freeze(['p01', 'p02', 'p03']);
-/** Pendant les étapes « regarder », le temps du tutoriel va à 1 jour par seconde (vraie partie : 2 s, ou 1 s en Premium). */
+/** Pendant les étapes « regarder », le temps du tutoriel va en ×2 (V17.15 : 0,5 s par jour ; vraie partie : 1 s). */
 export const TUTO_SPEED = 2;
 
 const R = RULES.realtime, D = R.durations, B = RULES.buildings, U = RULES.units;
@@ -145,7 +145,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     goal: 'Touchez Valmorne, votre capitale (★).' },
   // 2. Le temps
   { id: 'date', theme: 'temps', title: 'La date et le temps', on: 'play', targets: ['#rtPlay'],
-    text: `En bas à droite : la date. ▶ fait avancer le temps : 1 jour = ${R.clock.msPerDay / 1000} secondes (ici, pour l’entraînement, 1 seconde). ⏩ ×2 est réservé au Premium.`,
+    text: `En bas à droite : la date. ▶ fait avancer le temps : 1 jour = ${R.clock.msPerDay / 1000} seconde${R.clock.msPerDay > 1000 ? 's' : ''}. ⏩ ×2 est réservé au Premium.`,
     goal: 'Touchez ▶ et regardez la date.' },
   { id: 'pause', theme: 'temps', title: 'La pause', on: 'pause', targets: ['#rtPause'], clock: 'free',
     text: 'Tout se passe en même temps pour toutes les nations. ⏸ arrête le temps ; en pause, vous pouvez tout faire : les ordres partent aussitôt.',
@@ -215,7 +215,7 @@ export const TUTORIAL_STEPS = Object.freeze([
   // 6. La mer, le ballon
   { id: 'mer', theme: 'mer', title: 'La mer et les convois', on: 'move-sea', targets: [CONFIRM, '#confirmMove', DEST(TUTO_SEA.to), SHEET(TUTO_SEA.from, 'move'), P(TUTO_SEA.from)],
     text: `Depuis un point de port, on embarque : ${D.sea} jours de mer environ vers l’île voisine (${D.islandSea} vers l’île mystérieuse). Les navires de guerre escortent ; un convoi peut être intercepté.`,
-    goal: 'Branvale → « Déplacer / Attaquer » → Nordhème (de l’autre côté de la mer, à l’est) → « Envoyer maintenant » → « Confirmer ».' },
+    goal: 'Branvale → « Déplacer / Attaquer » → Glacenoire (de l’autre côté de la mer, à l’est) → « Envoyer maintenant » → « Confirmer ».' },
   { id: 'ballon', theme: 'mer', title: 'Le ballon d’observation', on: 'balloon-send', targets: [ONCE('[data-balloon-to]:not(:disabled)'), '[data-balloon].own', P('p01')],
     text: `Le ballon 🎈 (usine, ${RULES.balloon.cost} or) vole d’île en île (${D.balloonHop} jours) et montre tout de l’île survolée. La nation survolée peut l’abattre.`,
     goal: 'Touchez 🎈 sur la carte, puis « Envoyer » vers une nation.' },
