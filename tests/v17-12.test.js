@@ -118,8 +118,8 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
   assert.equal(state.transports.length, fx.transports);
   assert.ok(state.transports.some(t => t.toId === ISLE) && state.transports.some(t => t.toId !== ISLE), 'convois vers l’île et vers une voisine');
   for (let i = 0; i < 400 && !state.gameOver; i++) E.advanceDay(state, map);
-  // after400 : empreinte calculée en V17.11 (gardée pour mémoire) ; after400v1715 : même calcul avec l'artillerie V17.15.
-  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v1715, '400 jours plus tard : état identique, au bit près');
+  // after400 : empreinte calculée en V17.11 (gardée pour mémoire) ; after400v1716 : même calcul en V17.16 (artillerie, forteresses, rencontres en mer).
+  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v1716, '400 jours plus tard : état identique, au bit près');
 });
 
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {
