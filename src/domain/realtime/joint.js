@@ -10,7 +10,8 @@
 //  2. Point de rassemblement (idée de Jack) : à l'accord, un port relié à la cible est choisi (au demandeur ou à l'allié, le
 //     plus juste pour les deux : le plus court des « trajet le plus long des deux capitales »). Si les deux nations sont
 //     opposées sur la carte, c'est le port de l'allié. L'allié y masse ses troupes ; le joueur peut y envoyer les siennes
-//     (droit de passage) et lancer l'attaque de là. Au départ commun, l'allié part en priorité du point de rassemblement.
+//     (droit de passage) et lancer l'attaque de là. Au départ commun (une seule fois par engagement, avec au moins
+//     JOINT_MIN_UNITS unités du demandeur), l'allié part en priorité du point de rassemblement.
 //  3. Le Traître promet (engagement `fake`) : il annonce un point de rassemblement… et ne vient jamais (inchangé).
 import { activeHelpPacts, helpPacts } from '../alliances.js';
 import { combatValue, legacyForce, mergeForce, normalizeForce, provinceForce, resolveBattle, totalHp } from '../combat.js';
@@ -25,10 +26,12 @@ import { pairTreaty } from '../engine/shared.js';
 import { planItinerary, queueRouteOrder } from './itinerary.js';
 
 const JOINT_KINDS = new Set(['island', 'attack']);
-/** Part des troupes disponibles qu'un allié engage : au point de rassemblement (tout ce qu'il y a massé), ailleurs. */
+/** Part des troupes disponibles qu'un allié engage : stationnées au point de rassemblement chez le demandeur (toutes), depuis une province à lui (70 %, rassemblement compris), envoi au rassemblement (50 %). */
 export const JOINT_SHARE = Object.freeze({ rally: 1, home: .7, gather: .5 });
 const unitsOf = (available, share) => Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, Math.floor((available[k] || 0) * share)]));
 const anyUnits = units => LAND_UNIT_TYPES.some(k => (units?.[k] || 0) > 0);
+/** Le demandeur doit engager au moins ce nombre d'unités pour entraîner son allié (pas de « vague » d'un seul soldat). */
+export const JOINT_MIN_UNITS = 20;
 const pactKey = p => `${p.requester}>${p.ally}:${p.kind}:${p.against || ''}`;
 
 /** La province `toId` est-elle la cible de l'engagement `pact` ? (île : l'île ; attaque : une province de la nation visée). */
@@ -80,17 +83,17 @@ export function allyContribution(state, map, ally, toId, pact) {
  */
 export function jointDepartures(state, map, departed) {
   const created = [];
-  for (const o of departed.filter(x => x.kind === 'move' && !x.passage && !x.joint && !x.rallyGather)) {
+  for (const o of departed.filter(x => x.kind === 'move' && !x.passage && !x.joint && !x.rallyGather && LAND_UNIT_TYPES.reduce((n, k) => n + (x.units?.[k] || 0), 0) >= JOINT_MIN_UNITS)) {
     const owner = state.provinces[o.toId]?.ownerId ?? null;
     if (owner === o.nationId) continue;
     for (const { ally, pact } of jointAllies(state, o.nationId, o.toId)) {
-      if (enRoute(state, ally, o.toId)) continue;
+      if (pact.launched || enRoute(state, ally, o.toId)) continue; // une seule fois par engagement
       const c = allyContribution(state, map, ally, o.toId, pact);
       if (!c) continue;
       const r = queueMoveOrder(state, map, { nationId: ally, fromId: c.fromId, toId: o.toId, units: c.units, warships: c.warships });
       if (!r.ok) continue;
       const order = state.orders.find(x => x.id === r.orderId);
-      order.help = true; order.joint = pactKey(pact);
+      order.help = true; order.joint = pactKey(pact); pact.launched = state.day ?? state.turn;
       created.push(order);
       state.events.push({ turn: state.turn, type: 'joint-launch', nationId: ally, target: o.nationId, provinceId: o.toId, fromId: c.fromId, help: pact.kind, against: pact.against ?? null,
         amount: LAND_UNIT_TYPES.reduce((n, k) => n + (c.units[k] || 0), 0) });
@@ -152,7 +155,7 @@ export function organizeRallies(state, map) {
 }
 /** Points de rassemblement qui concernent `nationId` (comme demandeur ou comme allié) : [{ provinceId, pact, allyHere }]. */
 export function ralliesOf(state, nationId) {
-  return helpPacts(state).filter(p => p.rally && p.until >= state.turn && (p.requester === nationId || p.ally === nationId) && !state.nations?.[p.ally]?.eliminated && !state.nations?.[p.requester]?.eliminated)
+  return helpPacts(state).filter(p => p.rally && !p.launched && p.until >= state.turn && (p.requester === nationId || p.ally === nationId) && pairTreaty(state, p.requester, p.ally, 'alliance') && !state.nations?.[p.ally]?.eliminated && !state.nations?.[p.requester]?.eliminated)
     .map(p => {
       const here = state.provinces[p.rally];
       const ally = here?.ownerId === p.ally ? provinceForce(here) : stationedForce(state, p.rally, p.ally);

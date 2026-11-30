@@ -89,9 +89,9 @@ export function executePendingOrders(state, map, { random = () => seededRandom(s
   // V17.2 : « Bombarder » devient un ordre permanent, qui tire tous les 10 jours (bombardTick).
   registerBombardOrders(state, locked);
   const bombarded = resolveBombardments(state, map, [], fought);
-  departMoves(state, map, locked);
-  // V17.13 : attaque commune — l'allié engagé part le même jour que le demandeur, vers la même province.
-  const joint = jointDepartures(state, map, locked);
+  const departed = departMoves(state, map, locked);
+  // V17.13 : attaque commune — l'allié engagé part le même jour que le demandeur (ordre vraiment parti), vers la même province.
+  const joint = jointDepartures(state, map, departed);
   if (joint.length) { departMoves(state, map, joint); locked.push(...joint); }
   lighthouseAlerts(state);
   settleStationed(state, map);

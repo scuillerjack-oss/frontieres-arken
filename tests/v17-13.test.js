@@ -210,3 +210,33 @@ test('V17.13 : interface — destinations lointaines vertes, itinéraire affich�
   assert.match(sheet, /queueRouteOrder\(state,map,\{nationId:state\.playerNationId,fromId,toId,units,warships\}\)/);
   assert.match(sheet, /Point de rassemblement avec/);
 });
+test('V17.13 (relecture) : ordre du joueur annulé au départ (origine perdue) → l’allié ne part pas seul', () => {
+  const s = islandPact('conquerant');
+  days(s, 50);
+  queueRouteOrder(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p21', units: { ...s.provinces.p03.units } });
+  s.provinces.p03.ownerId = 'oroel';
+  executePendingOrders(s, map);
+  assert.ok(!s.transports.some(t => t.toId === 'p21'));
+  assert.ok(!s.events.some(e => e.type === 'joint-launch'));
+});
+test('V17.13 (relecture) : départ commun une seule fois par engagement, jamais pour une « vague » d’un soldat', () => {
+  const s = islandPact('conquerant');
+  days(s, 50);
+  queueRouteOrder(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p21', units: { infantry: 1 } });
+  executePendingOrders(s, map);
+  assert.ok(!s.events.some(e => e.type === 'joint-launch'));
+  queueRouteOrder(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p21', units: { infantry: 30 } });
+  executePendingOrders(s, map);
+  assert.equal(s.events.filter(e => e.type === 'joint-launch').length, 1);
+  assert.equal(ralliesOf(s, 'valmorne').length, 0); // drapeau retiré après le départ
+  days(s, 100);
+  queueRouteOrder(s, map, { nationId: 'valmorne', fromId: 'p02', toId: 'p21', units: { infantry: 30 } });
+  executePendingOrders(s, map);
+  assert.equal(s.events.filter(e => e.type === 'joint-launch').length, 1);
+});
+test('V17.13 (relecture) : alliance rompue → plus de drapeau de rassemblement', () => {
+  const s = islandPact('conquerant');
+  assert.equal(ralliesOf(s, 'valmorne').length, 1);
+  s.diplomacy.treaties.find(t => t.type === 'alliance').active = false;
+  assert.equal(ralliesOf(s, 'valmorne').length, 0);
+});

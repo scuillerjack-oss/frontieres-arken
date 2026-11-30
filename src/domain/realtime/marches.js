@@ -61,6 +61,7 @@ export function createMarch(state, { nationId, fromId, toId, force, startDay = s
  * un convoi (embark). Mêmes refus qu'au tour par tour : passage perdu, origine perdue.
  */
 export function departMoves(state, map, orders) {
+  const departed = []; // V17.13 : ordres réellement partis (pour le départ commun de l'allié)
   const moves = orders.filter(x => x.kind === 'move').sort((a, b) => a.fromId.localeCompare(b.fromId) || a.toId.localeCompare(b.toId) || a.nationId.localeCompare(b.nationId) || String(a.id).localeCompare(String(b.id)));
   for (const o of moves) {
     const owner = state.provinces[o.toId]?.ownerId, from = state.provinces[o.fromId];
@@ -80,6 +81,7 @@ export function departMoves(state, map, orders) {
     }
     const force = takeOrderForces(state, o);
     if (!force || !hasUnits(force)) continue;
+    departed.push(o);
     if (o.routeType === 'sea') embark(state, map, o, force);
     else {
       const m = createMarch(state, { nationId: o.nationId, fromId: o.fromId, toId: o.toId, force, passage: Boolean(o.passage), guest: Boolean(o.guest), map, carry: o });
@@ -87,6 +89,7 @@ export function departMoves(state, map, orders) {
     }
     state.ai?.replay?.push({ turn: state.turn, nationId: o.nationId, action: 'move', target: o.toId });
   }
+  return departed;
 }
 /** Jours déjà parcourus par une marche à la fin du jour `day`. */
 const progressed = (m, day) => Math.max(0, day + 1 - m.startDay);

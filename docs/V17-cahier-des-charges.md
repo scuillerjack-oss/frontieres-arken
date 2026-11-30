@@ -1981,8 +1981,10 @@ Retours de Jack : voir `docs/BETA-V17-retours-Jack.md` (30/11). Fusion autorisé
     de décision (tous les 10 jours) ; il arrivait des semaines après la bataille ;
   - **départ commun** : dès que le demandeur (joueur ou IA) lance l'attaque vers la cible d'un engagement accepté (« Prends
     l'île avec moi » → l'île, « Attaque X avec moi » → une province de X), chaque allié IA qui tient parole part le même
-    jour vers la même province (depuis le point de rassemblement s'il y a des troupes, sinon 70 % de sa province la mieux
-    garnie reliée à la cible). Vers l'île, toutes les routes durent 80 jours : ils débarquent ensemble ;
+    jour vers la même province (troupes stationnées au point de rassemblement chez le demandeur : toutes ; point de
+    rassemblement chez lui : 70 % ; sinon 70 % de sa province la mieux garnie reliée à la cible). Une seule fois par
+    engagement, et seulement si le demandeur engage au moins 20 unités (relecture : pas de « vagues » d'un soldat).
+    Ordre annulé au départ (origine perdue, province assiégée…) : l'allié ne part pas. Vers l'île, toutes les routes durent 80 jours : ils débarquent ensemble ;
   - **point de rassemblement** (idée de Jack) : à l'accord, un point de port du demandeur ou de l'allié relié à la cible,
     le plus juste pour les deux (plus petit « trajet le plus long » depuis les deux capitales ; égalité : chez l'allié).
     Annoncé au journal (« ⚑ Point de rassemblement avec Roc-Épine pour prendre l'île mystérieuse : Sylvaren »), drapeau ⚑
@@ -2002,7 +2004,10 @@ Retours de Jack : voir `docs/BETA-V17-retours-Jack.md` (30/11). Fusion autorisé
 **Non modifié, à trancher par Jack** : capitales sur un port. Oroël n'est pas la seule : Roc-Épine, Noireflamme, Oroël et
 Solmara ont leur capitale sur une province portuaire ; seule Valmorne l'a à l'intérieur des terres.
 
-**Tests** : `tests/v17-13.test.js` (15 tests). Versions des anciens tests montées à 17.13.0.
+**Relecture indépendante** : 1 point bloquant corrigé (l'allié partait seul si l'ordre du joueur était annulé au départ),
+plus : départ commun une seule fois par engagement, drapeau ⚑ retiré après une rupture d'alliance ou le départ, trajet par
+la mer seule affiché quand on envoie des navires.
+**Tests** : `tests/v17-13.test.js` (18 tests). Versions des anciens tests montées à 17.13.0.
 **Vérifié** dans Chrome mobile simulé (Playwright, 844 × 390 et 390 × 844, tactile) : zoom minimal (continents des deux
 côtés), glisser jusqu'à la répétition, doigt fantôme puis glisser (zoom inchangé : 0,527 → 0,527), Valmorne → île en un
 ordre (6 destinations vertes, itinéraire et issue probable affichés), escale à Sylvaren puis convoi parti seul ; aucun
