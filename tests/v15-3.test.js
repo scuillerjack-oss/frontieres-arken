@@ -9,7 +9,7 @@ import { bonusPct, effectPct, fortBonusFactor, navalBonusFactor, recruitPreview,
 import { builderAwake } from '../src/domain/engine/ai.js';
 import { navalBase } from '../src/domain/engine/ai-naval.js';
 import { journalEntry, planAIOrders, queueRecruitment, resolveInterturn } from '../src/domain/game-engine.js';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { decodeSave, encodeSave, migrateSave } from '../src/persistence/save-codec.js';
 import { recruitBonusLabels } from '../src/presentation/recruit-repair-view.js';
 import { createSoundEngine } from '../src/presentation/sound-engine.js';

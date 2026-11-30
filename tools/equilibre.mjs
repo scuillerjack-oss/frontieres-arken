@@ -16,7 +16,7 @@
 //     --verifier sort en erreur (code 1) à la première différence.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : le tour par tour garde la géographie d'avant
 import { createGameState } from '../src/state/create-game-state.js';
 import { encodeSave, decodeSave } from '../src/persistence/save-codec.js';
 import { RULES } from '../src/domain/constants.js';

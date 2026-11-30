@@ -1,7 +1,7 @@
 // V10 — interface (retours bêta V9, points 4 à 8) : fonctions pures de présentation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { createGameState } from '../src/state/create-game-state.js';
 import { RULES } from '../src/domain/constants.js';
 import { mapFrameTransform, territoryOutline, territoryBorders, nationsAtWarWith, trimPolyline, orderPath, missingUnitPrerequisites, unitPrerequisiteText, buildingUnavailableReason } from '../src/presentation/map-orders-view.js';

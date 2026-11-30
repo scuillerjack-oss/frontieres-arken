@@ -1,7 +1,7 @@
 // V13 — Vision (brouillard de guerre), suppression du ballon, PV lisibles. Règles : docs/V13-vision.md.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { createGameState } from '../src/state/create-game-state.js';
 import { RULES, LAND_UNIT_TYPES, SAVE_SCHEMA_VERSION } from '../src/domain/constants.js';
 import { visibleProvinces, provinceIntel, perceivedForce, prudentEstimate, visionSharers } from '../src/domain/vision.js';

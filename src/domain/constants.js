@@ -106,7 +106,8 @@ export const RULES = Object.freeze({
   // tours, length = longueur de la route en unités de la carte (1536 × 1536). 1 tour = 1 étape en mer.
   // V17.11 : ringTurns = durée unique des 5 routes de l'anneau sur la carte Leonardo (map.equalSeaRoutes), toujours plus
   // courte que les 10 routes vers l'île (mysteryIsland.routeTurns). Temps réel : × durations.landPerSeaTurn (40 et 80 jours).
-  naval:{ stageLength:150, minTurns:2, ringTurns:2 },
+  // V17.15 : farTurns = routes entre nations non voisines (60 jours en temps réel), toujours plus courtes que l'île (80).
+  naval:{ stageLength:150, minTurns:2, ringTurns:2, farTurns:3 },
   // V14.4 (retour de Jack : « débarquements presque toujours repoussés par les forteresses ») : bombardement d'une
   // forteresse côtière par les navires de guerre. Brèche = part de la protection de la forteresse neutralisée (en %).
   // Calibré par simulation : docs/V14.4-cahier-des-charges.md, Réalisé, Équipe gameplay.

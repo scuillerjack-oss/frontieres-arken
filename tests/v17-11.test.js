@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : ces tests décrivent la géographie d'avant (2 ports par nation, anneau)
 import { RULES } from '../src/domain/constants.js';
 import * as E from '../src/domain/game-engine.js';
 import { landDistanceFactor } from '../src/domain/realtime/marches.js';

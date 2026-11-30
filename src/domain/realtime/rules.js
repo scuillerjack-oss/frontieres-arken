@@ -46,7 +46,8 @@ export const REALTIME_RULES = freezeDeep({
     // V17.11 (schéma de Jack) : routes droites, TOUTES égales par type : les 5 routes de l'anneau = sea, les 10 routes
     // port → île mystérieuse = islandSea (une par point de port, 2 par nation). L'île est plus loin que la voisine.
     sea: 40,                 // mer, entre deux nations voisines (anneau) : RULES.naval.ringTurns × landPerSeaTurn
-    islandSea: 80,           // vers / depuis l'île mystérieuse, depuis n'importe lequel des 10 ports : routeTurns × landPerSeaTurn
+    islandSea: 80,           // vers / depuis l'île mystérieuse, depuis le port de chaque nation (V17.15 : 1 par nation) : routeTurns × landPerSeaTurn
+    farSea: 60,              // V17.15 : entre deux nations non voisines sur la couronne : RULES.naval.farTurns × landPerSeaTurn
     interceptDaysLeft: 20,   // interception par le port d'arrivée quand il reste 20 jours de traversée
     landPerSeaTurn: 20       // conversion des durées maritimes « en tours » de la carte (2 tours = 40 j, 4 = 80 j)
   },

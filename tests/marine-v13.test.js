@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { readSource } from './helpers/sources.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { createGameState } from '../src/state/create-game-state.js';
 import { legalDestinations, queueMoveOrder, queueRecruitment, resolveInterturn, landingCoast, embarkStatus, seaMoveRefusal, isPortPoint, planAIOrders } from '../src/domain/game-engine.js';
 import { convoyMarkers } from '../src/presentation/map-orders-view.js';

@@ -23,7 +23,31 @@ export const nationsV9 = Object.freeze(D.nations.map(n => Object.freeze({ ...n, 
 
 const xy = ([x, y]) => ({ x, y });
 
-export const arkenV9Map = Object.freeze({
+// V17.15 (Jack, 30/11/2026 : « des routes maritimes pour que chaque nation puisse aller chez chaque nation ; un seul port par
+// nation puisqu'on peut aller de partout ») : un port par nation, voisin de sa capitale, choisi pour qu'aucune route droite
+// ne traverse une île (tools : vérification par segments) ; 10 routes de nation à nation (toutes les paires) + 5 vers l'île.
+// Durées : voisines sur la couronne 2 tours (40 jours), nations opposées 3 tours (60 jours), île 4 tours (80 jours).
+export const PORTS_V9 = Object.freeze({ valmorne: 'p03', 'roc-epine': 'p07', noireflamme: 'p09', oroel: 'p13', aurel: 'p19' });
+const RING = ['valmorne', 'oroel', 'noireflamme', 'aurel', 'roc-epine'];
+export const FAR_ROUTE_TURNS = 3;
+const KEPT_PORTS = new Set([...Object.values(PORTS_V9), 'p21']);
+const ownerOf = id => D.provinces.find(p => p.id === id)?.nation;
+const ringNeighbors = (a, b) => { const i = RING.indexOf(ownerOf(a)), j = RING.indexOf(ownerOf(b)); return (i - j + 5) % 5 === 1 || (j - i + 5) % 5 === 1; };
+const portIds = Object.values(PORTS_V9);
+const anchorOf = id => D.provinces.find(p => p.id === id).port.anchor;
+const SEA_ROUTES_V17_15 = [
+  ...portIds.flatMap((a, i) => portIds.slice(i + 1).map(b => ({ from: a, to: b, far: !ringNeighbors(a, b) }))),
+  ...portIds.map(a => ({ from: a, to: 'p21', far: false }))
+].map(r => ({ ...r, waypoints: [], length: Math.round(Math.hypot(anchorOf(r.from)[0] - anchorOf(r.to)[0], anchorOf(r.from)[1] - anchorOf(r.to)[1])) }));
+
+/**
+ * V17.15 : `classic` = géographie d'avant la V17.15 (2 ports par nation, anneau de 5 routes + 10 routes vers l'île). Elle ne
+ * sert plus qu'aux tests du tour par tour (mode gelé depuis la V17.9) ; le jeu utilise arkenV9Map (un port par nation).
+ */
+function buildMap(classic) {
+  const routes = classic ? D.seaRoutes.map(r => ({ ...r, far: false })) : SEA_ROUTES_V17_15;
+  const keep = id => classic || KEPT_PORTS.has(id);
+  return Object.freeze({
   schemaVersion: MAP_SCHEMA_VERSION,
   id: ARKEN_V9_MAP_ID,
   status: 'v9-beta',
@@ -44,18 +68,24 @@ export const arkenV9Map = Object.freeze({
     markerAnchor: xy(p.center),
     landConnections: [...p.landNeighbors],
     coastal: p.coastal,
-    port: p.port ? { seaZoneId: SEA_ZONE, anchor: xy(p.port.anchor) } : null,
-    coastalReach: p.port ? [SEA_ZONE] : []
+    port: p.port && keep(p.id) ? { seaZoneId: SEA_ZONE, anchor: xy(p.port.anchor) } : null, // V17.15 : un port par nation
+    coastalReach: p.port && keep(p.id) ? [SEA_ZONE] : []
   })),
   // Mécanique V6 inchangée : une route n'est utilisable que si les deux ports sont construits.
   seaZones: [{ id: SEA_ZONE, connections: [] }],
   // V17.11 : durées égales par type de route (sea-routes.js routeTurns) : anneau = RULES.naval.ringTurns, île = routeTurns.
   equalSeaRoutes: true,
-  maritimeRoutes: D.seaRoutes.map(r => [r.from, r.to]),
+  maritimeRoutes: routes.map(r => [r.from, r.to]),
+  // V17.15 : routes entre nations non voisines sur la couronne (plus longues : FAR_ROUTE_TURNS).
+  farSeaRoutes: routes.filter(r => r.far).map(r => [r.from, r.to]),
   // Tracé des routes (affichage et flèches d'ordres) : ancre du port de départ → waypoints → port d'arrivée.
-  seaLanes: D.seaRoutes.map(r => ({ from: r.from, to: r.to, waypoints: r.waypoints.map(xy), length: r.length })),
+  seaLanes: routes.map(r => ({ from: r.from, to: r.to, waypoints: r.waypoints.map(xy), length: r.length, ...(r.far ? { far: true } : {}) })),
   decorativeIslands: [],
   visibleRoutes: []
 });
+}
+export const arkenV9Map = buildMap(false);
+/** V17.15 : géographie d'avant (tests du tour par tour seulement). */
+export const arkenV9MapClassic = buildMap(true);
 
 export const provinceByIdV9 = id => arkenV9Map.provinces.find(p => p.id === id);

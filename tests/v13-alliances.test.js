@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { arkenV9MapClassic as map } from '../src/map/arken-v9-map.js'; // V17.15 : géographie d'avant (tests du tour par tour)
 import { createGameState } from '../src/state/create-game-state.js';
 import { resolveInterturn, planAIOrders, queueDiplomaticOrder, queueMoveOrder, setRelation, journalEntry, buildTurnJournal, proposalsToAnswer, respondToProposal } from '../src/domain/game-engine.js';
 import { RULES } from '../src/domain/constants.js';
