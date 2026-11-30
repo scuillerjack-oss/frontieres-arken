@@ -2,7 +2,8 @@
 
 import { gameLengthOf } from '../../domain/game-length.js';
 import { RULES } from '../../domain/constants.js';
-import { guestsAt, legalDestinations } from '../../domain/game-engine.js';
+import { guestsAt, legalDestinations, ralliesOf, reachableProvinces } from '../../domain/game-engine.js';
+import { isTutorial } from '../tutorial.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { allyBlockedTarget } from '../ceasefire-view.js';
 import { BACK_TO_CAPITAL_LABEL, WHOLE_MAP_LABEL, launchView, showsWholeMap } from '../launch-view.js';
@@ -40,7 +41,16 @@ export let minZoom = 1;
 // V17.6 : copies de la carte de chaque côté (défilement horizontal sans fin) et niveau de détail courant.
 export let wrapCopies = 1;
 let detail = -1;
-let backgroundImage = null;
+let backgroundImage = null, decorImage = null;
+// V17.13 : continents décoratifs (assets/continents-decor.jpg, tools/carte/continents-decor.py) : toute la bande d'océan entre
+// la carte et sa répétition, avec une étiquette « Terres inconnues » sur chaque continent (pas d'accès pour l'instant).
+export const DECOR = Object.freeze({ href: 'assets/continents-decor.jpg', labels: [[.26, .52], [.71, .45]] });
+function decorLayer(){
+  const W=FRAME.width,gap=PERIOD-W,g=E('g',{class:'map-decor','aria-hidden':'true'});
+  g.append(E('image',{href:DECOR.href,x:W,y:0,width:gap,height:FRAME.height,preserveAspectRatio:'none',class:'decor-image'}));
+  for(const [fx,fy] of DECOR.labels){const t=E('text',{class:'decor-name',x:Math.round(W+fx*gap),y:Math.round(fy*FRAME.height)});t.textContent='Terres inconnues';g.append(t);}
+  return g;
+}
 // V17.6 : bleu commun des bords de la carte Leonardo (moyenne des bords) : jointures et marges invisibles.
 const SEA_EDGE = '#114464';
 const pathData = points => points.map((pt,i)=>`${i?'L':'M'}${Math.round(pt.x)} ${Math.round(pt.y)}`).join(' ');
@@ -129,7 +139,26 @@ function nationNameLayer(){
 }
 // V13.2 : une province alliée n'est plus proposée en vert (on ne peut pas l'attaquer) ; elle est marquée « alliée ».
 // V13.4 : l'alliance donne le passage libre — une province alliée redevient une destination verte (on y stationne).
-function destinations(){return new Set(moveSource?legalDestinations(map,state,moveSource).map(x=>x.id):[]);}
+// V17.13 : un seul ordre va n'importe où (itinéraire par ses provinces et celles de ses alliés) : toutes les provinces atteignables
+// sont vertes. Le tutoriel garde les seules voisines (chaque étape attend un geste précis).
+export function moveDestinations(fromId){
+  if(!fromId)return new Set();
+  const direct=legalDestinations(map,state,fromId).map(x=>x.id);
+  if(isTutorial(state))return new Set(direct);
+  const owner=state.provinces[fromId]?.ownerId,nationId=owner===state.playerNationId?owner:state.playerNationId;
+  return new Set([...direct,...safeEngine(()=>reachableProvinces(map,state,nationId,fromId),new Set())]);
+}
+function destinations(){return moveDestinations(moveSource);}
+// V17.13 : drapeau ⚑ sur le point de rassemblement d'une attaque commune avec un allié.
+function rallyLayer(){
+  const layer=E('g',{class:'rally-points'});
+  for(const r of safeEngine(()=>ralliesOf(state,state.playerNationId),[])){
+    const d=province(r.provinceId);if(!d)continue;
+    const g=E('g',{class:'rally-flag',transform:`translate(${d.markerAnchor.x+62} ${d.markerAnchor.y-40})`,'data-rally':r.provinceId,'aria-label':`Point de rassemblement avec ${nation(r.pact.ally===state.playerNationId?r.pact.requester:r.pact.ally).short}`}),inner=E('g',{class:'ui-scale'});
+    const t=E('text',{y:8});t.textContent='⚑';inner.append(E('circle',{r:24}),t);g.append(inner);layer.append(g);
+  }
+  return layer;
+}
 // V15.2 : un seul point pour le son « ordre donné » : le nombre d'ordres en attente vient de monter, dans la même partie.
 let orderCount=0,orderGame=null;
 function announceOrder(){const count=state.orders.filter(o=>o.status==='pending').length;if(orderGame===state&&count>orderCount)playSfx('order');orderGame=state;orderCount=count;}
@@ -149,7 +178,10 @@ export function render(){
   for(const [id,x1,y1,x2,y2] of [['fade-l',0,0,1,0],['fade-r',1,0,0,0],['fade-t',0,0,0,1],['fade-b',0,1,0,0]]){const g=E('linearGradient',{id,x1,y1,x2,y2});
     g.append(E('stop',{offset:0,'stop-color':SEA_EDGE,'stop-opacity':1}),E('stop',{offset:1,'stop-color':SEA_EDGE,'stop-opacity':0}));defs.append(g);}
   const fade=(x,y,width,height,id)=>E('rect',{x,y,width,height,fill:`url(#${id})`,class:'edge-fade'}),W=FRAME.width,H=FRAME.height,B=70;
-  base.append(backgroundImage,fade(-1,0,B,H,'fade-l'),fade(W-B,0,B+1,H,'fade-r'),fade(-1,-1,W+2,B,'fade-t'),fade(-1,H-B,W+2,B+1,'fade-b'),provinceLayer,highlightLayer,borderLayer);
+  // V17.13 (bêta de Jack) : continents décoratifs, pas encore accessibles, dans l'océan entre deux répétitions du monde
+  // (repris à gauche et à droite par les copies du défilement sans fin).
+  decorImage ||= decorLayer();
+  base.append(decorImage,backgroundImage,fade(-1,0,B,H,'fade-l'),fade(W-B,0,B+1,H,'fade-r'),fade(-1,-1,W+2,B,'fade-t'),fade(-1,H-B,W+2,B+1,'fade-b'),provinceLayer,highlightLayer,borderLayer);
   // V10 : liseré bleu = mon territoire, liseré rouge = nations en guerre contre moi (au-dessus du voile et de la sélection).
   // Chaque liseré est découpé à l'intérieur de son territoire : bleu et rouge ne se recouvrent jamais à une frontière commune.
   const polygonPoints=id=>province(id).geometry.points.map(x=>x.join(',')).join(' ');
@@ -182,6 +214,7 @@ export function render(){
   // l'ancien jeton de convoi « tours restants » reste pour le tour par tour.
   const rt=state.mode==='realtime',convoyLayer=E('g',{class:'convoys'});if(!rt)for(const m of convoyMarkers(state,map))convoyLayer.append(convoyMarker(m));
   base.append(nationNameLayer());world.append(...routeLayer,labelLayer,convoyLayer);
+  world.append(rallyLayer()); // V17.13
   world.append(safeEngine(()=>balloonLayer(),E('g',{class:'balloons'}))); // V16.1 : ballons d'observation (les siens, et les étrangers au-dessus de chez soi)
   if(rt)world.append(safeEngine(()=>unitsLayer(),E('g',{id:'rtUnits'})));
   if(rt)world.append(safeEngine(()=>battlesLayer(),E('g',{id:'rtBattles'}))); // V17.2 / V17.3 : ⚔ « n/3 » des batailles en cours // dans #mapWorld : les copies <use> du défilement sans fin la répètent

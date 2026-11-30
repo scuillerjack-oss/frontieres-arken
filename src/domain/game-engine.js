@@ -42,6 +42,9 @@ export {
 } from './realtime/clock.js';
 export { landTravelDays, recallConvoy, recallMarch } from './realtime/marches.js';
 export { createRealtimeGame } from './realtime/create.js';
+// V17.13 : itinéraires en un seul ordre, attaques communes et points de rassemblement, issue probable d'une attaque.
+export { planItinerary, queueRouteOrder, reachableProvinces, STOPOVER_DAYS } from './realtime/itinerary.js';
+export { allyContribution, attackForecast, jointAllies, ralliesOf, rallyPointFor } from './realtime/joint.js';
 // V17.8 : fin de partie et classement à points du temps réel.
 export { famineTotal, nationScore, nextRankingDay, noFamineDays, rankingSnapshot, realtimeRanking, refreshRanking, troopGold } from './realtime/ranking.js';
 export { aliveNations, allAllied, answerPeaceOffer, combatBetweenAlive, dailyEnd, endRealtimeGame, peaceDays, peaceOfferPending } from './realtime/end.js';

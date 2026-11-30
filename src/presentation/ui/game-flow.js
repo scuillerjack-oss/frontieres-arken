@@ -6,6 +6,7 @@ import { nationBonusInfo } from '../../domain/nations.js';
 import { recordGameStarted } from '../../domain/profile.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { createRealtimeGame } from '../../domain/realtime/create.js';
+import { leadersSnapshot } from '../../domain/leaders.js';
 import { formatDate } from '../../domain/realtime/clock.js';
 import { recordFinishedGame } from '../../domain/palmares.js';
 import { realtimeLengthLabel, realtimeLengthText } from '../ranking-view.js';
@@ -65,6 +66,11 @@ export function beginNewGame(){
     if(resolveNewGameRequest({hasStoredSave,confirmed})==='choose-nation')openNationChoice();
   });
 }
+// V17.13 (bêta de Jack) : les caractères des dirigeants changent d'une partie à l'autre — une nation ne garde jamais celui
+// qu'elle avait à la partie précédente (assignLeaders). Mémorisés sur l'appareil ; à défaut, ceux de la partie en cours.
+export const LAST_LEADERS_KEY='frontieres-arken-derniers-dirigeants';
+function lastLeaders(){try{const raw=JSON.parse(localStorage.getItem(LAST_LEADERS_KEY)||'null');if(raw&&typeof raw==='object')return raw;}catch{}const own=state&&!state.tutorialMode?leadersSnapshot(state):{};return Object.keys(own).length?own:null;}
+function rememberLeaders(s){try{localStorage.setItem(LAST_LEADERS_KEY,JSON.stringify(leadersSnapshot(s)));}catch{}}
 function openNationChoice(){
   // V15.3 : niveau (Normal présélectionné) et nation, sur le même écran.
   let level=DEFAULT_DIFFICULTY;
@@ -80,7 +86,7 @@ function openNationChoice(){
   document.querySelectorAll('[data-length]').forEach(b=>b.onclick=()=>{gameLength=Number(b.dataset.length);showLength();});showLength();
   $('#nationChoices').innerHTML=map.nations.map(n=>{const bonus=nationBonusInfo(n.id);return `<button class="nation" data-nation="${n.id}" style="--nation:${n.color}"><i></i><span class="nation-choice"><b>${n.name}</b>\
 <small data-nation-bonus>${bonus.title} : ${bonus.text}</small></span></button>`;}).join('');
-  document.querySelectorAll('[data-nation]').forEach(b=>b.onclick=async()=>{stopTuto();setState(applyBoosts(createRealtimeGame({map,playerNationId:b.dataset.nation,seed:'arken-'+Date.now().toString(36),difficulty:level,gameLength}))); /* V17.9 : toujours en temps réel (le tour par tour n'est plus jouable) */markNewGame(state);$('#nationDialog').close();save();recordGameStarted(profile);saveMyProfile();
+  document.querySelectorAll('[data-nation]').forEach(b=>b.onclick=async()=>{const previousLeaders=lastLeaders();stopTuto();setState(applyBoosts(createRealtimeGame({map,playerNationId:b.dataset.nation,previousLeaders,seed:'arken-'+Date.now().toString(36),difficulty:level,gameLength}))); /* V17.9 : toujours en temps réel (le tour par tour n'est plus jouable) */rememberLeaders(state);markNewGame(state);$('#nationDialog').close();save();recordGameStarted(profile);saveMyProfile();
     // V17.7 : plus de publicité au début de la partie (cahier V17 §10.2) : la pub imposée ne passe qu'à un moment calme (ui/ad-ui.js).
     setSelected(null);setMoveSource(null);setScale(1);setTx(0);setTy(0);updateLabelScale();if(aiGoldPct(state))toast(`Niveau Difficile : les IA reçoivent +${aiGoldPct(state)} % d’or sur leurs revenus.`);showGame();
       await showIntro();tutorial('identity','Vous dirigez '+nation(state.playerNationId).name,TUTORIAL_GUIDE[0].text.replace('{nation}',nation(state.playerNationId).name));
