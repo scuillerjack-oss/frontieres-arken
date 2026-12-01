@@ -7,7 +7,7 @@ import {
 } from '../combat.js';
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { scaleTurn } from '../game-length.js';
-import { levelOf } from '../difficulty.js';
+import { humanSpared, levelOf } from '../difficulty.js';
 import {
   HOSTILITY_WARNING, aliveNations, archetypeOf, chance, charmOf, ensureLeaders, getTension, pickFrom, provokers,
   recentAggressions, reputation, strengthOf
@@ -68,7 +68,9 @@ function conquerorPrey(state, map, id, prey, fromBase) {
   if (mem.prey && prey.includes(mem.prey) && state.turn < (mem.preyUntil ?? 0)) return mem.prey;
   const ranked = [...prey].sort((a, b) => perceivedStrength(state, map, id, a) - perceivedStrength(state, map, id, b) || a.localeCompare(b));
   const weights = [5, 3, 2, 1, 1];
-  mem.prey = weightedPick(state, ranked.map((n, i) => ({ id: n, w: (weights[i] ?? 1) * (fromBase(n) ? 2 : 1) * (provinceCountOf(state, map, n) <= RULES.ai.finishProvinces ? 2 : 1) })), 'conq-prey', id, state.turn);
+  // V17.19 (Facile) : le joueur pèse humanPreyWeight dans le tirage (1 ailleurs).
+  const humanW = n => state.controllers?.[n] === 'human' ? levelOf(state).humanPreyWeight : 1;
+  mem.prey = weightedPick(state, ranked.map((n, i) => ({ id: n, w: (weights[i] ?? 1) * (fromBase(n) ? 2 : 1) * (provinceCountOf(state, map, n) <= RULES.ai.finishProvinces ? 2 : 1) * humanW(n) })), 'conq-prey', id, state.turn);
   mem.preyUntil = state.turn + between(state, PERS().conquerant.preyPeriods, 'conq-prey-len', id, state.turn);
   return mem.prey;
 }
@@ -88,7 +90,9 @@ function heroFoe(state, map, id) {
   const allyHurt = [...victims].some(v => pairTreaty(state, id, v, 'alliance') || v === id);
   // Difficulté : Facile exige plus de force (marge du niveau +0,3), Difficile un peu moins (−0,05).
   const strongEnough = strengthOf(state, id) >= (temper(state, id, 'hero-strike', C.strikeMenaceStrength) + (levelOf(state).marginAdd || 0)) * perceivedStrength(state, map, id, foe);
-  if (!(allyHurt || strongEnough) || chance(state, 'hero-menace', id, foe, state.turn) >= temper(state, id, 'hero-menace', C.coalitionChance)) return pairWar(state, id, foe) ? foe : null;
+  // V17.19 (Facile) : contre un joueur belliqueux, le Héros intervient moins souvent (humanHeroChance).
+  const odds = temper(state, id, 'hero-menace', C.coalitionChance) * (state.controllers?.[foe] === 'human' ? levelOf(state).humanHeroChance : 1);
+  if (!(allyHurt || strongEnough) || chance(state, 'hero-menace', id, foe, state.turn) >= odds) return pairWar(state, id, foe) ? foe : null;
   mem.heroFoe = foe;
   state.ai.rtStats ||= {}; state.ai.rtStats.heroInterventions = (state.ai.rtStats.heroInterventions || 0) + 1;
   return foe;
@@ -226,7 +230,7 @@ function traitorState(state, map, id) {
     if (mem.mark !== chosen) { mem.mark = chosen; mem.strikeTurn = state.turn; }
   }
   if (!mem.mark && !resting) {
-    const cand = aliveNations(state).filter(n => n !== id && reachable(state, map, id, n) && !pairWar(state, id, n));
+    const cand = aliveNations(state).filter(n => n !== id && reachable(state, map, id, n) && !pairWar(state, id, n) && !humanSpared(state, n));
     if (cand.length) {
       mem.mark = pickFrom(state, cand.sort(), 'traitor-mark', id, state.turn);
       // V14.2 : un allié déjà en place se trahit plus vite (pas besoin de le courtiser).
@@ -333,17 +337,20 @@ function aiPlan(state, map, nationId) {
   const nature = archetypeOf(state, nationId) || 'batisseur', arch = awake ? 'conquerant' : nature;
   const base = navalBase(map, state, owned);
   const targets = warTargets(state, map, nationId, arch);
+  // V17.19 (Facile) : la première année, le joueur n'est la cible d'aucune IA (sauf guerre déjà ouverte entre eux).
+  const spared = x => humanSpared(state, x, pairWar(state, nationId, x));
+  for (const x of [...targets]) if (spared(x)) targets.delete(x);
   // V13 : engagements pris auprès d'un allié (demande d'aide acceptée) : guerre déclarée et attaques contre X.
   // V14.0 (relecture) : une trêve signée depuis moins de 10 tours est respectée, même pour aider un allié — sinon l'IA
   // deviendrait « traître » malgré elle (rompre une trêve récente est une trahison).
-  const helpTargets = new Set([...helpWarTargets(state, map, nationId)].filter(x => !recentTruce(state, nationId, x)));
+  const helpTargets = new Set([...helpWarTargets(state, map, nationId)].filter(x => !recentTruce(state, nationId, x) && !spared(x)));
   for (const x of helpTargets) {
     targets.add(x);
     if (!pairWar(state, nationId, x) && !pendingDiplo(state, nationId, x)) queueDiplomaticOrder(state, { nationId, target: x, action: 'war' });
   }
   // V15.1 : membre de la coalition à portée : la nation dominante passe avant tout, et pas de nouvelle guerre entre membres.
   const foe = coalitionTargetFor(state, map, nationId);
-  if (foe && !recentTruce(state, nationId, foe)) {
+  if (foe && !recentTruce(state, nationId, foe) && !spared(foe)) {
     for (const x of [...targets]) if (coalitionPartners(state, nationId, x) && !pairWar(state, nationId, x)) targets.delete(x);
     targets.add(foe); helpTargets.add(foe);
     if (!pairWar(state, nationId, foe) && !pairTreaty(state, nationId, foe, 'alliance') && !pendingDiplo(state, nationId, foe)) queueDiplomaticOrder(state, { nationId, target: foe, action: 'war' });
@@ -552,7 +559,9 @@ export function aiAttackSlice(state, map, nationId, fromId, toId, margin, mode, 
   // V17.5 : renforts du défenseur visibles en route vers la cible (temps réel) : ils défendront aussi.
   const support = state.marches?.length ? incomingSupport(state, map, nationId, toId, seen) : null;
   const known = recalled && combatValue(recalled) > combatValue(perceived) ? recalled : perceived;
-  const defense = scaleForce(support ? mergeForce(known, support) : known, Math.max(1, margin));
+  // V17.19 (Facile) : une garnison du joueur est estimée humanDefense fois plus forte (1 ailleurs : rien ne change).
+  const human = isRealtime(state) && state.controllers?.[target.ownerId] === 'human' ? levelOf(state).humanDefense : 1;
+  const defense = scaleForce(support ? mergeForce(known, support) : known, Math.max(1, margin) * human);
   const home = provinceForce(state.provinces[fromId]);
   // V16.2 : depuis l'île mystérieuse, l'IA garde toujours au moins RULES.mysteryIsland.aiKeepShare de ses troupes sur l'île.
   for (const share of RULES.ai.attackShares.filter(x => !isMysteryIsland(fromId) || x <= 1 - RULES.mysteryIsland.aiKeepShare)) {

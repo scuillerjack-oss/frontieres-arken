@@ -5,6 +5,7 @@ import {
   setTension, strengthOf
 } from '../leaders.js';
 import { RULES } from '../constants.js';
+import { humanPeaceBonus } from '../difficulty.js';
 import { settleStationed } from '../passage.js';
 import { settleMysteryIsland } from '../mystery-island.js';
 import { aiOfferTalk } from '../talk.js';
@@ -220,7 +221,7 @@ export function resolveDiplomacy(state, orders, random, map = null) {
       // exigence, et se montre plus conciliante face à une exigence.
       const proposed = activeProposal(state, o.target, o.nationId, 'ceasefire'), demand = Math.min(o.demand || 0, Math.max(0, state.nations[o.target].treasury));
       const bias = Math.min(ceasefireBias(state, o.target, o.nationId), demand > 0 ? .3 : 1);
-      const p = Math.max(0, Math.min(.97, (o.acceptanceProbability ?? 0) + bias + (proposed ? CEASEFIRE_PROPOSAL_BONUS : 0)));
+      const p = Math.max(0, Math.min(.97, (o.acceptanceProbability ?? 0) + bias + (proposed ? CEASEFIRE_PROPOSAL_BONUS : 0) + humanPeaceBonus(state, o.nationId, o.target))); // V17.19 : bonus du Facile
       const accepted = atWar && state.nations[o.nationId].treasury >= (o.amount || 0) && ((proposed && !demand) || random() < p);
       // L'IA proposait déjà la trêve : le joueur n'a rien à payer, et l'or qu'elle offrait lui revient.
       const owed = proposed ? 0 : (o.amount || 0);
@@ -238,7 +239,7 @@ export function resolveDiplomacy(state, orders, random, map = null) {
       // V11 : la personnalité de la nation qui reçoit l'offre déplace la probabilité d'accepter (leaders.js).
       // Une trêve proposée par l'IA elle-même au joueur ne passe pas ici ; une IA qui a déjà proposé la trêve accepte.
       const proposed = activeProposal(state, o.target, o.nationId, 'ceasefire');
-      const p = Math.max(0, Math.min(1, (o.acceptanceProbability ?? 0) + ceasefireBias(state, o.target, o.nationId)));
+      const p = Math.max(0, Math.min(1, (o.acceptanceProbability ?? 0) + ceasefireBias(state, o.target, o.nationId) + humanPeaceBonus(state, o.nationId, o.target))); // V17.19 : bonus du Facile
       const accepted = atWar && (o.legacyFree || proposed || random() < p) && state.nations[o.nationId].treasury >= o.amount;
       if (accepted) {
         state.nations[o.nationId].treasury -= o.amount;
