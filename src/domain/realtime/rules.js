@@ -133,9 +133,10 @@ export const REALTIME_RULES = freezeDeep({
       // souvent, repos plus court, belles paroles : chaque proposition baisse de courtCharm la tension de l'autre envers lui ; démasqué, on ne se méfie de lui que distrustPeriods (1 an)
       // périodes après sa dernière trahison) ; aide piégée (engine/ai.js, traitorPlant) : allié depuis plantAfterPeriods périodes, il envoie
       // plantShare de ses troupes stationner chez sa marque (au plus plantMaxUnits unités et plantExposure de sa force), attend plantWaitDays jours, puis
-      // frappe de l'intérieur si ses troupes prendraient la province (garnison × plantMargin).
+      // frappe de l'intérieur si ses troupes prendraient la province (garnison × plantMargin) et
+      // s'il peut tenir la guerre ensuite (marque à moins de plantStrength fois sa force, ou déjà en guerre ailleurs).
       traitre: { opportunityChance: .2, opportunityRatio: .8, courtChance: .7, courtFromPeriod: [3, 7], busyRatio: .85, calmRatio: .6, maxAllies: 3, restPeriods: [6, 15], peacePeriods: 3,
-        plant: true, plantAfterPeriods: 2, plantShare: .5, plantWaitDays: [20, 50], plantMargin: .8, plantMaxUnits: 400, plantExposure: .5, courtCharm: 10, distrustPeriods: 12 },
+        plant: true, plantAfterPeriods: 2, plantShare: .4, plantWaitDays: [20, 50], plantMargin: .8, plantMaxUnits: 400, plantExposure: .35, plantStrength: .9, courtCharm: 10, distrustPeriods: 12 },
       // V17.9b : le Bâtisseur recrute moins en paix (85 % des fenêtres sautées) et garde 60 or (il gagnait 1 partie sur 3).
       // V17.17 (Jack : face à une nation extrêmement dangereuse, il peut s'allier, par exemple avec le Héros, pour la contrer) :
       // dangerProvinces : provinces tenues qui font une nation « extrêmement dangereuse » ; dangerChance : chance par période de

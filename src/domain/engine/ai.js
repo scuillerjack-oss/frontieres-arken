@@ -601,11 +601,18 @@ function traitorPlant(state, map, id, owned) {
   const pact = (state.diplomacy.treaties || []).find(t => t.active !== false && t.type === 'alliance' && t.parties.includes(id) && t.parties.includes(mark));
   if (!pact || state.turn - (pact.started ?? state.turn) < C.plantAfterPeriods || homeDanger(state, id)) return null;
   const inside = (state.stationed || []).filter(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === mark).map(e => e.provinceId);
+  // Il ne frappe (et n'envoie de troupes) que s'il peut tenir la guerre ensuite : sa marque pèse moins que plantStrength fois sa
+  // force, ou elle est déjà occupée par une autre guerre. Sinon, pas d'aide piégée : il garde ses troupes chez lui.
+  const able = perceivedStrength(state, map, id, mark) < C.plantStrength * strengthOf(state, id) || aliveNations(state).some(n => n !== id && n !== mark && pairWar(state, mark, n));
+  // Pas d'aide piégée quand lui ou sa marque se battent déjà ailleurs : ses troupes doivent d'abord défendre ses terres, et une
+  // aide chez un allié en guerre resterait bloquée à combattre pour lui (verrou V17.16.1, guerre automatique de qui se défend).
+  const fighting = n => aliveNations(state).some(x => x !== n && pairWar(state, n, x));
+  if (!inside.length && (!able || fighting(id) || fighting(mark))) return null;
   if (inside.length) {
     mem.plantedDay ??= state.day;
     const wait = between(state, C.plantWaitDays, 'traitor-plant-wait', id, mem.plantedDay);
     const ripe = inside.filter(pid => insideWins(state, id, pid, temper(state, id, 'plant-margin', C.plantMargin)));
-    if (state.day - mem.plantedDay >= wait && ripe.length && !pendingDiplo(state, id, mark)) {
+    if (state.day - mem.plantedDay >= wait && ripe.length && able && !pendingDiplo(state, id, mark)) {
       // Le coup : rupture + déclaration de guerre (trahison publique) ; les troupes stationnées attaquent sur place.
       state.orders = state.orders.filter(o => !(o.kind === 'diplomacy' && openOrder(o) && o.nationId === id && o.target === mark));
       const r = queueDiplomaticOrder(state, { nationId: id, target: mark, action: 'break' });
@@ -613,6 +620,9 @@ function traitorPlant(state, map, id, owned) {
       return null;
     }
     const abroad = (state.stationed || []).filter(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === mark).reduce((n, e) => n + combatValue(legacyForce(e)), 0);
+    // Délai écoulé sans que l'intérieur l'emporte : il reprend son coup habituel (rupture avec invasion ; ses troupes sur place
+    // attaqueront aussi, V17.16.1). Sinon il attend, ou complète son armée.
+    if (state.day - mem.plantedDay >= wait && !ripe.length) return null;
     if (ripe.length || stationedCountAt(state, id, mark) >= C.plantMaxUnits || abroad >= C.plantExposure * strengthOf(state, id)) return 'wait';
   } else mem.plantedDay = null;
   if ((state.orders || []).some(o => o.kind === 'move' && o.status === 'pending' && o.nationId === id && state.provinces[o.toId]?.ownerId === mark)
