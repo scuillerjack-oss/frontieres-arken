@@ -331,18 +331,21 @@ test('V17.16.1 (relecture) : guerre déclarée à un invité sans aucune provinc
 });
 
 // --- 5. Exceptions : alliance rompue sans guerre, province conquise ------------------------------------------------
-test('V17.16.1 : alliance rompue sans guerre pendant le verrou → les troupes rentrent (règle existante), mission retirée', () => {
+test('V17.16.1 : alliance rompue sans guerre pendant le verrou → les troupes rentrent (V17.19 : après le compte à rebours), mission retirée', () => {
   const s = game('rupture', []);
   playerAidAt(s);
   const before = troopsOf(s, 'valmorne');
   assert.ok(queueDiplomaticOrder(s, { nationId: 'valmorne', target: 'roc-epine', action: 'break' }).ok);
   executePendingOrders(s, map);
+  // V17.19 (Jack, 01/12/2026) : ~10 secondes réelles (10 jours en ×1) avant le renvoi, pour laisser le temps de déclarer la guerre.
+  assert.ok(stationedAt(s, 'p07', 'valmorne'), 'encore sur place pendant le compte à rebours');
+  days(s, 1);
+  assert.equal(missionOf(s, 'valmorne', 'roc-epine'), null, 'plus d\'alliance : plus de verrou');
+  days(s, RULES.realtime.breakGrace.seconds + 1);
   assert.equal(stationedAt(s, 'p07', 'valmorne'), null);
-  assert.ok(s.events.some(e => e.type === 'stationed-recalled' && e.nationId === 'valmorne'));
+  assert.ok(s.events.some(e => e.type === 'stationed-recalled' && e.nationId === 'valmorne' && e.afterGrace));
   assert.equal((s.battles || []).length, 0);
   assert.equal(troopsOf(s, 'valmorne'), before);
-  days(s, 1);
-  assert.equal(missionOf(s, 'valmorne', 'roc-epine'), null);
 });
 
 // --- 6. Trahison : guerre entre l'invité et l'hôte → bataille sur place --------------------------------------------

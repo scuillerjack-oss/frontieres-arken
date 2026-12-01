@@ -194,6 +194,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
       let explained = 0;
       for (const e of s.events.slice(ev)) {
         if (e.type === 'march-departed' && e.hostile && g.attacksBy[e.nationId] !== undefined) g.attacksBy[e.nationId]++;
+        if (e.type === 'stationed-betrayal' && (!e.betrayer || e.betrayer === e.nationId) && g.attacksBy[e.nationId] !== undefined) g.attacksBy[e.nationId]++; // V17.19 : trahison de l'intérieur
         if (e.type === 'convoy-departed' && !e.returning) { const t = (s.transports || []).find(x => x.id === e.convoyId), owner = before[e.toId]; if (t && !t.passage && owner && owner !== e.nationId && g.attacksBy[e.nationId] !== undefined) g.attacksBy[e.nationId]++; }
         if (e.type === 'diplomatic-action' && e.action === 'alliance' && e.accepted === true) {
           const pair = [e.nationId, e.target];

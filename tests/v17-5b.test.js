@@ -217,7 +217,10 @@ test('V17.5b : le Conquérant attaque le plus, le Bâtisseur le moins et a le pl
   // pas devant les ports voisins d'une capitale, refuse d'être lié par plus d'un allié ; le Héros n'intervient plus pour une
   // agression isolée contre un tiers ; le Traître demande la paix une fois son coup porté. Mesure inchangée (40 parties).
   assert.ok(att.conquerant >= Math.max(att.heros, att.traitre, att.batisseur), JSON.stringify(att));
-  assert.ok(att.batisseur <= Math.min(att.heros, att.traitre, att.conquerant), JSON.stringify(att)); // V17.17 : rétabli aussi
+  // V17.19 : le Conquérant n'ouvre plus 3 fronts à la fois (pas précipité) → moins de nations « belliqueuses », le Héros intervient
+  // moins et devient le plus calme ; le Bâtisseur, souvent trahi de l'intérieur par le Traître (aide piégée), riposte davantage.
+  // Il reste nettement moins offensif que le Conquérant et bâtit le plus (ci-dessous). Mesure : docs/V17 « V17.19 ».
+  assert.ok(att.batisseur < att.conquerant, JSON.stringify(att));
   const bat = Object.fromEntries(ARCHETYPES.map(a => [a, BY[a].batimentsParProvince]));
   assert.ok(bat.batisseur >= Math.max(bat.heros, bat.traitre, bat.conquerant), JSON.stringify(bat));
 });

@@ -79,6 +79,8 @@ export function playGame(seed, { short = false, nation = NATIONS[0] } = {}) {
       else if (e.type === 'betrayal') { if (per[e.nationId]) per[e.nationId].betrayals.push({ day, target: e.target, targetArch: archetypeOf(s, e.target), truce: Boolean(e.truce) }); }
       else if (e.type === 'diplomatic-action' && e.action === 'alliance' && e.accepted === true) { for (const id of [e.nationId, e.target]) if (per[id]) { per[id].alliances++; if (vsConq(id, id === e.nationId ? e.target : e.nationId)) per[id].alliancesVsConq++; } }
       else if (e.type === 'elimination') { if (per[e.nationId] && per[e.nationId].eliminatedDay === null) per[e.nationId].eliminatedDay = day; }
+      // V17.19 : une attaque de troupes stationnées chez l'ex-allié (trahison de l'intérieur) est un assaut lancé, sur place.
+      else if (e.type === 'stationed-betrayal' && (!e.betrayer || e.betrayer === e.nationId)) { attack(e.nationId, day); if (per[e.nationId]) per[e.nationId].landAttacks++; }
       else if (e.type === 'march-departed') { if (e.hostile) { attack(e.nationId, day); if (per[e.nationId]) per[e.nationId].landAttacks++; } r.marches++; if (e.hostile && s.controllers[e.nationId] === 'ai') { const a = attackDays[e.nationId]; a.push(day); r.maxAttacksPer30 = Math.max(r.maxAttacksPer30, a.filter(d => day - d < 30).length); } }
       else if (e.type === 'production-complete' && e.kind === 'balloon') r.balloonsBuilt++;
       else if (e.type === 'balloon-shot') r.balloonsShot++;

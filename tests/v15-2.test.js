@@ -103,7 +103,8 @@ test('quota d’attaques : hors quota réservé au Conquérant et au Traître, c
   // V17.5 : le quota vient de attackQuota (identique au tour par tour ; en temps réel, par fenêtre de 30 jours).
   const src = readSource('src/domain/engine/ai.js');
   // V17.5b : en temps réel, quota propre au Conquérant (RULES.realtime.ai.personality.conquerant.attacks).
-  assert.match(src, /const quota = attackQuota\(state, isRealtime\(state\) && nature === 'conquerant' \? PERS\(\)\.conquerant\.attacks : ARCH_ATTACKS\[arch\] \|\| 1\)/);
+  // V17.19 : épuisé, le Conquérant n'a plus qu'une attaque par fenêtre (tired).
+  assert.match(src, /const quota = attackQuota\(state, isRealtime\(state\) && nature === 'conquerant' \? \(tired \? 1 : PERS\(\)\.conquerant\.attacks\) : ARCH_ATTACKS\[arch\] \|\| 1\)/);
   assert.match(src, /launched >= quota && !\(\(arch === 'conquerant' \|\| arch === 'traitre'\) && ambitionOf/);
 });
 
