@@ -193,3 +193,9 @@ test('V17.18.1 : textes d’itinéraire cohérents (repart le jour même) ; « �
   assert.match(journal, /vos troupes repartent aussitôt vers/);
   assert.match(ui, /\$\{token\.own && !isTutorial\(state\) \? '<button class="cancel" id="rtGroup">＋ Grouper<\/button>' : ''\}/);
 });
+
+test('V17.18.1 : version 17.18.1, cahier et retours de bêta à jour', () => {
+  assert.equal(JSON.parse(read('package.json')).version, '17.18.1');
+  assert.match(read('docs/V17-cahier-des-charges.md'), /## V17\.18\.1 — voile noir, ordres fiables, navires qui restent au port/);
+  assert.match(read('docs/BETA-V17-retours-Jack.md'), /trois bugs urgents \(traités en V17\.18\.1\)/);
+});
