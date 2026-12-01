@@ -24,7 +24,7 @@ import {
 } from '../realtime-clock.js';
 import {
   arrivalText, compositionText, dateText, durationText, eventBanners, famineReminder, incomingBanners, monthlyIncomeText, proposalBanners, seaBanners,
-  redirectSummary, refreshAllowed, tickerText, tokenSheet, visibleBanners
+  redirectSummary, refreshAllowed, tickerText, tokenSheet, visibleBanners, graceRows
 } from '../realtime-view.js';
 import { $, nation, province, toast } from './base.js';
 import { openBalloon } from './balloon-ui.js';

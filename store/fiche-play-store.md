@@ -20,7 +20,7 @@ UNE PARTIE, DES CHOIX
 • Choisis ta nation parmi cinq : le Royaume de Valmorne, la Confédération de Roc-Épine, l'Empire de Noireflamme, la Ligue d'Oroël et l'Alliance de Solmara
 • Les ordres de tous les dirigeants sont joués en même temps à chaque tour
 • Une partie longue de 80 tours ou une partie courte de 40 tours : tu avances à ton rythme et tu reprends où tu t'es arrêté
-• Plusieurs niveaux de difficulté, un bonus propre à chaque nation, un palmarès et des titres à débloquer
+• Plusieurs niveaux de difficulté (en Facile, une année de répit pour apprendre), un bonus propre à chaque nation, un palmarès et des titres à débloquer
 • Aucune course contre la montre : le jeu attend que tu aies fini de réfléchir
 
 ARMÉES, MER ET FORTERESSES
@@ -33,6 +33,8 @@ DIPLOMATIE VIVANTE
 • Discute avec les dirigeants des autres nations : chacun a son caractère et ses rancunes
 • Propose un cessez-le-feu, un pacte ou une alliance, demande de l'aide à tes alliés, ou trahis-les si cela te sert
 • Un allié peut laisser passer tes armées sur son territoire
+• Chaque dirigeant a un caractère secret, tiré au hasard à chaque partie : méfie-toi de l'allié trop serviable, il prépare peut-être une trahison de l'intérieur
+• Une alliance rompue laisse quelques secondes pour déclarer la guerre avant que les troupes stationnées ne rentrent chez elles
 
 ATOUTS ET MISSIONS DU JOUR
 • Gagne des jetons en accomplissant les missions du jour, puis place-les sur cinq atouts : or, recrutement, construction, défense et marine

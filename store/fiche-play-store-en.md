@@ -20,7 +20,7 @@ ONE GAME, MANY CHOICES
 • Pick your nation among five: the Kingdom of Valmorne, the Confederation of Roc-Épine, the Empire of Noireflamme, the League of Oroël and the Alliance of Solmara
 • Every leader's orders are played at the same time each turn
 • Play a long 80-turn game or a short 40-turn game, at your own pace, and resume where you left off
-• Several difficulty levels, a unique bonus for each nation, a hall of fame and titles to unlock
+• Several difficulty levels (Easy gives you a year of respite to learn), a unique bonus for each nation, a hall of fame and titles to unlock
 • No countdown: the game waits until you are done thinking
 
 ARMIES, SEA AND FORTRESSES
@@ -33,6 +33,8 @@ LIVELY DIPLOMACY
 • Talk with the leaders of the other nations: each has a character and grudges
 • Offer a ceasefire, a pact or an alliance, ask your allies for help, or betray them if it suits you
 • An ally can let your armies cross its territory
+• Every leader has a secret character, drawn at random each game: beware of the overly helpful ally, it may be preparing a betrayal from within
+• A broken alliance leaves a few seconds to declare war before the stationed troops head back home
 
 BOOSTS AND DAILY MISSIONS
 • Earn tokens by completing daily missions, then spend them on five boosts: gold, recruitment, construction, defense and navy

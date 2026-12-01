@@ -279,6 +279,8 @@ test('V17.19 rupture sans guerre : compte à rebours affiché (texte, secondes s
   const ui = read('src/presentation/ui/realtime-ui.js');
   assert.match(ui, /stationGraces\(state, state\.playerNationId\)/);
   assert.match(ui, /data-grace/);
+  assert.match(ui, /visibleBanners, graceRows\n\} from '\.\.\/realtime-view\.js'/, 'graceRows bien importé (sinon l\'écran plante à chaque battement)');
+  assert.match(read('src/presentation/ui/diplomacy-screen.js'), /rentrent au bout de \$\{RULES\.realtime\.breakGrace\.seconds\} secondes/);
   assert.match(ui, /openDiplomacy\(b\.dataset\.grace\)/);
   assert.match(ui, /rt\.speed = 2/, 'la vitesse du joueur est donnée au moteur');
   assert.match(read('src/presentation/ui/province-sheet.js'), /grace-chip/);
