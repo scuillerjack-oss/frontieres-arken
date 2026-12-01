@@ -31,7 +31,13 @@ export function tutorial(id,title,text) {
 }
 // V11 (testeur V10) : la bulle du tutoriel ne doit jamais couvrir les boutons de la fiche de province.
 // Fiche ouverte → la bulle passe en haut de l'écran, sous la barre d'état du jeu ; sinon elle reste en bas.
-export function placeTutorial(){const bubble=$('#tutorialBubble');if(bubble)bubble.classList.toggle('top',!$('#provinceSheet').hidden);}
+// V17.18.1 (équipe V17.18) : bandeau de déplacement / « Rediriger » / sélection multiple affiché → la bulle passe JUSTE SOUS le
+// bandeau (elle le cachait en partie au premier lancement). Recalculée à chaque apparition / disparition du bandeau.
+export function placeTutorial(){const bubble=$('#tutorialBubble');if(!bubble)return;const banner=$('#moveBanner'),under=banner&&!banner.hidden&&!bubble.hidden;
+  bubble.classList.toggle('top',!under&&!$('#provinceSheet').hidden);bubble.classList.toggle('below-banner',Boolean(under));
+  if(under){const r=banner.getBoundingClientRect();bubble.style.setProperty('--below',`${Math.round(r.bottom+8)}px`);}else bubble.style.removeProperty('--below');}
+{const banner=document.getElementById('moveBanner'),bubble=document.getElementById('tutorialBubble');
+  if(banner&&typeof MutationObserver==='function'){const mo=new MutationObserver(()=>placeTutorial());mo.observe(banner,{attributes:true,attributeFilter:['hidden']});if(bubble)mo.observe(bubble,{attributes:true,attributeFilter:['hidden']});}}
 // La bulle du tutoriel (#miniTuto) passe dans la « couche du dessus » (popover) et y est remise à chaque fenêtre ouverte :
 // une fenêtre modale rend inerte tout ce qui est hors d'elle — la bulle est donc DÉPLACÉE dans la fenêtre du dessus (puis
 // remise dans la page) : « Quitter » et « Suivant » restent toujours touchables.

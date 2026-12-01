@@ -6,7 +6,10 @@
 .map-shell{height:auto;min-height:0;background:#071d2b;isolation:isolate}
 .map-frame{position:absolute;inset:8px 8px 9px;padding:7px;border:2px solid #8c7449;border-radius:17px;background:linear-gradient(145deg,#193b4d,#091b28);box-shadow:inset 0 0 0 2px #0b1f2b,0 6px 18px #0008;overflow:hidden}
 #viewport{inset:7px;border:1px solid #527084;border-radius:10px;overflow:hidden;background:#0b3c58;touch-action:none;contain:layout paint size}
-#map{transform-origin:50% 50%;transition:none;will-change:transform;backface-visibility:hidden}
+#map{transform-origin:50% 50%;transition:none}
+/* V17.18.1 (voile noir au dézoom) : will-change seulement pendant un pincement ; au repos, Chrome redessine la carte à l'échelle
+   du zoom courant (sinon il garde l'échelle d'avant le dézoom : calque énorme, tuiles non dessinées = zones noires). */
+#map.pinching{will-change:transform}
 .order-arrow{fill:none;stroke-width:5;stroke-linecap:round;opacity:.96;cursor:pointer;pointer-events:stroke;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 2px #071722)}
 .order-arrow.move{stroke:#62ed99;marker-end:url(#arrow-green)}
 .order-arrow.attack{stroke:#ff625b;marker-end:url(#arrow-red)}
@@ -735,3 +738,8 @@ body.rt-on .live-line{font-size:.74rem;line-height:1.22;-webkit-line-clamp:2}
 .forecast.win{border-color:#4fb37a}.forecast.lose{border-color:#d9645d}
 .forecast small{display:block;color:#a9bcc6}
 .route-note{font-size:.74rem;color:#d6e4ea}
+
+/* V17.18.1 : message éphémère affiché DANS la fenêtre ouverte (sinon caché sous la fenêtre modale : refus invisible). */
+#toast.in-dialog{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;transform:translateX(-50%)!important;max-width:calc(100vw - 28px)!important;z-index:50!important}
+/* V17.18.1 : bulle d'aide sous le bandeau de déplacement / redirection / groupe (ne le cache plus). */
+#tutorialBubble.below-banner{top:var(--below)!important;bottom:auto!important;max-height:calc(100dvh - var(--below) - 12px)!important;overflow:auto}

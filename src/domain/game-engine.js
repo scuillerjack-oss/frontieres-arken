@@ -10,7 +10,7 @@ export {
   embarkStatus, isPortPoint, landingCoast, legalDestinations, seaMoveRefusal, seaRoutesFrom, seaTravelTurns
 } from './engine/sea-routes.js';
 export {
-  FORT_IN_PROGRESS, availableForces, buildingCount, moveForce, queueConstruction, queueMoveOrder, queueRecruitment
+  FORT_IN_PROGRESS, availableForces, buildingCount, moveForce, queueConstruction, queueMoveOrder, queueRecruitment, recruitmentBatchRefusal, recruitmentRefusal
 } from './engine/orders.js';
 export {
   CEASEFIRE_PROPOSAL_BONUS, TRUCE_BETRAYAL_TURNS, activeProposal, aiCeasefireGold, ceasefireChance,
