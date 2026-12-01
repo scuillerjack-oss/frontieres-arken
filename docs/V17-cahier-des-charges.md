@@ -2530,3 +2530,145 @@ Jamais de nouvelle guerre par une redirection d'IA.
 - Textes d'itinéraire : l'armée repart le jour même de chaque étape (tutoriel « itinéraire », journal « Escale »).
 - « ＋ Grouper » masqué sur la fiche d'une armée pendant le tutoriel (comme sur la fiche de province).
 - Version 17.18.1.
+
+## V17.19 — Facile simplifié, Traître, Conquérant, renvoi après rupture (décisions de Jack du 01/12/2026)
+
+> 1. Les chiffres des simulations sans joueur sont biaisés ; SEUL le niveau Facile est à simplifier (un bêta-testeur a enfin
+> gagné une partie en Facile après beaucoup d'essais). Normal et Difficile ne changent pas. 2. Conquérant : agressif mais pas
+> précipité ; objectif toujours conquérir le monde ; il peut ralentir s'il s'épuise. 3. Traître : sa meilleure arme — alliance
+> maintenue quelques mois, troupes envoyées chez l'allié, puis guerre de l'intérieur — et multiplier les fausses alliances.
+> Caractères toujours secrets et tirés au hasard. 4. Rupture d'alliance sans guerre : les troupes stationnées chez l'ex-allié
+> sont renvoyées après une dizaine de secondes RÉELLES, compte à rebours visible, joueur et IA. 5. (8 h 06) Mieux vaut finir
+> parce qu'on a gagné ou perdu que bloqué par un chrono ; allonger la durée si les parties sont devenues trop rapides.
+
+### 1. Niveau Facile (Normal et Difficile identiques, prouvé)
+- **Le biais de la mesure** : en `--joueur`, la nation du joueur était jouée par une IA… au niveau de la partie (en Facile, elle
+  jouait « facile » elle aussi) et avec son caractère caché (un joueur simulé Conquérant attaque dès le 5e mois et se fait
+  éliminer 26 fois sur 28). Nouvelle option de la batterie `--joueur-niveau=normal` : le joueur simulé décide comme une IA
+  Normale, quel que soit le niveau des IA. Mesure avant : **en Facile, ce joueur gagnait MOINS qu'en Normal** (13 % contre
+  23 %) et était éliminé 47 fois sur 100 ; un joueur passif était éliminé 94 fois sur 100.
+- **Réglages réservés au Facile** (`RULES.difficulty.facile`, neutres ailleurs — `levelOf` les met à 0 / 1) :
+  - `humanGraceDays: 365` — la première année, aucune IA ne choisit le joueur comme cible (attaques, aide à un allié, coalition,
+    marque du Traître), sauf guerre déjà ouverte entre eux (`humanSpared`) ;
+  - `humanDefense: 1.5` — les IA estiment les garnisons du joueur 1,5 fois plus fortes (elles l'attaquent moins, et avec plus) ;
+  - `humanHeroChance: .5` — le Héros intervient deux fois moins souvent contre un joueur belliqueux ;
+  - `coalitionHumanExtra: 2` — il faut 9 provinces (au lieu de 7) pour qu'une coalition se forme contre le joueur ;
+  - `humanPreyWeight: .5` — le joueur pèse moitié moins dans le tirage de la proie du Conquérant ;
+  - `humanPeaceBonus: .3` — une IA accepte plus facilement la trêve que lui propose le joueur.
+  Essayé puis retiré : recruter moins souvent (aucun effet mesurable, l'or limite déjà les recrutements).
+- Texte du niveau : « Pour débuter : la première année, aucune IA ne vous attaque (sauf guerre ouverte entre vous). Ensuite,
+  elles attaquent plus tard, moins souvent, prennent moins de risques et acceptent plus facilement vos trêves. »
+- **Preuve « Normal et Difficile inchangés »** : `node tools/v17/empreintes-niveaux.mjs 1500 --verifier=tools/v17/empreintes-niveaux-v17.18.1.json`
+  — 10 graines × 2 niveaux × (IA seules, joueur), 1 500 jours, empreinte de la sauvegarde tous les 250 jours : **IDENTIQUE
+  40 / 40** avec le seul commit du Facile, sur la V17.18 puis sur `main` (V17.18.1). Les points 2 à 4 (caractères, renvoi après
+  rupture) sont des décisions de Jack pour tous les niveaux : ils changent forcément les parties Normal et Difficile.
+
+### 2. Conquérant : agressif, pas précipité, il souffle s'il s'épuise (`engine/ai.js`)
+- Marges un peu plus sûres (0,85 → 0,92 ; en guerre 0,78 → 0,84), premières guerres à 5-8 périodes (avant 4-7) ; toujours
+  toute la carte pour proie (`anyPrey`).
+- `maxFronts: 2` : pas de nouvelle guerre quand il en mène déjà 2, sauf s'il pèse 1,3 fois ses ennemis réunis.
+- **Épuisé** (`conquerorTired`) : force tombée sous 60 % de sa meilleure force (qui s'érode de 2 % par décision) → plus de
+  nouvelle proie, une attaque à la fois, marge +0,15, trêve proposée à ses ennemis après 2 périodes de guerre ; il repart à 85 %.
+  Mesuré : 1,8 passage « épuisé » par partie.
+
+### 3. Traître : l'aide piégée, la guerre de l'intérieur, plus de fausses alliances
+- **Aide piégée** (`traitorPlant`) : allié de sa marque depuis 2 périodes, quand personne ne se bat (lui comme elle) et que la
+  marque pèse moins de 0,9 fois sa force, il « offre son aide » : la moitié des troupes d'une province part stationner chez elle
+  (droit de passage, verrou d'aide de 90 jours compris ; la capitale si elle n'est pas plus gardée, sinon la province la moins
+  gardée ; au plus la moitié de sa force à l'étranger). Après 20 à 50 jours (graine), si ses troupes prendraient la province
+  (garnison × 0,8), il rompt et déclare la guerre dans le même ordre : ses troupes attaquent sur place (règle V17.16.1). Sinon il
+  reprend son coup habituel (rupture avec invasion : ses troupes sur place attaquent aussi). Même quand sa rupture « simple »
+  est prête, des troupes sur place qui l'emporteraient la changent en trahison.
+- **Plus de fausses alliances** : 3 alliés à la fois (avant 2), courtise dès 3-7 périodes, une chance sur 0,7 par période,
+  repos plus court après un coup (6-15 périodes) ; **belles paroles** : chaque proposition baisse de 10 la tension de l'autre
+  envers lui ; **démasqué, on ne se méfie de lui qu'un an** après sa dernière trahison (mesuré : toutes ses propositions refusées
+  l'étaient parce qu'il était démasqué).
+- Caractères : toujours secrets au départ et tirés au hasard par nation (jamais le même que la partie précédente, V17.13) ;
+  test sur 12 parties : chaque nation a eu au moins 3 caractères différents.
+- Essais (60 parties) : une aide piégée plus grosse ou envoyée pendant une guerre faisait tomber les victoires du Traître à 5 %
+  (ses troupes restaient bloquées à défendre la guerre de sa marque) ; d'où les conditions ci-dessus (11,7 % sur l'essai).
+
+### 4. Rupture d'alliance sans guerre : renvoi après ~10 secondes réelles (`passage.js`)
+- `RULES.realtime.breakGrace.seconds: 10` converties en jours selon la vitesse choisie : **10 jours en ×1, 20 jours en ×2**
+  (l'interface écrit la vitesse dans `state.rt.speed`, seulement quand elle vaut 2). Dans les deux sens (mes troupes chez lui,
+  les siennes chez moi), joueur et IA (`startStationGrace`, appelé par `resolveAllianceBreaks`).
+- Pendant le compte à rebours, les troupes restent ; une déclaration de guerre les fait combattre sur place (V17.16.1), même
+  donnée le dernier jour (une guerre en attente retient le renvoi). Alliance renouée : elles restent. Fin : retour à la maison
+  (« Fin du délai après la rupture… »). Plus de verrou d'aide après la rupture (alliance finie).
+- IA : le Conquérant et le Traître dont les troupes sont encore chez l'ex-allié déclarent la guerre si elles prendraient la
+  province (`graceStrike`).
+- **Interface** : en tête des bandeaux, une ligne par ex-allié, jamais fermée, avec les secondes à droite : « ⏳ Alliance rompue
+  avec Roc-Épine : vos 90 troupes à X rentrent dans 7 s. Touchez pour déclarer la guerre (elles attaqueraient sur place). » —
+  la toucher ouvre la Diplomatie de cette nation ; fiche de la province (puce ⏳) ; journal (début et fin) ; la fenêtre
+  « Rompre » l'annonce. Sauvegarde : champ `stationGrace` (absent des anciennes sauvegardes), relu au bit près.
+- Ce que l'IA fait des ruptures sans guerre : elles sont rares (le Traître rompt avec la guerre) — 0 par partie mesuré.
+
+### 5. Durée de partie : non allongée (avis franc)
+- Mesuré (100 parties IA, 15 ans) : 95 à 99 parties sur 100 vont jusqu'au 31 décembre 2041, soit **1 h 31 réelle en ×1** ;
+  aucune partie « trop rapide ». La condition posée par Jack (allonger si les parties sont devenues trop rapides) n'est donc pas
+  remplie, et allonger ne ferait pas finir les parties par une victoire : la conquête des 5 capitales arrive dans 1 à 6 parties
+  sur 100, presque toujours après 9 ans. Durée inchangée.
+- **Question pour Jack** (pour finir par une victoire plutôt que par le chrono) : ajouter une **victoire par domination**
+  (par exemple tenir 12 provinces sur 21 pendant 1 an) plutôt qu'allonger la partie ?
+
+### 6. Tutoriel et anglais
+- Tutoriel (`TUTO_VERSION` 192, 39 étapes) : nouvelle étape « Rompre une alliance » (compte à rebours de 10 s, guerre sur place,
+  « un allié qui vous “aide” peut être le Traître ») ; étape « La fin de la partie » corrigée (1 h 30 à vitesse normale, pas 3 h).
+- Fiches Google Play française ET anglaise : Facile (une année de répit), caractères secrets tirés au hasard (allié trop
+  serviable), quelques secondes pour déclarer la guerre après une rupture. Le jeu lui-même n'a pas encore de version anglaise
+  (V17.10.2) ; textes nouveaux à traduire le jour venu :
+
+| Français | English |
+|---|---|
+| Pour débuter : la première année, aucune IA ne vous attaque (sauf guerre ouverte entre vous). Ensuite, elles attaquent plus tard, moins souvent, prennent moins de risques et acceptent plus facilement vos trêves. | For beginners: during the first year, no AI attacks you (unless you are already at war). After that, they attack later, less often, take fewer risks and accept your truces more easily. |
+| ⏳ Alliance rompue avec X : vos N troupes à P rentrent dans S s. Touchez pour déclarer la guerre (elles attaqueraient sur place). | ⏳ Alliance broken with X: your N troops in P head home in S s. Tap to declare war (they would attack on the spot). |
+| ⏳ Alliance rompue avec X : ses N troupes à P quittent vos terres dans S s. Touchez pour déclarer la guerre (elles attaqueraient sur place). | ⏳ Alliance broken with X: its N troops in P leave your lands in S s. Tap to declare war (they would attack on the spot). |
+| Fin du délai après la rupture avec X : vos N unités quittent P et rentrent à Q. | Grace period over after breaking with X: your N units leave P and return to Q. |
+| Rompre l'alliance avec X. Sans guerre, les troupes stationnées de chacun chez l'autre rentrent au bout de 10 secondes (⏳ compte à rebours) : d'ici là, déclarer la guerre les ferait combattre sur place. | Break the alliance with X. Without war, each side's troops stationed with the other head home after 10 seconds (⏳ countdown): until then, declaring war makes them fight on the spot. |
+| Rompre une alliance — Alliance rompue sans guerre : les troupes chez l'autre rentrent au bout de 10 secondes (⏳ en haut). D'ici là, déclarer la guerre les fait combattre sur place. Méfiance : un allié qui vous « aide » peut être le Traître. | Breaking an alliance — Alliance broken without war: troops stationed with the other side head home after 10 seconds (⏳ at the top). Until then, declaring war makes them fight on the spot. Beware: an ally who “helps” you may be the Traitor. |
+
+### 7. Relecture V17.18.1 (demandes du chef de projet)
+- **Message perdu** : `toastHost` ne choisit jamais la fenêtre de pub `#adOverlay` (supprimée à sa fermeture : le nœud `#toast`
+  partait avec elle) ; et la pub de test remet un `#toast` égaré sur la carte avant de se supprimer. Test.
+- **Flotte IA endormie** : depuis la V17.18.1 l'escorte reste au point de port conquis même sans port construit, mais frappes et
+  interceptions ne partaient que des ports construits. En temps réel, elles partent aussi de tout point de port où sont ses
+  navires ; et des navires sans usage dans un tel point (aucune côte en guerre ou visée au bout de ses routes, aucun départ prévu)
+  rejoignent par la mer la base navale ou un port construit (`regroupIdleFleets`). Tests.
+
+### Tests et mesures
+- `tests/v17-19.test.js` (20 tests) : Facile (réglages neutres ailleurs, un an de répit en vraie partie, coalition, trêve),
+  renvoi après rupture (10 jours en ×1, 20 en ×2, guerre au milieu et au dernier jour, sens IA → joueur, alliance renouée,
+  sauvegarde au bit près, anciennes sauvegardes, textes, interface), IA qui en profite, aide piégée du Traître jusqu'à la guerre
+  de l'intérieur, caractères secrets et variés, Conquérant épuisé, tutoriel, toast et flotte. Tests adaptés : `v17-16-1`
+  (rupture sans guerre), `v15-2` (quota du Conquérant épuisé), `v17-12` (empreinte `after400v1719`), `v17-5b` (le Héros attaque
+  désormais le moins : le Conquérant n'ouvre plus 3 fronts, il y a moins de nations « belliqueuses » ; le Bâtisseur, plus souvent
+  trahi de l'intérieur, riposte davantage — il reste moins offensif que le Conquérant et bâtit le plus ; alliances contre le
+  Conquérant mesurées sur 40 parties), `v17-9` (parcours du tutoriel). Batterie : la trahison de l'intérieur compte comme un assaut.
+- Batterie `node tools/v17/batterie-v17.9b.mjs 100 v1719 … --processus=2` (100 parties de 15 ans, mêmes graines ; avant =
+  `main` V17.18.1 ; clés `v1718.1-avant-*` et `v1719-apres-*` de `tools/v17/resultats-v17.9b.json`) :
+
+| | Avant (V17.18.1) | Après (V17.19) |
+|---|---|---|
+| **Facile, joueur simulé Normal** : victoires du joueur / éliminé / rang moyen | 13 / 47 / 3,38 | **24 / 39 / 3,03** |
+| Facile, parties avec une élimination avant 2 ans | 21 | 7 |
+| Facile, joueur passif : éliminé / durée médiane de la partie | 94 / 24,5 min | 71 / 48,6 min |
+| Normal, joueur simulé : victoires / éliminé | 23 / 48 | 24 / 40 |
+| Normal IA : victoires par caractère (Héros / Bât / Traître / Conq) | 45 / 27 / 17 / 11 % | 38 / 39 / 12 / 11 % |
+| Normal IA : victoires par nation (Val / Roc / Noir / Oroël / Sol) | 29 / 11 / 19 / 20 / 21 % | 21 / 20 / 15 / 19 / 25 % |
+| Traître : alliances / ruptures par lui-même / trahisons par partie | 6,1 / 5,1 / 5,4 | **9,2 / 7,5 / 7,9** |
+| Traître : aides piégées / trahisons de l'intérieur par partie | — | 4,7 / 0,5 |
+| Assauts par nation (Conq / Traître / Héros / Bât) | 10,3 / 18,4 / 8,6 / 12,7 | 9,8 / 15,1 / 6,7 / 13,2 |
+| Conquérant : éliminé (sur ~100 nations) / passages « épuisé » par partie | 95 / — | 84 / 1,8 |
+| Difficile IA : victoires par caractère (Héros / Bât / Traître / Conq) | 35 / 41 / 16 / 8 % | 43 / 39 / 13 / 5 % |
+| Fins au chrono (Normal IA / Difficile IA) | 95 / 95 | 99 / 94 |
+| Erreurs / violations d'invariant / écarts de troupes (toutes batteries) | 0 / 0 / 2 | 0 / 0 / 1 |
+
+- **Objectifs non atteints, dit franchement** : le Facile reste dur pour un joueur qui attaque tôt et mal (un joueur simulé
+  Conquérant est encore éliminé presque à chaque fois : c'est son choix, pas l'IA) ; le Traître gagne un peu moins (12 % contre
+  17 %) — son aide piégée lui coûte des troupes — mais trahit plus ; le Conquérant ne gagne pas plus (11 %), il meurt un peu
+  moins. Écarts par nation dans le bruit (±4 points sur 100 parties).
+- Chrome mobile simulé (Playwright, 915 × 412) : rupture depuis la Diplomatie → compte à rebours 10 s → 7 s → 3 s → disparu,
+  les deux sens affichés ; toucher la ligne ouvre la Diplomatie ; puce sur la fiche ; partie Facile (texte du niveau, temps qui
+  avance) ; aucune erreur de script (l'essai a révélé un import oublié qui faisait planter l'écran à chaque seconde : corrigé,
+  test ajouté).
+- Version 17.19.0.

@@ -209,3 +209,15 @@ directe (arrivées à des moments différents, affichées). → **fait** (voir 8
 3. « Lorsqu'on attaque une nation, les navires de guerre repartent d'où ils viennent […] il faudrait qu'ils restent dans le port
    qu'ils viennent de prendre (s'ils ont gagné la bataille évidemment). » → **corrigé** pour le joueur et les IA : après une
    victoire, l'escorte reste au point de port conquis (port construit ou non) ; défaite : retour au port de départ comme avant.
+
+### 01/12/2026 — décisions de Jack : Facile, caractères, rupture, durée (traitées en V17.19)
+1. « Seul le niveau facile est à simplifier » (un bêta-testeur a enfin gagné en Facile après beaucoup d'essais) → **fait** :
+   un an sans être attaqué, IA plus prudentes contre le joueur, Héros et coalition moins prompts, trêves plus faciles. Normal et
+   Difficile identiques (empreintes 40 / 40). Joueur simulé en Facile : 13 → 24 victoires sur 100, éliminé 47 → 39.
+2. Conquérant agressif mais pas précipité, qui souffle s'il s'épuise → **fait** (2 fronts au plus, marges plus sûres, « épuisé »).
+3. Traître : alliance maintenue, troupes envoyées chez l'allié, guerre de l'intérieur, plus de fausses alliances → **fait**
+   (aide piégée ; 6,1 → 9,2 alliances par partie). Caractères secrets et tirés au hasard (vérifié).
+4. Rupture sans guerre : renvoi après ~10 secondes réelles avec compte à rebours visible, joueur et IA → **fait** (10 jours en
+   ×1, 20 en ×2 ; bandeau ⏳ qui ouvre la Diplomatie, fiche, journal).
+5. Durée de partie (8 h 06) → **non allongée** : les parties ne sont pas trop rapides (1 h 31 en ×1, presque toutes au chrono) et
+   allonger ne les ferait pas finir par une victoire. Question posée : une victoire par domination ?
