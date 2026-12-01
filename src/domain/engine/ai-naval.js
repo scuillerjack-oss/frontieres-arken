@@ -100,7 +100,9 @@ export function aiNavalOrders(state, map, nationId, owned, base, threshold, canA
   // V17.5 : en temps réel, un nouveau débarquement au plus par fenêtre de RULES.realtime.ai.pace.landing jours.
   // V17.5b : le Conquérant débarque plus souvent (fenêtre landingPace) et accepte un débarquement plus serré.
   const bold = isRealtime(state) && arch === 'conquerant', P = RULES.realtime.ai.personality.conquerant;
-  if (invasionsAtSea < 2 && paceReady(state, nationId, 'landing', bold ? P.landingPace : undefined)) {
+  // V17.17 : le Conquérant n'a qu'une invasion en mer à la fois (P.maxInvasions) — il dégarnissait son port avec 3 petits
+  // débarquements vers 3 nations en 40 jours, et tombait au premier débarquement adverse.
+  if (invasionsAtSea < (bold ? P.maxInvasions : 2) && paceReady(state, nationId, 'landing', bold ? P.landingPace : undefined)) {
     const targets = seaLinks.filter(x => x.owner && x.owner !== nationId && (hostileTo(state, nationId, x.owner) || arch === 'traitre' || arch === 'conquerant') && canAttack(x.owner) && !(state.transports || []).some(t => t.nationId === nationId && t.toId === x.to))
       .map(x => ({ ...x, atWar: pairWar(state, nationId, x.owner) }));
     // V13 : les nations visées au titre d'une aide promise à un allié passent en premier.
@@ -116,8 +118,11 @@ export function aiNavalOrders(state, map, nationId, owned, base, threshold, canA
     // V15.1 : une capitale dont la nation se bat déjà contre un tiers est moins périlleuse à viser (elle a moins de renforts à y envoyer).
     const busy = owner => Object.keys(state.nations).some(n => n !== nationId && n !== owner && pairWar(state, owner, n));
     // V15.1 : tard dans la partie, une côte qu'on ne voit pas est sûrement bien plus garnie que l'estimation prudente.
-    const seenCoasts = visibleProvinces(state, map, nationId), blind = x => (state.turn >= scaleTurn(state, RULES.ai.lateTurn) && !seenCoasts.has(x.to) && map.provinces.filter(p => state.provinces[p.id].ownerId === x.owner).length > 2 ? RULES.ai.lateBlindFactor : 1);
-    const margin = (x) => blind(x) * ((x.atWar ? Math.max(bold ? P.landingWarFloor : 1.1, threshold - .2) : threshold) + (isCap(x.to) ? (busy(x.owner) ? RULES.ai.capitalBusyMargin : RULES.ai.capitalLandingMargin) : RULES.ai.landingExtraMargin) + .05 * (x.turns - RULES.naval.minTurns));
+    // V17.17 : le Conquérant, lui, tente sa chance (pas de majoration ×2 des côtes invisibles en fin de partie).
+    const seenCoasts = visibleProvinces(state, map, nationId), blind = x => (!(bold && P.ignoreBlind) && state.turn >= scaleTurn(state, RULES.ai.lateTurn) && !seenCoasts.has(x.to) && map.provinces.filter(p => state.provinces[p.id].ownerId === x.owner).length > 2 ? RULES.ai.lateBlindFactor : 1);
+    // V17.17 : le Conquérant ne craint pas les capitales — marge de capitale réduite (P.capitalMargin au lieu de 0,35 / 0,25).
+    const capMargin = x => bold ? P.capitalMargin : busy(x.owner) ? RULES.ai.capitalBusyMargin : RULES.ai.capitalLandingMargin;
+    const margin = (x) => blind(x) * ((x.atWar ? Math.max(bold ? P.landingWarFloor : 1.1, threshold - .2) : threshold) + (isCap(x.to) ? capMargin(x) : RULES.ai.landingExtraMargin) + .05 * (x.turns - RULES.naval.minTurns));
     let launched = false;
     for (const x of targets) {
       const warships = availableForces(state, x.from.id).warships;

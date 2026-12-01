@@ -22,6 +22,8 @@ export function applyRealtimeStart(state, map) {
     for (const k of LAND_UNIT_TYPES) p.units[k] = Math.max(0, Math.floor((base[k] || 0) + (extra[k] || 0)));
     for (const k of ['fort', 'farm']) if (extra[k]) p.buildings[k] = Math.max(p.buildings[k] || 0, Math.floor(extra[k]));
   }
+  // V17.17 : or de départ en plus, par nation (`gold`, « bonus juste » : docs/V17 « V17.17 »).
+  for (const [id, extra] of Object.entries(S.nation || {})) if (state.nations[id] && extra.gold) state.nations[id].treasury += Math.max(0, Math.floor(extra.gold));
   return state;
 }
 export function createRealtimeGame({ map, playerNationId, seed = 'arken-v0', difficulty, gameLength, previousLeaders = null }) {

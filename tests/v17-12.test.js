@@ -119,8 +119,9 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
   assert.ok(state.transports.some(t => t.toId === ISLE) && state.transports.some(t => t.toId !== ISLE), 'convois vers l’île et vers une voisine');
   for (let i = 0; i < 400 && !state.gameOver; i++) E.advanceDay(state, map);
   // after400 : empreinte calculée en V17.11 (gardée pour mémoire) ; after400v1716 : même calcul en V17.16 (artillerie, forteresses, rencontres en mer) ;
-  // after400v17161 : V17.16.1 (l'aide d'Aurel chez Roc-Épine reste 170 jours (90 + relance + prolongation pendant la guerre) au lieu de repartir aussitôt).
-  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v17161, '400 jours plus tard : état identique, au bit près');
+  // after400v17161 : V17.16.1 (l'aide d'Aurel chez Roc-Épine reste 170 jours (90 + relance + prolongation pendant la guerre) au lieu de repartir aussitôt) ;
+  // after400v1717 : V17.17 (caractères des dirigeants revus : Héros, Traître, Conquérant, Bâtisseur ; or de départ de Valmorne).
+  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v1717, '400 jours plus tard : état identique, au bit près');
 });
 
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {
@@ -157,5 +158,5 @@ test('V17.12 : nouvelle image (poids raisonnable), en cache hors ligne ; outils 
   const lay = JSON.parse(readFileSync(join(root, 'tools/carte/anneau-v17-12-disposition.json'), 'utf8'));
   assert.equal(lay.S, 0.75);
   assert.deepEqual(lay.frame, [1826, 1900]);
-  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '17.16.1');
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '17.17.0');
 });

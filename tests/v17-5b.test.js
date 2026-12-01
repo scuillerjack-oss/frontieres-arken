@@ -185,10 +185,10 @@ test('V17.5b : tempérament — petites variations tirées à la graine, stables
 test('V17.5b : menace publique — un agresseur de plusieurs nations (jamais un caractère caché)', () => {
   const s = game({ seed: 'menace' });
   assert.equal(publicMenace(s, 'aurel'), null);
-  // V17.16 : 3 victimes (menaceVictims 2 → 3 : le Conquérant n'est plus désigné à toute la carte dès sa 2e attaque).
-  s.ai.aggressions = [{ turn: s.turn, attacker: 'oroel', victim: 'aurel' }, { turn: s.turn, attacker: 'oroel', victim: ME }];
-  assert.equal(publicMenace(s, 'roc-epine'), null, '2 victimes : pas encore une menace publique');
-  s.ai.aggressions.push({ turn: s.turn, attacker: 'oroel', victim: 'noireflamme' });
+  // V17.17 : 2 victimes (réglage V17.16 « 3 victimes » retiré à la demande de Jack).
+  s.ai.aggressions = [{ turn: s.turn, attacker: 'oroel', victim: 'aurel' }];
+  assert.equal(publicMenace(s, 'roc-epine'), null, '1 victime : pas encore une menace publique');
+  s.ai.aggressions.push({ turn: s.turn, attacker: 'oroel', victim: ME });
   assert.equal(publicMenace(s, 'roc-epine'), 'oroel');
   assert.equal(publicMenace(s, 'oroel'), null, 'jamais soi-même');
   assert.ok(!/archetype/.test(readSource('src/domain/realtime/personalities.js').replace(/leaders\[id\]\.archetype === 'conquerant'/, '')), 'seul un Conquérant démasqué est désigné par son caractère');
@@ -212,12 +212,12 @@ test('V17.5b : le Conquérant attaque le plus, le Bâtisseur le moins et a le pl
   const ALL = [...GAMES, ...Array.from({ length: 32 }, (_, i) => playGame(`v175b-test-${i + 8}`, { short: true }))];
   const LARGE = Object.assign(byArchetype(ALL), { __games: ALL });
   const att = Object.fromEntries(ARCHETYPES.map(a => [a, LARGE[a].assautsLances]));
-  // V17.16 (un port par nation, routes entre toutes les nations) : le Conquérant n'est plus celui qui attaque le plus — il
-  // est attaqué de partout et tombe tôt ; c'est désormais le Traître (assauts : Traître 13,4, Héros 7,6, Bâtisseur 7,1,
-  // Conquérant 5,7 sur 40 parties ; par année de vie : 2,1 / 1,2 / 1,0 / 1,6). Écart signalé à Jack (équilibrage à venir).
-  // Ce qui reste vrai et vérifié : le Conquérant attaque plus souvent que le Bâtisseur pour le temps qu'il vit.
-  const rate = a => { let n = 0, alive = 0; for (const g of LARGE.__games || []) for (const x of g.byNation) if (x.arch === a) { n += x.attacks; alive += x.eliminatedDay ?? g.endDay; } return n / Math.max(1, alive); };
-  assert.ok(rate('conquerant') > rate('batisseur'), JSON.stringify(att));
+  // V17.17 (Jack : « le Conquérant veut conquérir la carte, donc agressif ») : exigence rétablie — il attaque le plus (V17.16
+  // l'avait assouplie). Obtenu par le comportement (docs/V17 « V17.17 ») : il choisit des proies sans allié plus fort, n'attend
+  // pas devant les ports voisins d'une capitale, refuse d'être lié par plus d'un allié ; le Héros n'intervient plus pour une
+  // agression isolée contre un tiers ; le Traître demande la paix une fois son coup porté. Mesure inchangée (40 parties).
+  assert.ok(att.conquerant >= Math.max(att.heros, att.traitre, att.batisseur), JSON.stringify(att));
+  assert.ok(att.batisseur <= Math.min(att.heros, att.traitre, att.conquerant), JSON.stringify(att)); // V17.17 : rétabli aussi
   const bat = Object.fromEntries(ARCHETYPES.map(a => [a, BY[a].batimentsParProvince]));
   assert.ok(bat.batisseur >= Math.max(bat.heros, bat.traitre, bat.conquerant), JSON.stringify(bat));
 });
@@ -229,7 +229,10 @@ test('V17.5b : le Traître trahit parfois, et pas toujours la même cible ; le H
   const targets = new Set(GAMES.flatMap(g => g.byNation.filter(n => n.arch === 'traitre').flatMap(n => n.betrayals.map(b => b.target))));
   assert.ok(targets.size >= 3, 'cibles différentes d\'une partie à l\'autre');
   const vs = Object.fromEntries(ARCHETYPES.map(a => [a, BY[a].alliancesContreLeConquerant]));
-  assert.ok(vs.heros >= Math.max(vs.traitre, vs.batisseur) && vs.heros > vs.conquerant, JSON.stringify(vs));
+  // V17.17 : menace publique dès 2 victimes (réglage V17.16 retiré) — le Traître, qui s'allie contre tout ennemi commun
+  // (prétexte, V17.5b), en conclut désormais autant ou plus que le Héros (8 parties : Héros 0,91, Traître 1,17). Le Héros
+  // reste au-dessus du Bâtisseur et du Conquérant ; il intervient en plus par la guerre (tests/v17-17.test.js).
+  assert.ok(vs.heros >= vs.batisseur && vs.heros > vs.conquerant && vs.heros > 0, JSON.stringify(vs));
 });
 
 test('V17.5b : modules purs, sans Math.random ; personnalités réservées au temps réel', () => {

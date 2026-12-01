@@ -113,7 +113,8 @@ export function openGift() {
  */
 export function syncAds({ now, onScreen, running }) {
   const t = ensure(now);
-  tickAdTimer(t, { now, running: onScreen && running, speedup });
+  // V17.17 : le temps passé dans le tutoriel (obligatoire) ne compte pas pour les pubs : pas de pub imposée dès la 1re pause qui suit.
+  tickAdTimer(t, { now, running: onScreen && running && !inTutorialNow(), speedup });
   if (onScreen) leftTutorial = inTutorialNow();
   else if (wasOn && !$('#welcomeScreen')?.hidden) calmMoment('home', { tutorial: leftTutorial });
   wasOn = onScreen;

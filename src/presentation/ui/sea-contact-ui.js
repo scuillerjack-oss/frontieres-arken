@@ -2,6 +2,7 @@
 // (state.pendingSeaContacts, engine/convoys.js) et n'avance plus le temps ; ici, le jeu passe en pause et une fenêtre demande
 // « ⚠ Attention, troupes détectées — Engager le combat ? ». « Engager le combat » déclare la guerre (règles existantes) et livre
 // la bataille navale tout de suite ; « Laisser passer » : rien, les deux convois continuent. Une seule question par paire.
+// V17.17 : après « Laisser passer », le dirigeant IA de l'autre convoi peut attaquer quand même (engine/convoys.js seaAmbushReason).
 
 import { answerSeaContact, pendingSeaContacts } from '../../domain/game-engine.js';
 import { $, nation, province, toast } from './base.js';
@@ -19,7 +20,7 @@ export function seaContactHtml(c) {
     c.truce ? `Une trêve vous lie à ${who} : l’attaquer maintenant peut être vu comme une trahison.` : ''
   ].filter(Boolean).map(t => `<p class="help-intro">${t}</p>`).join('');
   return `<p>Un convoi ${de(who)} (≈ ${c.amount} unités${ships}) croise le vôtre en mer, sur la route ${province(c.fromId).name} → ${province(c.toId).name}.</p>\
-<p><b>Engager le combat ?</b> Engager déclare la guerre à ${who} et livre la bataille navale tout de suite. Laisser passer : chacun poursuit sa route.</p>${notes}`;
+<p><b>Engager le combat ?</b> Engager déclare la guerre à ${who} et livre la bataille navale tout de suite. Laisser passer : vous ne tirez pas — mais son dirigeant peut décider d’attaquer quand même.</p>${notes}`;
 }
 /**
  * Ouvre la fenêtre de la première rencontre en attente (si elle n'est pas déjà ouverte). `done(result)` est appelé après la
@@ -39,12 +40,13 @@ export function offerSeaContactIfDue(done) {
   return true;
 }
 function answer(engage) {
-  const d = $('#seaContactDialog'), id = shownId;
+  const d = $('#seaContactDialog'), id = shownId, c = pendingSeaContacts(state).find(x => x.id === id) || {};
   shownId = null;
   const r = answerSeaContact(state, { contactId: id, engage });
   d.close();
   if (!r.ok) toast(r.error);
-  else toast(engage ? (r.battles ? 'Guerre déclarée : bataille navale engagée' : 'Guerre déclarée (aucun navire de guerre : pas de combat)') : 'Vous laissez passer le convoi');
+  // V17.17 : laissé passer, l'autre convoi peut attaquer quand même (le journal l'explique).
+  else toast(engage ? (r.battles ? 'Guerre déclarée : bataille navale engagée' : 'Guerre déclarée (aucun navire de guerre : pas de combat)') : r.ambushed ? `⚔ Le convoi ${de(nation(c.nationId).short)} attaque quand même : bataille navale !` : 'Vous laissez passer le convoi');
   save();
   onDone?.(r);
 }

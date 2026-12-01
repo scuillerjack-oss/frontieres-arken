@@ -1,5 +1,5 @@
 // V17.9 — Tutoriel du TEMPS RÉEL, refait de zéro (demande de Jack : le jeu est plus complexe, il faut être précis ;
-// rejouable depuis ⚙ et depuis l'accueil ; proposé au premier lancement). Fonctions pures, sans DOM.
+// rejouable depuis ⚙ et depuis l'accueil ; V17.17 : OBLIGATOIRE au premier lancement). Fonctions pures, sans DOM.
 //
 // Principe : une PARTIE D'ENTRAÎNEMENT à part, en temps réel, au scénario fixe (graine, forces réglées à l'avance), jouée
 // avec le vrai moteur (src/domain/). Chaque étape avance quand le joueur fait VRAIMENT le geste demandé, ou, pour les étapes
@@ -23,7 +23,10 @@ export const TUTO_SAVE_KEY = 'frontieres-arken-tutoriel-save';
 export const TUTO_OFFER_KEY = 'frontieres-arken-tutoriel-propose';
 export const TUTO_SEED = 'tutoriel-v17-9';
 /** Version du scénario : une partie de tutoriel d'une autre version (tour par tour V14.3) n'est jamais reprise. */
-export const TUTO_VERSION = 180; // V17.15 : convoi vers Glacenoire (un port par nation)
+// V17.17 : obligatoire au premier lancement, mis à jour (un port par nation relié à toutes, itinéraire, issue probable,
+// attaque commune et point de rassemblement ⚑, « Attention, troupes détectées », vitesse, capitales à l'intérieur des terres).
+// Règle (Jack, 30/11/2026) : CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR — et monte TUTO_VERSION.
+export const TUTO_VERSION = 190;
 export const TUTO_NATION = 'valmorne';
 /** Seule nation dirigée par l'IA : le futur allié (il répond vraiment à la proposition, à sa prochaine décision). */
 export const TUTO_ALLY = 'roc-epine';
@@ -43,6 +46,8 @@ export const TUTO_SPEED = 1;
 
 const R = RULES.realtime, D = R.durations, B = RULES.buildings, U = RULES.units;
 const perMonth = n => `${String(n).replace('.', ',')} or / mois`;
+/** « 1 jour par seconde », « 2 jours par seconde »… (vitesse lue dans les règles). */
+const dayPace = ms => { const n = 1000 / ms; return n >= 1 ? `${String(n).replace('.', ',')} jour${n >= 2 ? 's' : ''} par seconde` : `1 jour toutes les ${ms / 1000} secondes`; };
 /**
  * Partie d'entraînement en temps réel (1er janvier 2027, en pause) : Valmorne (joueur) ; Roc-Épine dirigé par l'IA
  * (Bâtisseur : il accepte une alliance si la tension reste sous 50 %, même après une guerre ailleurs) ; les trois autres nations restent passives. Réglages : trésor 220 or ;
@@ -90,10 +95,24 @@ export function loadTutorial(decode, storage = globalThis.localStorage) {
   try { const s = decode(raw); return isCurrentTutorial(s) ? s : null; } catch { return null; }
 }
 export const clearTutorial = (storage = globalThis.localStorage) => safeDel(storage, TUTO_SAVE_KEY);
-/** Proposé une seule fois au premier lancement (« Jouer le tutoriel » ou « Passer »). */
+/** Déjà proposé (ou imposé) au moins une fois sur cet appareil. */
 export const tutorialOffered = (storage = globalThis.localStorage) => safeGet(storage, TUTO_OFFER_KEY) !== null;
 export const markTutorialOffered = (storage = globalThis.localStorage, value = 'propose') => safeSet(storage, TUTO_OFFER_KEY, value);
 export const tutorialCompleted = (storage = globalThis.localStorage) => safeGet(storage, TUTO_OFFER_KEY) === 'termine';
+/**
+ * V17.17 (Jack : « OBLIGATOIRE au premier lancement ») : premier lancement = tutoriel jamais proposé ET aucune vraie partie
+ * sauvegardée. Le tutoriel démarre alors tout seul, et reste obligatoire (valeur 'obligatoire') jusqu'à ce qu'il soit
+ * terminé : « Nouvelle partie » le reprend. Un joueur qui a déjà une partie (ancienne version) n'est pas bloqué.
+ */
+export const TUTO_REQUIRED = 'obligatoire';
+export const tutorialRequired = (storage = globalThis.localStorage, hasRealGame = false) => {
+  const v = safeGet(storage, TUTO_OFFER_KEY);
+  return v === TUTO_REQUIRED || (v === null && !hasRealGame);
+};
+/** V17.17 : version du tutoriel terminée sur cet appareil (une version plus récente est signalée « mis à jour » sur l'accueil). */
+export const TUTO_DONE_VERSION_KEY = 'frontieres-arken-tutoriel-version';
+export const markTutorialDoneVersion = (storage = globalThis.localStorage) => safeSet(storage, TUTO_DONE_VERSION_KEY, String(TUTO_VERSION));
+export const tutorialUpdatedSinceDone = (storage = globalThis.localStorage) => tutorialCompleted(storage) && Number(safeGet(storage, TUTO_DONE_VERSION_KEY) || 0) < TUTO_VERSION;
 
 // --- Ce qu'on lit dans la partie (jamais supposé) ------------------------------------------------------------------
 const mine = s => s?.playerNationId;
@@ -141,11 +160,11 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: 'Arken : 5 nations sur 5 îles. La carte n’a pas de bord : on sort à droite, on revient par la gauche. Deux doigts (ou + / −) pour zoomer.',
     goal: 'Faites glisser la carte du doigt.' },
   { id: 'capitale', theme: 'carte', title: 'Votre capitale', on: 'select:p01', targets: [P('p01')],
-    text: 'Vous êtes Valmorne, au nord-ouest. Le chiffre au-dessus d’une ville = les PV de ses troupes ; « ? » = inconnu.',
+    text: 'Vous êtes Valmorne, au nord-ouest. Comme toutes les capitales, la vôtre est à l’intérieur des terres, à l’abri. Le chiffre au-dessus d’une ville = les PV de ses troupes ; « ? » = inconnu.',
     goal: 'Touchez Valmorne, votre capitale (★).' },
   // 2. Le temps
   { id: 'date', theme: 'temps', title: 'La date et le temps', on: 'play', targets: ['#rtPlay'],
-    text: `En bas à droite : la date. ▶ fait avancer le temps : 1 jour = ${R.clock.msPerDay / 1000} seconde${R.clock.msPerDay > 1000 ? 's' : ''}. ⏩ ×2 est réservé au Premium.`,
+    text: `En bas à droite : la date. ▶ fait avancer le temps : ${dayPace(R.clock.msPerDay)}. ⏩ ×2 est réservé au Premium (${dayPace(R.clock.fastMsPerDay)}).`,
     goal: 'Touchez ▶ et regardez la date.' },
   { id: 'pause', theme: 'temps', title: 'La pause', on: 'pause', targets: ['#rtPause'], clock: 'free',
     text: 'Tout se passe en même temps pour toutes les nations. ⏸ arrête le temps ; en pause, vous pouvez tout faire : les ordres partent aussitôt.',
@@ -167,7 +186,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: `Usine : ${B.factory.cost} or, +${perMonth(R.income.perMonth.factory)}. Elle permet de recruter blindés et artillerie, et de construire un ballon.`,
     goal: 'Valmorne → « Construire » → Usine → « Confirmer ».' },
   { id: 'port', theme: 'construire', title: 'Le port', on: 'select:p03', targets: [P('p03')],
-    text: `Branvale a un port construit (ancre cerclée d’or) : +${perMonth(R.income.perMonth.port)}, navires de guerre, embarquement. Une ancre seule ⚓ = un point de port où le construire.`,
+    text: `Branvale est votre port (ancre cerclée d’or) : chaque nation en a un seul. De là, la mer mène à TOUTES les nations et à l’île mystérieuse. +${perMonth(R.income.perMonth.port)} et navires de guerre.`,
     goal: 'Touchez Branvale.' },
   // 4. Recruter, envoyer une armée, rappel
   { id: 'recruter', theme: 'armee', title: 'Recruter', on: 'recruit', targets: [CONFIRM, ONCE('[data-lot-plus="infantry"]'), '#confirmRecruit', SHEET('p01', 'recruit'), P('p01')],
@@ -184,9 +203,11 @@ export const TUTORIAL_STEPS = Object.freeze([
     dynamic: s => recalledOrWatched(s) ? null : { text: 'Votre armée est déjà arrivée. « Rappeler » existe tant qu’une armée est en route : elle fait demi-tour sur place.', targets: [], on: ['ok'], goal: '', next: 'Suivant ›' },
     text: 'Une armée en route peut faire demi-tour : le retour dure le temps déjà parcouru.',
     goal: 'Touchez l’armée sur la carte, puis « Rappeler ».' },
+  { id: 'itineraire', theme: 'armee', title: 'Aller n’importe où', on: 'ok', next: 'Suivant ›', targets: [],
+    text: 'Un seul ordre suffit, même pour le bout de la carte : choisissez une province verte lointaine. L’armée prend le chemin le plus rapide (terre et mer, chez vous ou chez un allié) et fait 1 jour d’escale à chaque étape.' },
   // 5. Une bataille en 3 assauts
   { id: 'attaquer', theme: 'bataille', title: 'Attaquer', on: `move:${TUTO_BATTLE.attackFrom}-${TUTO_BATTLE.province}`, targets: MOVE(TUTO_BATTLE.attackFrom, TUTO_BATTLE.province),
-    text: 'Oroël occupe Haut-Bois. Attaquer une nation, c’est lui déclarer la guerre. La bataille commence à l’arrivée de l’armée.',
+    text: 'Oroël occupe Haut-Bois. Attaquer une nation, c’est lui déclarer la guerre. Avant d’envoyer, la fenêtre montre l’issue probable de l’attaque (si vous voyez la garnison).',
     goal: 'Branvale → « Déplacer / Attaquer » → Haut-Bois → « Envoyer maintenant » → « Confirmer ».' },
   { id: 'renfort', theme: 'bataille', title: 'Un renfort', on: `move:${TUTO_BATTLE.reinforceFrom}-${TUTO_BATTLE.province}`, targets: MOVE(TUTO_BATTLE.reinforceFrom, TUTO_BATTLE.province),
     text: 'Une armée qui arrive pendant une bataille la rejoint au prochain assaut. Sylvaren est plus loin : elle arrivera après.',
@@ -214,8 +235,10 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: `Vivres à 0 : famine. Vos troupes font ${100 - Math.round(R.food.famineFireFactor * 100)} % de dégâts en moins et ${R.food.famineDesertPct} % de l’armée déserte chaque jour. Un bandeau prévient ${R.food.alertDays} jours avant.` },
   // 6. La mer, le ballon
   { id: 'mer', theme: 'mer', title: 'La mer et les convois', on: 'move-sea', targets: [CONFIRM, '#confirmMove', DEST(TUTO_SEA.to), SHEET(TUTO_SEA.from, 'move'), P(TUTO_SEA.from)],
-    text: `Depuis un point de port, on embarque : ${D.sea} jours de mer environ vers l’île voisine (${D.islandSea} vers l’île mystérieuse). Les navires de guerre escortent ; un convoi peut être intercepté.`,
+    text: `Depuis votre port, on embarque vers toutes les nations : ${D.sea} jours de mer vers une voisine, ${D.farSea} vers une nation éloignée, ${D.islandSea} vers l’île mystérieuse. Les navires de guerre escortent les convois.`,
     goal: 'Branvale → « Déplacer / Attaquer » → Glacenoire (de l’autre côté de la mer, à l’est) → « Envoyer maintenant » → « Confirmer ».' },
+  { id: 'detecte', theme: 'mer', title: 'Troupes détectées en mer', on: 'ok', next: 'Suivant ›', targets: [],
+    text: 'Si votre convoi croise en mer celui d’une nation neutre, le jeu se met en pause : « ⚠ Attention, troupes détectées ». Engager le combat = la guerre. Laisser passer : vous ne tirez pas… mais l’autre peut attaquer quand même.' },
   { id: 'ballon', theme: 'mer', title: 'Le ballon d’observation', on: 'balloon-send', targets: [ONCE('[data-balloon-to]:not(:disabled)'), '[data-balloon].own', P('p01')],
     text: `Le ballon 🎈 (usine, ${RULES.balloon.cost} or) vole d’île en île (${D.balloonHop} jours) et montre tout de l’île survolée. La nation survolée peut l’abattre.`,
     goal: 'Touchez 🎈 sur la carte, puis « Envoyer » vers une nation.' },
@@ -232,7 +255,11 @@ export const TUTORIAL_STEPS = Object.freeze([
     dynamic: s => alliedWithAlly(s) ? { text: 'Roc-Épine accepte : vous êtes alliés. Passage libre chez lui, et vous pouvez lui demander de l’aide (Diplomatie).' }
       : { text: 'Roc-Épine refuse pour l’instant. Un refus se retient : redemander trop tôt agace.' },
     text: '' },
+  { id: 'commune', theme: 'diplomatie', title: 'Attaquer avec un allié', on: 'ok', next: 'Suivant ›', targets: [],
+    text: 'Avec un allié : Diplomatie → « Demander de l’aide » → « Attaque avec moi ». S’il accepte, un point de rassemblement ⚑ apparaît sur la carte ; quand vous lancez l’attaque, il part le même jour vers la même cible.' },
   // 8. L'île mystérieuse
+  { id: 'aide-bloquee', theme: 'diplomatie', title: 'L’aide reste sur place', on: 'ok', next: 'Suivant ›', targets: [],
+    text: `Des troupes envoyées en aide chez un allié (par vous ou par une IA) restent sur place au moins ${R.helpMission.days} jours, plus longtemps si la guerre dure. Si une guerre éclate entre l’invité et l’hôte, elles attaquent sur place : « ⚔ Trahir ».` },
   { id: 'ile', theme: 'ile', title: 'L’île mystérieuse', on: `select:${MYSTERY_ISLAND_ID}`, targets: [P(MYSTERY_ISLAND_ID)],
     text: 'Au centre, une garnison neutre garde une super banque. Qui la prend gagne aussi un 2e ballon, et son phare 🗼 lui montre toute flotte qui s’approche de l’île.',
     goal: 'Touchez l’île mystérieuse, au centre.' },

@@ -4,9 +4,10 @@ import { hintsActive } from '../../domain/profile.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { decodeRealtimeSave } from '../../persistence/save-codec.js';
 import {
-  TUTORIAL_STEPS, bubblePlacement, clearTutorial, createTutorialState, firstVisibleTarget, isTutorial, loadTutorial, markTutorialOffered,
-  tutorialAdvance, tutorialHint, tutorialOffered, tutorialPausesAt, tutorialStepView, tutorialWaitDone
+  TUTORIAL_STEPS, TUTO_REQUIRED, bubblePlacement, clearTutorial, createTutorialState, firstVisibleTarget, isTutorial, loadTutorial, markTutorialDoneVersion,
+  markTutorialOffered, tutorialAdvance, tutorialHint, tutorialOffered, tutorialPausesAt, tutorialRequired, tutorialStepView, tutorialUpdatedSinceDone, tutorialWaitDone
 } from '../tutorial.js';
+import { SAVE_KEY } from '../guide-input.js';
 import { $, toast } from './base.js';
 import { eventPopup } from './event-popups.js';
 import { showGame, showWelcome } from './game-flow.js';
@@ -36,7 +37,7 @@ export function placeTutorial(){const bubble=$('#tutorialBubble');if(bubble)bubb
 // remise dans la page) : « Quitter » et « Suivant » restent toujours touchables.
 export function raiseMiniTuto(){const box=$('#miniTuto');if(tutoStep===null||!box.showPopover)return;const host=[...document.querySelectorAll('dialog[open]')].at(-1)||document.body;
   try{if(box.matches(':popover-open'))box.hidePopover();if(box.parentElement!==host)host.append(box);box.showPopover();}catch{}}
-// --- V17.9 : tutoriel du temps réel, facultatif et rejouable --------------------------------------------------------
+// --- V17.9 : tutoriel du temps réel, rejouable (V17.17 : obligatoire au premier lancement) ---------------------------
 // Une partie d'entraînement à part (scénario fixe, vrai moteur, src/presentation/tutorial.js). La bulle #miniTuto :
 // titre, explication, objectif, « Quitter » et « Suivant › » (passer une étape si on est bloqué). Ce qu'il faut toucher
 // est surligné (classe tuto-target), et la bulle se place à l'opposé de la cible pour ne jamais la cacher.
@@ -97,7 +98,7 @@ export function stopTuto(){tutoStep=null;lastShown=null;if($('#miniTuto').parent
 const decodeTuto=text=>decodeRealtimeSave(text).state;
 /** Démarre (ou reprend) le tutoriel. La vraie partie n'est ni lue ni écrite : elle reste sous SAVE_KEY. */
 export async function startTutorial({resume=false}={}){
-  markTutorialOffered(undefined,tutorialOfferState()==='termine'?'termine':'propose');
+  const was=tutorialOfferState();markTutorialOffered(undefined,was==='termine'||was===TUTO_REQUIRED?was:'propose'); // V17.17 : l'obligation reste jusqu'à la fin
   stopTuto();closeAllDialogs();
   if(state&&!isTutorial(state))save(); // relecture V17.9 : la vraie partie en cours (⚙ → Jouer le tutoriel) est écrite AVANT d'être remplacée en mémoire
   const saved=resume?loadTutorial(decodeTuto):null;
@@ -110,13 +111,23 @@ function closeAllDialogs(){for(const d of document.querySelectorAll('dialog[open
 /** « Quitter » : la partie de tutoriel est gardée (on la reprend depuis l'accueil) ; retour à l'accueil. */
 export function quitTutorial(){if(tutoStep===null)return;pauseRealtime();save();stopTuto();closeAllDialogs();showWelcome();toast('Tutoriel en pause : « Reprendre le tutoriel » sur l’accueil.');}
 /** Fin du tutoriel : sa sauvegarde est effacée (jamais celle de la vraie partie). */
-function finishTutorial(){stopTuto();closeAllDialogs();clearTutorial();markTutorialOffered(undefined,'termine');setState(null);showWelcome();toast('Tutoriel terminé ! Votre partie vous attend.');}
+function finishTutorial(){stopTuto();closeAllDialogs();clearTutorial();markTutorialOffered(undefined,'termine');markTutorialDoneVersion();setState(null);showWelcome();toast(hasRealSave()?'Tutoriel terminé ! Votre partie vous attend.':'Tutoriel terminé ! À vous de jouer : « Nouvelle partie ».');}
+const hasRealSave=()=>{try{return Boolean(localStorage.getItem(SAVE_KEY));}catch{return false;}};
 /** « Suivant › » de la bulle : bouton de l'étape (ok) ou « Passer l'étape ». */
 export function tutoNext(){if(tutoStep===null)return;if(tutoStep>=TUTORIAL_STEPS.length-1)return finishTutorial();setTutoStep(tutoStep+1);}
-/** Premier lancement : le tutoriel est proposé une fois (jamais imposé). */
+/**
+ * V17.17 (Jack : « OBLIGATOIRE au premier lancement ») : premier lancement (jamais proposé, aucune vraie partie) → le
+ * tutoriel démarre tout seul, et « Nouvelle partie » le reprend tant qu'il n'est pas terminé (requireTutorialFirst).
+ * Un joueur qui avait déjà une partie (versions d'avant) se le voit seulement proposer, une fois.
+ */
+export function tutorialGate(hasRealGame){if(!tutorialRequired(undefined,hasRealGame))return offerTutorial();markTutorialOffered(undefined,TUTO_REQUIRED);
+  startTutorial({resume:true});toast('Bienvenue ! La première fois, un court tutoriel vous apprend à jouer.');}
+/** « Nouvelle partie » pendant que le tutoriel est obligatoire : il est repris (true = la nouvelle partie attend). */
+export function requireTutorialFirst(){if(tutorialOfferState()!==TUTO_REQUIRED)return false;startTutorial({resume:true});toast('Terminez d’abord le tutoriel : il est obligatoire la première fois.');return true;}
+/** Joueur qui avait déjà une partie avant la V17.17 : le tutoriel est proposé une fois (jamais imposé). */
 export async function offerTutorial(){if(tutorialOffered())return;markTutorialOffered();
   const answer=await eventPopup({kicker:'PREMIER LANCEMENT',title:'🎓 Un tutoriel pour commencer ?',cls:'proposal tuto-offer',
     html:'<p>Une petite partie d’entraînement en temps réel : la carte, le temps, construire, recruter, une bataille, la mer, la diplomatie… en jouant, pas à pas.</p><p class="help-intro">Facultatif. Vous pourrez le rejouer quand vous voulez depuis l’accueil ou ⚙ Paramètres, sans toucher à votre partie.</p>',
     buttons:[{label:'Passer',value:false},{label:'Jouer le tutoriel',value:true,primary:true}]});
   if(answer)startTutorial();}
-export function updateTutoEntry(){const b=$('#welcomeTutorial');if(b)b.innerHTML=loadTutorial(decodeTuto)?'<span aria-hidden="true">🎓</span> Reprendre le tutoriel':'<span aria-hidden="true">🎓</span> Tutoriel';}
+export function updateTutoEntry(){const b=$('#welcomeTutorial');if(b)b.innerHTML=loadTutorial(decodeTuto)?'<span aria-hidden="true">🎓</span> Reprendre le tutoriel':tutorialUpdatedSinceDone()?'<span aria-hidden="true">🎓</span> Tutoriel (mis à jour)':'<span aria-hidden="true">🎓</span> Tutoriel';}

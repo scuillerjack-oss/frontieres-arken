@@ -118,6 +118,14 @@ export function journalEntry(event, map, playerNationId = null) {
       if (event.type === 'sea-contact-pass') return { priority:2, type:'EN MER', category:'neutral', text:`Vous laissez passer le convoi ${deName(who)} croisé en mer (${route}) : chacun poursuit sa route.` };
       return { priority:2, type:'EN MER', category:'neutral', text:`Votre convoi (${route}) a croisé un convoi ennemi ${deName(who)} : aucun navire de guerre de part et d’autre, pas de combat possible.` };
     }
+    // V17.17 : le joueur a laissé passer, l'autre dirigeant attaque quand même (le combat suit : ligne « Interception »).
+    case 'sea-ambush': {
+      if (playerNationId === null || event.target !== playerNationId) return null;
+      const route = `${provinceDef(map,event.fromId)?.name || '?'} → ${provinceDef(map,event.toId)?.name || '?'}`, who = nationName(map,event.nationId);
+      const why = { conquest: 'Son dirigeant veut conquérir Arken.', opportunity: 'Son dirigeant a saisi l’occasion.', menace: 'Son dirigeant vous juge trop belliqueux.' }[event.reason] || '';
+      return { priority:4, type:'⚔ EN MER', category:'combat', public:true,
+        text:`⚔ Vous aviez laissé passer le convoi ${deName(who)}, mais il attaque quand même le vôtre en pleine mer (${route}) : ${who} vous déclare la guerre, bataille navale. ${why}`.trim() };
+    }
     // V14.4 : bombardement d'une forteresse côtière.
     case 'bombardment': {
       const A = nationName(map, event.attacker), D = nationName(map, event.defender), from = provinceDef(map, event.fromId)?.name || '?';
@@ -385,7 +393,7 @@ function aggregateEntries(entries) {
 export function buildTurnJournal(state, map, fromIndex = state.lastJournalEventIndex || 0) {
   const priority = new Set(['difficulty-gold','bombardment','assault','battle-reinforced','battle-retreat','bombard-ordered','bombard-stopped','hostility-warning','hostility-war','auto-war','convoy-rerouted','stationed-recalled','stationed-lost','final-turns','income','battle','conquest',
     'field-battle','diplomacy','diplomatic-action','ceasefire-offer','war-chest','capital-plunder','elimination','attack-cancelled','production-held','production-suspended','lighthouse','production-lost','retreat-lost','interception','convoy-arrived',
-    'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing']);
+    'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing','sea-ambush']);
   const entries = aggregateEntries(state.events.slice(fromIndex).filter(e => priority.has(e.type) && (e.type !== 'movement' || e.passage) && eventKnownToPlayer(state,map,e)).map(e => journalEntry(e,map,state.playerNationId)).filter(Boolean)).sort((a,b)=>b.priority-a.priority);
   state.lastJournalEventIndex = state.events.length; state.turnJournal = entries; state.journal = entries;
   return entries;
