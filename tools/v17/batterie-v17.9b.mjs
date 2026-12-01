@@ -1,6 +1,9 @@
 // V17.9b — Batterie finale : centaines de parties complètes sur le vrai moteur temps réel, avec contrôle des invariants.
 //
-//   node tools/v17/batterie-v17.9b.mjs [parties=500] [préfixe=v179b] [--courte] [--joueur] [--processus=2] [--cle=nom]
+//   node tools/v17/batterie-v17.9b.mjs [parties=500] [préfixe=v179b] [--courte] [--joueur] [--processus=2] [--cle=nom] [--trahisons]
+//
+// V17.16.1 : invariants de l'aide bloquée (verrou ≤ helpMission.days jours, pas de verrou éternel, aucune aide repartie avant la
+// fin hors retour anticipé annoncé) ; --trahisons : une guerre forcée tous les 97 jours entre une nation et l'allié qui l'héberge.
 //
 // --courte : parties de 7 ans. --joueur : la nation du joueur reste « humaine » (fins réservées au joueur : paix générale,
 // défaite) mais elle est jouée par une IA de niveau Normal (son plan est fait les jours où elle déciderait) ; elle accepte
@@ -23,9 +26,10 @@ import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { arkenV9Map as map } from '../../src/map/arken-v9-map.js';
 import { RULES } from '../../src/domain/constants.js';
-import { advanceDay, aiNationOfDay, answerPeaceOffer, answerSeaContact, createRealtimeGame, gameDaysOf, peaceOfferPending, pendingSeaContacts, realtimeRanking } from '../../src/domain/game-engine.js';
+import { advanceDay, aiNationOfDay, answerPeaceOffer, answerSeaContact, createRealtimeGame, gameDaysOf, peaceOfferPending, pendingSeaContacts, queueDiplomaticOrder, realtimeRanking } from '../../src/domain/game-engine.js';
 import { archetypeOf } from '../../src/domain/leaders.js';
 import { granaryOf } from '../../src/domain/realtime/food.js';
+import { aidCountAt } from '../../src/domain/realtime/help-missions.js';
 import { decodeRealtimeSave, encodeSave } from '../../src/persistence/save-codec.js';
 import { armyGoldByNation } from './partie-jours.mjs';
 
@@ -74,10 +78,39 @@ function checkDay(s, ctx) {
   for (const id of [...ctx.battleStart.keys()]) if (!(s.battles || []).some(b => b.id === id)) ctx.battleStart.delete(id);
   for (const m of s.marches || []) if (Number.isFinite(m.arriveDay) && m.arriveDay < s.day) bad.push(`marche ${m.id} en retard (arrivée ${m.arriveDay}, jour ${s.day})`);
   for (const t of s.transports || []) if (Number.isFinite(t.arriveDay) && t.arriveDay < s.day) bad.push(`convoi ${t.id} en retard (arrivée ${t.arriveDay}, jour ${s.day})`);
+  // V17.16.1 : aide bloquée — jamais plus de helpMission.days jours devant soi, jamais de mission d'IA échue qui traîne
+  // (verrou éternel), une seule mission par paire, jamais de troupes stationnées chez un non-allié.
+  const H = RULES.realtime.helpMission, seen = new Set();
+  for (const m of s.helpMissions || []) {
+    const key = `${m.nationId}>${m.host}`;
+    if (seen.has(key)) bad.push(`mission en double ${key}`); seen.add(key);
+    if (m.until - s.day > H.days) bad.push(`verrou ${key} trop long (${m.until - s.day} j)`);
+    if (s.controllers[m.nationId] === 'ai' && !m.leaving && s.day > m.until + 1) bad.push(`verrou éternel ${key} (échu le ${m.until})`);
+    if (m.leaving && !m.noRoute && s.day - m.leftDay > 120) bad.push(`retour sans fin ${key} (parti le ${m.leftDay})`);
+  }
+  for (const e of s.stationed || []) {
+    const owner = s.provinces[e.provinceId]?.ownerId;
+    if (owner !== e.nationId && !(s.diplomacy.treaties || []).some(t => t.active !== false && t.type === 'alliance' && t.parties.includes(owner) && t.parties.includes(e.nationId))) bad.push(`troupes ${e.nationId} stationnées chez ${owner} sans alliance`);
+  }
+  return bad;
+}
+/** V17.16.1 : départs du jour qui font sortir une aide encore bloquée des terres de l'allié (hors retour anticipé annoncé). */
+function earlyAidDepartures(s, locks, events, day) {
+  const bad = [];
+  for (const e of events) {
+    if (e.type !== 'march-departed' && e.type !== 'convoy-departed') continue;
+    const m = locks.find(x => x.nationId === e.nationId && x.until > day && x.host === s.provinces[e.fromId]?.ownerId);
+    if (!m || s.provinces[e.toId]?.ownerId === m.host) continue;
+    // Troupes de passage ou en surplus : libres. Violation seulement si ce départ laisse moins que les troupes bloquées.
+    if (aidCountAt(s, e.nationId, m.host) >= Math.min(m.locked ?? 0, m.lockedBefore ?? Infinity)) continue;
+    if (events.some(x => x.type === 'aid-leave' && x.reason === 'danger' && x.nationId === e.nationId)) continue;
+    if (!(s.diplomacy.treaties || []).some(t => t.active !== false && t.type === 'alliance' && t.parties.includes(m.host) && t.parties.includes(e.nationId))) continue; // alliance rompue : règle existante
+    bad.push(`aide ${e.nationId} repartie de chez ${m.host} avant la fin (verrou jusqu'au ${m.until})`);
+  }
   return bad;
 }
 
-export function playBattery(seed, { short = false, nation = NATIONS[0], player = false, passive = false, saveChecks = 2, invariants = true } = {}) {
+export function playBattery(seed, { short = false, nation = NATIONS[0], player = false, passive = false, saveChecks = 2, invariants = true, betray = false } = {}) {
   if (passive) player = true;
   const s = createRealtimeGame({ map, playerNationId: nation, seed, gameLength: short ? 40 : undefined });
   for (const id of NATIONS) s.controllers[id] = player && id === nation ? 'human' : 'ai';
@@ -87,6 +120,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
   const g = { seed, player: player ? nation : null, passive, conquestsByQuarter: [0, 0, 0, 0], island: [], eliminations: [], betrayals: [], alliances: 0, landingsBy: {}, landingsOn: {},
     conquestsBy: Object.fromEntries(NATIONS.map(id => [id, 0])), lostBy: Object.fromEntries(NATIONS.map(id => [id, 0])), conqMatrix: {},
     violations: [], violationCount: 0, troopDrift: 0, troopDriftDays: 0, saveChecks: 0, saveMismatch: [], error: null, peaceOffers: 0, peaceRefused: 0,
+    aid: { locks: 0, extends: 0, done: 0, danger: 0, unlocks: 0, betrayalAttacks: 0, betrayalsForced: 0, longestStay: 0 }, aidStart: {},
     battles: 0, assaults: 0, fieldBattles: 0, interceptions: 0, landings: 0, balloonsBuilt: 0, balloonsShot: 0, famine: Object.fromEntries(NATIONS.map(id => [id, { days: 0, longest: 0, run: 0, deserted: 0 }])) };
   const note = v => { g.violationCount++; if (g.violations.length < 20) g.violations.push(`j${s.day} ${v}`); };
   let ledger = totalTroops(s);
@@ -109,7 +143,19 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
           if (encodeSave(copy) !== encodeSave(twin)) g.saveMismatch.push(`j${day}`);
         }
       }
+      // V17.16.1 (--trahisons) : tous les 97 jours, une guerre éclate entre une nation et l'allié chez qui elle a des troupes
+      // (une fois l'invité, une fois l'hôte) : ses troupes stationnées doivent attaquer sur place, sans perte ni doublon.
+      if (betray && day % 97 === 0) {
+        const e = (s.stationed || []).find(x => !s.nations[x.nationId].eliminated && s.provinces[x.provinceId]?.ownerId !== x.nationId && TYPES.some(k => x.units?.[k] > 0));
+        if (e) { const host = s.provinces[e.provinceId].ownerId, [a, b] = g.aid.betrayalsForced % 2 ? [host, e.nationId] : [e.nationId, host];
+          s.orders = s.orders.filter(o => !(o.kind === 'diplomacy' && o.nationId === a && o.target === b));
+          if (queueDiplomaticOrder(s, { nationId: a, target: b, action: 'break', war: true }).ok) g.aid.betrayalsForced++; }
+      }
+      const locks = (s.helpMissions || []).map(m => ({ ...m, lockedBefore: aidCountAt(s, m.nationId, m.host) }));
       advanceDayAs(s, day, passive);
+      if (invariants) for (const v of earlyAidDepartures(s, locks, s.events.slice(ev), day)) note(v);
+      // V17.16.1 (relecture) : une armée en escale n'est jamais de l'aide — aucune étape ne doit être refusée par le verrou.
+      if (invariants) for (const e of s.events.slice(ev)) if (e.type === 'route-stopped' && /Aide bloquée/.test(String(e.reason))) note(`armée de passage ${e.nationId} retenue à ${e.provinceId} par le verrou d'aide`);
       // Comptes de la partie
       for (const [id, p] of Object.entries(s.provinces)) if (p.ownerId !== before[id]) {
         g.conquestsByQuarter[Math.min(3, Math.floor((day - 1) / quarter))]++;
@@ -131,6 +177,11 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
         else if (e.type === 'betrayal') g.betrayals.push({ day, by: e.nationId, byArch: archetypeOf(s, e.nationId), target: e.target, targetArch: archetypeOf(s, e.target) });
         else if (e.type === 'diplomatic-action' && e.action === 'alliance' && e.accepted === true) g.alliances++;
         else if (e.type === 'elimination') g.eliminations.push({ day, id: e.nationId, arch: archetypeOf(s, e.nationId) });
+        else if (e.type === 'aid-lock') { g.aid.locks++; const k = `${e.nationId}>${e.target}`; if (g.aidStart[k] === undefined) g.aidStart[k] = day; }
+        else if (e.type === 'aid-extend') g.aid.extends++;
+        else if (e.type === 'aid-leave') { g.aid[e.reason === 'danger' ? 'danger' : 'done']++; const k = `${e.nationId}>${e.target}`; if (g.aidStart[k] !== undefined) { g.aid.longestStay = Math.max(g.aid.longestStay, day - g.aidStart[k]); delete g.aidStart[k]; } }
+        else if (e.type === 'aid-unlock') g.aid.unlocks++;
+        else if (e.type === 'stationed-betrayal') g.aid.betrayalAttacks++;
         else if (e.type === 'famine-desertion') g.famine[e.nationId].deserted += Object.values(e.deserted || {}).reduce((a, b) => a + b, 0);
         if (e.lossesByNation) explained -= sumLosses(e.lossesByNation);
         if (e.type === 'production-complete' && e.kind === 'unit') explained += e.amount || 0;
@@ -138,6 +189,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
         if (e.type === 'bombardment' && e.harbor) explained -= (e.harbor.attackerLost || 0) + (e.harbor.defenderLost || 0);
         if (e.type === 'famine-desertion') explained -= Object.values(e.deserted || {}).reduce((a, b) => a + b, 0);
       }
+      for (const m of s.helpMissions || []) if (m.noRoute) g.aid.noRouteDays = (g.aid.noRouteDays || 0) + 1;
       for (const id of NATIONS) { const f = g.famine[id]; if (!s.nations[id].eliminated && s.nations[id].food?.famine) { f.days++; f.run++; f.longest = Math.max(f.longest, f.run); } else f.run = 0; }
       if (invariants) {
         for (const v of checkDay(s, ctx)) note(v);
@@ -159,6 +211,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
     playerRank: player ? (s.gameOver?.ranking || []).findIndex(r => r.nationId === nation) + 1 : null
   });
   for (const f of Object.values(g.famine)) delete f.run;
+  delete g.aidStart;
   return g;
 }
 /** Un jour, la nation du joueur simulé décidant comme une IA Normale les jours où elle déciderait. */
@@ -209,6 +262,7 @@ export function summarizeBattery(games) {
     rencontresEnChemin: round(mean(ok.map(x => x.fieldBattles)), 2), interceptions: round(mean(ok.map(x => x.interceptions)), 2),
     trahisonsParPartie: round(mean(ok.map(x => x.betrayals.length)), 2), trahisonsParCaractere: count(bet, b => b.byArch), ciblesDesTrahisons: count(bet, b => b.targetArch),
     alliancesParPartie: round(mean(ok.map(x => x.alliances)), 2),
+    aideAlliee: Object.fromEntries(['locks', 'extends', 'done', 'danger', 'unlocks', 'betrayalAttacks', 'betrayalsForced', 'noRouteDays'].map(k => [k, ok.reduce((a, x) => a + (x.aid?.[k] || 0), 0)]).concat([['plusLongSejourJours', Math.max(0, ...ok.map(x => x.aid?.longestStay || 0))]])),
     victoiresDuJoueur: ok[0]?.player ? ok.filter(x => x.winnerId === x.player).length : null,
     vainqueurIAParCaracterePct: ok[0]?.player ? (() => { const w = ok.filter(x => x.winnerId !== x.player); const c = {}; for (const x of w) c[x.winnerArch] = (c[x.winnerArch] || 0) + 1; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, round(100 * v / Math.max(1, ok.length))])); })() : null,
     variete: (() => {
@@ -229,18 +283,18 @@ export function summarizeBattery(games) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   Math.random = () => { throw new Error('Math.random appelé pendant une simulation'); };
   const args = process.argv.slice(2), plain = args.filter(a => !a.startsWith('--')), opt = k => args.find(a => a.startsWith(`--${k}=`))?.split('=')[1];
-  const short = args.includes('--courte'), passive = args.includes('--passif'), player = args.includes('--joueur') || passive, noInv = args.includes('--sans-invariants');
+  const short = args.includes('--courte'), betray = args.includes('--trahisons'), passive = args.includes('--passif'), player = args.includes('--joueur') || passive, noInv = args.includes('--sans-invariants');
   const raw = opt('brut');
   if (raw) {
     const [from, to] = raw.split(':').map(Number), out = [];
-    for (let i = from; i < to; i++) out.push(playBattery(`${plain[1] || 'v179b'}-${i}`, { short, player, passive, nation: NATIONS[i % 5], invariants: !noInv, saveChecks: noInv ? 0 : 2 }));
+    for (let i = from; i < to; i++) out.push(playBattery(`${plain[1] || 'v179b'}-${i}`, { short, player, passive, betray, nation: NATIONS[i % 5], invariants: !noInv, saveChecks: noInv ? 0 : 2 }));
     writeFileSync(opt('sortie'), JSON.stringify(out));
   } else {
     const [parties = 500, prefixe = 'v179b'] = plain, n = Number(parties), w = Number(opt('processus') || 2), t0 = performance.now();
     const step = Math.ceil(n / w);
     const part = (from, to) => new Promise((resolve, reject) => {
       const out = join(tmpdir(), `arken-v179b-${prefixe}-${from}-${to}${short ? '-c' : ''}${player ? '-j' : ''}.json`);
-      const p = spawn(process.execPath, ['--max-old-space-size=3000', fileURLToPath(import.meta.url), '0', prefixe, `--brut=${from}:${to}`, `--sortie=${out}`, ...args.filter(a => ['--courte', '--joueur', '--passif', '--sans-invariants'].includes(a))], { stdio: ['ignore', 'inherit', 'inherit'] });
+      const p = spawn(process.execPath, ['--max-old-space-size=3000', fileURLToPath(import.meta.url), '0', prefixe, `--brut=${from}:${to}`, `--sortie=${out}`, ...args.filter(a => ['--courte', '--joueur', '--passif', '--sans-invariants', '--trahisons'].includes(a))], { stdio: ['ignore', 'inherit', 'inherit'] });
       p.on('close', code => code ? reject(new Error(`parties ${from}-${to} : code ${code}`)) : resolve(JSON.parse(readFileSync(out, 'utf8'))));
     });
     const games = (await Promise.all(Array.from({ length: w }, (_, i) => part(i * step, Math.min(n, (i + 1) * step))).filter((_, i) => i * step < n))).flat();

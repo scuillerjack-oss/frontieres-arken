@@ -20,7 +20,9 @@
 
 import { expireHelpPacts, resolveHelpRequests } from '../alliances.js';
 import { goldBonus } from '../boosts.js';
-import { RULES } from '../constants.js';
+import { LAND_UNIT_TYPES, RULES } from '../constants.js';
+import { legacyForce } from '../combat.js';
+import { pairWar } from '../engine/shared.js';
 import { allied, hostilityWars, driftTension, observeLeaders } from '../leaders.js';
 import { settleStationed as settlePassage } from '../passage.js';
 import { MYSTERY_ISLAND_ID, islandCoOwner, islandOwner, settleMysteryIsland } from '../mystery-island.js';
@@ -45,9 +47,40 @@ import { joinBattle, resolveBattles } from './battles.js';
 import { aiReact, deferAnswers, releaseAnswers } from './ai-schedule.js';
 import { dailyEnd } from './end.js';
 import { jointDepartures, organizeRallies } from './joint.js';
+import { noteAidArrivals, syncHelpMissions } from './help-missions.js';
+import { aidMissionReturns } from '../engine/ai-help.js';
 
 const R = RULES.realtime;
-const settleStationed = (state, map) => { settlePassage(state, map); settleMysteryIsland(state); };
+const settleStationed = (state, map) => { stationedBetrayals(state, map); settlePassage(state, map); settleMysteryIsland(state); };
+/**
+ * V17.16.1 (Jack, 30/11/2026 : « mettre volontairement des troupes chez un allié puis agir en traître et l'attaquer ») : une
+ * GUERRE éclate entre l'invité et l'hôte (trahison de l'un ou de l'autre, déclaration) → les troupes de l'invité stationnées
+ * chez l'hôte ne rentrent pas : une bataille commence aussitôt dans la province (3 assauts, déjà à terre : pas de malus de
+ * débarquement). Repoussées, elles se replient vers leur province la plus proche (sinon leur capitale) ; une nation sans
+ * aucune province perd ces troupes (« stationed-lost », journal). Une fin d'alliance
+ * SANS guerre les renvoie chez elles (settleStationed, inchangé). Le verrou d'aide (help-missions.js) n'y change rien.
+ */
+function stationedBetrayals(state, map) {
+  if (!state.stationed?.length) return;
+  for (const e of [...state.stationed].sort((a, b) => a.provinceId.localeCompare(b.provinceId) || a.nationId.localeCompare(b.nationId))) {
+    const owner = state.provinces[e.provinceId]?.ownerId;
+    if (!owner || owner === e.nationId || state.nations[e.nationId]?.eliminated || state.nations[owner]?.eliminated || !pairWar(state, e.nationId, owner)) continue;
+    const force = legacyForce(e), amount = LAND_UNIT_TYPES.reduce((n, k) => n + (force.units[k] || 0), 0);
+    if (!amount) continue; // des navires seuls n'attaquent pas une province : ils sont rapatriés comme avant (settleStationed)
+    state.stationed = state.stationed.filter(x => x !== e);
+    const own = id => Boolean(id) && state.provinces[id]?.ownerId === e.nationId;
+    const near = ((map?.provinces || []).find(d => d.id === e.provinceId)?.landConnections || []).filter(own).sort()[0];
+    const capital = state.nations[e.nationId]?.capitalId;
+    const home = near || (own(capital) ? capital : null) || Object.keys(state.provinces).sort().find(own) || null;
+    if (!home) { // plus aucune province où se replier : les troupes se dispersent (perte annoncée au journal)
+      state.events.push({ turn: state.turn, day: state.day, type: 'stationed-lost', nationId: e.nationId, target: owner, provinceId: e.provinceId, amount, noHome: true });
+      continue;
+    }
+    const betrayal = [...state.events].reverse().find(x => x.type === 'betrayal' && x.turn === state.turn && [x.nationId, x.target].includes(owner) && [x.nationId, x.target].includes(e.nationId));
+    state.events.push({ turn: state.turn, day: state.day, type: 'stationed-betrayal', nationId: e.nationId, attacker: e.nationId, defender: owner, target: owner, provinceId: e.provinceId, amount, ...(betrayal ? { betrayer: betrayal.nationId } : {}) });
+    joinBattle(state, e.provinceId, [{ nationId: e.nationId, force, originIds: [home], retreatTo: [home], mode: 'land' }], state.day);
+  }
+}
 /** Registre du temps réel (sauvegardé) : repères de la période en cours. */
 export function realtimeLedger(state) {
   const rt = (state.rt && typeof state.rt === 'object') ? state.rt : (state.rt = {});
@@ -96,6 +129,7 @@ export function executePendingOrders(state, map, { random = () => seededRandom(s
   lighthouseAlerts(state);
   settleStationed(state, map);
   resolveDiplomacy(state, locked, random, map);
+  settleStationed(state, map); // V17.16.1 : guerre déclarée aujourd'hui entre invité et hôte → bataille dans la province
   startProjects(state, locked);
   const published = publishTalkOrders(state, locked);
   rt.periodTalk.push(...published.map(m => m.id));
@@ -198,11 +232,12 @@ export function advanceDay(state, map, { random = () => seededRandom(state) } = 
   // plan, ses paroles ; puis tous les ordres en attente partent.
   releaseAnswers(state, day);
   const decider = aiNationOfDay(state, day);
+  aidMissionReturns(state, map); // V17.16.1 : fin des missions d'aide des IA (prolongation ou retour) avant toute décision, départ aujourd'hui
   if (decider) { aiReact(state, map, decider); planAIOrders(state, map, { only: decider }); aiTalkOfDay(state, map, decider); }
   executePendingOrders(state, map, { random });
   state.nextAiDay = nextAiDays(state, day + 1);
   // 2) et 3) Marches : avancée, rencontres, arrivées ; convois : un jour de mer, rencontres, débarquements.
-  const fought = new Set();
+  const fought = new Set(), arrivalsFrom = state.events.length;
   marchEncounters(state, day);
   marchArrivals(state, map, fought, day);
   settleStationed(state, map);
@@ -210,6 +245,7 @@ export function advanceDay(state, map, { random = () => seededRandom(state) } = 
   resolveTransports(state, map, fought, { onLanding: (toId, groups) => joinBattle(state, toId, groups, day) });
   for (const t of state.transports || []) if (!before.has(t.id)) stampConvoy(state, t, day + 1);
   settleStationed(state, map);
+  noteAidArrivals(state, arrivalsFrom); // V17.16.1 : aide arrivée chez un allié → bloquée RULES.realtime.helpMission.days jours
   // 4) Assauts du jour (V17.2) : J, J+3, J+6 ; renforts arrivés entre-temps compris.
   resolveBattles(state, map, fought, day);
   settleStationed(state, map);
@@ -232,6 +268,7 @@ export function advanceDay(state, map, { random = () => seededRandom(state) } = 
   // Éliminations : chaque jour (une élimination du joueur est une fin de partie, vérifiée chaque jour, §9.1).
   updateEliminations(state);
   settleStationed(state, map);
+  syncHelpMissions(state); // V17.16.1 : missions sans troupes retirées, verrou du joueur échu → troupes libres
   // 7) Rythmes du monde.
   if (day % R.world.coalitionEveryDays === 0) updateCoalition(state);
   if (isPeriodEnd(day)) periodEnd(state, map);

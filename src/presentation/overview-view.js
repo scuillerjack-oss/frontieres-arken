@@ -19,6 +19,9 @@ export function relationWithPlayer(state,nationId){if(nationId===state.playerNat
 export function diplomacyActions(state,target){const r=relationWithPlayer(state,target);return[
  {id:'war',label:'Déclarer la guerre',enabled:r!=='war'&&r!=='own'&&r!=='alliance',reason:r==='war'?'Déjà en guerre':r==='alliance'?'Vous êtes alliés : rompez d’abord l’alliance':''},
  ...(r==='alliance'?[{id:'break',label:'Rompre l’alliance',enabled:true,reason:''}]:[]),
+ // V17.16.1 (Jack) : trahir = rompre et déclarer la guerre ; vos troupes stationnées chez lui attaquent sur place.
+ ...(r==='alliance'&&state.mode==='realtime'?[(()=>{const here=(state.stationed||[]).some(e=>e.nationId===state.playerNationId&&state.provinces[e.provinceId]?.ownerId===target&&Object.values(e.units||{}).some(n=>n>0));
+   return{id:'betray',label:'⚔ Trahir : rompre et attaquer',enabled:here,reason:here?'':'Aucune de vos troupes n’est stationnée chez lui'};})()]:[]),
  {id:'alliance',label:'Proposer une alliance',enabled:r==='neutral'||r==='ceasefire',reason:r==='war'?'Concluez d’abord un cessez-le-feu':r==='alliance'?'Alliance déjà active':''},
  {id:'ultimatum',label:'Cessez-le-feu (payer ou exiger de l’or)',enabled:r==='war',reason:r!=='war'?'Seulement en temps de guerre':''}];}
 // V13 : la règle « ballon » est remplacée par la vision (src/domain/vision.js, docs/V13-vision.md).

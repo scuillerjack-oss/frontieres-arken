@@ -15,7 +15,7 @@ export function eventKnownToPlayer(state, map, event) {
   if ([event.attacker,event.defender,event.nationId,event.target,event.newOwnerId,...(event.originIds||[]),...(event.guests||[])].includes(player)) return true;
   // V10 : tout affrontement (pris ou tenu), pillage de capitale et élimination sont publics ; le détail des pertes
   // n'est donné qu'aux nations impliquées (voir journalEntry).
-  if (['difficulty-gold', 'bombardment', 'conquest', 'battle', 'assault', 'field-battle', 'capital-plunder', 'elimination', 'interception', 'game-over', 'talk', 'betrayal', 'reveal', 'alliance-broken', 'final-turns', 'auto-war', 'hostility-war', 'coalition-formed', 'coalition-joined', 'coalition-left', 'coalition-dissolved', 'mystery-coowner-lost'].includes(event.type)) return true;
+  if (['difficulty-gold', 'bombardment', 'conquest', 'battle', 'assault', 'field-battle', 'capital-plunder', 'elimination', 'interception', 'game-over', 'talk', 'betrayal', 'reveal', 'alliance-broken', 'final-turns', 'auto-war', 'hostility-war', 'coalition-formed', 'coalition-joined', 'coalition-left', 'coalition-dissolved', 'mystery-coowner-lost', 'stationed-betrayal'].includes(event.type)) return true;
   // V16.0 (Jack : « si jamais il y a une alliance entre deux pays quelconques, l'ensemble des nations sont au courant ») :
   // toute alliance conclue est publique.
   if (event.type === 'diplomatic-action' && event.action === 'alliance' && event.accepted === true) return true;
@@ -303,6 +303,7 @@ export function journalEntry(event, map, playerNationId = null) {
       : `Plus d’alliance avec ${nationName(map,event.target)} : le convoi ne peut plus y accoster et rentre au port ami le plus proche, ${provinceDef(map,event.toId)?.name || 'un port ami'} (${safeNum(event.amount)} unités, ${safeNum(event.turns)} tours).` };
     case 'stationed-recalled': return { priority:3, type:'PASSAGE', category:'neutral', text:`Plus d’alliance avec ${nationName(map,event.target)} : ${safeNum(event.amount)} unités quittent ${where} et rentrent à ${provinceDef(map,event.toId)?.name || 'leur base'}.` };
     case 'stationed-lost': if (event.eliminated) return { priority:3, type:'PASSAGE', category:'lost', text:`${nationName(map,event.nationId)} est éliminée : ses ${safeNum(event.amount)} unités stationnées à ${where} se dispersent.` };
+      if (event.noHome) return { priority:3, type:'PASSAGE', category:'lost', text:`Guerre entre ${nationName(map,event.nationId)} et ${nationName(map,event.target)} : sans aucune province où se replier, les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} stationnées à ${where} se dispersent.` };
       return { priority:3, type:'PASSAGE', category:'lost', text:`Plus d’alliance avec ${nationName(map,event.target)} et plus aucune province où rentrer : ${safeNum(event.amount)} unités perdues à ${where}.` };
     // V16.2 : le co-propriétaire de l'île mystérieuse perd sa part (alliance rompue, île perdue, nation éliminée).
     case 'mystery-coowner-lost': {
@@ -329,6 +330,33 @@ export function journalEntry(event, map, playerNationId = null) {
         ? `🤝 ${nationName(map,event.nationId)} part avec vous vers ${where} : ${safeNum(event.amount)} unités depuis ${provinceDef(map,event.fromId)?.name || '?'}, le même jour que vos troupes.`
         : `🤝 Vous partez avec ${nationName(map,event.target)} vers ${where} (${safeNum(event.amount)} unités).` };
     }
+    // V17.16.1 : aide alliée bloquée N jours chez l'allié (realtime/help-missions.js).
+    case 'aid-lock': {
+      if (playerNationId === null || ![event.nationId, event.target].includes(playerNationId)) return null;
+      const until = Number.isFinite(event.until) ? ` (jusqu’au ${formatDate(event.until)})` : '';
+      return event.target === playerNationId
+        ? { priority:4, type:'AIDE', category:'help', text:`🤝 L’aide ${deName(nationName(map,event.nationId))} est arrivée à ${where} : ${safeNum(event.amount)} unités, qui resteront ${safeNum(event.days)} jours${until} pour vous défendre.` }
+        : { priority:3, type:'AIDE', category:'help', text:`🔒 Vos ${safeNum(event.amount)} unités sont arrivées à ${where}, chez ${nationName(map,event.target)} : elles y restent bloquées ${safeNum(event.days)} jours${until}.` };
+    }
+    case 'aid-extend': if (event.target !== playerNationId || playerNationId === null) return null;
+      return { priority:3, type:'AIDE', category:'help', text:`🤝 ${nationName(map,event.nationId)} prolonge son aide de ${safeNum(event.days)} jours : la guerre contre ${nationName(map,event.against)} continue${Number.isFinite(event.until) ? ` (jusqu’au ${formatDate(event.until)})` : ''}.` };
+    case 'aid-leave': {
+      if (playerNationId === null || ![event.nationId, event.target].includes(playerNationId)) return null;
+      const home = provinceDef(map,event.toId)?.name || 'chez elle';
+      if (event.nationId === playerNationId) return { priority:3, type:'AIDE', category:'neutral', text:`⚠ Retour anticipé : ${provinceDef(map,event.dangerId)?.name || 'votre capitale'} est en grand danger, vos ${safeNum(event.amount)} unités quittent ${where} avant la fin de l’aide promise.` };
+      return event.reason === 'danger'
+        ? { priority:4, type:'AIDE', category:'under-attack', text:`⚠ ${nationName(map,event.nationId)} rappelle son aide avant la fin : ${provinceDef(map,event.dangerId)?.name || 'sa capitale'} est en grand danger. ${safeNum(event.amount)} unités quittent ${where} vers ${home}.` }
+        : { priority:3, type:'AIDE', category:'neutral', text:`🤝 Fin de l’aide ${deName(nationName(map,event.nationId))} : mission accomplie, ses ${safeNum(event.amount)} unités quittent ${where} et rentrent à ${home}.` };
+    }
+    case 'stationed-betrayal': {
+      const guest = nationName(map,event.nationId), host = nationName(map,event.defender), me = playerNationId;
+      const head = event.betrayer === event.nationId ? 'Trahison ! ' : event.betrayer === event.defender ? `Trahison ${deName(host)} ! ` : 'Guerre ! ';
+      if (me !== null && event.nationId === me) return { priority:4, type:'TRAHISON', category:'under-attack', text:`⚔ ${head}Vos ${safeNum(event.amount)} unités stationnées à ${where} attaquent la garnison ${deName(host)} (bataille en 3 assauts, sans malus de débarquement).` };
+      if (me !== null && event.defender === me) return { priority:4, type:'TRAHISON', category:'under-attack', text:`⚠ ${head}Les ${safeNum(event.amount)} unités ${deName(guest)} stationnées à ${where} attaquent votre garnison (bataille en 3 assauts).` };
+      return { priority:3, type:'TRAHISON', category:'neutral', text:`⚔ ${head}Les troupes ${deName(guest)} stationnées à ${where} attaquent ${host}.` };
+    }
+    case 'aid-unlock': if (event.nationId !== playerNationId || playerNationId === null) return null;
+      return { priority:3, type:'AIDE', category:'help', text:`🔓 Vos troupes chez ${nationName(map,event.target)} ne sont plus bloquées : elles restent l’aider, ou vous les rapatriez quand vous voulez (fiche de la province → Déplacer mes troupes).` };
     default: return null;
   }
 }
@@ -357,7 +385,7 @@ function aggregateEntries(entries) {
 export function buildTurnJournal(state, map, fromIndex = state.lastJournalEventIndex || 0) {
   const priority = new Set(['difficulty-gold','bombardment','assault','battle-reinforced','battle-retreat','bombard-ordered','bombard-stopped','hostility-warning','hostility-war','auto-war','convoy-rerouted','stationed-recalled','stationed-lost','final-turns','income','battle','conquest',
     'field-battle','diplomacy','diplomatic-action','ceasefire-offer','war-chest','capital-plunder','elimination','attack-cancelled','production-held','production-suspended','lighthouse','production-lost','retreat-lost','interception','convoy-arrived',
-    'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','rally-set','joint-launch','sea-contact','sea-contact-pass','sea-crossing']);
+    'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing']);
   const entries = aggregateEntries(state.events.slice(fromIndex).filter(e => priority.has(e.type) && (e.type !== 'movement' || e.passage) && eventKnownToPlayer(state,map,e)).map(e => journalEntry(e,map,state.playerNationId)).filter(Boolean)).sort((a,b)=>b.priority-a.priority);
   state.lastJournalEventIndex = state.events.length; state.turnJournal = entries; state.journal = entries;
   return entries;
