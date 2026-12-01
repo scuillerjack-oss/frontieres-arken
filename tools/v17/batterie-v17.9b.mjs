@@ -154,6 +154,8 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
       const locks = (s.helpMissions || []).map(m => ({ ...m, lockedBefore: aidCountAt(s, m.nationId, m.host) }));
       advanceDayAs(s, day, passive);
       if (invariants) for (const v of earlyAidDepartures(s, locks, s.events.slice(ev), day)) note(v);
+      // V17.16.1 (relecture) : une armée en escale n'est jamais de l'aide — aucune étape ne doit être refusée par le verrou.
+      if (invariants) for (const e of s.events.slice(ev)) if (e.type === 'route-stopped' && /Aide bloquée/.test(String(e.reason))) note(`armée de passage ${e.nationId} retenue à ${e.provinceId} par le verrou d'aide`);
       // Comptes de la partie
       for (const [id, p] of Object.entries(s.provinces)) if (p.ownerId !== before[id]) {
         g.conquestsByQuarter[Math.min(3, Math.floor((day - 1) / quarter))]++;

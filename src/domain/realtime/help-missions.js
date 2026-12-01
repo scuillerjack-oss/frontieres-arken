@@ -188,8 +188,12 @@ export function lockedAt(state, nationId, host) {
   const total = stationedCountAt(state, nationId, host);
   const leaving = (state.orders || []).filter(o => o.kind === 'move' && o.status === 'pending' && o.nationId === nationId && state.provinces[o.fromId]?.ownerId === host && state.provinces[o.toId]?.ownerId !== host)
     .reduce((n, o) => n + COMBAT_TYPES.filter(k => k !== 'warship').reduce((a, k) => a + (o.units?.[k] || 0), 0), 0);
-  const locked = lockDaysLeft(state, nationId, host) ? Math.min(total, Math.max(0, Math.floor(Number(missionOf(state, nationId, host)?.locked ?? total)))) : 0;
-  return { locked, free: Math.max(0, total - leaving - locked) };
+  if (!lockDaysLeft(state, nationId, host)) return { locked: 0, free: Math.max(0, total - leaving) };
+  // Le verrou porte sur un NOMBRE d'unités : l'allié garde toujours au moins le nombre promis, en comptant les troupes en
+  // marche d'une de ses provinces à une autre (aidCountAt). Les stationnées en plus de ce nombre sont libres.
+  const promised = Math.max(0, Math.floor(Number(missionOf(state, nationId, host)?.locked ?? total)));
+  const free = Math.min(Math.max(0, aidCountAt(state, nationId, host) - leaving - promised), Math.max(0, total - leaving));
+  return { locked: Math.max(0, total - leaving - free), free };
 }
 /** Assainit le champ à la lecture d'une sauvegarde. */
 export function sanitizeHelpMissions(copy) {

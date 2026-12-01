@@ -2253,3 +2253,9 @@ le jour suivant), et l'aidant renvoyait souvent des troupes le même jour (va-et
   20 parties joueur `--trahisons` (0 erreur, 0 violation, 0 écart, 21 sauvegardes identiques, 65 guerres forcées →
   79 attaques sur place). L'invariant « aide repartie avant la fin » compte désormais les troupes : un départ n'est fautif que
   s'il laisse chez l'allié moins que les troupes bloquées.
+- **Relecture 2** : le verrou porte sur un **NOMBRE d'unités** — l'allié garde toujours au moins le nombre promis, en comptant
+  l'aide en marche d'une de ses provinces à une autre (`aidCountAt`) ; les troupes stationnées en plus de ce nombre sont libres.
+  Avant, quand l'aide bloquée marchait à l'intérieur de l'allié, une armée de passage arrivant en escale était prise pour
+  elle et retenue. Test de bout en bout (aide déplacée de p07 à p05 pendant la traversée p03 → p07 → p06 → p08) ; nouvel
+  invariant de batterie : aucune étape d'itinéraire refusée par le verrou d'aide.  Batterie après correction : 40 parties (0 erreur, 0 violation, 0 écart de troupes, 80 sauvegardes identiques) et 20 parties
+  joueur `--trahisons` (0 erreur, 0 violation, 0 écart, 34 sauvegardes identiques, 68 guerres forcées → 77 attaques sur place).

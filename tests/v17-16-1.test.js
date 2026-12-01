@@ -260,6 +260,23 @@ test('V17.16.1 (relecture) : une attaque qui passe chez un allié avec une aide 
   assert.equal(s.provinces.p08.ownerId, 'valmorne', 'province ennemie prise');
   assert.equal(stationedAt(s, 'p07', 'valmorne').units.infantry, 30);
 });
+test('V17.16.1 (relecture 2) : l’aide bloquée qui marche chez l’allié ne fait pas retenir l’armée de passage (le verrou porte sur un nombre)', () => {
+  const s = transitGame('valmorne');
+  const before = s.provinces.p08.units.infantry;
+  assert.ok(queueRouteOrder(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p08', units: { infantry: 20 } }).ok);
+  const evs = [];
+  for (let d = 0; d < 90; d++) {
+    if (s.day === 48) assert.ok(queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p07', toId: 'p05', units: { infantry: 30 } }).ok, 'aide déplacée chez l’allié');
+    if (s.day === 50) assert.deepEqual(lockedAt(s, 'valmorne', 'roc-epine').locked <= 30, true);
+    const f = s.events.length; advanceDay(s, map); evs.push(...s.events.slice(f));
+  }
+  assert.equal(evs.filter(e => e.type === 'route-stopped').length, 0, 'aucune étape refusée');
+  assert.equal(evs.filter(e => e.type === 'aid-lock').length, 0);
+  assert.equal(s.provinces.p08.units.infantry, before + 20, 'l’armée de passage arrive');
+  assert.equal(stationedAt(s, 'p05', 'valmorne').units.infantry, 30, 'l’aide reste chez l’allié');
+  // Toujours au moins le nombre promis : l'aide (30, à p05) ne peut pas sortir avant la fin.
+  if (lockDaysLeft(s, 'valmorne', 'roc-epine')) assert.equal(queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p05', toId: 'p03', units: { infantry: 1 } }).ok, false);
+});
 test('V17.16.1 (relecture) : surplus libre, bloquées retenues ; déplacement interne sans relance ; plafond de 180 jours', () => {
   const s = game('surplus', []);
   playerAidAt(s);
