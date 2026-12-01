@@ -130,11 +130,12 @@ export const REALTIME_RULES = freezeDeep({
       heros: { menaceVictims: 2, menaceMemory: 12, coalitionChance: .6, strikeMenaceStrength: .5, warVictims: 2, warMemory: 12, allyVictimChance: .8, defendOwnOnly: true, noVictimAlliance: false },
       // V17.19 (Jack, 01/12/2026 : « sa meilleure arme : alliance maintenue quelques mois, troupes envoyées chez l'allié, puis
       // guerre de l'intérieur » et « multiplier les fausses alliances ») : plus d'alliances (3 alliés, courtise plus tôt et plus
-      // souvent, repos plus court) ; aide piégée (engine/ai.js, traitorPlant) : allié depuis plantAfterPeriods périodes, il envoie
-      // plantShare de ses troupes stationner chez sa marque (au plus plantMaxUnits unités), attend plantWaitDays jours, puis
+      // souvent, repos plus court, belles paroles : chaque proposition baisse de courtCharm la tension de l'autre envers lui ; démasqué, on ne se méfie de lui que distrustPeriods (1 an)
+      // périodes après sa dernière trahison) ; aide piégée (engine/ai.js, traitorPlant) : allié depuis plantAfterPeriods périodes, il envoie
+      // plantShare de ses troupes stationner chez sa marque (au plus plantMaxUnits unités et plantExposure de sa force), attend plantWaitDays jours, puis
       // frappe de l'intérieur si ses troupes prendraient la province (garnison × plantMargin).
-      traitre: { opportunityChance: .2, opportunityRatio: .8, courtChance: .5, courtFromPeriod: [3, 7], busyRatio: .85, calmRatio: .6, maxAllies: 3, restPeriods: [6, 15], peacePeriods: 3,
-        plant: true, plantAfterPeriods: 2, plantShare: .6, plantWaitDays: [30, 75], plantMargin: 1.05, plantMaxUnits: 400 },
+      traitre: { opportunityChance: .2, opportunityRatio: .8, courtChance: .7, courtFromPeriod: [3, 7], busyRatio: .85, calmRatio: .6, maxAllies: 3, restPeriods: [6, 15], peacePeriods: 3,
+        plant: true, plantAfterPeriods: 2, plantShare: .5, plantWaitDays: [20, 50], plantMargin: .8, plantMaxUnits: 400, plantExposure: .5, courtCharm: 10, distrustPeriods: 12 },
       // V17.9b : le Bâtisseur recrute moins en paix (85 % des fenêtres sautées) et garde 60 or (il gagnait 1 partie sur 3).
       // V17.17 (Jack : face à une nation extrêmement dangereuse, il peut s'allier, par exemple avec le Héros, pour la contrer) :
       // dangerProvinces : provinces tenues qui font une nation « extrêmement dangereuse » ; dangerChance : chance par période de

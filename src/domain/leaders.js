@@ -325,7 +325,11 @@ function againstThreat(state, target, from) {
 export function acceptsAlliance(state, target, from) {
   const arch = archetypeOf(state, target);
   if (!arch || state.controllers?.[target] !== 'ai') return true;
-  const t = getTension(state, target, from), fromRevealedTraitor = state.leaders?.[from]?.revealed && state.leaders[from].archetype === 'traitre';
+  // V17.19 (temps réel ; Jack : le Traître « multiplie les fausses alliances ») : un Traître démasqué n'inspire la méfiance que
+  // `distrustPeriods` périodes après sa dernière trahison (1 an) ; ensuite on l'oublie, et il peut de nouveau séduire.
+  const distrust = RULES.realtime?.ai?.personality?.traitre?.distrustPeriods;
+  const t = getTension(state, target, from), fromRevealedTraitor = state.leaders?.[from]?.revealed && state.leaders[from].archetype === 'traitre'
+    && !(state.mode === 'realtime' && distrust && !recentAggressions(state, distrust).some(a => a.attacker === from && a.reason === 'betrayal'));
   const aggressor = recentAggressions(state, 10).some(a => a.attacker === from);
   switch (arch) {
     case 'traitre': return true;

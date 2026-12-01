@@ -9,7 +9,7 @@ import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { scaleTurn } from '../game-length.js';
 import { humanSpared, levelOf } from '../difficulty.js';
 import {
-  HOSTILITY_WARNING, aliveNations, archetypeOf, chance, charmOf, ensureLeaders, getTension, pickFrom, provokers,
+  HOSTILITY_WARNING, addTension, aliveNations, archetypeOf, chance, charmOf, ensureLeaders, getTension, pickFrom, provokers,
   recentAggressions, reputation, strengthOf
 } from '../leaders.js';
 import { neighbors } from '../talk.js';
@@ -308,14 +308,24 @@ function aiDiplomacy(state, map, id, arch, targets, helpTargets = new Set()) {
     const rt = isRealtime(state), allies = alive.filter(x => pairTreaty(state, id, x, 'alliance')).length;
     if (arch === 'traitre') {
       const t = traitorState(state, map, id);
-      if (n === t.mark && state.turn >= 2 && state.turn < t.strikeTurn) propose(n, 'alliance');
+      if (n === t.mark && state.turn >= 2 && state.turn < t.strikeTurn) {
+        const asked = (state.orders || []).length;
+        propose(n, 'alliance');
+        if (rt && (state.orders || []).length > asked && PERS().traitre.courtCharm) addTension(state, n, id, -PERS().traitre.courtCharm, 'traitor-charm'); // V17.19
+      }
       else if (rt) {
         // V17.5b : il « s'allie » volontiers contre un ennemi commun (la menace publique, ou une nation avec qui il est en
         // guerre) : Héros, joueur, Bâtisseur… selon l'occasion. Chaque alliance est une trahison possible plus tard.
         const C = PERS().traitre, menace = publicMenace(state, id);
         const common = alive.some(x => x !== n && (x === menace || pairWar(state, id, x)) && pairWar(state, n, x));
         if (state.turn >= between(state, C.courtFromPeriod, 'traitor-court-from', id) && allies < C.maxAllies && reachable(state, map, id, n) && getTension(state, id, n) < (common ? 55 : 40)
-          && chance(state, 'traitor-court', state.turn, id, n) < temper(state, id, 'court', C.courtChance) * (common ? 1.6 : 1)) propose(n, 'alliance');
+          && chance(state, 'traitor-court', state.turn, id, n) < temper(state, id, 'court', C.courtChance) * (common ? 1.6 : 1)) {
+          // V17.19 (Jack : « multiplier les fausses alliances ») : il enrobe chaque proposition de belles paroles — la tension de
+          // l'autre envers lui baisse de courtCharm, même s'il refuse : la fois suivante, il dira peut-être oui.
+          const asked = (state.orders || []).length;
+          propose(n, 'alliance');
+          if ((state.orders || []).length > asked && C.courtCharm) addTension(state, n, id, -C.courtCharm, 'traitor-charm');
+        }
       } else if (state.turn >= scaleTurn(state, 10) && allies < 2 && reachable(state, map, id, n) && getTension(state, id, n) < 40 && chance(state, 'traitor-court', state.turn, id, n) < .35) propose(n, 'alliance');
     }
     // V17.17 (temps réel) : remplacé par la règle des 2 victimes ci-dessous (une agression isolée ne déclenche plus d'alliance).
@@ -573,7 +583,7 @@ function insideWins(state, nationId, provinceId, margin) {
   let defense = provinceForce(state.provinces[provinceId]);
   for (const e of (state.stationed || []).filter(x => x.provinceId === provinceId && x.nationId !== nationId)) defense = mergeForce(defense, legacyForce(e));
   defense.units.warship = 0; defense.wounds.warship = 0;
-  return resolveCombat({ attacker: mine, defender: scaleForce(defense, Math.max(1, margin)), fortLevel: state.provinces[provinceId].buildings.fort || 0, mode: 'land', fortBreach: fortBreach(state, provinceId) }).captured;
+  return resolveCombat({ attacker: mine, defender: scaleForce(defense, margin), fortLevel: state.provinces[provinceId].buildings.fort || 0, mode: 'land', fortBreach: fortBreach(state, provinceId) }).captured;
 }
 /**
  * V17.19 (Jack, 01/12/2026 : « le Traître doit utiliser sa meilleure arme : alliance maintenue quelques mois, troupes envoyées
@@ -602,16 +612,20 @@ function traitorPlant(state, map, id, owned) {
       if (r.ok) { state.orders.find(o => o.id === r.orderId).war = true; mem.strikeTurn = state.turn; mem.plantedDay = null; state.ai.rtStats ||= {}; state.ai.rtStats.traitorPlants = (state.ai.rtStats.traitorPlants || 0) + 1; return 'strike'; }
       return null;
     }
-    if (ripe.length || stationedCountAt(state, id, mark) >= C.plantMaxUnits) return 'wait';
+    const abroad = (state.stationed || []).filter(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === mark).reduce((n, e) => n + combatValue(legacyForce(e)), 0);
+    if (ripe.length || stationedCountAt(state, id, mark) >= C.plantMaxUnits || abroad >= C.plantExposure * strengthOf(state, id)) return 'wait';
   } else mem.plantedDay = null;
   if ((state.orders || []).some(o => o.kind === 'move' && o.status === 'pending' && o.nationId === id && state.provinces[o.toId]?.ownerId === mark)
     || [...(state.marches || []), ...(state.transports || [])].some(x => x.nationId === id && !x.returning && state.provinces[x.toId]?.ownerId === mark)) return 'wait';
-  // Où « aider » : la capitale si on l'atteint, sinon la province de la marque la moins gardée à portée.
+  // Où « aider » : là où ses troupes sont déjà, sinon la province de la marque la moins gardée à portée (la capitale d'abord si
+  // elle n'est pas plus gardée que ce qu'il peut y envoyer).
   const capital = state.nations[mark]?.capitalId;
   const options = owned.flatMap(p => legalDestinations(map, state, p.id).filter(d => state.provinces[d.id]?.ownerId === mark && !isMysteryIsland(d.id)).map(d => ({ from: p, to: d.id })));
   if (!options.length) return null;
   const value = pid => combatValue(garrisonForce(state, pid));
-  options.sort((a, b) => Number(inside.includes(b.to)) - Number(inside.includes(a.to)) || Number(b.to === capital) - Number(a.to === capital) || value(a.to) - value(b.to)
+  const sent = x => C.plantShare * combatValue({ units: availableForces(state, x.from.id) });
+  const capFirst = x => x.to === capital && value(x.to) <= sent(x) ? 1 : 0;
+  options.sort((a, b) => Number(inside.includes(b.to)) - Number(inside.includes(a.to)) || capFirst(b) - capFirst(a) || value(a.to) - value(b.to)
     || combatValue({ units: availableForces(state, b.from.id) }) - combatValue({ units: availableForces(state, a.from.id) }) || a.to.localeCompare(b.to) || a.from.id.localeCompare(b.from.id));
   for (const x of options) {
     const available = availableForces(state, x.from.id);
