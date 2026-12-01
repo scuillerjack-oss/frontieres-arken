@@ -243,10 +243,17 @@ function navalEncounters(state) {
   state.transports = state.transports.filter(convoyAlive);
 }
 /**
- * Escorte arrivée dans une province SANS port construit : les navires ne peuvent pas y mouiller ; ils repartent
- * aussitôt en convoi vers leur port de départ (même route, même durée). Avec un port construit, ils restent.
+ * Tour par tour : escorte arrivée dans une province SANS port construit : les navires ne peuvent pas y mouiller ; ils
+ * repartent aussitôt en convoi vers leur port de départ (même route, même durée). Avec un port construit, ils restent.
+ * Temps réel (V17.18.1) : ils restent toujours.
  */
 export function dockEscort(state, map, provinceId, nationId, homeId, lane, turns) {
+  // V17.18.1 (bêta de Jack : « lorsqu'on attaque une nation, les navires de guerre repartent d'où ils viennent, ce qui fait
+  // perdre un temps considérable ; il faudrait qu'ils restent dans le port qu'ils viennent de prendre ») : en temps réel,
+  // l'escorte reste TOUJOURS au point de port où elle arrive (port construit ou non), pour le joueur comme pour les IA.
+  // Elle peut en repartir par mer quand on veut (embarquement depuis tout point de port possédé, V13). Défaite : les
+  // survivants rembarquent et rentrent comme avant (turnBack). Le tour par tour garde la règle V10 / V13.
+  if (state.mode === 'realtime') return;
   const p = state.provinces[provinceId];
   if (!p || p.ownerId !== nationId || p.buildings?.port || !(p.warships > 0)) return;
   if (state.provinces[homeId]?.ownerId !== nationId) return; // port de départ perdu : les navires restent à l'ancre

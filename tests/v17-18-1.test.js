@@ -125,3 +125,53 @@ test('V17.18.1 bug 2 : refus visibles dans la fenêtre ouverte ; fiche non rempl
   const build = sheet.slice(sheet.indexOf('function openBuild(){'));
   assert.match(build, /provinceId:where,type/);
 });
+
+// --- Bug 3 : navires de guerre qui repartent après une victoire ------------------------------------------------------------
+// Cause : dockEscort (convoys.js) renvoyait l'escorte vers son port de départ dès que le point de port conquis n'avait pas de
+// port CONSTRUIT (règle V10 / V13). En temps réel, l'escorte reste désormais sur place ; défaite : retour comme avant.
+import { advanceDay, executePendingOrders } from '../src/domain/realtime/day.js';
+import { queueMoveOrder } from '../src/domain/engine/orders.js';
+
+const NATIONS = ['valmorne', 'roc-epine', 'noireflamme', 'oroel', 'aurel'];
+function naval({ attacker = 'valmorne', defender = 'roc-epine', from = 'p03', to = 'p07', garrison = 20, troops = 600, ships = 3 } = {}) {
+  const s = createRealtimeGame({ map, playerNationId: 'valmorne', seed: 'v17-18-1-mer' });
+  for (const id of NATIONS) { s.controllers[id] = 'human'; s.nations[id].food = { reserve: 1e12 }; }
+  const a = s.provinces[from], d = s.provinces[to];
+  a.ownerId = attacker; a.buildings.port = 1; a.warships = ships; a.units = { infantry: troops + 50, cavalry: 0, armor: 0, artillery: 0 }; a.wounds = {};
+  d.ownerId = defender; d.buildings.port = 0; d.buildings.fort = 0; d.warships = 0; d.units = { infantry: garrison, cavalry: 0, armor: 0, artillery: 0 }; d.wounds = {};
+  s.diplomacy.wars.push({ participants: [attacker, defender], active: true, started: s.turn });
+  const r = queueMoveOrder(s, map, { nationId: attacker, fromId: from, toId: to, units: { infantry: troops }, warships: ships });
+  assert.equal(r.ok, true, r.error); executePendingOrders(s, map);
+  return { s, attacker, from, to };
+}
+const playUntil = (s, done, max = 400) => { const d0 = s.day; while (!done() && s.day - d0 < max) advanceDay(s, map); return done(); };
+const shipsHome = (s, nationId, to) => (s.transports || []).filter(t => t.nationId === nationId && t.returning && t.fromId === to && (t.warships || 0) > 0);
+
+for (const who of ['valmorne', 'aurel']) {
+  test(`V17.18.1 bug 3 : victoire par la mer (${who === 'valmorne' ? 'joueur' : 'IA'}) — les navires de guerre restent dans le port conquis, sans port construit`, () => {
+    const { s, attacker, to } = naval({ attacker: who });
+    const won = playUntil(s, () => s.provinces[to].ownerId === attacker && !(s.battles || []).some(b => b.provinceId === to));
+    assert.ok(won, 'la province est prise');
+    assert.equal(s.provinces[to].buildings.port, 0, 'aucun port construit');
+    assert.ok(s.provinces[to].warships > 0, `les navires sont restés à quai (${s.provinces[to].warships})`);
+    assert.equal(shipsHome(s, attacker, to).length, 0, 'aucun convoi de retour avec les navires');
+    // Ils restent disponibles pour repartir tout de suite par mer depuis ce point de port.
+    advanceDay(s, map); advanceDay(s, map);
+    assert.ok(s.provinces[to].warships > 0);
+  });
+}
+
+test('V17.18.1 bug 3 : défaite par la mer — les survivants (navires compris) rentrent à leur port de départ comme avant', () => {
+  const { s, attacker, from, to } = naval({ garrison: 600, troops: 300, ships: 3 });
+  const e0 = s.events.length;
+  assert.ok(playUntil(s, () => s.events.slice(e0).some(e => e.type === 'convoy-arrived' && e.nationId === attacker && e.returning)), 'le convoi de retour arrive');
+  assert.notEqual(s.provinces[to].ownerId, attacker, 'la défense a tenu');
+  assert.ok(s.events.slice(e0).some(e => e.type === 'battle-retreat' && e.nationId === attacker && e.reason === 'repelled' && e.toId === from));
+  assert.ok(s.provinces[from].warships > 0, 'les navires sont rentrés au port de départ');
+  assert.equal(s.provinces[to].warships || 0, 0);
+});
+
+test('V17.18.1 bug 3 : règle écrite dans dockEscort (temps réel seulement ; tour par tour inchangé)', () => {
+  const src = read('src/domain/engine/convoys.js');
+  assert.match(src, /export function dockEscort\(state, map, provinceId, nationId, homeId, lane, turns\) \{[\s\S]{0,700}if \(state\.mode === 'realtime'\) return;/);
+});
