@@ -2281,7 +2281,7 @@ le jour suivant), et l'aidant renvoyait souvent des troupes le même jour (va-et
 - **Conquérant** : il choisit des combats qu'il peut gagner — une nation protégée par un allié plus fort que lui (alliances
   publiques) n'est pas une proie ; en dehors de ça, toute nation à sa portée est une proie possible (il veut la carte) ;
   il commence à 4-7 périodes (avant 1-3 : il attaquait avec son armée de départ et la perdait) ; il ne craint pas les ports
-  voisins d'une capitale (marge +0,1 au lieu de +0,35) ; au plus 1 allié. Test V17.5b rétabli : « le Conquérant attaque le
+  voisins d'une capitale (marge +0,1 au lieu de +0,35) ; pas de limite d'alliés effective (`maxAllies` 9). Test V17.5b rétabli : « le Conquérant attaque le
   plus » (et « le Bâtisseur le moins »), même mesure (40 parties de 7 ans).
 - **Bâtisseur** : bâtir reste sa priorité. Face à une nation « extrêmement dangereuse » (au moins 10 provinces = l'équivalent
   de 2 nations conquises en plus des siennes ; joueur compris), il propose son alliance (le Héros et ceux qu'elle combat
@@ -2300,7 +2300,7 @@ le jour suivant), et l'aidant renvoyait souvent des troupes le même jour (va-et
   autres nations : or de départ (+5 Roc-Épine, +45 Noireflamme, +30 Oroël, +15 Solmara ; `RULES.realtime.start.nation[id].gold`).
   Des fantassins en plus aux ports (essai) donnaient 18-23 %, mais rendaient tous les débarquements plus durs et le
   Conquérant ne passait plus en tête : écarté.
-- **Tutoriel** (`TUTO_VERSION` 190, 36 étapes) : obligatoire au premier lancement (jamais proposé et aucune partie : il
+- **Tutoriel** (`TUTO_VERSION` 190, 37 étapes, dont « L'aide reste sur place » pour la V17.16.1 ; le temps passé dans le tutoriel ne compte plus pour le minuteur des pubs) : obligatoire au premier lancement (jamais proposé et aucune partie : il
   démarre tout seul ; « Nouvelle partie » le reprend tant qu'il n'est pas fini ; un joueur qui avait déjà une partie se le voit
   seulement proposer) ; rejouable depuis l'accueil (« Tutoriel (mis à jour) » quand une version plus récente existe) et ⚙.
   Mis à jour : capitale à l'intérieur des terres, vitesse (1 jour par seconde, ×2 Premium = 2 jours par seconde), un port par

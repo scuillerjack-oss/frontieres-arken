@@ -284,3 +284,8 @@ test('V17.17 bonus juste : Valmorne sans bonus (elle gagnait le plus), or de dé
   const base = s.nations.valmorne.treasury;
   for (const id of ['roc-epine', 'noireflamme', 'oroel', 'aurel']) assert.equal(s.nations[id].treasury, base + S[id].gold, id);
 });
+
+test('V17.17 relecture : le temps du tutoriel ne compte pas pour le minuteur des pubs (pas de pub imposée juste après)', () => {
+  const ui = readFileSync(new URL('../src/presentation/ui/ad-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /running: onScreen && running && !inTutorialNow\(\)/);
+});
