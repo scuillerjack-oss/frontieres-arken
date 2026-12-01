@@ -136,7 +136,7 @@ test('R3 : VIVRES entiers partout (922,5 → 922), moteur inchangé (centièmes)
 test('R4 : noms de nations dans l’étage du fond (#mapBase) ; drapeaux, étoiles, pastilles, « ? » et icônes au-dessus, copies comprises', () => {
   const ui = readSource('app.js');
   assert.match(ui, /base\.append\(nationNameLayer\(\)\);world\.append\(\.\.\.routeLayer,labelLayer,convoyLayer\);/);
-  assert.match(ui, /svg\.replaceChildren\(defs,base,\.\.\.wrapUses\('#mapBase'\),world,\.\.\.wrapUses\('#mapWorld'\)\);/, 'tous les fonds (et leurs noms) avant tous les dessus');
+  assert.match(ui, /svg\.replaceChildren\(defs,(seaBackdrop\(\),)?base,\.\.\.wrapUses\('#mapBase'\),world,\.\.\.wrapUses\('#mapWorld'\)\);/, 'tous les fonds (et leurs noms) avant tous les dessus');
   assert.match(ui, /querySelector\('#mapBase'\)\?\.setAttribute\('class',`detail-\$\{level\}`\)/, 'niveaux de détail sur les deux étages');
   assert.match(ui, /hit\.closest\('#mapWorld,#mapBase'\)/, 'toucher une copie : rejoué sur la province');
   // Boutons d'interface au-dessus de la carte, fond opaque (un nom ne transparaît plus à travers ⚙).

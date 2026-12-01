@@ -313,7 +313,7 @@ test('interface : récapitulatif, fenêtre après le journal et avant les propos
   assert.match(flow, /balloonOrderText\(o/);
   const ui = readSource('src/presentation/ui/balloon-ui.js');
   for (const label of ['Détruire', 'Laisser passer', 'Annuler']) assert.ok(ui.includes(label), label);
-  assert.match(readSource('src/presentation/ui/province-sheet.js'), /balloonBuildCard\(selected\)/);
+  assert.match(readSource('src/presentation/ui/province-sheet.js'), /balloonBuildCard\((selected|where)\)/);
   assert.match(readSource('src/presentation/ui/map-view.js'), /balloonLayer\(\)/);
   const help = TUTORIAL_GUIDE.find(x => x.id === 'balloon');
   assert.ok(help && help.text.length <= 280);

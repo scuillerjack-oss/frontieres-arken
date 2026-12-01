@@ -741,3 +741,5 @@ body.rt-on .live-line{font-size:.74rem;line-height:1.22;-webkit-line-clamp:2}
 
 /* V17.18.1 : message éphémère affiché DANS la fenêtre ouverte (sinon caché sous la fenêtre modale : refus invisible). */
 #toast.in-dialog{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;transform:translateX(-50%)!important;max-width:calc(100vw - 28px)!important;z-index:50!important}
+/* V17.18.1 : bulle d'aide sous le bandeau de déplacement / redirection / groupe (ne le cache plus). */
+#tutorialBubble.below-banner{top:var(--below)!important;bottom:auto!important;max-height:calc(100dvh - var(--below) - 12px)!important;overflow:auto}

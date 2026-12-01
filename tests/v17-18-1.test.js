@@ -175,3 +175,11 @@ test('V17.18.1 bug 3 : règle écrite dans dockEscort (temps réel seulement ; t
   const src = read('src/domain/engine/convoys.js');
   assert.match(src, /export function dockEscort\(state, map, provinceId, nationId, homeId, lane, turns\) \{[\s\S]{0,700}if \(state\.mode === 'realtime'\) return;/);
 });
+
+// --- Signalé par l'équipe V17.18 : la bulle d'aide cachait le bandeau « Rediriger » / déplacement / groupe --------------------
+test('V17.18.1 : la bulle d’aide se place sous le bandeau de déplacement quand il est affiché', () => {
+  const tuto = read('src/presentation/ui/tutorials.js'), css = read('v5.css');
+  assert.match(tuto, /bubble\.classList\.toggle\('below-banner',Boolean\(under\)\)/);
+  assert.match(tuto, /mo\.observe\(banner,\{attributes:true,attributeFilter:\['hidden'\]\}\)/);
+  assert.match(css, /#tutorialBubble\.below-banner\{top:var\(--below\)!important;bottom:auto!important/);
+});
