@@ -46,7 +46,7 @@ export { answerSeaContact, pendingSeaContacts, seaContactPending } from './engin
 export { createRealtimeGame } from './realtime/create.js';
 // V17.13 : itinéraires en un seul ordre, attaques communes et points de rassemblement, issue probable d'une attaque.
 export { planItinerary, queueRouteOrder, reachableProvinces, STOPOVER_DAYS } from './realtime/itinerary.js';
-export { allyContribution, attackForecast, exactTravelDays, groupedAttacksOf, jointAllies, planGroup, planGroupedAttack, queueGroup, queueGroupedAttack, ralliesOf, rallyPointFor, waitingDeparture } from './realtime/joint.js';
+export { allyContribution, attackForecast, exactTravelDays, groupedAttacksOf, hasDueOrders, jointAllies, planGroup, planGroupedAttack, queueGroup, queueGroupedAttack, ralliesOf, rallyPointFor, waitingDeparture } from './realtime/joint.js';
 export { homeDanger, lockDaysLeft, lockedAt, missionOf, stationedCountAt } from './realtime/help-missions.js'; // V17.16.1
 // V17.8 : fin de partie et classement à points du temps réel.
 export { famineTotal, nationScore, nextRankingDay, noFamineDays, rankingSnapshot, realtimeRanking, refreshRanking, troopGold } from './realtime/ranking.js';

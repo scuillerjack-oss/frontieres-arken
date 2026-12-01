@@ -15,7 +15,7 @@
 import { LAND_UNIT_TYPES, RULES } from '../../domain/constants.js';
 import {
   advanceDay, currentGoal, executePendingOrders, formatDate, incomeFor, peaceOfferPending, planRedirect, movingArmy, proposalsToAnswer, queueRedirectOrder, recallConvoy, recallMarch,
-  redirectDestinations, seaContactPending, exactTravelDays
+  redirectDestinations, seaContactPending, exactTravelDays, hasDueOrders
 } from '../../domain/game-engine.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { seaFatePopups } from '../alliances-view.js';
@@ -425,7 +425,8 @@ export function syncRealtime() {
   // V17.9 (relecture) : le début des événements est pris AVANT les ordres exécutés par l'interface : leurs avis (phare,
   // annulations, guerre déclarée…) passent eux aussi par les bandeaux (collectBanners) et les missions.
   const eventStart = state.events.length;
-  if ((state.orders || []).some(o => o.status === 'pending')) { executePendingOrders(state, map); changed = true; saveFor('order'); }
+  // V17.18 (relecture) : un ordre de groupe ⚑ qui attend son jour de départ ne relance pas l'exécution (ni une sauvegarde) à chaque image.
+  if (hasDueOrders(state)) { executePendingOrders(state, map); changed = true; saveFor('order'); }
   const days = dueDays(clock, t);
   // V17.8 : la boucle s'arrête dès qu'une offre de paix générale arrive (elle doit toujours être montrée, temps arrêté).
   const dayBefore = state.day;
