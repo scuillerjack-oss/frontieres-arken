@@ -2126,3 +2126,86 @@ partaient attaquer l'autre (entrer chez quelqu'un = guerre). Rien n'était prév
 - **Tests** : `tests/v17-16-rencontres.test.js` (ennemis sens opposés → combat une fois ; alliés → rien ; neutres joueur →
   rencontre en attente et temps arrêté ; « Engager » → guerre + combat ; « Laisser passer » → rien ; deux IA neutres → rien ;
   sauvegarde/rechargement avec rencontre en attente ; terre ennemis/alliés ; branchements de l'interface).
+
+## V17.17 — caractères, rencontre en mer, bonus juste, tutoriel obligatoire (retours de Jack du 30/11/2026, 20 h 57)
+
+> **Règle (Jack, 30/11/2026) : chaque nouvelle version met le tutoriel à jour** (`src/presentation/tutorial.js`), et monte
+> `TUTO_VERSION`. Le tutoriel est obligatoire au premier lancement : un joueur qui ne le comprend pas désinstalle le jeu.
+
+**Ce qui a été fait.**
+- **Héros** (`engine/ai.js` `heroFoe`, `realtime/personalities.js` `warmonger`) : réglage V17.16 retiré (3 victimes, 35 %, 80 %
+  → 2, 60 %, 50 %). Nouvelle règle : une nation en guerre contre au moins **2 nations qu'elle a attaquées** — en même temps,
+  ou l'une après l'autre dans l'année (12 périodes) —, joueur compris, est « belliqueuse ». Le Héros intervient contre elle :
+  guerre déclarée ouvertement (s'il a au moins 50 % de sa force, ou si une victime est son alliée ; 60 % de chances par
+  période ; Facile : il lui faut 80 %, Difficile 45 %), alliance proposée à chaque victime (80 % par période). Une riposte
+  n'est jamais une agression : le Héros qui intervient ne devient pas belliqueux. Pour une agression **isolée** contre un
+  tiers, il ne riposte plus que si la victime est lui-même ou un allié **au moment de l'agression** (avant : tout agresseur
+  récent ; c'est ce qui faisait éliminer le Conquérant en 9 mois). Le Héros accepte plus facilement une alliance (tension
+  jusqu'à 55) quand une nation belliqueuse ou dangereuse menace.
+- **Traître** : vérifié — il propose des alliances qu'il rompt lui-même (test sur parties simulées). Renforcé : son coup porté,
+  il se fait oublier (demande la paix à ses victimes après 3 périodes), pour mieux courtiser une nouvelle victime. Effet sur
+  100 parties : 6,3 alliances et 5,0 ruptures par lui-même par partie (avant 5,5 et 4,7) ; ses guerres ne s'éternisent plus.
+- **Conquérant** : il choisit des combats qu'il peut gagner — une nation protégée par un allié plus fort que lui (alliances
+  publiques) n'est pas une proie ; en dehors de ça, toute nation à sa portée est une proie possible (il veut la carte) ;
+  il commence à 4-7 périodes (avant 1-3 : il attaquait avec son armée de départ et la perdait) ; il ne craint pas les ports
+  voisins d'une capitale (marge +0,1 au lieu de +0,35) ; au plus 1 allié. Test V17.5b rétabli : « le Conquérant attaque le
+  plus » (et « le Bâtisseur le moins »), même mesure (40 parties de 7 ans).
+- **Bâtisseur** : bâtir reste sa priorité. Face à une nation « extrêmement dangereuse » (au moins 10 provinces = l'équivalent
+  de 2 nations conquises en plus des siennes ; joueur compris), il propose son alliance (le Héros et ceux qu'elle combat
+  d'abord, jusqu'à 3 alliés).
+- **Difficulté** : Facile — le Conquérant attend son délai de guerre (+8 périodes), le Héros exige plus de force, le Traître
+  n'attaque jamais en mer après « Laisser passer » ; Difficile — marges un peu plus basses. Mêmes règles pour le joueur.
+- **Rencontre en mer** (`engine/convoys.js` `seaAmbushReason`) : après « Laisser passer », le dirigeant IA de l'autre convoi
+  peut attaquer quand même — Conquérant (dès sa période de guerre, flotte ≥ 0,85 × la vôtre, marge du niveau comprise),
+  Traître opportuniste (2 fois votre flotte ou convoi sans escorte, une fois sur deux, jamais en Facile ; il rompt même une
+  trêve), Héros (seulement si vous êtes belliqueux), Bâtisseur jamais ; toujours avec des navires de guerre. Guerre
+  (`ensureWar`, trahison si trêve récente) et bataille navale tout de suite (règles existantes). Journal : « ⚔ Vous aviez
+  laissé passer le convoi de Roc-Épine, mais il attaque quand même le vôtre en pleine mer (…) : Roc-Épine vous déclare la
+  guerre, bataille navale. » ; bandeau et toast ; la fenêtre prévient que l'autre peut attaquer quand même.
+- **Valmorne, bonus juste** : mesuré sans aucun bonus, Valmorne n'est pas lésée — elle gagnait le plus (29 % sur 100 parties,
+  la moins éliminée ; joueur scripté sur Valmorne : rang moyen 3,1 comme les autres). Le bonus juste compense donc les 4
+  autres nations : or de départ (+5 Roc-Épine, +45 Noireflamme, +30 Oroël, +15 Solmara ; `RULES.realtime.start.nation[id].gold`).
+  Des fantassins en plus aux ports (essai) donnaient 18-23 %, mais rendaient tous les débarquements plus durs et le
+  Conquérant ne passait plus en tête : écarté.
+- **Tutoriel** (`TUTO_VERSION` 190, 36 étapes) : obligatoire au premier lancement (jamais proposé et aucune partie : il
+  démarre tout seul ; « Nouvelle partie » le reprend tant qu'il n'est pas fini ; un joueur qui avait déjà une partie se le voit
+  seulement proposer) ; rejouable depuis l'accueil (« Tutoriel (mis à jour) » quand une version plus récente existe) et ⚙.
+  Mis à jour : capitale à l'intérieur des terres, vitesse (1 jour par seconde, ×2 Premium = 2 jours par seconde), un port par
+  nation relié à toutes, itinéraire en un seul ordre (nouvelle étape), issue probable avant d'attaquer, 40 / 60 / 80 jours de
+  mer, « ⚠ Attention, troupes détectées » (nouvelle étape), attaque commune et point de rassemblement ⚑ (nouvelle étape).
+- Batterie (`tools/v17/batterie-v17.9b.mjs`) : `--difficulte=`, assauts par caractère, interventions du Héros, alliances du
+  Bâtisseur contre un dangereux, alliances et ruptures du Traître. Tour par tour inchangé (empreintes identiques).
+
+**Mesures (100 parties de 15 ans, IA seules, mêmes graines `v1717`, avant = V17.16).**
+
+| | Avant (V17.16) | Après (V17.17) |
+|---|---|---|
+| Victoires par nation (Val / Roc / Noir / Oroël / Sol) | 25 / 21 / 18 / 21 / 15 % | 25 / 16 / 25 / 16 / 18 % |
+| Victoires par caractère (Héros / Bât / Traître / Conq) | 47 / 26 / 19 / 8 % | 56 / 21 / 19 / 4 % |
+| Assauts par nation (Conq / Traître / Héros / Bât) | 11,0 / 25,8 / 12,2 / 11,0 | 9,4 / 18,2 / 10,4 / 12,1 |
+| Assauts par année de vie (idem) | 1,67 / 2,35 / 0,91 / 0,78 | 1,12 / 1,69 / 0,72 / 0,84 |
+| Interventions du Héros par partie (guerres / alliances) | 0,47 / 0,61 | 0,54 / 0,86 |
+| Alliances du Bâtisseur contre un dangereux / partie | 0,07 | 0,34 |
+| Traître : alliances / ruptures par lui-même / trahisons | 5,5 / 4,7 / 4,96 | 6,3 / 5,0 / 5,30 |
+| Éliminations / partie (Conq / Traître / Héros / Bât) | 2,21 (102 / 77 / 25 / 17) | 2,03 (98 / 84 / 10 / 11) |
+| Parties avec une élimination avant 2 ans | 43 | 28 |
+
+40 parties de 7 ans (mesure du test V17.5b), assauts par nation (Conq / Traître / Héros / Bât) : avant 5,8 / 13,4 / 7,6 / 7,2 ;
+après **7,2** / 5,8 / 6,1 / 4,6.
+
+Par niveau (après ; avant entre parenthèses) — victoires par nation Val / Roc / Noir / Oroël / Sol :
+Facile 27 / 15 / 18 / 20 / 20 % (25 / 17 / 21 / 13 / 24) ; Difficile 20 / 24 / 18 / 19 / 19 % (22 / 30 / 17 / 17 / 14) ;
+avec joueur scripté (IA Normale, nation tournante) 22 / 18 / 20 / 21 / 19 % (28 / 27 / 21 / 12 / 12). Joueur scripté, par
+nation jouée (20 parties chacune) : Valmorne 6 victoires, rang moyen 2,8 (avant 3 victoires, rang 3,1). Assauts du Conquérant
+par nation : Facile 8,3 (Traître 8,1), Difficile 10,2 (Traître 20,3). Invariants (100 parties) : 0 violation, 200 sauvegardes
+relues identiques.
+
+**Objectifs non atteints, dit franchement.**
+- Sur des parties de 15 ans, le **Traître lance toujours plus d'attaques que le Conquérant** (18,2 contre 9,4), même par année
+  de vie : le Conquérant est éliminé dans ~80 % des parties (il attaque, donc il se fait des ennemis), le Traître vit et frappe
+  ses anciens alliés, dont il connaît les garnisons. Le Conquérant n'est premier que sur 7 ans (le test).
+- **Victoires par nation 16-25 %** en Normal (objectif 17-23 %) ; Facile, Difficile et avec joueur sont dans 15-27 %. Sur
+  100 parties, l'écart dû au hasard est d'environ ±4 points : chaque réglage déplace les nations « au hasard » de cet ordre
+  (même 5 or d'écart). Valmorne n'est lésée dans aucune mesure.
+- Le **Héros gagne plus d'une partie sur deux** (56 %, avant 47 %) : sa nouvelle règle d'intervention le rend plus fort.
+  À rééquilibrer dans une prochaine version si Jack le veut.
