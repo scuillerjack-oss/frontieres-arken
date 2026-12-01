@@ -24,7 +24,7 @@ import {
 } from '../realtime-clock.js';
 import {
   arrivalText, compositionText, dateText, durationText, eventBanners, famineReminder, incomingBanners, monthlyIncomeText, proposalBanners, seaBanners,
-  redirectSummary, tickerText, tokenSheet, visibleBanners
+  redirectSummary, refreshAllowed, tickerText, tokenSheet, visibleBanners
 } from '../realtime-view.js';
 import { $, nation, province, toast } from './base.js';
 import { openBalloon } from './balloon-ui.js';
@@ -386,6 +386,13 @@ function drawHud() {
   if (el && (el.textContent !== rate || el.hidden)) { el.textContent = rate; el.hidden = false; el.closest('.hud-stat')?.setAttribute('aria-label', `Trésor : revenu ${rate.replace('/mois', ' or par mois')}`); }
   drawFoodHud(); // V17.4 : réserve de vivres et « +N/j » dans l'emplacement #foodStat
 }
+// V17.18.1 : doigts posés sur l'écran (toute la page, en capture) — voir refreshAllowed (realtime-view.js).
+const press = { down: 0, lastDown: 0, lastUp: 0, ids: new Set() };
+let refreshDue = false;
+function trackPress() {
+  addEventListener('pointerdown', e => { press.ids.add(e.pointerId); press.down = press.ids.size; press.lastDown = now(); }, { capture: true, passive: true });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { press.ids.delete(e.pointerId); press.down = press.ids.size; press.lastUp = now(); }, { capture: true, passive: true });
+}
 function refresh() {
   render();
   liveEtas(); // V17.18
@@ -432,7 +439,9 @@ export function syncRealtime() {
   // V17.16 : sur une rencontre en mer à décider (« Attention, troupes détectées »), advanceDay n'avance plus (moteur).
   for (let i = 0; i < days && !state.gameOver && !peaceOfferPending(state); i++) advanceDay(state, map);
   let months = 0; for (let d = dayBefore + 1; d <= state.day; d++) if ((d - 1) % 30 === 0) months++; // V17.9 : mois de jeu joués (missions)
-  if (days || changed) refresh();
+  // V17.18.1 : le redessin quotidien attend que le doigt soit levé (sinon le bouton touché disparaît sous le doigt).
+  if (days || changed) refreshDue = true;
+  if (refreshDue && refreshAllowed(press, t)) { refreshDue = false; refresh(); }
   if (days || changed) collectBanners(state.events.slice(eventStart));
   // V17.9 : missions des Atouts en temps réel (jamais dans le tutoriel) : faits du joueur et mois de jeu joués.
   if ((days || changed) && !isTutorial(state)) { const fresh = state.events.slice(eventStart); for (let k = 0; k < months; k++) fresh.push({ type: 'month-played' }); if (fresh.length) trackMissions(fresh); }
@@ -499,6 +508,7 @@ export function installRealtime() {
   $('#rtPause')?.addEventListener('click', () => setRealtimeSpeed('pause'));
   $('#rtFast')?.addEventListener('click', () => setRealtimeSpeed('fast'));
   $('#rtDate')?.addEventListener('click', () => { if (realtimeOn()) openTroops(); });
+  trackPress(); // V17.18.1
   clearInterval(timer); timer = setInterval(syncRealtime, RULES.realtime.clock.tickMs);
   syncRealtime();
 }

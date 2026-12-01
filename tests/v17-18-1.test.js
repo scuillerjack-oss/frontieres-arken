@@ -63,3 +63,65 @@ test('V17.18.1 bug 1 : le dessin pose le fond de mer sous la carte, et will-chan
   assert.match(app, /classList\.add\('pinching'\)/);
   assert.equal((app.match(/classList\.remove\('pinching'\)/g) || []).length, 2);
 });
+
+// --- Bug 2 : ordres qui « ne passent pas » --------------------------------------------------------------------------------
+// Causes : (a) un refus donné pendant qu'une fenêtre est ouverte s'affichait SOUS la fenêtre modale (invisible) ;
+// (b) la fiche et la carte étaient redessinées chaque jour (1 s) : le bouton touché pouvait être remplacé sous le doigt ;
+// (c) une commande de plusieurs troupes pouvait être payée à moitié avant un refus.
+import { createRealtimeGame } from '../src/domain/realtime/create.js';
+import { queueRecruitment, recruitmentBatchRefusal, recruitmentRefusal } from '../src/domain/game-engine.js';
+import { UNDER_ATTACK_RECRUIT_REFUSAL } from '../src/domain/engine/orders.js';
+import { PRESS_GUARD, refreshAllowed } from '../src/presentation/realtime-view.js';
+
+const rtGame = () => createRealtimeGame({ map, playerNationId: 'valmorne', seed: 'v17-18-1' });
+
+test('V17.18.1 bug 2 : commande de recrutement vérifiée en entier avant de payer (aucun or pris en cas de refus)', () => {
+  const s = rtGame(), me = 'valmorne', cap = s.nations[me].capitalId;
+  s.nations[me].treasury = 50;
+  // 2 lots de fantassins (40 or) + 1 lot de cavaliers (20 or) = 60 or > 50 : refus AVANT tout paiement, avec la troupe en cause.
+  const why = recruitmentBatchRefusal(s, { nationId: me, provinceId: cap, lotsByType: { infantry: 2, cavalry: 1 } });
+  assert.match(why, /^Cavalerie : Trésor insuffisant/);
+  assert.equal(s.nations[me].treasury, 50, 'rien n’est payé');
+  assert.equal(recruitmentBatchRefusal(s, { nationId: me, provinceId: cap, lotsByType: { infantry: 2 } }), null);
+  // Blindés sans usine : refus expliqué.
+  assert.equal(recruitmentBatchRefusal(s, { nationId: me, provinceId: cap, lotsByType: { armor: 1 } }), 'Blindés : Usine requise');
+  // Province assiégée : refus expliqué (et le même texte que le moteur).
+  s.battles.push({ id: 'bx', provinceId: cap, defenderId: me, startDay: s.day, assaults: 1, nextAssaultDay: 1e9, attackers: [], totals: {} });
+  assert.equal(recruitmentRefusal(s, { nationId: me, provinceId: cap, type: 'infantry', lots: 1 }), UNDER_ATTACK_RECRUIT_REFUSAL);
+  const r = queueRecruitment(s, { nationId: me, provinceId: cap, type: 'infantry', lots: 1 });
+  assert.equal(r.ok, false); assert.equal(r.error, UNDER_ATTACK_RECRUIT_REFUSAL); assert.equal(s.nations[me].treasury, 50);
+  s.battles.length = 0;
+  const ok = queueRecruitment(s, { nationId: me, provinceId: cap, type: 'infantry', lots: 2 });
+  assert.equal(ok.ok, true); assert.equal(s.nations[me].treasury, 10, 'recrutement accepté : payé comme avant');
+});
+
+test('V17.18.1 bug 2 : le redessin quotidien attend que le doigt soit levé (et le clic qui suit), jamais plus de 2,5 s', () => {
+  const t = 10000;
+  assert.equal(refreshAllowed({ down: 0, lastDown: 0, lastUp: 0 }, t), true);
+  assert.equal(refreshAllowed({ down: 1, lastDown: t - 200, lastUp: 0 }, t), false, 'doigt posé : on attend');
+  assert.equal(refreshAllowed({ down: 0, lastDown: t - 300, lastUp: t - 50 }, t), false, 'doigt levé à l’instant : le clic arrive');
+  assert.equal(refreshAllowed({ down: 0, lastDown: t - 400, lastUp: t - PRESS_GUARD.settleMs }, t), true);
+  assert.equal(refreshAllowed({ down: 1, lastDown: t - PRESS_GUARD.maxHoldMs, lastUp: 0 }, t), true, 'doigt fantôme : on redessine quand même');
+  const rt = read('src/presentation/ui/realtime-ui.js');
+  assert.match(rt, /if \(days \|\| changed\) refreshDue = true;/);
+  assert.match(rt, /if \(refreshDue && refreshAllowed\(press, t\)\) \{ refreshDue = false; refresh\(\); \}/);
+  assert.match(rt, /trackPress\(\); \/\/ V17\.18\.1/);
+});
+
+test('V17.18.1 bug 2 : refus visibles dans la fenêtre ouverte ; fiche non remplacée si rien n’a changé ; province fixée à l’ouverture', () => {
+  const base = read('src/presentation/ui/base.js'), sheet = read('src/presentation/ui/province-sheet.js'), css = read('v5.css');
+  assert.match(base, /querySelectorAll\('dialog\[open\]'\)/);
+  assert.match(base, /host\.append\(node\)/);
+  assert.match(css, /#toast\.in-dialog\{position:fixed!important/);
+  assert.match(sheet, /export function setSheetHtml\(node,html\)\{if\(!node\)return false;if\(node\.dataset\.html===html&&node\.childNodes\.length\)return false;/);
+  assert.match(sheet, /setSheetHtml\(\$\('#sheetActions'\),/);
+  assert.match(sheet, /setSheetHtml\(\$\('#sheetInfo'\),/);
+  assert.doesNotMatch(sheet, /\$\('#sheetActions'\)\.innerHTML=/);
+  const recruit = sheet.slice(sheet.indexOf('function openRecruit(){'), sheet.indexOf('function openBuild(){'));
+  assert.match(recruit, /const where=selected;/);
+  assert.doesNotMatch(recruit.replace('const where=selected;', ''), /\bselected\b/, 'la commande ne relit jamais la sélection au moment de confirmer');
+  assert.match(recruit, /recruitmentBatchRefusal\(state,\{nationId:state\.playerNationId,provinceId:where,lotsByType:lots\}\)/);
+  assert.match(recruit, /recruit-siege/);
+  const build = sheet.slice(sheet.indexOf('function openBuild(){'));
+  assert.match(build, /provinceId:where,type/);
+});

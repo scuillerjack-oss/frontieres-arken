@@ -85,20 +85,44 @@ export function queueConstruction(state, { nationId, provinceId, type }) {
   return { ...queuedOrder(state, { kind: 'construction', nationId, provinceId, type, cost, duration: r.turns }), cost };
 }
 
-export function queueRecruitment(state, { nationId, provinceId, type, lots = 1 }) {
+/** V17.18.1 : raison du refus d'un recrutement (ou null), sans rien modifier. `extraCost` = or déjà engagé par la même commande. */
+export function recruitmentRefusal(state, { nationId, provinceId, type, lots = 1 }, extraCost = 0) {
   const p = state.provinces[provinceId], r = RULES.units[type], count = Math.max(1, Math.floor(safeNum(lots)));
-  if (!p || p.ownerId !== nationId) return { ok: false, error: 'Province non contrôlée' };
-  if (isMysteryIsland(provinceId)) return { ok: false, error: MYSTERY_BUILD_REFUSAL };
-  if (!r) return { ok: false, error: 'Unité inconnue' };
+  if (!p || p.ownerId !== nationId) return 'Province non contrôlée';
+  if (isMysteryIsland(provinceId)) return MYSTERY_BUILD_REFUSAL;
+  if (!r) return 'Unité inconnue';
   // V17.5 (décidé par le chef de projet) : pas de recrutement dans une province assiégée (bataille en cours).
-  if (underAttack(state, provinceId)) return { ok: false, error: UNDER_ATTACK_RECRUIT_REFUSAL };
+  if (underAttack(state, provinceId)) return UNDER_ATTACK_RECRUIT_REFUSAL;
   // V13 : un navire de guerre exige un port CONSTRUIT et une usine dans la même province (le point de port ne suffit pas).
-  if (r.requiresPort && r.requiresFactory && (!p.buildings.port || !p.buildings.factory)) return { ok: false,
-    error: `Navire de guerre : il faut un port construit et une usine dans cette province (manque : ${[!p.buildings.port && 'port', !p.buildings.factory && 'usine'].filter(Boolean).join(' et ')})` };
-  if (r.requiresFactory && !p.buildings.factory) return { ok: false, error: 'Usine requise' };
-  if (r.requiresPort && !p.buildings.port) return { ok: false, error: 'Port requis' };
+  if (r.requiresPort && r.requiresFactory && (!p.buildings.port || !p.buildings.factory))
+    return `Navire de guerre : il faut un port construit et une usine dans cette province (manque : ${[!p.buildings.port && 'port', !p.buildings.factory && 'usine'].filter(Boolean).join(' et ')})`;
+  if (r.requiresFactory && !p.buildings.factory) return 'Usine requise';
+  if (r.requiresPort && !p.buildings.port) return 'Port requis';
+  if (spendableTreasury(state, nationId) < r.cost * count + safeNum(extraCost)) return 'Trésor insuffisant ou réservé à un cessez-le-feu';
+  return null;
+}
+
+/**
+ * V17.18.1 : commande de plusieurs types d'un coup (fenêtre « Recrutement ») vérifiée en entier AVANT de payer quoi que ce
+ * soit : renvoie le premier refus (préfixé du nom de la troupe) ou null. `lotsByType` = { infantry: 2, armor: 1, … }.
+ */
+export function recruitmentBatchRefusal(state, { nationId, provinceId, lotsByType = {} }) {
+  let engaged = 0;
+  for (const [type, lots] of Object.entries(lotsByType)) {
+    const count = Math.floor(safeNum(lots));
+    if (count <= 0) continue;
+    const why = recruitmentRefusal(state, { nationId, provinceId, type, lots: count }, engaged);
+    if (why) return RULES.units[type] ? `${RULES.units[type].label} : ${why}` : why;
+    engaged += RULES.units[type].cost * count;
+  }
+  return null;
+}
+
+export function queueRecruitment(state, { nationId, provinceId, type, lots = 1 }) {
+  const r = RULES.units[type], count = Math.max(1, Math.floor(safeNum(lots)));
+  const refusal = recruitmentRefusal(state, { nationId, provinceId, type, lots: count });
+  if (refusal) return { ok: false, error: refusal };
   const cost = r.cost * count;
-  if (spendableTreasury(state,nationId) < cost) return { ok: false, error: 'Trésor insuffisant ou réservé à un cessez-le-feu' };
   state.nations[nationId].treasury -= cost;
   return { ...queuedOrder(state, { kind: 'recruitment', nationId, provinceId, type, lots: count, amount: r.amount * count, cost, duration: r.turns }), cost, amount: r.amount * count };
 }

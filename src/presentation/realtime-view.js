@@ -350,3 +350,18 @@ export function tickerText(state, me, { paused = false, mine = 0, coming = 0, ba
   if (mine) return { icon: '⚔', text: `${mine} troupe${mine > 1 ? 's' : ''} en route · touchez la date pour les voir ou les rappeler` };
   return { icon: '🧭', text: 'Touchez une de vos provinces pour donner un ordre : il part tout de suite.' };
 }
+
+/**
+ * V17.18.1 (bêta de Jack : « une demande d'action ne marche pas, je dois retourner sur la carte et recommencer ») : en temps
+ * réel, carte et fiche de province étaient redessinées à chaque jour (toutes les secondes, ou ½ s en ×2). Un toucher qui
+ * tombait sur ce redessin perdait son bouton (« Recruter », « Confirmer », une province…) entre le doigt posé et le doigt
+ * levé : aucun clic. Le redessin quotidien attend donc que le doigt soit levé (et le clic qui suit : `settleMs`), sans jamais
+ * attendre plus de `maxHoldMs` (doigt « fantôme » jamais levé : on redessine quand même).
+ * `press` = { down: nombre de doigts posés, lastDown, lastUp } (horodatages en ms) ; renvoie true si l'on peut redessiner.
+ */
+export const PRESS_GUARD = Object.freeze({ settleMs: 180, maxHoldMs: 2500 });
+export function refreshAllowed(press, now, guard = PRESS_GUARD) {
+  const down = Number(press?.down) || 0, lastDown = Number(press?.lastDown) || 0, lastUp = Number(press?.lastUp) || 0;
+  if (down > 0) return now - lastDown >= guard.maxHoldMs;
+  return now - lastUp >= guard.settleMs;
+}
