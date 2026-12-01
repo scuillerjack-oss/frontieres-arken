@@ -96,6 +96,19 @@ export function startStationGrace(state, a, b) {
   }
   return out;
 }
+/**
+ * V17.19 : renvois différés en cours qui concernent `nationId` (ses troupes chez un ex-allié, ou celles d'un ex-allié chez lui) :
+ * [{ nationId, host, other, mine, amount, provinceIds, daysLeft }] — pour le compte à rebours de l'interface.
+ */
+export function stationGraces(state, nationId) {
+  if (state?.mode !== 'realtime' || !Array.isArray(state.stationGrace)) return [];
+  return state.stationGrace.filter(g => (g.nationId === nationId || g.host === nationId) && state.day <= g.until).map(g => {
+    const entries = guestEntries(state, g.nationId, g.host);
+    const amount = entries.reduce((n, e) => n + COMBAT_TYPES.reduce((m, k) => m + (legacyForce(e).units[k] || 0), 0), 0);
+    return { nationId: g.nationId, host: g.host, other: g.nationId === nationId ? g.host : g.nationId, mine: g.nationId === nationId, amount,
+      provinceIds: entries.map(e => e.provinceId).sort(), daysLeft: Math.max(0, g.until - state.day) };
+  }).filter(g => g.amount > 0).sort((a, b) => a.daysLeft - b.daysLeft || a.other.localeCompare(b.other));
+}
 const pendingWar = (state, a, b) => (state.orders || []).some(o => o.kind === 'diplomacy' && o.action === 'war' && o.status === 'pending' && [o.nationId, o.target].includes(a) && [o.nationId, o.target].includes(b));
 
 /**

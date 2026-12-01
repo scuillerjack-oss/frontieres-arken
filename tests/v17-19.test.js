@@ -168,3 +168,198 @@ test('V17.19 relecture : navires sans usage dans un port conquis non construit �
   for (const f of foes) war(s2, owner, f);
   assert.equal(regroupIdleFleets(s2, map, owner, mine, base, () => false).length, 0);
 });
+
+// --- 4. Rupture d'alliance sans guerre : renvoi après ~10 secondes réelles -------------------------------------------
+import { addStationed, graceDaysLeft, graceDaysOf, graceSecondsLeft, stationGraces, stationedOf } from '../src/domain/passage.js';
+import { queueDiplomaticOrder } from '../src/domain/engine/diplomacy.js';
+import { executePendingOrders } from '../src/domain/realtime/day.js';
+import { journalEntry } from '../src/domain/engine/journal.js';
+import { graceRows } from '../src/presentation/realtime-view.js';
+import { decodeRealtimeSave, encodeSave } from '../src/persistence/save-codec.js';
+import { aiMemory, conquerorTired, planAIOrders } from '../src/domain/engine/ai.js';
+
+const HOST = 'roc-epine';
+const hostProvince = (s, id = HOST) => map.provinces.find(p => s.provinces[p.id].ownerId === id && s.nations[id].capitalId !== p.id).id;
+function graceGame({ speed = 1, guest = ME, host = HOST, units = { infantry: 60 } } = {}) {
+  const s = createRealtimeGame({ map, playerNationId: ME, seed: 'grace' });
+  for (const id of Object.keys(s.nations)) s.controllers[id] = 'human'; // personne ne décide tout seul pendant le test
+  if (speed === 2) s.rt.speed = 2;
+  s.diplomacy.treaties.push({ type: 'alliance', parties: [guest, host], active: true, started: s.turn });
+  const where = hostProvince(s, host);
+  addStationed(s, guest, where, { units });
+  return { s, where };
+}
+const breakNow = (s, a = ME, b = HOST, extra = {}) => { assert.equal(queueDiplomaticOrder(s, { nationId: a, target: b, action: 'break', ...extra }).ok, true); executePendingOrders(s, map); };
+
+test('V17.19 rupture sans guerre : les troupes restent 10 jours (10 s en ×1) puis rentrent, avec un événement de chaque côté', () => {
+  const { s, where } = graceGame();
+  breakNow(s);
+  const ev = s.events.find(e => e.type === 'station-grace');
+  assert.ok(ev, 'événement « station-grace »');
+  assert.deepEqual([ev.nationId, ev.target, ev.days, ev.seconds, ev.provinceIds[0], ev.amount], [ME, HOST, 10, RULES.realtime.breakGrace.seconds, where, 60]);
+  assert.equal(graceDaysLeft(s, ME, HOST), 10);
+  assert.equal(graceSecondsLeft(s, ME, HOST), 10);
+  let left = [];
+  for (let i = 0; i < 9; i++) { advanceDay(s, map); left.push(graceSecondsLeft(s, ME, HOST)); assert.equal(stationedOf(s, ME).length, 1, `encore là au jour ${s.day}`); }
+  assert.deepEqual(left, [9, 8, 7, 6, 5, 4, 3, 2, 1], 'le compte à rebours descend d\'une seconde par jour');
+  advanceDay(s, map); advanceDay(s, map);
+  assert.equal(stationedOf(s, ME).length, 0, 'renvoyées au bout du délai');
+  const back = s.events.find(e => e.type === 'stationed-recalled' && e.afterGrace);
+  assert.ok(back);
+  assert.match(journalEntry(back, map, ME).text, /Fin du délai après la rupture avec Roc-Épine/);
+  assert.match(journalEntry(ev, map, ME).text, /rentreront dans 10 secondes/);
+  assert.match(journalEntry(ev, map, HOST).text, /quitteront vos terres dans 10 secondes/);
+  assert.equal(s.stationGrace.length, 0, 'renvoi différé terminé, effacé');
+});
+
+test('V17.19 rupture sans guerre : en ×2, 20 jours (toujours ~10 secondes réelles)', () => {
+  const { s } = graceGame({ speed: 2 });
+  assert.equal(graceDaysOf(s), 20);
+  breakNow(s);
+  assert.equal(graceDaysLeft(s, ME, HOST), 20);
+  assert.equal(graceSecondsLeft(s, ME, HOST, 2), 10);
+  assert.equal(graceSecondsLeft(s, ME, HOST, 1), 20, 'repassé en ×1 : il reste 20 secondes');
+  for (let i = 0; i < 19; i++) advanceDay(s, map);
+  assert.equal(stationedOf(s, ME).length, 1);
+  advanceDay(s, map); advanceDay(s, map);
+  assert.equal(stationedOf(s, ME).length, 0);
+});
+
+test('V17.19 rupture sans guerre : déclarer la guerre pendant le compte à rebours → les troupes attaquent sur place (même au dernier jour)', () => {
+  for (const wait of [3, 10]) {
+    const { s, where } = graceGame({ units: { infantry: 400, armor: 30 } });
+    breakNow(s);
+    for (let i = 0; i < wait; i++) advanceDay(s, map);
+    assert.equal(stationedOf(s, ME).length, 1, `encore là au jour ${s.day}`);
+    assert.equal(queueDiplomaticOrder(s, { nationId: ME, target: HOST, action: 'war' }).ok, true);
+    executePendingOrders(s, map);
+    assert.ok(s.events.some(e => e.type === 'stationed-betrayal' && e.provinceId === where), `attaque sur place (attente ${wait} jours)`);
+    assert.ok(!s.events.some(e => e.type === 'stationed-recalled' && e.afterGrace), 'pas renvoyées');
+  }
+});
+
+test('V17.19 rupture sans guerre : vaut aussi pour les troupes de l\'IA chez le joueur ; alliance renouée = elles restent', () => {
+  const { s, where } = graceGame({ guest: HOST, host: ME });
+  breakNow(s, HOST, ME);
+  assert.equal(graceDaysLeft(s, HOST, ME), 10);
+  const mine = stationGraces(s, ME);
+  assert.deepEqual(mine.map(g => [g.other, g.mine, g.amount, g.provinceIds[0]]), [[HOST, false, 60, hostProvince(s, ME)]]);
+  assert.equal(where, hostProvince(s, ME));
+  advanceDay(s, map);
+  s.diplomacy.treaties.push({ type: 'alliance', parties: [HOST, ME], active: true, started: s.turn }); // alliance renouée
+  for (let i = 0; i < 15; i++) advanceDay(s, map);
+  assert.equal(stationedOf(s, HOST).length, 1, 'alliées de nouveau : elles restent');
+  assert.equal((s.stationGrace || []).length, 0);
+});
+
+test('V17.19 rupture sans guerre : sauvegarde au milieu du compte à rebours (au bit près), anciennes sauvegardes', () => {
+  const { s } = graceGame({ speed: 2 });
+  breakNow(s);
+  for (let i = 0; i < 4; i++) advanceDay(s, map);
+  const copy = decodeRealtimeSave(encodeSave(s)).state, twin = structuredClone(s);
+  for (let i = 0; i < 25; i++) { advanceDay(copy, map); advanceDay(twin, map); }
+  assert.equal(encodeSave(copy), encodeSave(twin));
+  const old = JSON.parse(encodeSave(createRealtimeGame({ map, playerNationId: ME, seed: 'old' })));
+  assert.equal('stationGrace' in decodeRealtimeSave(JSON.stringify(old)).state, false, 'champ absent des anciennes sauvegardes');
+  const bad = decodeRealtimeSave(JSON.stringify({ ...old, stationGrace: [{ nationId: ME }, null, { nationId: ME, host: HOST, until: 9 }], rt: { ...old.rt, speed: 7 } })).state;
+  assert.deepEqual(bad.stationGrace.map(g => [g.nationId, g.host, g.until, g.days]), [[ME, HOST, 9, 10]]);
+  assert.equal(bad.rt.speed, undefined);
+});
+
+test('V17.19 rupture sans guerre : compte à rebours affiché (texte, secondes selon la vitesse, interface branchée)', () => {
+  const names = id => ({ [HOST]: 'Roc-Épine' })[id] || id, prov = id => `P(${id})`;
+  const [mine] = graceRows([{ nationId: ME, host: HOST, other: HOST, mine: true, amount: 60, provinceIds: ['p05'], daysLeft: 8 }], names, prov, 1);
+  assert.equal(mine.seconds, 8);
+  assert.match(mine.text, /vos 60 troupes à P\(p05\) rentrent dans 8 s/);
+  assert.match(mine.text, /déclarer la guerre/);
+  const [theirs] = graceRows([{ nationId: HOST, host: ME, other: HOST, mine: false, amount: 60, provinceIds: ['p02'], daysLeft: 16 }], names, prov, 2);
+  assert.equal(theirs.seconds, 8);
+  assert.match(theirs.text, /quittent vos terres dans 8 s/);
+  assert.match(graceRows([{ nationId: ME, host: HOST, other: HOST, mine: true, amount: 1, provinceIds: [], daysLeft: 0 }], names, prov)[0].text, /dans un instant/);
+  const ui = read('src/presentation/ui/realtime-ui.js');
+  assert.match(ui, /stationGraces\(state, state\.playerNationId\)/);
+  assert.match(ui, /data-grace/);
+  assert.match(ui, /openDiplomacy\(b\.dataset\.grace\)/);
+  assert.match(ui, /rt\.speed = 2/, 'la vitesse du joueur est donnée au moteur');
+  assert.match(read('src/presentation/ui/province-sheet.js'), /grace-chip/);
+});
+
+test('V17.19 rupture sans guerre : un Conquérant IA dont les troupes prendraient la province déclare la guerre pendant le compte à rebours', () => {
+  const s = createRealtimeGame({ map, playerNationId: ME, seed: 'grace-ai' });
+  for (const id of Object.keys(s.nations)) s.controllers[id] = 'ai';
+  const ai = 'oroel', host = 'aurel';
+  s.leaders[ai].archetype = 'conquerant';
+  s.diplomacy.treaties.push({ type: 'alliance', parties: [ai, host], active: true, started: s.turn });
+  const where = hostProvince(s, host);
+  addStationed(s, ai, where, { units: { infantry: 600, armor: 60 } });
+  breakNow(s, host, ai);
+  assert.ok(graceDaysLeft(s, ai, host) > 0);
+  planAIOrders(s, map, { only: ai });
+  assert.ok(s.orders.some(o => o.kind === 'diplomacy' && o.action === 'war' && o.nationId === ai && o.target === host), 'guerre déclarée');
+  executePendingOrders(s, map);
+  assert.ok(s.events.some(e => e.type === 'stationed-betrayal' && e.nationId === ai && e.provinceId === where));
+});
+
+// --- 3. Traître : l'aide piégée, puis la guerre de l'intérieur ----------------------------------------------------------
+test('V17.19 Traître : allié de sa marque, il envoie des troupes chez elle puis frappe de l\'intérieur', () => {
+  const s = createRealtimeGame({ map, playerNationId: ME, seed: 'traitre' });
+  for (const id of Object.keys(s.nations)) s.controllers[id] = 'ai';
+  const tr = 'oroel', mark = 'aurel';
+  s.leaders[tr].archetype = 'traitre';
+  s.turn = 20; s.day = 571;
+  s.diplomacy.treaties.push({ type: 'alliance', parties: [tr, mark], active: true, started: 15 });
+  for (const p of map.provinces) if (s.provinces[p.id].ownerId === tr) s.provinces[p.id].units.infantry += 400;
+  const mem = aiMemory(s, tr); mem.mark = mark; mem.strikeTurn = 40;
+  planAIOrders(s, map, { only: tr });
+  const aid = s.orders.find(o => o.kind === 'move' && o.nationId === tr && s.provinces[o.toId]?.ownerId === mark);
+  assert.ok(aid, 'troupes envoyées chez sa marque');
+  assert.equal(aid.passage, true, 'par le droit de passage (comme une vraie aide)');
+  assert.ok(!s.orders.some(o => o.kind === 'diplomacy' && o.nationId === tr && o.target === mark), 'il garde son masque');
+  // Ses troupes sont en place depuis longtemps et prendraient la province : il rompt et déclare la guerre.
+  s.orders = [];
+  const where = hostProvince(s, mark);
+  addStationed(s, tr, where, { units: { infantry: 900, armor: 80 } });
+  mem.plantedDay = s.day - 200;
+  s.day += 10;
+  planAIOrders(s, map, { only: tr });
+  const strike = s.orders.find(o => o.kind === 'diplomacy' && o.action === 'break' && o.nationId === tr && o.target === mark);
+  assert.ok(strike && strike.war, 'rupture + guerre dans le même ordre');
+  executePendingOrders(s, map);
+  assert.ok(s.events.some(e => e.type === 'betrayal' && e.nationId === tr && e.target === mark));
+  assert.ok(s.events.some(e => e.type === 'stationed-betrayal' && e.nationId === tr && e.provinceId === where), 'guerre de l\'intérieur');
+});
+
+test('V17.19 Traître : plus de fausses alliances ; caractères secrets et tirés au hasard par nation', () => {
+  const T = RULES.realtime.ai.personality.traitre;
+  assert.ok(T.maxAllies >= 3 && T.courtChance >= .5 && T.plant && T.plantWaitDays[1] < RULES.realtime.helpMission.days, 'il frappe avant la fin du verrou d\'aide');
+  const seen = {};
+  for (let i = 0; i < 12; i++) {
+    const s = createRealtimeGame({ map, playerNationId: ME, seed: `car-${i}` });
+    for (const [id, l] of Object.entries(s.leaders)) { assert.equal(l.revealed, false, 'secret au départ'); (seen[id] ||= new Set()).add(l.archetype); }
+  }
+  for (const id of AI) assert.ok(seen[id].size >= 3, `${id} change de caractère d'une partie à l'autre`);
+});
+
+// --- 2. Conquérant : agressif mais pas précipité, il souffle s'il s'épuise ------------------------------------------------
+test('V17.19 Conquérant : épuisé, il souffle (pas de nouvelle proie, trêve proposée), puis repart', () => {
+  const s = createRealtimeGame({ map, playerNationId: ME, seed: 'conq' });
+  for (const id of Object.keys(s.nations)) s.controllers[id] = 'ai';
+  const c = 'oroel';
+  s.leaders[c].archetype = 'conquerant';
+  s.turn = 30; s.day = 871;
+  assert.equal(conquerorTired(s, c), false);
+  const owned = map.provinces.filter(p => s.provinces[p.id].ownerId === c);
+  const keep = owned.map(p => ({ ...s.provinces[p.id].units }));
+  for (const p of owned) for (const k of Object.keys(s.provinces[p.id].units)) s.provinces[p.id].units[k] = Math.floor(s.provinces[p.id].units[k] * .4);
+  s.day += 1;
+  assert.equal(conquerorTired(s, c), true, 'force tombée à 40 % : épuisé');
+  war(s, c, 'aurel'); s.diplomacy.wars.at(-1).started = 25;
+  planAIOrders(s, map, { only: c });
+  assert.ok(s.orders.some(o => o.kind === 'diplomacy' && o.action === 'ceasefire' && o.nationId === c && o.target === 'aurel'), 'il propose la trêve');
+  assert.ok(!s.orders.some(o => o.kind === 'diplomacy' && o.action === 'war' && o.nationId === c), 'aucune nouvelle guerre');
+  owned.forEach((p, i) => { s.provinces[p.id].units = { ...keep[i] }; });
+  s.day += 1;
+  assert.equal(conquerorTired(s, c), false, 'reposé : il repart');
+  const P = RULES.realtime.ai.personality.conquerant;
+  assert.ok(P.margin > .85 && P.warMargin > .78 && P.maxFronts === 2 && P.anyPrey, 'pas précipité, mais toujours toute la carte pour proie');
+});

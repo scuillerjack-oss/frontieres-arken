@@ -365,3 +365,18 @@ export function refreshAllowed(press, now, guard = PRESS_GUARD) {
   if (down > 0) return now - lastDown >= guard.maxHoldMs;
   return now - lastUp >= guard.settleMs;
 }
+
+/**
+ * V17.19 (Jack, 01/12/2026) : compte à rebours du renvoi des troupes après une rupture d'alliance sans guerre. `graces` :
+ * stationGraces(state, joueur) ; `speed` : vitesse de l'horloge (1 ou 2). Une ligne par ex-allié, en secondes réelles.
+ */
+export function graceRows(graces, names, provinceName, speed = 1) {
+  return (graces || []).map(g => {
+    const sec = Math.ceil(g.daysLeft / (speed === 2 ? 2 : 1)), when = sec > 0 ? `dans ${sec} s` : 'dans un instant';
+    const where = (g.provinceIds || []).map(provinceName).join(', ');
+    const text = g.mine
+      ? `Alliance rompue avec ${names(g.other)} : vos ${g.amount} troupes à ${where} rentrent ${when}. Touchez pour déclarer la guerre (elles attaqueraient sur place).`
+      : `Alliance rompue avec ${names(g.other)} : ses ${g.amount} troupes à ${where} quittent vos terres ${when}. Touchez pour déclarer la guerre (elles attaqueraient sur place).`;
+    return { key: `grace:${g.nationId}:${g.host}`, other: g.other, seconds: Math.max(0, sec), text };
+  });
+}

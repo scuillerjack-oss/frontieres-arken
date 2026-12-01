@@ -9,6 +9,7 @@ import {
   homeDanger, lockDaysLeft, lockedAt, executePendingOrders, recruitmentBatchRefusal
 } from '../../domain/game-engine.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { graceDaysLeft, graceSecondsLeft } from '../../domain/passage.js';
 import { BOMBARD_RULE_TEXT, bombardPreviewText, canBombardFrom, pendingBombardChip } from '../bombard-view.js';
 import { TUTORIAL_GUIDE, forceSelection } from '../guide-input.js';
 import { buildingUnavailableReason, cancelPendingOrder, unitPrerequisiteText } from '../map-orders-view.js';
@@ -72,12 +73,15 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   // V17.16.1 : aide bloquée chez l'allié (RULES.realtime.helpMission.days jours) — reçue (« 🤝 Aide de X ») ou envoyée (« 🔒 »).
   const landCount=e=>LAND_UNIT_TYPES.reduce((n,k)=>n+(e.units?.[k]||0),0),dayWord=n=>`${n} jour${n>1?'s':''}`;
   const guestChips=guestsAt(state,selected).filter(e=>e.nationId!==state.playerNationId&&(mine||relation==='alliance')).map(e=>{const left=safeEngine(()=>lockDaysLeft(state,e.nationId,p.ownerId),0),held=left?safeEngine(()=>lockedAt(state,e.nationId,p.ownerId).locked,0):0;
+    // V17.19 : ex-allié dont les troupes partent à la fin du compte à rebours (rupture sans guerre).
+    if(mine&&safeEngine(()=>graceDaysLeft(state,e.nationId,p.ownerId),0)){const sec=safeEngine(()=>graceSecondsLeft(state,e.nationId,p.ownerId),0);return `<span class="info-chip passage-chip grace-chip">⏳ Alliance rompue : les troupes de ${nation(e.nationId).short} quittent vos terres ${sec?`dans ${sec} s`:'dans un instant'}<small style="display:block">${unitsText(e)} · Diplomatie → déclarer la guerre : elles se battraient sur place</small></span>`;}
     return mine&&left&&held?`<span class="info-chip passage-chip aid-chip">🤝 Aide de ${nation(e.nationId).short} : ${Math.min(held,landCount(e))} troupes, encore ${dayWord(left)}<small style="display:block">${unitsText(e)} · elles défendent la province avec vous</small></span>`
       :`<span class="info-chip passage-chip">🤝 Renforts ${nation(e.nationId).short} stationnés ici (défendent la province) : ${unitsText(e)}</span>`;}).join('');
   // V17.16.1 (relecture) : seules les troupes arrivées EN AIDE sont bloquées ; une armée de passage ou un surplus restent libres.
   const lock=mineHere?safeEngine(()=>lockDaysLeft(state,state.playerNationId,p.ownerId)?lockedAt(state,state.playerNationId,p.ownerId):null,null):null;
   const lockLeft=lock?.locked?safeEngine(()=>lockDaysLeft(state,state.playerNationId,p.ownerId),0):0,early=lockLeft?safeEngine(()=>homeDanger(state,state.playerNationId),null):null;
-  const mineChip=mineHere?(lockLeft?`<span class="info-chip passage-chip aid-chip">🔒 Aide envoyée à ${nation(p.ownerId).short} : ${lock.locked} troupes, bloquées encore ${dayWord(lockLeft)}<small style="display:block">${unitsText(mineHere)}${lock.free?` · ${lock.free} libres de partir`:''} · ${early?`retour anticipé autorisé : ${province(early.provinceId).name} est en grand danger`:'rappel impossible avant la fin de l’aide promise (sauf grand danger chez vous)'}</small></span>`
+  const graceSec=mineHere&&safeEngine(()=>graceDaysLeft(state,state.playerNationId,p.ownerId),0)?safeEngine(()=>graceSecondsLeft(state,state.playerNationId,p.ownerId),0):null;
+  const mineChip=mineHere?(graceSec!==null?`<span class="info-chip passage-chip grace-chip">⏳ Alliance rompue avec ${nation(p.ownerId).short} : vos troupes rentrent ${graceSec?`dans ${graceSec} s`:'dans un instant'}<small style="display:block">${unitsText(mineHere)} · Diplomatie → déclarer la guerre : elles attaqueraient sur place</small></span>`:lockLeft?`<span class="info-chip passage-chip aid-chip">🔒 Aide envoyée à ${nation(p.ownerId).short} : ${lock.locked} troupes, bloquées encore ${dayWord(lockLeft)}<small style="display:block">${unitsText(mineHere)}${lock.free?` · ${lock.free} libres de partir`:''} · ${early?`retour anticipé autorisé : ${province(early.provinceId).name} est en grand danger`:'rappel impossible avant la fin de l’aide promise (sauf grand danger chez vous)'}</small></span>`
     :`<span class="info-chip passage-chip">⚔ Vos troupes stationnées ici : ${unitsText(mineHere)}</span>`):'';
   // V14.2 (Jack) : navires en convalescence expliqués, avec PV actuels et tours restants (mes navires, ici ou chez l'allié).
   const shipChip=(mine||mineHere)?shipRepairChip(safeEngine(()=>shipRepairInfo(state,selected,state.playerNationId),null)):'';

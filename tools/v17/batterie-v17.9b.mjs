@@ -246,7 +246,8 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
     eliminated: NATIONS.length - alive.length, biggestArmyGold: Math.round(Math.max(0, ...alive.map(id => gold[id]))),
     provinces: Object.fromEntries(NATIONS.map(id => [id, provincesOf(id)])),
     alive: Object.fromEntries(NATIONS.map(id => [id, g.eliminations.find(e => e.id === id)?.day ?? s.day])),
-    playerRank: player ? (s.gameOver?.ranking || []).findIndex(r => r.nationId === nation) + 1 : null
+    playerRank: player ? (s.gameOver?.ranking || []).findIndex(r => r.nationId === nation) + 1 : null,
+    rtStats: { ...(s.ai?.rtStats || {}) }, graces: s.events.filter(e => e.type === 'station-grace').length, graceRecalls: s.events.filter(e => e.type === 'stationed-recalled' && e.afterGrace).length
   });
   for (const f of Object.values(g.famine)) delete f.run;
   delete g.aidStart;
@@ -307,7 +308,12 @@ export function summarizeBattery(games) {
     assautsParCaractere: (() => { const o = {}; for (const a of ['conquerant', 'traitre', 'heros', 'batisseur']) { const ns = ok.flatMap(x => NATIONS.filter(id => x.leaders[id] === a && x.player !== id).map(id => ({ n: x.attacksBy?.[id] || 0, days: x.alive?.[id] || x.endDay }))); o[a] = { parNation: round(mean(ns.map(z => z.n))), parAnDeVie: round(ns.reduce((t, z) => t + z.n, 0) / Math.max(1, ns.reduce((t, z) => t + z.days, 0) / 365), 2) }; } return o; })(),
     interventionsDuHerosParPartie: { guerres: round(mean(ok.map(x => x.heroWars || 0)), 2), alliances: round(mean(ok.map(x => x.heroAlliances || 0)), 2), guerresContreLeJoueur: round(mean(ok.map(x => x.heroWarsOnPlayer || 0)), 2) },
     alliancesDuBatisseurContreUnDangereuxParPartie: round(mean(ok.map(x => x.builderDangerAlliances || 0)), 2),
-    traitre: { alliancesParPartie: round(mean(ok.map(x => x.traitorAlliances || 0)), 2), rupturesParLuiMemeParPartie: round(mean(ok.map(x => x.traitorBreaks || 0)), 2) },
+    traitre: { alliancesParPartie: round(mean(ok.map(x => x.traitorAlliances || 0)), 2), rupturesParLuiMemeParPartie: round(mean(ok.map(x => x.traitorBreaks || 0)), 2),
+      // V17.19 : aide piégée (troupes envoyées chez sa marque) et coups portés de l'intérieur, par partie.
+      aidesPiegeesParPartie: round(mean(ok.map(x => x.rtStats?.traitorAids || 0)), 2), trahisonsDeLInterieurParPartie: round(mean(ok.map(x => x.rtStats?.traitorPlants || 0)), 2) },
+    // V17.19 : Conquérant épuisé (passages en « souffle ») ; ruptures sans guerre avec troupes sur place (renvoi différé).
+    conquerantEpuiseParPartie: round(mean(ok.map(x => x.rtStats?.conqTired || 0)), 2),
+    renvoisDifferes: { parPartie: round(mean(ok.map(x => x.graces || 0)), 2), retoursApresDelai: round(mean(ok.map(x => x.graceRecalls || 0)), 2) },
     aideAlliee: Object.fromEntries(['locks', 'extends', 'done', 'danger', 'unlocks', 'betrayalAttacks', 'betrayalsForced', 'noRouteDays'].map(k => [k, ok.reduce((a, x) => a + (x.aid?.[k] || 0), 0)]).concat([['plusLongSejourJours', Math.max(0, ...ok.map(x => x.aid?.longestStay || 0))]])),
     victoiresDuJoueur: ok[0]?.player ? ok.filter(x => x.winnerId === x.player).length : null,
     vainqueurIAParCaracterePct: ok[0]?.player ? (() => { const w = ok.filter(x => x.winnerId !== x.player); const c = {}; for (const x of w) c[x.winnerArch] = (c[x.winnerArch] || 0) + 1; return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, round(100 * v / Math.max(1, ok.length))])); })() : null,
