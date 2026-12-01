@@ -2468,6 +2468,19 @@ Jamais de nouvelle guerre par une redirection d'IA.
   gardait son ancien jour de départ ; quand une route réapparaissait, l'invariant « retour sans fin » se déclenchait. Le retour
   commence maintenant le jour où la route réapparaît.
 
+### Relecture et vérification navigateur (01/12/2026)
+- Bug corrigé (`realtime-ui.js`, test « relecture (bug) » de `tests/v17-18.test.js`) : un ordre de groupe ⚑ qui attend son
+  jour de départ restait « en attente » ; la boucle d'affichage relançait alors l'exécution des ordres, un rafraîchissement
+  complet et une demande de sauvegarde **à chaque image** (60 fois par seconde), même en pause. La boucle ne réagit plus
+  qu'aux ordres qui doivent vraiment partir (`hasDueOrders`, `realtime/joint.js`).
+- Chrome mobile simulé (Playwright, 915 × 412, paysage) : nouvelle partie (Valmorne) → armée Valmorne → Sylvaren
+  (« Arrivée dans 17 jours ») → temps qui tourne → fiche de l'armée (jours restants) → « 🧭 Rediriger » → Branvale
+  (demi-tour, 33 jours) → « Troupes en route » → « ＋ Grouper » Haut-Bois + Branvale → ⚑ Glacenoire (les deux variantes) →
+  « ⚑ Lancer » (drapeau sur la carte, départ différé) → temps qui tourne → zoom / dézoom / toute la carte : aucune erreur console.
+- Carte : pas de zone noire reproduite dans Chrome. Au dézoom maximal en paysage, la carte (carrée) est moins haute que
+  l'écran : une bande de fond uni (bleu nuit, sans relief) apparaît sous la carte. C'est probablement ce que Jack voit en
+  « zones noires » sur son téléphone ; hors du périmètre de la V17.18 (à traiter à part : limiter le dézoom à la hauteur de l'écran).
+
 ### Ce qui n'est pas fait
 - Troupes stationnées chez un allié quand l'alliance est rompue sans guerre : elles rentrent toujours **instantanément**
   (règle existante, `settleStationed`) ; il n'y a donc rien en route à rediriger. Les troupes qui VOYAGENT au moment de la
