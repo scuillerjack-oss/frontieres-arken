@@ -6,7 +6,7 @@ import {
 } from '../leaders.js';
 import { RULES } from '../constants.js';
 import { humanPeaceBonus } from '../difficulty.js';
-import { settleStationed } from '../passage.js';
+import { settleStationed, startStationGrace } from '../passage.js';
 import { settleMysteryIsland } from '../mystery-island.js';
 import { aiOfferTalk } from '../talk.js';
 import { queuedOrder } from './orders.js';
@@ -189,6 +189,7 @@ export function resolveAllianceBreaks(state, orders) {
     state.diplomacy.treaties = state.diplomacy.treaties.filter(t => !(t.type === 'alliance' && t.parties?.includes(o.nationId) && t.parties?.includes(o.target)));
     addTension(state, o.nationId, o.target, 15, 'alliance-broken');
     state.events.push({ turn: state.turn, type: 'alliance-broken', nationId: o.nationId, target: o.target });
+    startStationGrace(state, o.nationId, o.target); // V17.19 : temps réel — renvoi des troupes stationnées au bout de ~10 s réelles
   }
 }
 export function resolveDiplomacy(state, orders, random, map = null) {

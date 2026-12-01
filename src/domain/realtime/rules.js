@@ -148,6 +148,10 @@ export const REALTIME_RULES = freezeDeep({
   // contre l'agresseur, au plus `maxDays` depuis son arrivée) ; celle du joueur redevient libre. `cooldownDays` : une IA dont
   // l'aide vient de rentrer n'en renvoie pas avant ce délai. Règles : docs/V17-cahier-des-charges.md, section V17.16.1.
   helpMission: { days: 90, extendDays: 30, maxDays: 180, cooldownDays: 30 },
+  // V17.19 (Jack, 01/12/2026) : alliance rompue SANS guerre → les troupes stationnées chez l'ex-allié (dans les deux sens)
+  // restent `seconds` secondes RÉELLES (converties en jours selon la vitesse : 10 jours en ×1, 20 en ×2) avant d'être renvoyées
+  // chez elles, pour laisser le temps de déclarer la guerre ; compte à rebours affiché au joueur. Joueur et IA.
+  breakGrace: { seconds: 10 },
   // §10 Pubs et Premium (V17.7)
   ads: { rewardedMinMinutes: 5, rewardedMaxMinutes: 10, forcedEveryMinutes: 10, rewardMinGold: 10, rewardRoundTo: 5 },
   premium: { priceEur: 1.99, starterPackEur: 2.99, starterPackTokens: 3 },
