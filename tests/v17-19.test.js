@@ -88,7 +88,83 @@ test('V17.19 Facile : coalition contre le joueur plus tardive ; trêve du joueur
 test('V17.19 Facile : le texte du niveau l\'annonce ; empreintes Normal et Difficile gardées', () => {
   assert.match(difficultyText('facile'), /première année, aucune IA ne vous attaque/);
   assert.match(difficultyText('facile'), /trêves/);
-  const ref = JSON.parse(read('tools/v17/empreintes-niveaux-v17.18.json'));
+  const ref = JSON.parse(read('tools/v17/empreintes-niveaux-v17.18.1.json'));
   assert.equal(Object.keys(ref.empreintes).length, 40, '10 graines × 2 niveaux × (IA seules, joueur)');
   assert.match(read('tools/v17/empreintes-niveaux.mjs'), /--verifier=/);
+});
+
+// --- Relecture V17.18.1 (chef de projet) : message #toast et navires restés dans un port conquis ------------------------
+import { toastHost } from '../src/presentation/ui/base.js';
+import { showGameStartAd } from '../src/presentation/ads.js';
+import { createProfile } from '../src/domain/profile.js';
+import { aiNavalOrders, regroupIdleFleets } from '../src/domain/engine/ai-naval.js';
+import { isPortPoint, seaDestinations } from '../src/domain/engine/sea-routes.js';
+
+test('V17.19 relecture : le message #toast ne va jamais dans la fenêtre de pub (supprimée à sa fermeture)', async () => {
+  const dlg = id => ({ id, tagName: 'DIALOG' });
+  const settings = dlg('settingsDialog'), ad = dlg('adOverlay'), shell = { id: 'mapShell' };
+  const doc = { querySelectorAll: () => [settings, ad], querySelector: sel => sel === '#mapShell' ? shell : null };
+  assert.equal(toastHost(doc), settings, 'la pub ouverte par-dessus est ignorée');
+  const onlyAd = { querySelectorAll: () => [ad], querySelector: sel => sel === '#mapShell' ? shell : null };
+  assert.notEqual(toastHost(onlyAd), ad);
+  // Pub de test : un #toast qui s'y trouverait est remis sur la carte avant la suppression de la fenêtre.
+  const toastNode = { id: 'toast' }, moved = [];
+  const mapShell = { append: n => moved.push(n) };
+  const fake = { body: { append() {} }, querySelector: sel => sel === '#mapShell' ? mapShell : null,
+    createElement: () => ({ style: { setProperty() {} }, setAttribute() {}, addEventListener() {}, showModal() {}, close() {}, remove() { this.removed = true; },
+      querySelector: sel => sel === '#toast' ? toastNode : null }) };
+  const r = await showGameStartAd({ profile: createProfile(), doc: fake, ms: 5, enabled: false });
+  assert.equal(r.shown, true);
+  assert.deepEqual(moved, [toastNode], '#toast remis sur la carte');
+  assert.match(read('src/presentation/ads.js'), /querySelector\('#toast'\)/);
+});
+
+function fleetGame() {
+  const s = createRealtimeGame({ map, playerNationId: ME, seed: 'flotte' });
+  for (const id of Object.keys(s.nations)) s.controllers[id] = 'ai';
+  for (const n of Object.values(s.nations)) n.treasury = 0;
+  return s;
+}
+/** Un point de port de `owner` (sans port construit) face à un port d'une autre nation. */
+function harborPair(s, owner) {
+  for (const p of map.provinces.filter(x => s.provinces[x.id].ownerId === owner && isPortPoint(map, x.id))) {
+    const d = seaDestinations(map, p.id).find(x => { const o = s.provinces[x.via]?.ownerId; return o && o !== owner && x.via === x.id; });
+    if (d) return { p, d, foe: s.provinces[d.via].ownerId };
+  }
+  return null;
+}
+test('V17.19 relecture : une flotte IA restée dans un point de port sans port construit frappe encore (et intercepte)', () => {
+  const s = fleetGame(), owner = 'roc-epine', pair = harborPair(s, owner);
+  assert.ok(pair, 'paire de ports trouvée');
+  const { p, d, foe } = pair;
+  for (const prov of map.provinces) if (s.provinces[prov.id].ownerId === owner) { s.provinces[prov.id].buildings.port = 0; s.provinces[prov.id].warships = 0; }
+  s.provinces[p.id].warships = 10;
+  s.provinces[d.via].buildings.port = 1; s.provinces[d.via].warships = 1;
+  war(s, owner, foe);
+  const owned = map.provinces.filter(x => s.provinces[x.id].ownerId === owner);
+  aiNavalOrders(s, map, owner, owned, owned.find(x => x.id !== p.id && isPortPoint(map, x.id)) || p, 1, () => true);
+  const strike = s.orders.find(o => o.nationId === owner && o.navalStrike);
+  assert.ok(strike, 'frappe navale lancée depuis le point de port sans port construit');
+  assert.equal(strike.fromId, p.id);
+});
+test('V17.19 relecture : navires sans usage dans un port conquis non construit → retour vers la base navale', () => {
+  const s = fleetGame(), owner = 'roc-epine';
+  const owned = map.provinces.filter(x => s.provinces[x.id].ownerId === owner);
+  // Un point de port étranger « conquis » relié par la mer à la base navale de Roc-Épine.
+  const base = owned.find(x => isPortPoint(map, x.id));
+  const taken = seaDestinations(map, base.id).map(d => map.provinces.find(x => x.id === d.id)).find(x => s.provinces[x.id].ownerId !== owner && isPortPoint(map, x.id) && seaDestinations(map, x.id).some(d => d.id === base.id));
+  assert.ok(taken);
+  s.provinces[base.id].buildings.port = 1;
+  s.provinces[taken.id].ownerId = owner; s.provinces[taken.id].buildings.port = 0; s.provinces[taken.id].warships = 6;
+  const mine = [...owned, taken];
+  const orders = regroupIdleFleets(s, map, owner, mine, base, () => false);
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].fromId, taken.id); assert.equal(orders[0].toId, base.id); assert.equal(orders[0].warships, 6);
+  // Une côte en guerre au bout de ses routes : les navires restent (ils servent là).
+  const s2 = fleetGame();
+  s2.provinces[base.id].buildings.port = 1;
+  s2.provinces[taken.id].ownerId = owner; s2.provinces[taken.id].buildings.port = 0; s2.provinces[taken.id].warships = 6;
+  const foes = [...new Set(seaDestinations(map, taken.id).map(d => s2.provinces[d.id].ownerId).filter(o => o && o !== owner))];
+  for (const f of foes) war(s2, owner, f);
+  assert.equal(regroupIdleFleets(s2, map, owner, mine, base, () => false).length, 0);
 });

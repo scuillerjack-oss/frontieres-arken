@@ -180,11 +180,14 @@ export function aiNavalOrders(state, map, nationId, owned, base, threshold, canA
     queueMoveOrder(state, map, { nationId, fromId: x.from.id, toId: x.to, units, warships });
     break;
   }
+  // V17.19 (relecture V17.18.1) : en temps réel, l'escorte reste au point de port conquis même sans port construit
+  // (convoys.js, dockEscort) : frappes et interceptions partent aussi de ces points de port, sinon la flotte s'y endormait.
+  const fleetPorts = isRealtime(state) ? owned.filter(p => isPortPoint(map, p.id) && (state.provinces[p.id].buildings.port || (state.provinces[p.id].warships || 0) > 0)) : ports;
   // 5 bis. V14.1 : attaque d'une base navale ennemie face à face quand on a l'avantage.
-  aiNavalStrike(state, map, nationId, ports);
+  aiNavalStrike(state, map, nationId, fleetPorts);
   // 6. Interception active : une flotte libre attaque un convoi ennemi en mer sur une route qui part de son port
   //    (envoyée sur cette route vers la côte d'en face, elle rencontre le convoi au tour suivant).
-  for (const p of ports) {
+  for (const p of fleetPorts) {
     const ships = availableForces(state, p.id).warships;
     if (ships < 2) continue;
     const prey = (state.transports || []).filter(t => t.nationId !== nationId && pairWar(state, nationId, t.nationId) && laneKeyOf(t).split('|').includes(p.id) && t.stage + 1 < t.turns)
@@ -200,6 +203,29 @@ export function aiNavalOrders(state, map, nationId, owned, base, threshold, canA
     if (r.ok) { const o = state.orders.find(x => x.id === r.orderId); o.patrol = true; break; }
   }  // 7. V14.4 : bombardement des forteresses côtières ennemies (navires encore libres).
   aiBombard(state, map, nationId, owned, arch);
+  // 8. V17.19 : navires restés sans usage dans un point de port sans port construit → retour vers la base navale.
+  if (isRealtime(state)) regroupIdleFleets(state, map, nationId, owned, base, canAttack, focus);
+}
+/**
+ * V17.19 (relecture V17.18.1) : depuis la V17.18.1, l'escorte d'un débarquement reste au point de port pris, même sans port
+ * construit. Quand rien n'y sert (aucune côte en guerre ou visée au bout de ses routes, aucun départ prévu de là), les navires
+ * encore libres rejoignent par la mer la base navale (ou un autre port construit à soi au bout d'une de ses routes), où ils
+ * seront réutilisés (escortes, frappes, interceptions). Mêmes ordres que le joueur. Renvoie les ordres donnés.
+ */
+export function regroupIdleFleets(state, map, nationId, owned, base, canAttack = () => false, focus = new Set()) {
+  const out = [];
+  for (const p of owned.filter(x => isPortPoint(map, x.id) && x.id !== base?.id && !state.provinces[x.id].buildings.port && !isMysteryIsland(x.id)).sort((a, b) => a.id.localeCompare(b.id))) {
+    const ships = availableForces(state, p.id).warships;
+    if (!ships || (state.orders || []).some(o => o.status === 'pending' && o.nationId === nationId && o.fromId === p.id)) continue;
+    const useful = seaDestinations(map, p.id).some(d => { const o = state.provinces[d.id]?.ownerId; return o && o !== nationId && (pairWar(state, nationId, o) || canAttack(o) || focus.has(o)); });
+    if (useful) continue;
+    const home = seaDestinations(map, p.id).filter(d => state.provinces[d.id]?.ownerId === nationId && (d.id === base?.id || state.provinces[d.id].buildings.port))
+      .sort((a, b) => Number(b.id === base?.id) - Number(a.id === base?.id) || a.turns - b.turns || a.id.localeCompare(b.id))[0];
+    if (!home) continue;
+    const r = queueMoveOrder(state, map, { nationId, fromId: p.id, toId: home.id, units: {}, warships: ships });
+    if (r.ok) out.push(state.orders.find(o => o.id === r.orderId));
+  }
+  return out;
 }
 /**
  * V14.4 : l'IA bombarde avec les MÊMES règles que le joueur (ordre queueBombard). Navires restés libres après les
