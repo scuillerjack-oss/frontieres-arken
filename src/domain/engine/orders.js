@@ -3,7 +3,8 @@
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { hasPassage, stationedAt, stationedForce } from '../passage.js';
 import { legalDestinations, seaMoveRefusal } from './sea-routes.js';
-import { safeNum, spendableTreasury, sum } from './shared.js';
+import { nationName, safeNum, spendableTreasury, sum } from './shared.js';
+import { lockRefusal } from '../realtime/help-missions.js';
 import { isMysteryIsland } from '../mystery-island.js';
 
 /** V16.2 : refus clair sur l'île mystérieuse (rien ne s'y construit ni ne s'y recrute ; seule la super banque existe). */
@@ -124,6 +125,10 @@ export function queueMoveOrder(state, map, { nationId, fromId, toId, units = {},
   if (!sum(committed) && !ships) return { ok: false, error: 'Aucune force sélectionnée' };
   // V10 : les navires de guerre ne se battent qu'en mer ; ils ne se déplacent que par mer.
   if (ships && route.type !== 'sea') return { ok: false, error: 'Les navires de guerre ne se déplacent que par mer' };
+  // V17.16.1 : aide envoyée chez un allié = bloquée RULES.realtime.helpMission.days jours (retour anticipé : grand danger chez soi).
+  const lock = guest && state.mode === 'realtime' ? lockRefusal(state, { nationId, fromId, toId, amount: sum(committed), hostName: nationName(map, from.ownerId) }) : null;
+  if (lock?.error) return { ok: false, error: lock.error, locked: true };
+  if (lock?.early) state.events.push({ turn: state.turn, day: state.day, type: 'aid-leave', reason: 'danger', nationId, target: from.ownerId, provinceId: fromId, toId, dangerId: lock.danger, amount: sum(committed) });
   return queuedOrder(state, { kind: 'move', nationId, fromId, toId, units: committed, warships: ships, routeType: route.type, ...(route.type === 'sea' ? { via: route.via, turns: route.turns } : {}), ...(passage ? { passage: true } : {}), ...(guest ? { guest: true } : {}) });
 }
 const pendingBreak = (state, nationId, target) => (state.orders || []).some(o => o.kind === 'diplomacy' && o.action === 'break' && o.status === 'pending' && o.nationId === nationId && o.target === target);

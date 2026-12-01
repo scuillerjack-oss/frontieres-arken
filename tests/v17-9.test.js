@@ -91,6 +91,7 @@ function playTutorial({ attackPct = 50, recallLate = false } = {}) {
   run();                                                     // la réponse
   const answer = tutorialStepView(i, s).text; ev('ok');
   ev('ok');                                                  // V17.17 : attaque commune et point de rassemblement ⚑
+  ev('ok');                                                  // V17.17 : l'aide reste sur place (V17.16.1)
   ev('select:p21'); ev('ranking'); ev('ok'); ev('ok'); ev('ok');
   return { s, i, log, waited, issue, answer };
 }

@@ -265,6 +265,7 @@ test('V17.17 tutoriel : à jour — un port relié à toutes les nations, itiné
   assert.match(text('port'), /chaque nation en a un seul/); assert.match(text('port'), /TOUTES les nations/);
   assert.match(text('itineraire'), /Un seul ordre suffit/);
   assert.match(text('attaquer'), /issue probable/);
+  assert.match(text('aide-bloquee'), /90 jours/); assert.match(text('aide-bloquee'), /Trahir/);
   assert.match(text('commune'), /point de rassemblement ⚑/); assert.match(text('commune'), /le même jour/);
   assert.match(text('detecte'), /Attention, troupes détectées/); assert.match(text('detecte'), /Laisser passer/);
   assert.match(text('date'), /1 jour par seconde/); assert.match(text('date'), /2 jours par seconde/);

@@ -28,7 +28,7 @@ export function ceasefireChance(state, from, target, { pay = 0, demand = 0 } = {
 export const CEASEFIRE_PROPOSAL_BONUS = .4;
 /** V13.2 (relecture) : on exige au plus la moitié du trésor adverse — pas de « racket » d'un trésor entier. */
 export const maxCeasefireDemand = (state, target) => Math.floor(Math.max(0, state.nations[target]?.treasury || 0) / 2);
-export function queueDiplomaticOrder(state, { nationId, target, action, offerLevel = .5, pay, demand }) {
+export function queueDiplomaticOrder(state, { nationId, target, action, offerLevel = .5, pay, demand, war = false }) {
   if(action==='ultimatum')action='ceasefire';
   if (!state.nations[target] || nationId === target) return { ok: false, error: 'Cible invalide' };
   if (!['war', 'alliance', 'ceasefire', 'break'].includes(action)) return { ok: false, error: 'Action indisponible en V5' };
@@ -57,6 +57,9 @@ export function queueDiplomaticOrder(state, { nationId, target, action, offerLev
     if (spendableTreasury(state,nationId) < amount) return { ok:false,error:'Trésor insuffisant après les sommes déjà réservées' };
     offer = { offerLevel:level, acceptanceProbability, amount };
   }
+  // V17.16.1 : « Trahir » = rompre ET déclarer la guerre dans le même ordre (TRAHISON publique) ; les troupes stationnées chez
+  // l'ancien allié l'attaquent sur place (realtime/day.js, stationedBetrayals).
+  if (action === 'break' && war) offer = { war: true };
   return queuedOrder(state, { kind: 'diplomacy', nationId, target, action, ...offer });
 }
 

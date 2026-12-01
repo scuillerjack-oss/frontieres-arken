@@ -2127,6 +2127,139 @@ partaient attaquer l'autre (entrer chez quelqu'un = guerre). Rien n'était prév
   rencontre en attente et temps arrêté ; « Engager » → guerre + combat ; « Laisser passer » → rien ; deux IA neutres → rien ;
   sauvegarde/rechargement avec rencontre en attente ; terre ennemis/alliés ; branchements de l'interface).
 
+## V17.16.1 — aide alliée (retour de bêta du 30/11/2026, 20 h 58 ; décisions de Jack de 21 h 02 et 21 h 12)
+
+**Retour** : « un allié m'a envoyé des troupes par la mer pour m'aider ; les troupes sont arrivées puis sont reparties
+instantanément ».
+
+**Cause (reproduite dans un script Node, puis dans `tests/v17-16-1.test.js`)** : `recallStationed` (`engine/ai-help.js`)
+rappelait l'aide quand l'IA « avait besoin de ses troupes chez elle ». Ce test comparait la garnison de CHAQUE province de
+l'aidant à la plus grosse armée de chaque voisin en guerre, routes maritimes comprises ; depuis la V17.15-V17.16 (chaque port
+relié à tous les autres), il était vrai presque tout le temps pour une nation en guerre. Il passait avant le délai
+`STATION_MIN_TURNS`, le danger chez l'allié et l'engagement « Défends-moi ». Résultat mesuré (6 graines × 12 paires
+aidant/ennemi, toutes nations IA) : 70 aides reparties, presque toutes **le lendemain de leur arrivée** (décision de l'IA
+le jour suivant), et l'aidant renvoyait souvent des troupes le même jour (va-et-vient). Après correction : 0 départ avant
+90 jours dans le même balayage (18 aides : 90 ou 120 jours de présence, voir « Tests et batterie »).
+
+### Les deux options proposées par Jack
+- **Mission de X jours** (retenue) : l'aide reste un nombre fixe de jours, puis rentre seule. Pour le joueur, c'est
+  prévisible (la fiche dit « encore X jours ») et il n'a rien à gérer ; pour l'IA, plus de décision qui hésite chaque jour.
+  Coût : des troupes peuvent rester un peu après la fin du danger.
+- **Rapatriement manuel** : celui qui envoie décide du retour. Impossible pour l'aide d'une IA (le joueur ne commande pas ses
+  troupes, et c'est justement la décision de l'IA qui était fautive) ; pour l'aide du joueur, cela permettait d'obtenir
+  la reconnaissance d'un allié puis de rappeler ses troupes aussitôt.
+- **Décision de Jack (21 h 02)** : verrou **symétrique**, la même règle pour tous (IA → joueur, joueur → IA, IA → IA), sinon
+  « les dirigeants IA ne nous sont pas d'une grande utilité ».
+
+### Chiffres retenus (`RULES.realtime.helpMission`)
+- `days: 90` (3 mois) : une traversée ennemie lancée le jour de l'arrivée dure au plus 60 jours (mer lointaine), puis une
+  bataille 6 jours (3 assauts), plus une décision d'IA (10 jours) : 76 jours, donc 90 couvrent une vraie menace. En dessous,
+  l'aide passerait plus de temps en mer (aller-retour de 80 à 120 jours) qu'à aider.
+- `extendDays: 30` : verrou échu alors que l'allié est toujours en guerre contre l'agresseur noté à l'arrivée → l'aide d'une
+  IA reste 30 jours de plus (une période), ligne au journal.
+- `maxDays: 180` : au plus 180 jours depuis l'arrivée par prolongations (proche des 150 jours d'un engagement d'aide).
+  Chaque NOUVELLE arrivée de troupes relance le compte (90 jours devant soi au plus).
+- `cooldownDays: 30` : une IA dont l'aide vient de rentrer n'en renvoie pas avant 30 jours (pas de va-et-vient).
+
+### Règles
+- **Création** (`realtime/help-missions.js`, `noteAidArrivals`) : arrivée de troupes chez un allié par droit de passage
+  (marche ou convoi). Pas de verrou pour une escale d'itinéraire (l'armée repart le lendemain), un point de rassemblement
+  d'attaque commune (V17.13) ni l'île mystérieuse. Une mission par paire (aidant, aidé) couvre toutes ses troupes chez cet allié.
+- **Pendant le verrou** (`lockRefusal`, appelé par `queueMoveOrder`) : aucun ordre ne fait sortir ces troupes des terres de
+  l'allié, pour l'IA comme pour le joueur (« 🔒 Aide bloquée : ces troupes restent chez X encore N jours… ») ; un déplacement
+  vers une autre province du même allié reste permis (l'IA avance son aide vers la province menacée).
+- **Retour anticipé** : seulement en **grand danger chez soi** (`homeDanger`) — la capitale de l'aidant, ou sa dernière
+  province (nation presque éliminée), attaquée ou visée par une armée hostile en route que sa garnison (alliés et renforts
+  en route compris) ne tiendrait pas. Une autre province menacée ne suffit pas. Journal : « ⚠ X rappelle son aide avant la
+  fin : <capitale> est en grand danger ». Même règle pour le joueur (le bouton redevient actif).
+- **Fin** : l'aide d'une IA rentre seule (`aidMissionReturns`, chaque jour avant les décisions), ou est prolongée ; journal
+  « 🤝 Fin de l'aide de X : mission accomplie… ». L'aide du **joueur** redevient libre (« 🔓 Vos troupes chez X ne sont plus
+  bloquées… ») : elle reste, ou il la rapatrie depuis la fiche (« Déplacer mes troupes »). Proposition : ne pas la faire
+  rentrer automatiquement (le joueur peut vouloir la laisser) ; à revoir si les bêta-testeurs l'oublient chez l'allié.
+- **Exceptions** : alliance rompue SANS guerre, province de l'allié passée à un autre, nation éliminée → règles existantes de
+  `settleStationed` (retour ou perte), la mission disparaît. **Guerre** entre l'aidant et l'aidé → voir « Trahison » ci-dessous.
+- **Anciennes sauvegardes** : champ `helpMissions` absent → rien à faire ; les troupes d'une IA déjà stationnées reçoivent une
+  mission silencieuse le premier jour, celles du joueur restent libres. Champ créé à la première mission seulement.
+
+### Interface
+- Fiche de la province : « 🤝 Aide de X : N troupes, encore Y jours » (chez le joueur) ; « 🔒 Aide envoyée à X : N troupes,
+  bloquées encore Y jours » (chez l'allié) et le bouton « 🔒 Bloquées encore Y jours » désactivé (sauf retour anticipé).
+- Fenêtre d'ordre vers un allié : « 🔒 Ces troupes resteront bloquées 90 jours chez X : impossible de les rappeler avant
+  (sauf grand danger chez vous) » ; confirmation « stationner chez X (allié) · 🔒 bloquées 90 jours ».
+- Journal : arrivée (« … resteront 90 jours (jusqu'au …) »), prolongation, départ (fin ou danger), fin du verrou du joueur.
+
+### Trahison des troupes stationnées (Jack, 21 h 12)
+- En temps réel, une **guerre** entre l'invité et l'hôte (trahison de l'un ou de l'autre, déclaration) ne renvoie plus les
+  troupes stationnées chez elles : une **bataille commence aussitôt** dans la province (`realtime/day.js`,
+  `stationedBetrayals`, règles de bataille V17.2 : 3 assauts, mode terrestre, sans malus de débarquement). Si l'invité gagne,
+  il prend la province ; repoussé, il se replie vers sa province la plus proche (sinon sa capitale). Des navires seuls
+  stationnés sont rapatriés comme avant. Le verrou d'aide n'y change rien.
+- Fin d'alliance **sans guerre** : retour à la maison (inchangé).
+- Joueur : Diplomatie → « ⚔ Trahir : rompre et attaquer » (visible avec un allié chez qui il a des troupes) = rupture +
+  déclaration de guerre dans le même ordre (`queueDiplomaticOrder(…, { action: 'break', war: true })`) ; règles de trahison
+  existantes (événement public, réputation, tension, Traître révélé).
+- Journal : « ⚔ Trahison ! Vos N unités stationnées à P attaquent la garnison de X » / « ⚠ Trahison ! Les N unités de X
+  stationnées à P attaquent votre garnison » / « Trahison de X ! … » quand c'est l'hôte qui a trahi.
+- **Traître IA** : rien à brancher, son coup existant (`traitorPrepare` : rupture avec `war`) déclenche la règle s'il a des
+  troupes chez sa cible. Mais ses engagements d'aide sont factices (il n'envoie jamais d'aide) : il n'a donc presque jamais
+  de troupes chez sa cible. **Pour la version suivante** (équipe des caractères) : lui faire « offrir » une aide réelle à sa
+  future cible pour y placer des troupes avant de frapper.
+
+### Tests et batterie
+- `tests/v17-16-1.test.js` (14 tests) : bug reproduit (graine « d », Roc-Épine aide Valmorne : avant, arrivée jour 57 et
+  départ jour 58) puis corrigé ; justification des 90 jours ; retour anticipé seulement si la capitale / la dernière province
+  est en grand danger ; prolongations (2 × 30 jours, départ au jour 181) ; départ au jour exact, pas de nouvelle aide pendant
+  30 jours ; aide du joueur bloquée puis libre, jamais rapatriée seule ; relance du compte, escale sans verrou ; vraie
+  traversée sans perte ; rupture sans guerre → retour ; trahison par l'invité et par l'hôte → bataille sur place, sans perte ni
+  doublon, sauvegarde pendant la bataille ; sauvegardes (nouvelles, anciennes, abîmées) ; interface.
+- `tests/data/sauvegarde-v17-11.json` : nouvelle empreinte `after400v17161` (dans cette partie, l'aide d'Aurel chez
+  Roc-Épine reste maintenant 190 jours au lieu de repartir, avec prolongation pendant la guerre).
+- Batterie (`tools/v17/batterie-v17.9b.mjs`, nouveaux invariants : verrou jamais à plus de 90 jours devant soi, aucun verrou
+  d'IA échu qui traîne, aucun retour sans fin, une mission par paire, aucune troupe stationnée chez un non-allié, aucune aide
+  sortie des terres de l'allié avant la fin hors retour anticipé annoncé ; option `--trahisons` : une guerre forcée tous les
+  97 jours entre une nation et l'allié qui l'héberge, une fois l'invité, une fois l'hôte) :
+  - **100 parties complètes** (toutes IA, `--processus=2`, 266 s) : 0 erreur, **0 violation d'invariant**, 0 écart de troupes
+    (aucune perte ni doublon), 196 sauvegardes relues identiques. 1 002 arrivées d'aide verrouillées, 743 retours en fin de
+    mission, 361 prolongations, 6 retours anticipés (capitale en danger), 41 attaques de troupes stationnées après une guerre
+    (trahisons de l'IA). Victoires par nation : 16 à 24 %.
+  - **40 parties joueur + `--trahisons`** (103 s) : 0 erreur, 0 violation, 0 écart de troupes, 64 sauvegardes identiques ;
+    152 guerres forcées entre hôte et invité → 181 attaques sur place.
+  - Trouvé et corrigé grâce à la batterie : une aide qui rentrait par une étape chez l'allié (marche vers son port) était
+    re-verrouillée à l'étape (mission « sur le retour » ajoutée) ; une aide d'IA dont la nation a perdu son seul port n'a
+    plus de route : le verrou se termine quand même, les troupes restent défendre l'allié et repartent dès qu'une route
+    existe (`noRoute` ; fréquent : environ 340 jours-missions par partie). **À voir** : leur offrir une autre issue
+    (rejoindre l'allié, ou rentrer par un port allié) dans une prochaine version.
+  - Le balayage du bug (6 graines × 12 paires) : avant, 70 départs dont la plupart le lendemain de l'arrivée ; après, 18 aides,
+    toutes restées 90 jours (1) ou 120 jours avec prolongation (17).
+- Chrome mobile simulé (Playwright, 390 × 844) : fiche de Belrivage (aide envoyée, bouton bloqué), fiche de Branvale (aide de
+  Roc-Épine), fenêtre d'ordre vers l'allié (avertissement), Diplomatie (« ⚔ Trahir »), aucune erreur de script.
+
+### V17.16.1 — corrections après relecture (PR #59)
+- **Bloquant corrigé** : le verrou était rangé par paire (nation, allié) sans compter les troupes : une armée qui ne faisait que
+  traverser un allié (itinéraire, escale, attaque qui passe chez lui) était refusée à l'étape dès qu'une aide y était
+  bloquée, puis re-verrouillée 90 jours en relançant le compte de l'aide d'origine. Maintenant la mission suit **le nombre
+  d'unités réellement arrivées en aide** (`locked`) : seules celles-ci sont retenues ; troupes de passage, escales et surplus
+  restent libres (`lockedAt` : bloquées / libres). La fiche dit « N troupes bloquées … · F libres de partir » et le bouton
+  reste actif s'il y a des troupes libres. Tests de bout en bout (`advanceDay`) : traversée p03 → p07 → p06 → p08 avec une aide
+  bloquée à p07 (aucune étape refusée, aucun verrou, compte inchangé) et attaque qui traverse l'allié jusqu'à l'ennemi.
+- Un déplacement d'une province de l'allié à une autre (avance vers la province menacée, étape d'un retour) n'est plus une
+  nouvelle aide : ni relance ni verrou ; les troupes en marche à l'intérieur de l'allié restent comptées dans la mission.
+  Relance par une nouvelle arrivée plafonnée à 180 jours depuis la **première** arrivée.
+- Une aide d'IA qui rentre n'est jamais re-verrouillée : la mission « sur le retour » reste tant que ses troupes sont chez
+  l'allié ou en route sur ses terres.
+- Trahison d'un invité qui n'a plus aucune province : ses troupes stationnées sont perdues, avec une ligne au journal (au lieu
+  d'un repli vers la province même).
+- Batterie courte après correction : 40 parties (0 erreur, 0 violation, 0 écart de troupes, 78 sauvegardes identiques) et
+  20 parties joueur `--trahisons` (0 erreur, 0 violation, 0 écart, 21 sauvegardes identiques, 65 guerres forcées →
+  79 attaques sur place). L'invariant « aide repartie avant la fin » compte désormais les troupes : un départ n'est fautif que
+  s'il laisse chez l'allié moins que les troupes bloquées.
+- **Relecture 2** : le verrou porte sur un **NOMBRE d'unités** — l'allié garde toujours au moins le nombre promis, en comptant
+  l'aide en marche d'une de ses provinces à une autre (`aidCountAt`) ; les troupes stationnées en plus de ce nombre sont libres.
+  Avant, quand l'aide bloquée marchait à l'intérieur de l'allié, une armée de passage arrivant en escale était prise pour
+  elle et retenue. Test de bout en bout (aide déplacée de p07 à p05 pendant la traversée p03 → p07 → p06 → p08) ; nouvel
+  invariant de batterie : aucune étape d'itinéraire refusée par le verrou d'aide.  Batterie après correction : 40 parties (0 erreur, 0 violation, 0 écart de troupes, 80 sauvegardes identiques) et 20 parties
+  joueur `--trahisons` (0 erreur, 0 violation, 0 écart, 34 sauvegardes identiques, 68 guerres forcées → 77 attaques sur place).
+
 ## V17.17 — caractères, rencontre en mer, bonus juste, tutoriel obligatoire (retours de Jack du 30/11/2026, 20 h 57)
 
 > **Règle (Jack, 30/11/2026) : chaque nouvelle version met le tutoriel à jour** (`src/presentation/tutorial.js`), et monte

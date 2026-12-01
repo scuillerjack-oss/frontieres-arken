@@ -28,7 +28,7 @@ const confirmationModal = (title, details, onConfirm) => confirmationModal0(rtx(
 const eventPopup = o => eventPopup0({ ...o, title: rtx(o.title), html: rtx(o.html) });
 const toast = t => toast0(rtx(t));
 
-function diplomaticExplanation(id,target){return({break:`Rompre l’alliance avec ${nation(target).short} à l’inter-tour. Rompre et attaquer dans le même tour est une trahison que tout Arken verra.`,
+function diplomaticExplanation(id,target){return({betray:`TRAHISON : rompre l’alliance avec ${nation(target).short} et lui déclarer la guerre. Vos troupes stationnées chez lui attaquent aussitôt la province où elles sont (3 assauts). Tout Arken le verra.`,break:`Rompre l’alliance avec ${nation(target).short} à l’inter-tour. Rompre et attaquer dans le même tour est une trahison que tout Arken verra.`,
   war:`Déclarer la guerre à ${nation(target).short}. L’état de guerre s’appliquera à l’inter-tour.${truceWarning(state,state.playerNationId,target,
   nation(target).short)?`</span><span class="sea-warn truce-warn">${truceWarning(state,state.playerNationId,target,nation(target).short)}`:''}`,
   alliance:`Proposer une alliance à ${nation(target).short}. Elle commencera à l’inter-tour. ${PASSAGE_TEXT} (dans les deux sens) : vous pourrez l’aider s’il est en guerre.`,
@@ -72,7 +72,7 @@ function confirmDiplomacy(action,target,offerLevel=.5){
 <span>Trésor après acceptation : ${state.nations[state.playerNationId].treasury-offer.amount} or</span><span>Disponible après acceptation : ${spendableTreasury(state,
     state.playerNationId)-offer.amount} or</span><span>En cas de refus : aucun débit, aucune trêve.</span></div>`:`<div class="order-detail"><span>${diplomaticExplanation(action,
     target)}</span><span>Trésor actuel : ${state.nations[state.playerNationId].treasury} or</span><span>Coût : 0 or</span></div>`;
-  confirmationModal('Confirmer l’action diplomatique',details,()=>{const result=queueDiplomaticOrder(state,{nationId:state.playerNationId,target,action,offerLevel});
+  confirmationModal('Confirmer l’action diplomatique',details,()=>{const result=queueDiplomaticOrder(state,{nationId:state.playerNationId,target,action:action==='betray'?'break':action,offerLevel,war:action==='betray'});
     if(!result.ok)return toast(result.error);$('#actionDialog').close();render();toast('Action diplomatique ajoutée aux ordres du tour');tuto(`${action}:${target}`);});
 }
 export function openDiplomacy(target=null){

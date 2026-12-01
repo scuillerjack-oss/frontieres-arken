@@ -258,6 +258,8 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'commune', theme: 'diplomatie', title: 'Attaquer avec un allié', on: 'ok', next: 'Suivant ›', targets: [],
     text: 'Avec un allié : Diplomatie → « Demander de l’aide » → « Attaque avec moi ». S’il accepte, un point de rassemblement ⚑ apparaît sur la carte ; quand vous lancez l’attaque, il part le même jour vers la même cible.' },
   // 8. L'île mystérieuse
+  { id: 'aide-bloquee', theme: 'diplomatie', title: 'L’aide reste sur place', on: 'ok', next: 'Suivant ›', targets: [],
+    text: `Des troupes envoyées en aide chez un allié (par vous ou par une IA) restent sur place au moins ${R.helpMission.days} jours, plus longtemps si la guerre dure. Si une guerre éclate entre l’invité et l’hôte, elles attaquent sur place : « ⚔ Trahir ».` },
   { id: 'ile', theme: 'ile', title: 'L’île mystérieuse', on: `select:${MYSTERY_ISLAND_ID}`, targets: [P(MYSTERY_ISLAND_ID)],
     text: 'Au centre, une garnison neutre garde une super banque. Qui la prend gagne aussi un 2e ballon, et son phare 🗼 lui montre toute flotte qui s’approche de l’île.',
     goal: 'Touchez l’île mystérieuse, au centre.' },
