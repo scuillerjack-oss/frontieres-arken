@@ -2636,14 +2636,14 @@ Jamais de nouvelle guerre par une redirection d'IA.
   rejoignent par la mer la base navale ou un port construit (`regroupIdleFleets`). Tests.
 
 ### Tests et mesures
-- `tests/v17-19.test.js` (20 tests) : Facile (réglages neutres ailleurs, un an de répit en vraie partie, coalition, trêve),
+- `tests/v17-19.test.js` (19 tests) : Facile (réglages neutres ailleurs, un an de répit en vraie partie, coalition, trêve),
   renvoi après rupture (10 jours en ×1, 20 en ×2, guerre au milieu et au dernier jour, sens IA → joueur, alliance renouée,
   sauvegarde au bit près, anciennes sauvegardes, textes, interface), IA qui en profite, aide piégée du Traître jusqu'à la guerre
   de l'intérieur, caractères secrets et variés, Conquérant épuisé, tutoriel, toast et flotte. Tests adaptés : `v17-16-1`
   (rupture sans guerre), `v15-2` (quota du Conquérant épuisé), `v17-12` (empreinte `after400v1719`), `v17-5b` (le Héros attaque
   désormais le moins : le Conquérant n'ouvre plus 3 fronts, il y a moins de nations « belliqueuses » ; le Bâtisseur, plus souvent
   trahi de l'intérieur, riposte davantage — il reste moins offensif que le Conquérant et bâtit le plus ; alliances contre le
-  Conquérant mesurées sur 40 parties), `v17-9` (parcours du tutoriel). Batterie : la trahison de l'intérieur compte comme un assaut.
+  Conquérant mesurées sur 40 parties), `v17-9` (parcours du tutoriel), `v17-5` (Facile : 3 graines au lieu d’une). Batterie : la trahison de l'intérieur compte comme un assaut.
 - Batterie `node tools/v17/batterie-v17.9b.mjs 100 v1719 … --processus=2` (100 parties de 15 ans, mêmes graines ; avant =
   `main` V17.18.1 ; clés `v1718.1-avant-*` et `v1719-apres-*` de `tools/v17/resultats-v17.9b.json`) :
 
