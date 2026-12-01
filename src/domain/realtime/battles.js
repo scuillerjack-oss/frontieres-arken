@@ -85,7 +85,7 @@ export function joinBattle(state, toId, groups, day = state.day) {
     writeEntry(e, mergeForce(entryForce(e), g.force));
     for (const id of g.originIds || []) if (!e.originIds.includes(id)) e.originIds.push(id);
     for (const id of g.retreatTo || g.originIds || []) if (!e.retreatTo.includes(id)) e.retreatTo.push(id);
-    if (c && !e.convoy) e.convoy = { id: c.id, nationId: c.nationId, fromId: c.fromId, toId: c.toId, via: c.via, lane: c.lane, turns: c.turns, ...(c.allyPort ? { allyPort: c.allyPort } : {}) };
+    if (c && !e.convoy) e.convoy = { id: c.id, nationId: c.nationId, fromId: c.fromId, toId: c.toId, via: c.via, lane: c.lane, turns: Number(c.backTurns) > 0 ? Number(c.backTurns) : c.turns, ...(c.allyPort ? { allyPort: c.allyPort } : {}) };
     const t = b.totals;
     if (!t.attackers.includes(g.nationId)) { t.attackers.push(g.nationId); t.attackers.sort(); }
     for (const id of g.originIds || []) if (!t.originIds.includes(id)) t.originIds.push(id);

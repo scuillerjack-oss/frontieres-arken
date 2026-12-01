@@ -42,6 +42,8 @@ export function convoySeaPath(map,t){
   const [a,b]=(t.lane||[t.fromId,t.via].sort().join('|')).split('|');
   const endId=t.via,startId=endId===a?b:a,start=byId(startId),end=byId(endId);
   if(!start||!end)return[];
+  // V17.18 : convoi qui a changé de cap en pleine mer : ligne droite depuis le point du changement de cap.
+  if(t.seaStart&&Number.isFinite(t.seaStart.x)&&Number.isFinite(t.seaStart.y))return[{x:t.seaStart.x,y:t.seaStart.y},end.port?.anchor||end.markerAnchor];
   const lane=(map.seaLanes||[]).find(l=>(l.from===startId&&l.to===endId)||(l.from===endId&&l.to===startId));
   const waypoints=lane?(lane.from===startId?lane.waypoints:[...lane.waypoints].reverse()):[];
   return[start.port?.anchor||start.markerAnchor,...waypoints,end.port?.anchor||end.markerAnchor];

@@ -61,6 +61,9 @@ export function planItinerary(map, state, nationId, fromId, toId, { units = { in
   for (let id = toId; id !== fromId; id = tree.get(id).prev) legs.unshift(tree.get(id).leg);
   return { path: [fromId, ...legs.map(l => l.toId)], legs, days: tree.get(toId).days };
 }
+/** V17.18 : arbre des plus courts chemins depuis `fromId` (Map id → { days, prev, leg }), pour la redirection. */
+export const itineraryTree = (map, state, nationId, fromId, { units = { infantry: 1 }, seaOnly = false } = {}) =>
+  state.provinces?.[fromId] ? shortestTree(map, state, nationId, fromId, units, seaOnly) : new Map();
 /** Toutes les provinces qu'un seul ordre peut atteindre depuis `fromId` (voisines comprises). */
 export function reachableProvinces(map, state, nationId, fromId, { seaOnly = false } = {}) {
   if (!state.provinces?.[fromId]) return new Set();

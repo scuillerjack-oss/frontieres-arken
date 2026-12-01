@@ -323,6 +323,19 @@ export function journalEntry(event, map, playerNationId = null) {
     // V17.13 : itinéraires (un seul ordre jusqu'à l'autre bout de la carte) et attaques communes avec un allié.
     case 'route-stopover': if (event.nationId !== playerNationId) return null;
       return { priority:1, type:'ITINÉRAIRE', category:'neutral', text:`Escale à ${where} : vos troupes repartent demain vers ${provinceDef(map,event.toId)?.name || '?'}${event.finalId && event.finalId !== event.toId ? ` (destination : ${provinceDef(map,event.finalId)?.name || '?'})` : ''}.` };
+    // V17.18 : redirection d'une armée en mouvement (joueur seulement : celles des IA se voient sur la carte).
+    case 'army-redirected': if (event.nationId !== playerNationId || playerNationId === null) return null;
+      return { priority:2, type:'ITINÉRAIRE', category:'neutral', text:`🧭 Changement de cap : ${event.armyKind === 'convoy' ? 'votre convoi' : 'votre armée'} (${safeNum(event.amount)} unités) ne va plus à ${provinceDef(map,event.fromId)?.name || '?'} : nouvelle destination ${where}${event.via && event.via !== event.toId ? ` (par ${provinceDef(map,event.via)?.name || '?'})` : ''}, arrivée dans ${safeNum(event.days)} jours environ.` };
+    case 'group-planned': if (event.nationId !== playerNationId || playerNationId === null) return null;
+      return { priority:2, type:'RASSEMBLEMENT', category:'neutral', text: event.mode === 'rally'
+        ? `⚑ ${safeNum(event.armies)} armées en route vers ${where} : toutes sur place le ${formatDate(safeNum(event.arriveDay))}.`
+        : `⚔ ${safeNum(event.armies)} armées envoyées vers ${where}, chacune de son côté (elles n’arriveront pas ensemble).` };
+    case 'group-gathered': if (event.nationId !== playerNationId || playerNationId === null) return null;
+      return { priority:3, type:'RASSEMBLEMENT', category:'neutral', text: event.friendly
+        ? `⚑ Vos armées sont réunies à ${where} : lancez l’attaque depuis là (« Déplacer / Attaquer »).`
+        : `⚑ Vos armées arrivent ensemble à ${where}.` };
+    case 'redirect-failed': if (event.nationId !== playerNationId || playerNationId === null) return null;
+      return { priority:2, type:'ITINÉRAIRE', category:'neutral', text:`Redirection impossible vers ${where} : ${String(event.reason || 'trajet impossible')}.` };
     case 'route-stopped': if (event.nationId !== playerNationId) return null;
       return { priority:3, type:'ITINÉRAIRE', category:'neutral', text:`Itinéraire interrompu à ${where} : ${event.reason === 'blocked' ? `${provinceDef(map,event.toId)?.name || 'l’étape suivante'} n’est plus à vous ni à un allié` : String(event.reason || 'départ impossible')}. Vos troupes restent à ${where}.` };
     case 'rally-set': {
@@ -393,7 +406,7 @@ function aggregateEntries(entries) {
 export function buildTurnJournal(state, map, fromIndex = state.lastJournalEventIndex || 0) {
   const priority = new Set(['difficulty-gold','bombardment','assault','battle-reinforced','battle-retreat','bombard-ordered','bombard-stopped','hostility-warning','hostility-war','auto-war','convoy-rerouted','stationed-recalled','stationed-lost','final-turns','income','battle','conquest',
     'field-battle','diplomacy','diplomatic-action','ceasefire-offer','war-chest','capital-plunder','elimination','attack-cancelled','production-held','production-suspended','lighthouse','production-lost','retreat-lost','interception','convoy-arrived',
-    'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing','sea-ambush']);
+    'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','army-redirected','redirect-failed','group-planned','group-gathered','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing','sea-ambush']);
   const entries = aggregateEntries(state.events.slice(fromIndex).filter(e => priority.has(e.type) && (e.type !== 'movement' || e.passage) && eventKnownToPlayer(state,map,e)).map(e => journalEntry(e,map,state.playerNationId)).filter(Boolean)).sort((a,b)=>b.priority-a.priority);
   state.lastJournalEventIndex = state.events.length; state.turnJournal = entries; state.journal = entries;
   return entries;

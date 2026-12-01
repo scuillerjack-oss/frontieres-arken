@@ -29,6 +29,11 @@ export function daysLeftText(targetDay, day) {
   const n = Math.max(0, Math.round(num(targetDay) - num(day)));
   return n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} jours`;
 }
+/** V17.18 (Jack, 01/12/2026, 8 h 02) : « Arrivée dans 23 jours — le 12 mars 2027 » (avant tout déplacement, et sur une armée en route). */
+export function arrivalText(days, day) {
+  const n = Math.max(0, Math.round(num(days)));
+  return n === 0 ? 'Arrivée aujourd’hui' : `Arrivée dans ${n} jour${n > 1 ? 's' : ''} — le ${formatDate(num(day) + n)}`;
+}
 /** Durée en jours, lisible : « 30 jours », « 1 jour ». */
 export const durationText = days => { const n = Math.max(0, Math.round(num(days))); return `${n} jour${n > 1 ? 's' : ''}`; };
 /** Durée d'une production en jours (cahier §2.2) ; `turns` = durée au tour par tour (repli : 30 jours par tour). */
@@ -60,12 +65,13 @@ export function routeFraction(startDay, arriveDay, day) {
  * Point d'une icône sur un trajet `points` à l'avancement `f`. Les extrémités sont raccourcies (`trim` unités de carte
  * de chaque côté) pour que l'icône ne cache pas la ville de départ ni celle d'arrivée.
  */
-export function tokenPoint(points, f, trim = 70) {
+export function tokenPoint(points, f, trim = 70, startTrim = trim) {
   if (!points?.length) return null;
   if (points.length === 1) return { ...points[0] };
   const total = points.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
   if (!total) return { ...points[0] };
-  const t = Math.min(trim, total * .3) / total, g = t + (1 - 2 * t) * clamp01(f);
+  // V17.18 : `startTrim` = 0 pour un convoi qui a changé de cap en pleine mer (il part du point exact où il était).
+  const t = Math.min(trim, total * .3) / total, t0 = Math.min(startTrim, total * .3) / total, g = t0 + (1 - t0 - t) * clamp01(f);
   const at = pointAlong(points, g);
   return { x: Math.round(at.x), y: Math.round(at.y), g };
 }
@@ -126,7 +132,7 @@ export function marchTokens(state, map, me, visible) {
       id: m.id, kind: 'march', nationId: m.nationId, relation: rel, own: rel === 'own', fromId: m.fromId, toId: m.toId, path, x: at.x, y: at.y, ahead: pointsAhead(path, at.g, { x: at.x, y: at.y }),
       heading: headingAt(path, f), fraction: f, startDay: m.startDay, arriveDay: m.arriveDay, returning: Boolean(m.returning),
       hostile: Boolean(m.hostile), known, composition: known ? compositionText(m) : null, units: known ? unitsTotal(m) + num(m.warships) : null,
-      recallable: rel === 'own' && !m.returning
+      recallable: rel === 'own' && !m.returning, redirectable: rel === 'own' // V17.18 : toute armée à soi en mouvement, retour compris
     });
   }
   return out;
@@ -141,12 +147,12 @@ export function convoyTokens(state, map, me, visible) {
     const arrive = Number.isFinite(t.arriveDay) ? t.arriveDay : start + turns;
     const f = Number.isFinite(t.departDay) && Number.isFinite(t.arriveDay) ? routeFraction(start, arrive, state.day) : clamp01(num(t.stage) / turns);
     const rel = relationOf(state, me, t.nationId), known = compositionKnown(state, map, me, rel, t.fromId, visible);
-    const at = tokenPoint(path, f, 30);
+    const at = tokenPoint(path, f, 30, t.seaStart ? 0 : 30);
     out.push({
       id: t.id, kind: 'convoy', nationId: t.nationId, relation: rel, own: rel === 'own', fromId: t.fromId, toId: t.toId, path, x: at.x, y: at.y, ahead: pointsAhead(path, at.g, { x: at.x, y: at.y }),
       heading: headingAt(path, f), fraction: f, startDay: start, arriveDay: arrive, returning: Boolean(t.returning), known,
       hostile: state.provinces[t.toId]?.ownerId !== t.nationId && !t.passage && !t.returning,
-      composition: known ? compositionText(t) : null, units: known ? unitsTotal(t) + num(t.warships) : null, recallable: rel === 'own' && !t.returning
+      composition: known ? compositionText(t) : null, units: known ? unitsTotal(t) + num(t.warships) : null, recallable: rel === 'own' && !t.returning, redirectable: rel === 'own'
     });
   }
   return out;
@@ -180,6 +186,21 @@ export const awaitingText = o => `En attente de réponse — au plus tard le ${f
 export const unitTokens = (state, map, me, visible) => [...marchTokens(state, map, me, visible), ...convoyTokens(state, map, me, visible)];
 /** Petite étiquette sous l'icône : jours restants (« 18 j »), « ↩ 6 j » au retour. */
 export const tokenTag = (token, day) => `${token.returning ? '↩ ' : ''}${Math.max(0, Math.round(token.arriveDay - day))} j`;
+/**
+ * V17.18 : texte de confirmation d'une redirection. `plan` = planRedirect ({ start:{ at, days, how }, days }) ; `rel` = relation
+ * avec le propriétaire de la destination ('own' | 'alliance' | 'war' | 'truce' | 'neutral' | 'island').
+ */
+export function redirectSummary({ token, toId, plan, rel, day, names }) {
+  const how = plan.start.how, at = names.province(plan.start.at), dest = names.province(toId), sea = token.kind === 'convoy';
+  const first = plan.start.days === 0 ? `Vos troupes sont encore à ${at} : elles repartent d’ici aujourd’hui.`
+    : how === 'on' ? `${sea ? 'Le convoi' : 'L’armée'} continue jusqu’à ${at} (${durationText(plan.start.days)})${plan.start.at === toId ? '' : ', puis repart vers la nouvelle destination'}.`
+    : how === 'back' ? `L’armée fait demi-tour vers ${at} (${durationText(plan.start.days)}, le temps déjà parcouru)${plan.start.at === toId ? '' : ', puis repart vers la nouvelle destination'}.`
+    : `Le convoi change de cap en pleine mer et file droit vers ${at} (${durationText(plan.start.days)})${plan.start.at === toId ? '' : ', puis repart vers la nouvelle destination'}.`;
+  const what = rel === 'own' ? 'renfort' : rel === 'alliance' ? 'stationnement chez votre allié' : rel === 'war' ? (sea ? 'débarquement (attaque)' : 'attaque')
+    : rel === 'island' ? (sea ? 'débarquement sur l’île mystérieuse' : 'attaque de l’île mystérieuse') : 'attaque';
+  const warn = rel === 'neutral' ? '⚠ Nation neutre : y entrer, c’est lui déclarer la guerre.' : rel === 'truce' ? '⚠ Trêve en cours : l’attaquer viole la trêve (trahison).' : '';
+  return { title: `🧭 Rediriger vers ${dest}`, first, what, arrival: arrivalText(plan.days, day), warn };
+}
 /** Fiche d'une icône touchée : lignes de texte (la fenêtre ajoute « Rappeler » si `recallable`). */
 export function tokenSheet(token, day, names) {
   const what = token.kind === 'convoy' ? (token.returning ? 'Convoi qui rentre' : 'Convoi en mer') : (token.returning ? 'Armée qui rentre' : 'Armée en marche');

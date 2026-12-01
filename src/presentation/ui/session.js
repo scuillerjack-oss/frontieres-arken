@@ -51,4 +51,13 @@ export function hydrateState(value){
 export const setState = value => { state = value; };
 export const setSelected = value => { selected = value; };
 export const setMoveSource = value => { moveSource = value; };
+// V17.18 : armée en mouvement qu'on redirige ({ kind, id, ... }) : la carte montre ses destinations vertes ; le toucher d'une
+// province appelle `redirectPick` (branché par realtime-ui.js).
+export let redirecting = null, redirectPick = null;
+export const setRedirecting = value => { redirecting = value; };
+export const setRedirectPick = fn => { redirectPick = fn; };
+// V17.18 (Jack, 8 h 30) : sélection multiple — { phase:'pick'|'dest', members:[{ type:'province', fromId } | { type:'march'|'convoy', id }] }.
+export let groupSel = null, groupHooks = null;
+export const setGroupSel = value => { groupSel = value; };
+export const setGroupHooks = hooks => { groupHooks = hooks; };
 export const setProfile = value => { profile = value; };

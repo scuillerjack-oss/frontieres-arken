@@ -2342,3 +2342,149 @@ relues identiques.
   (même 5 or d'écart). Valmorne n'est lésée dans aucune mesure.
 - Le **Héros gagne plus d'une partie sur deux** (56 %, avant 47 %) : sa nouvelle règle d'intervention le rend plus fort.
   À rééquilibrer dans une prochaine version si Jack le veut.
+
+## V17.18 — rediriger les troupes en déplacement (demandes de Jack du 01/12/2026, 7 h 44, 8 h 02 et 8 h 06)
+
+> « Quand des troupes sont en déplacement, peu importe qu'elles soient en train d'attaquer, en train de revenir, etc., il faut
+> que le joueur puisse déplacer ses troupes à n'importe quel moment. […] Évidemment, les autres dirigeants (IA) doivent pouvoir
+> le faire également. » Puis (8 h 02) : la durée de chaque trajet avant de valider, et les jours restants d'une armée en route ;
+> (8 h 06) : le point de rassemblement ⚑ doit aussi servir sans allié.
+
+### Règles choisies (moteur : `src/domain/realtime/redirect.js`, sans DOM)
+- **Qui** : toute armée ou tout convoi à soi en mouvement — marche (aller, retour, rappel, itinéraire en plusieurs étapes,
+  demi-tour automatique après une attaque annulée), convoi en mer (aller ou retour), troupes renvoyées après une rupture
+  d'alliance quand elles voyagent (convoi parti chez l'allié qui fait demi-tour, marche de passage renvoyée). L'armée garde son
+  identifiant (rencontres déjà faites, rencontre en mer en attente : rien ne change).
+- **Destination** : n'importe quelle province qu'un ordre normal pourrait atteindre depuis l'endroit où se trouve l'armée
+  (mêmes règles que les itinéraires V17.13 : on ne traverse que ses provinces et celles d'un allié ; la dernière peut être
+  n'importe laquelle). La destination actuelle n'est pas proposée.
+- **Sur terre**, une armée est sur la route entre deux provinces. Elle repart de l'une des deux, la plus rapide pour la
+  nouvelle destination : **demi-tour** vers la province d'où elle vient (le temps déjà parcouru, à la même position sur la
+  carte) ou **suite** jusqu'à la province vers laquelle elle va (le temps restant), puis l'itinéraire. Partie aujourd'hui :
+  elle revient à sa province (0 jour) et repart aussitôt.
+- **En mer** (règle de la mer, la plus juste trouvée) : le convoi **change de cap là où il est** (pas de téléportation : le
+  tracé part du point exact du changement de cap). Trois possibilités, la plus rapide est prise :
+  1. continuer jusqu'à son port d'arrivée (le temps restant), puis l'itinéraire ;
+  2. revenir à son port de départ : le temps déjà passé en mer (comme le rappel) ;
+  3. filer droit vers un autre port relié à son port de départ : **distance restante sur la carte ÷ vitesse de la route
+     normale vers ce port**, et **jamais moins que (durée normale de cette route − jours déjà passés en mer)** : on n'arrive
+     jamais plus tôt que si l'on était parti directement (pas de raccourci gratuit). Exemple : Branvale → Belrivage (40 jours),
+     après 20 jours changement de cap vers Glacenoire : 44 jours de plus (64 en tout, au lieu de 40 en partant tout droit, et de
+     20 + 40 = 60 en repassant par Branvale… qui aurait fait perdre 1 jour d'escale et n'existe pas pour une attaque).
+     Repoussé au débarquement, le convoi rentre par la route normale (`backTurns`).
+  Seul calcul du moteur qui lit des coordonnées de la carte (comme le facteur de distance des marches V17.5b) : un rapport de
+  distances, jamais une durée absolue tirée du dessin (les durées 40 / 60 / 80 jours des routes restent la référence).
+- **Règles existantes inchangées** : entrer chez un neutre = guerre (et la fenêtre le dit), chez un allié = stationnement,
+  trêve (violation si l'on y va exprès), escales d'itinéraire, rencontres en mer, attaques annulées à l'arrivée.
+- **Aide bloquée (V17.16.1)** : des troupes d'aide qui marchent d'une province de l'allié à une autre restent comptées dans la
+  mission ; les rediriger hors de ses terres est refusé tant que l'allié garderait moins que le nombre promis (même message
+  « 🔒 Aide bloquée »), sauf grand danger chez soi (retour anticipé annoncé, comme `lockRefusal`). Une armée **en route** pour
+  une aide ou une attaque commune qu'on redirige n'est plus une aide (drapeaux `help`, `joint`, `rally` retirés).
+- **File d'ordres** : `queueRedirectOrder` vérifie et met `{ kind:'redirect' }` en file ; l'ordre s'applique au début de
+  `executePendingOrders` (le jour même, avant les départs). Un seul ordre de redirection en attente par armée.
+- **Durées réelles** : une armée repart le jour même de son arrivée à une étape ; les durées affichées (redirection, ordre,
+  attaque groupée) sont désormais la vraie somme des étapes (l'itinéraire V17.13 affichait « environ » + 1 jour par étape).
+- **Sauvegarde** : champs facultatifs (`seaStart`, `seaFrom`, `seaSince`, `backTurns`, `redirected`, `departDay`, `group`, `rallies`, `groupSequence`) ;
+  anciennes sauvegardes : tout reste redirigeable. Pas de nouvelle clé de sauvegarde.
+
+### IA (`realtime/ai-schedule.js`, `aiRedirects`, à chaque décision, avant les rappels)
+1. **Attaque devenue sans objet** (cible devenue alliée, trêve signée depuis le départ, province passée à une nation avec qui
+   l'on n'est pas en guerre) : vers une meilleure proie proche (nation DÉJÀ en guerre, prise sûre selon la simulation contre
+   toute la défense estimée, au plus 30 jours après l'arrivée prévue), sinon vers sa province la plus proche (au lieu d'aller au
+   bout pour faire demi-tour).
+2. **Capitale en grand danger** (`homeDanger`) : les armées en route pour attaquer qui peuvent arriver avant le dernier assaut
+   ennemi y sont redirigées en défense.
+3. **Attaque perdue d'avance** (une seule armée, partie depuis au moins un jour) : meilleure proie proche (mêmes conditions)
+   au lieu du rappel ; sinon rappel comme avant.
+Jamais de nouvelle guerre par une redirection d'IA.
+
+### Durées avant chaque déplacement et jours restants (Jack, 8 h 02)
+- Fenêtre d'ordre (renfort chez soi, aide / stationnement chez un allié, attaque, débarquement, itinéraire lointain, envoi au
+  point de rassemblement ⚑ d'un allié) : « ⏱ Arrivée dans N jours — le … », recalculé selon les troupes choisies (la cavalerie
+  seule va plus vite), répété dans la confirmation.
+- Redirection : bandeau et confirmation « Aujourd'hui : ⏱ X : arrivée dans N jours » + « Arrivée dans M jours — le … » vers la
+  nouvelle cible.
+- Fiche d'une armée en route et « Troupes en route » : « ⏱ <destination finale> : arrivée dans N jours — le … », mis à jour
+  chaque jour pendant que le temps défile (destination finale d'un itinéraire comprise). Corrigé au passage : la liste
+  « Troupes en route » affichait « aucune troupe » au lieu de la composition.
+- Non traité ici (équipe V17.19) : le compte à rebours de renvoi après une rupture d'alliance.
+
+### Point de rassemblement ⚑ sans allié : sélection multiple (Jack, 8 h 06 puis précision de 8 h 30 ; moteur `realtime/joint.js`)
+- **Sélection multiple** : sur la fiche d'une province à soi qui a des troupes (ou des troupes stationnées chez un allié) et sur
+  la fiche d'une armée ou d'un convoi à soi en route : bouton « ＋ Grouper ». Le bandeau devient « ⚑ Groupe : N armées — touchez
+  d'autres troupes » : toucher une autre province à soi ou une autre armée en route l'ajoute (vert sur la carte), la toucher à
+  nouveau la retire ; « Annuler » à tout moment. « Destination › » : la carte montre en vert les provinces que TOUTES les armées
+  du groupe peuvent atteindre ; toucher la destination ouvre la fenêtre du groupe.
+- **Deux variantes** (boutons en haut de la fenêtre) :
+  - « ⚑ Rassembler (même jour) » — point de rassemblement chez soi ou chez l'adversaire : toutes les armées arrivent LE MÊME
+    JOUR. Les armées dans leur province partent plus tard (ordre en attente `departDay`, troupes réservées qui défendent leur
+    province d'ici là) ; une armée déjà en route est redirigée (elle ne peut pas attendre : si elle arrive avant les autres chez
+    l'adversaire, la fenêtre l'écrit « ⚠ arrivera avant les autres »). Chez soi / chez un allié, les troupes s'y réunissent :
+    journal « ⚑ Vos armées sont réunies à X : lancez l'attaque depuis là » ; chez l'adversaire, c'est l'attaque groupée (les
+    arrivants du même jour combattent ensemble, règle existante). ⚑ sur la carte jusqu'au jour du rassemblement.
+  - « ⚔ Chacune de son côté » — attaque directe : chaque armée part tout de suite ; elles arrivent à des jours différents
+    (« le mauvais choix assumé ») : la fenêtre affiche le trajet et la date d'arrivée de chacune.
+- Chaque ligne : l'armée, ses unités, son trajet, son départ (si différé), son arrivée ; pour une armée dans sa province, la part
+  envoyée (tout ce qui est disponible par défaut ; toucher « 100 % » → 75 → 50 → 25 %).
+- L'attaque commune avec un allié est inchangée (son allié part le même jour que l'ordre du demandeur ; avec un groupe, au départ
+  de chaque armée de 20 unités ou plus, comme avant).
+- L'IA n'utilise pas la sélection multiple (elle a l'attaque commune avec ses alliés ; pas de risque pour l'équilibre).
+
+### Interface
+- Fiche d'une armée ou d'un convoi à soi (jeton sur la carte) et « Troupes en route » (toucher la date) : bouton « 🧭 Rediriger »
+  (même pour une armée qui rentre). La carte montre les destinations vertes depuis l'endroit où est l'armée ; toucher une
+  province → confirmation (d'où elle repart, ce qu'elle fera là-bas, arrivée, avertissement neutre / trêve). Vérifié en
+  portrait et en paysage.
+
+### Tutoriel (`TUTO_VERSION` 191, 38 étapes)
+- Nouvelle étape « Changer de destination » juste après « Le rappel » : geste réel (toucher l'armée qui rentre → « 🧭 Rediriger »
+  → une province verte → « Confirmer ») ; explication si l'armée est déjà arrivée.
+- « Envoyer une armée » : la fenêtre affiche « Arrivée dans N jours » ; toucher une armée en route : jours restants.
+- « Attaques groupées ⚑ » (ex-« Attaquer avec un allié ») : le ⚑ marche aussi seul (« ＋ Grouper », puis ⚑ ou chacune de son côté).
+
+### Tests et mesures
+- `tests/v17-18.test.js` : marche (suite, demi-tour sans téléportation, armée rappelée, partie le jour même, itinéraire),
+  convoi (changement de cap : position continue, jamais de raccourci, arrivée le jour annoncé ; demi-tour ; convoi rappelé),
+  troupes renvoyées après une rupture d'alliance, allié / neutre (guerre) / fenêtre, verrou d'aide, aide qui n'en est plus une,
+  IA (cible devenue alliée ; vraies parties sans erreur), sauvegarde au milieu d'une redirection (au bit près) et ancienne
+  sauvegarde, interface, journal, tutoriel, durées dans chaque écran, attaque groupée (même jour d'arrivée, ordres en attente,
+  ⚑), sélection multiple (3 armées → ⚑ chez l'adversaire : même jour, une bataille ; chacune de son côté avec une armée en route ; ⚑ chez soi → « réunies »). Tests adaptés : `v17-9` (parcours du tutoriel avec la redirection), `v17-7` (pas de pub pendant le choix d'une
+  redirection), versions.
+- Batterie `node tools/v17/batterie-v17.9b.mjs 100 v1718 --processus=2` (100 parties de 15 ans, IA seules, mêmes graines) :
+
+| | Avant (V17.17) | Après (V17.18) |
+|---|---|---|
+| Victoires par nation (Val / Roc / Noir / Oroël / Sol) | 21 / 18 / 19 / 20 / 22 % | 23 / 18 / 19 / 18 / 22 % |
+| Victoires par caractère (Héros / Bât / Traître / Conq) | 45 / 33 / 17 / 5 % | 44 / 30 / 20 / 6 % |
+| Assauts par nation (Conq / Traître / Héros / Bât) | 9,8 / 19,4 / 9,8 / 13,1 | 10,1 / 20,5 / 9,4 / 12,0 |
+| Éliminations par partie | 2,07 | 2,02 |
+| Parties avec une élimination avant 2 ans | 34 | 31 |
+| Erreurs / violations d'invariant / écarts de troupes | 0 / 0 / 1 | 0 / 0 / 0 |
+| Sauvegardes relues identiques | 199 | 200 |
+
+  Écarts dans le bruit (±4 points sur 100 parties). Redirections des IA : de l'ordre d'une dizaine par partie de 15 ans
+  (graine v1718-69 : 11, dont 9 « vers chez soi » après une attaque devenue sans objet et 2 « meilleure proie »).
+- Trouvé par la batterie et corrigé (`engine/ai-help.js`) : une aide d'IA restée des années sans route pour rentrer (`noRoute`)
+  gardait son ancien jour de départ ; quand une route réapparaissait, l'invariant « retour sans fin » se déclenchait. Le retour
+  commence maintenant le jour où la route réapparaît.
+
+### Relecture et vérification navigateur (01/12/2026)
+- Bug corrigé (`realtime-ui.js`, test « relecture (bug) » de `tests/v17-18.test.js`) : un ordre de groupe ⚑ qui attend son
+  jour de départ restait « en attente » ; la boucle d'affichage relançait alors l'exécution des ordres, un rafraîchissement
+  complet et une demande de sauvegarde **à chaque image** (60 fois par seconde), même en pause. La boucle ne réagit plus
+  qu'aux ordres qui doivent vraiment partir (`hasDueOrders`, `realtime/joint.js`).
+- Chrome mobile simulé (Playwright, 915 × 412, paysage) : nouvelle partie (Valmorne) → armée Valmorne → Sylvaren
+  (« Arrivée dans 17 jours ») → temps qui tourne → fiche de l'armée (jours restants) → « 🧭 Rediriger » → Branvale
+  (demi-tour, 33 jours) → « Troupes en route » → « ＋ Grouper » Haut-Bois + Branvale → ⚑ Glacenoire (les deux variantes) →
+  « ⚑ Lancer » (drapeau sur la carte, départ différé) → temps qui tourne → zoom / dézoom / toute la carte : aucune erreur console.
+- Carte : pas de zone noire reproduite dans Chrome. Au dézoom maximal en paysage, la carte (carrée) est moins haute que
+  l'écran : une bande de fond uni (bleu nuit, sans relief) apparaît sous la carte. C'est probablement ce que Jack voit en
+  « zones noires » sur son téléphone ; hors du périmètre de la V17.18 (à traiter à part : limiter le dézoom à la hauteur de l'écran).
+
+### Ce qui n'est pas fait
+- Troupes stationnées chez un allié quand l'alliance est rompue sans guerre : elles rentrent toujours **instantanément**
+  (règle existante, `settleStationed`) ; il n'y a donc rien en route à rediriger. Les troupes qui VOYAGENT au moment de la
+  rupture (convoi, marche de passage) sont redirigeables. Le délai / compte à rebours après rupture est le sujet de la V17.19.
+- L'IA n'utilise pas la sélection multiple / le rassemblement ⚑ sans allié.
+- Le rappel (« Rappeler ») garde son ancien affichage : l'icône repart du bout de la route (la redirection, elle, repart de la
+  position exacte). À harmoniser si Jack le remarque.

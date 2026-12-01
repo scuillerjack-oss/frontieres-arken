@@ -148,7 +148,8 @@ export function aidMissionReturns(state, map) {
       const mem = aiMemory(state, m.nationId);
       (mem.helpEnded ||= {})[m.host] = state.day; (mem.recalled ||= {})[m.host] = state.turn;
     }
-    if (m.leaving) { if (stuck && !left) m.noRoute = true; else delete m.noRoute; }
+    // V17.18 (batterie) : une route réapparue après des années sans route : le retour commence vraiment aujourd'hui (`leftDay`).
+    if (m.leaving) { if (stuck && !left) m.noRoute = true; else { if (m.noRoute && left) m.leftDay = state.day; delete m.noRoute; } }
   }
 }
 /** V14.1 : après un envoi d'aide, les troupes restent au moins ce nombre de tours chez l'allié (sauf besoin chez soi). */

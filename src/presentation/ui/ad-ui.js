@@ -18,7 +18,7 @@ import { quietDuring } from './audio.js';
 import { $, toast } from './base.js';
 import { render } from './map-view.js';
 import { actionModal } from './province-sheet.js';
-import { moveSource, profile, save, state } from './session.js';
+import { groupSel, moveSource, profile, redirecting, save, state } from './session.js';
 import { tutoStep } from './tutorials.js';
 import { PLAY_CONFIG } from '../play-config.js';
 
@@ -45,7 +45,7 @@ export const isNewGame = game => freshGames.has(game);
 export const inTutorialNow = () => isTutorial(state) || tutoStep !== null;
 /** Le joueur est-il en train d'agir ? Destination à choisir, fenêtre de décision ou d'ordre ouverte, bataille à lui en cours. */
 export function playerActing() {
-  if (moveSource) return true;
+  if (moveSource || redirecting || groupSel) return true; // V17.18 : redirection ou groupe (sélection multiple) en cours
   if (ACTION_DIALOGS.some(sel => $(sel)?.open)) return true;
   if (state && seaContactPending(state)) return true; // V17.16 : question « troupes détectées » en attente
   if (peaceOfferPending(state)) return true; // V17.8 : offre de paix générale en attente (décision de fin), même avant que sa fenêtre s'ouvre
