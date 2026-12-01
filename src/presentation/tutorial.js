@@ -211,7 +211,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: 'Changement d’idée ? Une armée en route (aller, retour, ou convoi en mer) peut changer de destination à tout moment. Elle repart de là où elle est ; en mer, le convoi change de cap.',
     goal: 'Touchez l’armée → « 🧭 Rediriger » → une province verte → « Confirmer ».' },
   { id: 'itineraire', theme: 'armee', title: 'Aller n’importe où', on: 'ok', next: 'Suivant ›', targets: [],
-    text: 'Un seul ordre suffit, même pour le bout de la carte : choisissez une province verte lointaine. L’armée prend le chemin le plus rapide (terre et mer, chez vous ou chez un allié) et fait 1 jour d’escale à chaque étape.' },
+    text: 'Un seul ordre suffit, même pour le bout de la carte : choisissez une province verte lointaine. L’armée prend le chemin le plus rapide (terre et mer, chez vous ou chez un allié) et repart le jour même de chaque étape.' }, // V17.18.1 : plus d'escale d'un jour depuis la V17.18
   // 5. Une bataille en 3 assauts
   { id: 'attaquer', theme: 'bataille', title: 'Attaquer', on: `move:${TUTO_BATTLE.attackFrom}-${TUTO_BATTLE.province}`, targets: MOVE(TUTO_BATTLE.attackFrom, TUTO_BATTLE.province),
     text: 'Oroël occupe Haut-Bois. Attaquer une nation, c’est lui déclarer la guerre. Avant d’envoyer, la fenêtre montre l’issue probable de l’attaque (si vous voyez la garnison).',

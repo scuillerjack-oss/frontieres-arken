@@ -183,3 +183,13 @@ test('V17.18.1 : la bulle d’aide se place sous le bandeau de déplacement quan
   assert.match(tuto, /mo\.observe\(banner,\{attributes:true,attributeFilter:\['hidden'\]\}\)/);
   assert.match(css, /#tutorialBubble\.below-banner\{top:var\(--below\)!important;bottom:auto!important/);
 });
+
+// --- Relecture de la V17.18 (ajoutée à la V17.18.1) ------------------------------------------------------------------------
+test('V17.18.1 : textes d’itinéraire cohérents (repart le jour même) ; « ＋ Grouper » masqué pendant le tutoriel', () => {
+  const tuto = read('src/presentation/tutorial.js'), journal = read('src/domain/engine/journal.js'), ui = read('src/presentation/ui/realtime-ui.js');
+  assert.doesNotMatch(tuto, /1 jour d’escale/);
+  assert.match(tuto, /repart le jour même de chaque étape/);
+  assert.doesNotMatch(journal, /repartent demain/);
+  assert.match(journal, /vos troupes repartent aussitôt vers/);
+  assert.match(ui, /\$\{token\.own && !isTutorial\(state\) \? '<button class="cancel" id="rtGroup">＋ Grouper<\/button>' : ''\}/);
+});
