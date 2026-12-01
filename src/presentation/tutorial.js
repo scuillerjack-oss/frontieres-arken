@@ -26,7 +26,7 @@ export const TUTO_SEED = 'tutoriel-v17-9';
 // V17.17 : obligatoire au premier lancement, mis à jour (un port par nation relié à toutes, itinéraire, issue probable,
 // attaque commune et point de rassemblement ⚑, « Attention, troupes détectées », vitesse, capitales à l'intérieur des terres).
 // Règle (Jack, 30/11/2026) : CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR — et monte TUTO_VERSION.
-export const TUTO_VERSION = 190;
+export const TUTO_VERSION = 191; // V17.18 : étape « Changer de destination » (rediriger une armée en route)
 export const TUTO_NATION = 'valmorne';
 /** Seule nation dirigée par l'IA : le futur allié (il répond vraiment à la proposition, à sa prochaine décision). */
 export const TUTO_ALLY = 'roc-epine';
@@ -122,6 +122,8 @@ const watchedMarch = s => ownMarches(s, TUTO_MARCH.to).find(m => m.fromId === TU
 const pendingMove = (s, from, to) => (s?.orders || []).some(o => o.kind === 'move' && o.status === 'pending' && o.nationId === mine(s) && (!from || o.fromId === from) && o.toId === to);
 /** L'armée de l'étape « rappel » : encore en route, ou déjà rappelée (elle rentre). */
 const recalledOrWatched = s => watchedMarch(s) || pendingMove(s, TUTO_MARCH.from, TUTO_MARCH.to) || (s?.marches || []).find(m => m.nationId === mine(s) && m.returning && m.recalled && m.toId === TUTO_MARCH.from) || null;
+/** V17.18 : une armée (ou un convoi) du joueur encore en mouvement, que l'on peut rediriger. */
+const ownMoving = s => [...(s?.marches || []), ...(s?.transports || [])].some(x => x.nationId === mine(s));
 const battleAt = (s, id = TUTO_BATTLE.province) => (s?.battles || []).find(b => b.provinceId === id) || null;
 const takenBattle = s => s?.provinces?.[TUTO_BATTLE.province]?.ownerId === mine(s);
 const awaitingAlly = s => (s?.orders || []).some(o => o.kind === 'diplomacy' && o.nationId === mine(s) && o.target === TUTO_ALLY && ['pending', 'awaiting'].includes(o.status));
@@ -137,7 +139,7 @@ export const battleComing = s => Boolean(battleAt(s) || ownMarches(s, TUTO_BATTL
 // `targets` : ce qu'il faut toucher, du plus précis au plus général : la bulle surligne le PREMIER élément visible.
 // `dynamic(state)` : texte, cibles ou événements adaptés à ce qui s'est VRAIMENT passé dans la partie.
 // Événements émis par l'interface : pan, select:<province>, play, pause, fast, food, build:<type>, recruit, unit-info,
-// move-land, move-sea, move:<de>-<vers>, unit-open, recall, battle-open, journal-closed, diplomacy:<nation>,
+// move-land, move-sea, move:<de>-<vers>, unit-open, recall, redirect (V17.18), battle-open, journal-closed, diplomacy:<nation>,
 // alliance:<nation>, balloon-open, balloon-send, ranking, ok.
 const P = id => `[data-id="${id}"]`;
 /** Province proposée en vert pendant un déplacement (destination légale). */
@@ -193,7 +195,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: `Un lot = ${U.infantry.amount} fantassins, ${U.infantry.cost} or, prêts en ${D.units.infantry} jours. « ⓘ » : PV et dégâts de la troupe.`,
     goal: 'Valmorne → « Recruter » → + (Infanterie) → « Vérifier la commande » → « Confirmer ».' },
   { id: 'envoyer', theme: 'armee', title: 'Envoyer une armée', on: `move:${TUTO_MARCH.from}-${TUTO_MARCH.to}`, targets: MOVE(TUTO_MARCH.from, TUTO_MARCH.to),
-    text: 'Les troupes partent tout de suite. Plus la province est loin, plus le trajet est long.',
+    text: 'Les troupes partent tout de suite. Plus la province est loin, plus le trajet est long : avant de confirmer, la fenêtre affiche « Arrivée dans N jours ». Touchez une armée en route : jours restants.',
     goal: 'Valmorne → « Déplacer / Attaquer » → Sylvaren (en vert) → « Envoyer maintenant » → « Confirmer ».' },
   { id: 'avancer', theme: 'armee', title: 'L’armée avance', on: [], clock: 'run', targets: ['#rtPlay'],
     until: s => { const m = watchedMarch(s); return m ? s.day - m.startDay >= TUTO_MARCH.watchDays : !pendingMove(s, TUTO_MARCH.from, TUTO_MARCH.to); },
@@ -203,6 +205,11 @@ export const TUTORIAL_STEPS = Object.freeze([
     dynamic: s => recalledOrWatched(s) ? null : { text: 'Votre armée est déjà arrivée. « Rappeler » existe tant qu’une armée est en route : elle fait demi-tour sur place.', targets: [], on: ['ok'], goal: '', next: 'Suivant ›' },
     text: 'Une armée en route peut faire demi-tour : le retour dure le temps déjà parcouru.',
     goal: 'Touchez l’armée sur la carte, puis « Rappeler ».' },
+  // V17.18 (Jack, 01/12/2026) : une armée en route peut changer de destination à tout moment.
+  { id: 'rediriger', theme: 'armee', title: 'Changer de destination', on: 'redirect', targets: [CONFIRM, '.province.destination', '#rtRedirect', '.unit-token.own'],
+    dynamic: s => ownMoving(s) ? null : { text: 'Une armée en route (aller, retour, ou convoi en mer) peut changer de destination à tout moment : touchez-la puis « 🧭 Rediriger ». Elle repart de là où elle est ; en mer, le convoi change de cap.', targets: [], on: ['ok'], goal: '', next: 'Suivant ›' },
+    text: 'Changement d’idée ? Une armée en route (aller, retour, ou convoi en mer) peut changer de destination à tout moment. Elle repart de là où elle est ; en mer, le convoi change de cap.',
+    goal: 'Touchez l’armée → « 🧭 Rediriger » → une province verte → « Confirmer ».' },
   { id: 'itineraire', theme: 'armee', title: 'Aller n’importe où', on: 'ok', next: 'Suivant ›', targets: [],
     text: 'Un seul ordre suffit, même pour le bout de la carte : choisissez une province verte lointaine. L’armée prend le chemin le plus rapide (terre et mer, chez vous ou chez un allié) et fait 1 jour d’escale à chaque étape.' },
   // 5. Une bataille en 3 assauts
@@ -255,8 +262,8 @@ export const TUTORIAL_STEPS = Object.freeze([
     dynamic: s => alliedWithAlly(s) ? { text: 'Roc-Épine accepte : vous êtes alliés. Passage libre chez lui, et vous pouvez lui demander de l’aide (Diplomatie).' }
       : { text: 'Roc-Épine refuse pour l’instant. Un refus se retient : redemander trop tôt agace.' },
     text: '' },
-  { id: 'commune', theme: 'diplomatie', title: 'Attaquer avec un allié', on: 'ok', next: 'Suivant ›', targets: [],
-    text: 'Avec un allié : Diplomatie → « Demander de l’aide » → « Attaque avec moi ». S’il accepte, un point de rassemblement ⚑ apparaît sur la carte ; quand vous lancez l’attaque, il part le même jour vers la même cible.' },
+  { id: 'commune', theme: 'diplomatie', title: 'Attaques groupées ⚑', on: 'ok', next: 'Suivant ›', targets: [],
+    text: 'Avec un allié (« Attaque avec moi ») : point de rassemblement ⚑, il part le même jour que vous. Seul : « ＋ Grouper » sur vos troupes, touchez-en d’autres, puis la destination : ⚑ toutes le même jour, ou chacune de son côté.' },
   // 8. L'île mystérieuse
   { id: 'aide-bloquee', theme: 'diplomatie', title: 'L’aide reste sur place', on: 'ok', next: 'Suivant ›', targets: [],
     text: `Des troupes envoyées en aide chez un allié (par vous ou par une IA) restent sur place au moins ${R.helpMission.days} jours, plus longtemps si la guerre dure. Si une guerre éclate entre l’invité et l’hôte, elles attaquent sur place : « ⚔ Trahir ».` },

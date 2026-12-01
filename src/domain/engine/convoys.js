@@ -257,6 +257,8 @@ export function dockEscort(state, map, provinceId, nationId, homeId, lane, turns
   state.transports.push({ id, nationId, fromId: provinceId, toId: homeId, via: homeId, lane, stage: 0, turns, returning: true, ...toLegacy(taken) });
   state.events.push({ turn: state.turn, type: 'convoy-departed', nationId, fromId: provinceId, toId: homeId, convoyId: id, turns, escort: taken.units.warship, amount: unitCount(taken), returning: true });
 }
+// V17.18 : convoi qui a changé de cap en pleine mer : son retour suit la route normale entre les deux ports (backTurns).
+const backTurnsOf = t => Number(t.backTurns) > 0 ? Number(t.backTurns) : t.turns;
 const hasLandTroops = force => LAND_UNIT_TYPES.some(k => force.units[k] > 0);
 /** Demi-tour : le convoi (ou les survivants d'un débarquement repoussé) rentre à son port de départ par la même
  *  route, avec la même durée. Port de départ perdu : les unités sont perdues en mer. */
@@ -268,8 +270,8 @@ export function turnBack(state, t, force = legacyForce(t), reason = 'no-troops',
   }
   state.transportSequence = Math.max(1, Number(state.transportSequence) || 1);
   const id = `c${state.transportSequence++}`;
-  state.transports.push({ id, nationId: t.nationId, fromId: t.toId, toId: t.fromId, via: t.fromId, lane: laneKey(t), stage: 0, turns: t.turns, returning: true, ...(t.allyPort ? { allyPort: t.allyPort } : {}), ...toLegacy(force) });
-  state.events.push({ turn: state.turn, type: 'convoy-returning', reason, nationId: t.nationId, fromId: t.toId, toId: t.fromId, provinceId: t.toId, convoyId: id, amount: unitCount(force), turns: t.turns });
+  state.transports.push({ id, nationId: t.nationId, fromId: t.toId, toId: t.fromId, via: t.fromId, lane: laneKey(t), stage: 0, turns: backTurnsOf(t), returning: true, ...(t.allyPort ? { allyPort: t.allyPort } : {}), ...toLegacy(force) });
+  state.events.push({ turn: state.turn, type: 'convoy-returning', reason, nationId: t.nationId, fromId: t.toId, toId: t.fromId, provinceId: t.toId, convoyId: id, amount: unitCount(force), turns: backTurnsOf(t) });
 }
 /**
  * V14.0 : convoi parti du port d'un allié, dont l'alliance a été rompue pendant la traversée (il n'a plus le droit d'y
@@ -341,7 +343,7 @@ export function resolveTransports(state, map, fought, { onLanding = null } = {})
         state.events.push({ turn: state.turn, type: 'convoy-arrived', nationId: t.nationId, fromId: t.fromId, toId, provinceId: toId, amount: unitCount(force), returning: Boolean(t.returning) });
         // V17.13 : escale d'un itinéraire — l'armée (escorte comprise) repart le lendemain vers l'étape suivante.
         if (!t.returning && t.route?.length && continueRoute(state, map, t, toId, force)) continue;
-        if (!t.returning) dockEscort(state, map, toId, t.nationId, t.fromId, laneKey(t), t.turns);
+        if (!t.returning) dockEscort(state, map, toId, t.nationId, t.fromId, laneKey(t), backTurnsOf(t));
         continue;
       }
       if (hasPassage(state, t.nationId, target.ownerId)) {
@@ -376,6 +378,6 @@ export function resolveTransports(state, map, fought, { onLanding = null } = {})
     // Débarquement repoussé : les survivants rembarquent et rentrent par la même route (pas de repli instantané).
     for (const r of fight(state, toId, [...groups.values()], fought, { naval: true })) turnBack(state, groups.get(r.nationId).convoys[0], r.force, 'repelled', map);
     const winner = groups.get(target.ownerId);
-    if (winner) dockEscort(state, map, toId, winner.nationId, winner.convoys[0].fromId, laneKey(winner.convoys[0]), winner.convoys[0].turns);
+    if (winner) dockEscort(state, map, toId, winner.nationId, winner.convoys[0].fromId, laneKey(winner.convoys[0]), backTurnsOf(winner.convoys[0]));
   }
 }

@@ -24,6 +24,7 @@ import { availableForces, queueMoveOrder } from '../engine/orders.js';
 import { isPortPoint, legalDestinations } from '../engine/sea-routes.js';
 import { pairTreaty } from '../engine/shared.js';
 import { planItinerary, queueRouteOrder } from './itinerary.js';
+import { currentGoal, movingArmy, planRedirect, queueRedirectOrder } from './redirect.js';
 
 const JOINT_KINDS = new Set(['island', 'attack']);
 /** Part des troupes disponibles qu'un allié engage : stationnées au point de rassemblement chez le demandeur (toutes), depuis une province à lui (70 %, rassemblement compris), envoi au rassemblement (50 %). */
@@ -177,4 +178,107 @@ export function attackForecast(state, toId, attackers) {
   const count = f => LAND_UNIT_TYPES.reduce((n, k) => n + (f.units[k] || 0), 0);
   return { captured: r.captured, winnerId: r.winnerId, attackerHp: list.reduce((n, a) => n + totalHp(a.force), 0), attackerHpLeft: r.attackers.reduce((n, a) => n + totalHp(a.force), 0),
     defenderHp: totalHp(defender), defenderHpLeft: totalHp(r.defender), attackerUnitsLeft: r.attackers.reduce((n, a) => n + count(a.force), 0), defenderUnitsLeft: count(r.defender), defenderUnits: count(defender) };
+}
+
+// --- V17.18 : point de rassemblement ⚑ SANS allié — « attaque groupée » (Jack, 01/12/2026, 8 h 06) -------------------------
+// Variante retenue (la plus simple au téléphone) : le joueur choisit UNE province (ennemie, neutre, à lui ou à un allié : le
+// point de rassemblement est la cible elle-même) et coche les provinces d'où partent ses armées. Le jeu calcule le trajet de
+// chacune ; la plus lente part tout de suite, les autres partent plus tard (ordre en attente, `departDay`) pour que TOUTES
+// arrivent le même jour. En attendant leur départ, les troupes restent dans leur province (elles la défendent) et sont
+// réservées. Une seule bataille : les arrivants du même jour combattent ensemble (règles existantes). L'allié engagé par
+// « Attaque avec moi » part toujours le même jour que l'ordre du demandeur (départ commun, inchangé).
+
+/**
+ * Durée RÉELLE d'un trajet (jours jusqu'à être sur place) : somme des étapes (l'armée repart le jour même de son arrivée à une
+ * étape : l'escale d'itinéraire affichée « environ » compte 1 jour de prudence par étape). null si aucun trajet.
+ */
+export function exactTravelDays(map, state, nationId, fromId, toId, units, warships = 0) {
+  const plan = planItinerary(map, state, nationId, fromId, toId, { units: anyUnits(units) ? units : { infantry: 1 }, seaOnly: warships > 0 });
+  return plan ? { days: plan.legs.reduce((n, l) => n + l.days, 0), plan } : null;
+}
+/** Attaque groupée depuis des provinces seulement (`sources` = [{ fromId, units, warships }]) : raccourci de planGroup / queueGroup ('rally'). */
+const asMembers = sources => (sources || []).map(x => ({ type: 'province', fromId: x.fromId, units: x.units, warships: x.warships || 0 }));
+export const planGroupedAttack = (state, map, { nationId, toId, sources }) => planGroup(state, map, { nationId, toId, members: asMembers(sources), mode: 'rally' });
+export const queueGroupedAttack = (state, map, { nationId, toId, sources }) => queueGroup(state, map, { nationId, toId, members: asMembers(sources), mode: 'rally' });
+/** Ordre en attente d'un départ différé (attaque groupée) : il ne part pas encore aujourd'hui. */
+export const waitingDeparture = (state, o) => Number.isFinite(o?.departDay) && o.departDay > state.day;
+
+// --- V17.18 (Jack, 8 h 30) : SÉLECTION MULTIPLE — un groupe d'armées (dans leurs provinces ou déjà en route) vers une destination.
+//  - mode 'rally' (⚑ point de rassemblement, chez soi ou chez l'adversaire) : toutes arrivent LE MÊME JOUR ; les armées dans
+//    leur province partent plus tard (`departDay`), celles déjà en route sont redirigées (elles ne peuvent pas attendre : leur
+//    arrivée est affichée). Chez soi / chez un allié : elles s'y réunissent (journal « ⚑ Vos armées sont réunies ») et le joueur
+//    lance l'attaque de là ; chez l'adversaire : c'est l'attaque groupée.
+//  - mode 'direct' : chaque armée part tout de suite de son côté ; elles arrivent à des moments différents (affichés).
+//  members : [{ type:'province', fromId, units } | { type:'march'|'convoy', id }].
+const memberKey = m => m.type === 'province' ? `p:${m.fromId}` : `${m.type}:${m.id}`;
+export function planGroup(state, map, { nationId, toId, members = [], mode = 'rally' }) {
+  if (state.mode !== 'realtime') return { ok: false, error: 'Seulement dans une partie en temps réel' };
+  if (!state.provinces?.[toId]) return { ok: false, error: 'Province inconnue' };
+  const legs = [], seen = new Set();
+  for (const m of members) {
+    if (!m || seen.has(memberKey(m))) continue; seen.add(memberKey(m));
+    if (m.type === 'province') {
+      if (m.fromId === toId || !(anyUnits(m.units) || m.warships > 0)) continue;
+      const t = exactTravelDays(map, state, nationId, m.fromId, toId, m.units, m.warships || 0);
+      if (!t) return { ok: false, error: `Aucun trajet depuis ${map.provinces.find(d => d.id === m.fromId)?.name || m.fromId}`, member: m };
+      legs.push({ member: m, days: t.days });
+    } else {
+      const a = movingArmy(state, nationId, m.type, m.id);
+      if (!a) continue;
+      if (currentGoal(a) === toId) { legs.push({ member: m, days: Math.max(0, (a.arriveDay ?? state.day) - state.day) + (a.finalId && a.finalId !== a.toId ? exactTravelDays(map, state, nationId, a.toId, a.finalId, a.units, a.warships || 0)?.days || 0 : 0), already: true }); continue; }
+      const p = planRedirect(state, map, nationId, m.type, a, toId);
+      if (!p) return { ok: false, error: 'Une armée en route ne peut pas aller jusque-là', member: m };
+      legs.push({ member: m, days: p.days });
+    }
+  }
+  if (legs.length < 2) return { ok: false, error: 'Ajoutez au moins deux armées au groupe' };
+  const arriveDay = state.day + Math.max(...legs.map(l => l.days));
+  for (const l of legs) {
+    l.departDay = mode === 'rally' && l.member.type === 'province' ? arriveDay - l.days : state.day;
+    l.arriveDay = l.departDay + l.days;
+  }
+  return { ok: true, mode, toId, arriveDay, days: arriveDay - state.day, legs };
+}
+/** Met le groupe en route (ordres de déplacement, départs différés, redirections). { ok, arriveDay, group, legs, error? }. */
+export function queueGroup(state, map, { nationId, toId, members, mode = 'rally' }) {
+  const plan = planGroup(state, map, { nationId, toId, members, mode });
+  if (!plan.ok) return plan;
+  state.groupSequence = Math.max(1, Number(state.groupSequence) || 1);
+  const group = `g${state.groupSequence++}`, made = [];
+  const undo = error => { state.orders = state.orders.filter(o => !made.includes(o.id)); return { ok: false, error }; };
+  for (const l of plan.legs) {
+    const m = l.member;
+    if (m.type === 'province') {
+      const r = queueRouteOrder(state, map, { nationId, fromId: m.fromId, toId, units: m.units, warships: m.warships || 0 });
+      if (!r.ok) return undo(r.error);
+      const o = state.orders.find(x => x.id === r.orderId);
+      o.group = group; o.groupArrive = plan.arriveDay; o.finalId ||= toId;
+      if (l.departDay > state.day) o.departDay = l.departDay;
+      made.push(o.id);
+    } else if (!l.already) {
+      const r = queueRedirectOrder(state, map, { nationId, armyKind: m.type, armyId: m.id, toId });
+      if (!r.ok) return undo(r.error);
+      made.push(r.orderId);
+    }
+  }
+  if (mode === 'rally') (state.rallies ||= []).push({ group, nationId, provinceId: toId, arriveDay: plan.arriveDay });
+  state.events.push({ turn: state.turn, day: state.day, type: 'group-planned', nationId, provinceId: toId, group, mode, arriveDay: plan.arriveDay, armies: plan.legs.length });
+  return { ok: true, arriveDay: plan.arriveDay, days: plan.days, group, legs: plan.legs, orders: made };
+}
+/** Points de rassemblement ⚑ en cours de `nationId` (drapeau sur la carte) : [{ group, provinceId, arriveDay }]. */
+export const groupedAttacksOf = (state, nationId) => (Array.isArray(state.rallies) ? state.rallies : []).filter(r => r.nationId === nationId);
+/**
+ * Chaque jour (day.js, après les arrivées) : point de rassemblement atteint (dernier arrivé sur place) → « ⚑ Vos armées sont
+ * réunies à X » si X est à soi ou à un allié (le joueur lance l'attaque de là) ; le drapeau disparaît.
+ */
+export function groupRallyCheck(state) {
+  if (!Array.isArray(state.rallies) || !state.rallies.length) return;
+  const keep = [];
+  for (const r of state.rallies) {
+    if (state.day < r.arriveDay - 1) { keep.push(r); continue; }
+    const owner = state.provinces[r.provinceId]?.ownerId;
+    const friendly = owner === r.nationId || (owner && pairTreaty(state, r.nationId, owner, 'alliance'));
+    state.events.push({ turn: state.turn, day: state.day, type: 'group-gathered', nationId: r.nationId, provinceId: r.provinceId, group: r.group, friendly: Boolean(friendly) });
+  }
+  state.rallies = keep;
 }

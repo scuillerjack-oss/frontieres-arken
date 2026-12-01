@@ -26,6 +26,8 @@ import { aiNationOfDay, isRealtime, nextAiDays } from './clock.js';
 import { battleAt, battleForecast, retreatFromBattle } from './battles.js';
 import { landTravelDays, recallMarch } from './marches.js';
 import { foodProduction, plannedConsumption } from './food.js';
+import { homeDanger } from './help-missions.js';
+import { planRedirect, queueRedirectOrder, redirectDestinations } from './redirect.js';
 
 const R = RULES.realtime;
 const A = () => R.ai;
@@ -184,16 +186,94 @@ export function aiRecalls(state, map, nationId) {
     const target = state.provinces[toId], owner = target?.ownerId;
     if (!target || owner === nationId || battleAt(state, toId)) continue;
     if (owner && !pairWar(state, nationId, owner) && pairTreaty(state, nationId, owner, 'alliance')) continue;
-    const mine = ownMarchesTo(state, nationId, toId).filter(m => m.hostile && !m.passage);
+    const redirecting = new Set((state.orders || []).filter(o => o.kind === 'redirect' && o.status === 'pending' && o.nationId === nationId).map(o => o.armyId));
+    const mine = ownMarchesTo(state, nationId, toId).filter(m => m.hostile && !m.passage && !redirecting.has(m.id));
+    if (!mine.length) continue;
     const attacker = mergeAll(mine.map(m => legacyForce(m)));
-    let defense = provinceIntel(state, map, nationId, toId, seen)?.troopsKnown ? garrisonForce(state, toId) : prudentEstimate(state, toId);
-    const mem = seen.has(toId) ? null : remembered(state, nationId, toId);
-    if (mem && combatValue(mem) > combatValue(defense)) defense = mem;
-    const support = incomingSupport(state, map, nationId, toId, seen);
-    if (support) defense = mergeForce(defense, support);
-    const r = resolveCombat({ attacker, defender: scaleForce(defense, A().recallMargin), fortLevel: target.buildings?.fort || 0, fortBreach: fortBreach(state, toId), mode: 'land' });
-    if (r.captured) continue;
+    if (captures(state, map, nationId, toId, attacker, seen, A().recallMargin)) continue;
+    // V17.18 : une seule armée qui échouerait → d'abord une meilleure proie proche (ennemi déjà en guerre, prise sûre), sinon le rappel.
+    // (partie aujourd'hui : le rappel est immédiat et gratuit, la prochaine décision choisira une autre cible)
+    if (mine.length === 1 && state.day > mine[0].startDay && redirectToPrey(state, map, nationId, 'march', mine[0], attacker, seen, toId)) { n++; continue; }
     for (const m of mine) if (recallMarch(state, { nationId, marchId: m.id }).ok) { n++; stat(state, 'recalls'); }
+  }
+  return n;
+}
+/** Défense estimée d'une province par `nationId` (vision, estimation prudente, mémoire des assauts, renforts visibles en route). */
+function estimatedDefense(state, map, nationId, toId, seen) {
+  let defense = provinceIntel(state, map, nationId, toId, seen)?.troopsKnown ? garrisonForce(state, toId) : prudentEstimate(state, toId);
+  const mem = seen.has(toId) ? null : remembered(state, nationId, toId);
+  if (mem && combatValue(mem) > combatValue(defense)) defense = mem;
+  const support = incomingSupport(state, map, nationId, toId, seen);
+  if (support) defense = mergeForce(defense, support);
+  return defense;
+}
+/** La simulation dit-elle que `attacker` prend `toId` (défense estimée × `margin`) ? */
+function captures(state, map, nationId, toId, attacker, seen, margin = 1, mode = 'land') {
+  const target = state.provinces[toId];
+  return resolveCombat({ attacker, defender: scaleForce(estimatedDefense(state, map, nationId, toId, seen), margin), fortLevel: target.buildings?.fort || 0, fortBreach: fortBreach(state, toId), mode }).captured;
+}
+// --- V17.18 : redirection des armées en mouvement ------------------------------------------------------------------
+/** Délai de plus qu'une IA accepte pour une nouvelle proie (au-delà du temps qu'il restait jusqu'à l'ancienne cible). */
+const PREY_EXTRA_DAYS = 30;
+/**
+ * Meilleure proie pour une armée en mouvement : province d'une nation DÉJÀ en guerre contre elle (jamais de nouvelle guerre),
+ * que la simulation dit prise même contre toute la défense estimée, atteignable au plus PREY_EXTRA_DAYS jours après l'arrivée
+ * prévue. La plus proche ; égalité : identifiant. Ordre de redirection mis en file. true si redirigée.
+ */
+function redirectToPrey(state, map, nationId, kind, a, attacker, seen, except = null) {
+  const left = Math.max(1, (a.arriveDay ?? state.day) - state.day);
+  const options = [...redirectDestinations(state, map, nationId, kind, a.id)]
+    .filter(([id, days]) => id !== except && days <= left + PREY_EXTRA_DAYS && state.provinces[id]?.ownerId && state.provinces[id].ownerId !== nationId
+      && pairWar(state, nationId, state.provinces[id].ownerId) && !pairTreaty(state, nationId, state.provinces[id].ownerId, 'alliance') && !battleAt(state, id))
+    .sort((x, y) => x[1] - y[1] || x[0].localeCompare(y[0]));
+  for (const [id] of options) {
+    if (!captures(state, map, nationId, id, attacker, seen, 1, kind === 'convoy' ? 'landing' : 'land')) continue;
+    if (queueRedirectOrder(state, map, { nationId, armyKind: kind, armyId: a.id, toId: id }).ok) { stat(state, 'redirects'); stat(state, 'redirectsPrey'); return true; }
+  }
+  return false;
+}
+/** Province à soi la plus proche (en jours) pour une armée en mouvement, ou null. */
+function nearestHome(state, map, nationId, kind, a) {
+  const own = [...redirectDestinations(state, map, nationId, kind, a.id)].filter(([id]) => state.provinces[id]?.ownerId === nationId).sort((x, y) => x[1] - y[1] || x[0].localeCompare(y[0]));
+  return own[0]?.[0] || null;
+}
+/**
+ * Redirections de l'IA à sa décision (V17.18, avant les rappels) :
+ *  1. attaque devenue sans objet (cible devenue alliée, trêve signée depuis le départ, province passée à une nation avec qui
+ *     l'on n'est pas en guerre) : vers une meilleure proie proche, sinon vers sa province la plus proche (au lieu d'aller
+ *     jusqu'au bout pour faire demi-tour) ;
+ *  2. capitale en grand danger (homeDanger) : les armées en route pour attaquer qui peuvent arriver avant le dernier assaut
+ *     ennemi y sont rappelées en défense.
+ */
+export function aiRedirects(state, map, nationId) {
+  if (!isRealtime(state)) return 0;
+  const seen = visibleProvinces(state, map, nationId);
+  let n = 0;
+  for (const [kind, list] of [['march', state.marches], ['convoy', state.transports]]) for (const a of [...(list || [])]) {
+    if (a.nationId !== nationId || a.returning || a.passage) continue;
+    const goal = a.finalId || a.toId, owner = state.provinces[goal]?.ownerId;
+    if (!owner || owner === nationId) continue;
+    const pointless = pairTreaty(state, nationId, owner, 'alliance')
+      || (pairTreaty(state, nationId, owner, 'ceasefire') && !(a.truces || []).includes(owner))
+      || (kind === 'march' && !a.route?.length && a.targetOwner !== undefined && owner !== a.targetOwner && !pairWar(state, nationId, owner));
+    if (!pointless) continue;
+    if (redirectToPrey(state, map, nationId, kind, a, legacyForce(a), seen, goal)) { n++; continue; }
+    const home = nearestHome(state, map, nationId, kind, a);
+    if (home && queueRedirectOrder(state, map, { nationId, armyKind: kind, armyId: a.id, toId: home }).ok) { n++; stat(state, 'redirects'); stat(state, 'redirectsHome'); }
+  }
+  const danger = homeDanger(state, nationId), capital = danger?.provinceId;
+  if (capital) {
+    const foes = [...(state.marches || []), ...(state.transports || [])].filter(x => x.toId === capital && x.nationId !== nationId && !x.returning && !hasPassage(state, x.nationId, nationId));
+    const battle = battleAt(state, capital);
+    const arrive = battle ? state.day : Math.min(...foes.map(x => x.arriveDay ?? Infinity));
+    const deadline = Number.isFinite(arrive) ? lastAssaultDay(arrive + (battle ? 1 : 0)) : null;
+    if (deadline !== null) for (const m of [...(state.marches || [])].sort((x, y) => String(x.id).localeCompare(String(y.id)))) {
+      if (m.nationId !== nationId || m.returning || !m.hostile || m.toId === capital) continue;
+      if ((state.orders || []).some(o => o.kind === 'redirect' && o.status === 'pending' && o.armyId === m.id)) continue;
+      const p = planRedirect(state, map, nationId, 'march', m, capital);
+      if (!p || state.day + p.days - 1 > deadline) continue;
+      if (queueRedirectOrder(state, map, { nationId, armyKind: 'march', armyId: m.id, toId: capital }).ok) { n++; stat(state, 'redirects'); stat(state, 'redirectsCapital'); }
+    }
   }
   return n;
 }
@@ -249,6 +329,7 @@ export function aiDefend(state, map, nationId) {
 export function aiReact(state, map, nationId) {
   if (!isRealtime(state) || state.controllers?.[nationId] !== 'ai' || state.nations[nationId]?.eliminated) return;
   aiRetreats(state, map, nationId);
+  aiRedirects(state, map, nationId); // V17.18
   aiRecalls(state, map, nationId);
   aiDefend(state, map, nationId);
 }

@@ -75,6 +75,9 @@ function playTutorial({ attackPct = 50, recallLate = false } = {}) {
   run();                                                     // l'armée avance
   if (recallLate) { while (marchesOf(s, ME).some(m => !m.returning)) E.advanceDay(s, map); ev(tutorialStepView(i, s).on[0]); }
   else { const m = s.marches.find(x => x.fromId === 'p01' && !x.returning); assert.equal(E.recallMarch(s, { nationId: ME, marchId: m.id }).ok, true); ev('unit-open'); ev('recall'); }
+  // V17.18 : rediriger l'armée qui rentre (vers Branvale) ; armée déjà arrivée : explication.
+  if (recallLate) ev(tutorialStepView(i, s).on[0]);
+  else { const m = s.marches.find(x => x.nationId === ME && x.returning); assert.equal(E.queueRedirectOrder(s, map, { nationId: ME, armyKind: 'march', armyId: m.id, toId: 'p03' }).ok, true); go(); ev('redirect'); }
   ev('ok');                                                  // V17.17 : itinéraire (aller n'importe où)
   move(TUTO_BATTLE.attackFrom, TUTO_BATTLE.province, attackPct);
   move(TUTO_BATTLE.reinforceFrom, TUTO_BATTLE.province);

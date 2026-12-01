@@ -2,7 +2,7 @@
 
 import { gameLengthOf } from '../../domain/game-length.js';
 import { RULES } from '../../domain/constants.js';
-import { guestsAt, legalDestinations, ralliesOf, reachableProvinces } from '../../domain/game-engine.js';
+import { formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations } from '../../domain/game-engine.js';
 import { isTutorial } from '../tutorial.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { allyBlockedTarget } from '../ceasefire-view.js';
@@ -24,7 +24,7 @@ import { balloonLayer } from './balloon-ui.js';
 import { unitsLayer } from './map-units-layer.js';
 import { battlesLayer } from './realtime-battles-ui.js';
 import { openPendingOrder, selectProvince } from './province-sheet.js';
-import { moveSource, save, selected, state } from './session.js';
+import { groupHooks, groupSel, moveSource, redirecting, save, selected, state } from './session.js';
 import { safeEngine, updateTalkBadge } from './talk-screen.js';
 import { refreshTuto, tutoStep } from './tutorials.js';
 
@@ -148,7 +148,13 @@ export function moveDestinations(fromId){
   const owner=state.provinces[fromId]?.ownerId,nationId=owner===state.playerNationId?owner:state.playerNationId;
   return new Set([...direct,...safeEngine(()=>reachableProvinces(map,state,nationId,fromId),new Set())]);
 }
-function destinations(){return moveDestinations(moveSource);}
+function destinations(){
+  // V17.18 : redirection d'une armée en route : provinces atteignables depuis l'endroit où elle se trouve.
+  if(redirecting)return new Set(safeEngine(()=>[...redirectDestinations(state,map,state.playerNationId,redirecting.kind,redirecting.id).keys()],[]));
+  // V17.18 : sélection multiple — provinces choisies (en vert), puis destinations communes à tout le groupe.
+  if(groupSel&&groupHooks)return safeEngine(()=>groupHooks.highlight(),new Set());
+  return moveDestinations(moveSource);
+}
 // V17.13 : drapeau ⚑ sur le point de rassemblement d'une attaque commune avec un allié.
 function rallyLayer(){
   const layer=E('g',{class:'rally-points'});
@@ -157,13 +163,19 @@ function rallyLayer(){
     const g=E('g',{class:'rally-flag',transform:`translate(${d.markerAnchor.x+62} ${d.markerAnchor.y-40})`,'data-rally':r.provinceId,'aria-label':`Point de rassemblement avec ${nation(r.pact.ally===state.playerNationId?r.pact.requester:r.pact.ally).short}`}),inner=E('g',{class:'ui-scale'});
     const t=E('text',{y:8});t.textContent='⚑';inner.append(E('circle',{r:24}),t);g.append(inner);layer.append(g);
   }
+  // V17.18 : attaque groupée en préparation (sans allié) : ⚑ sur la province visée tant que des armées attendent leur départ.
+  for(const r of safeEngine(()=>groupedAttacksOf(state,state.playerNationId),[])){
+    const d=province(r.provinceId);if(!d)continue;
+    const g=E('g',{class:'rally-flag group-flag',transform:`translate(${d.markerAnchor.x-62} ${d.markerAnchor.y-40})`,'data-group':r.provinceId,'aria-label':`Attaque groupée : arrivée le ${formatDate(r.arriveDay)}`}),inner=E('g',{class:'ui-scale'});
+    const t=E('text',{y:8});t.textContent='⚑';inner.append(E('circle',{r:24}),t);g.append(inner);layer.append(g);
+  }
   return layer;
 }
 // V15.2 : un seul point pour le son « ordre donné » : le nombre d'ordres en attente vient de monter, dans la même partie.
 let orderCount=0,orderGame=null;
 function announceOrder(){const count=state.orders.filter(o=>o.status==='pending').length;if(orderGame===state&&count>orderCount)playSfx('order');orderGame=state;orderCount=count;}
 export function render(){
-  const svg=$('#map'),allowed=destinations(),routeLayer=[],defs=E('defs'),badges=safeEngine(()=>troopBadges(state,map),null);
+  const routing=Boolean(moveSource||redirecting||groupSel),svg=$('#map'),allowed=destinations(),routeLayer=[],defs=E('defs'),badges=safeEngine(()=>troopBadges(state,map),null);
   // V17.6 : tout le dessin va dans #mapWorld ; des copies (<use>) le répètent à gauche et à droite (défilement sans fin).
   // V17.10.2 : deux étages, répétés chacun par ses copies — #mapBase (fond, provinces, liserés, grands noms de nations)
   // puis #mapWorld (routes, drapeaux, étoiles, pastilles, « ? », icônes) : un nom, même celui d'une copie voisine,
@@ -191,21 +203,21 @@ export function render(){
     )),...territoryBorders(state,map)]){const clipId=`clip-${border.kind}-${border.nationId}`,clip=E('clipPath',{id:clipId});
     border.provinceIds.forEach(id=>clip.append(E('polygon',{points:polygonPoints(id)})));defs.append(clip);
     const d=outlinePath(border.segments);borderLayer.append(E('path',{d,class:`territory ${border.kind}`,'data-nation':border.nationId,'clip-path':`url(#${clipId})`}));}
-  if(selected&&!moveSource){const clip=E('clipPath',{id:'clip-selected'});clip.append(E('polygon',{points:polygonPoints(selected)}));defs.append(clip);}
+  if(selected&&!routing){const clip=E('clipPath',{id:'clip-selected'});clip.append(E('polygon',{points:polygonPoints(selected)}));defs.append(clip);}
   map.seaLanes.forEach(lane=>routeLayer.push(seaLane(lane)));
   // V17.11 : les 10 routes arrivent au centre de l'île mystérieuse (rien ne s'y construit) : pas de pastille de port sur l'île.
   map.provinces.filter(d=>d.port&&!d.neutral).forEach(d=>routeLayer.push(portMarker(d)));
   for(const d of map.provinces){
     const p=state.provinces[d.id],diploState=relationWithPlayer(state,p.ownerId),classes=['province'];
     if(selected===d.id)classes.push('selected');
-    if(p.ownerId===state.playerNationId&&!moveSource)classes.push('player-province');
-    if(moveSource)classes.push(d.id===moveSource?'source':allowed.has(d.id)?`destination${allyBlockedTarget(state,state.playerNationId,d.id)?' ally-passage':''}`:'blocked');
+    if(p.ownerId===state.playerNationId&&!routing)classes.push('player-province');
+    if(routing)classes.push(d.id===moveSource?'source':allowed.has(d.id)?`destination${allyBlockedTarget(state,state.playerNationId,d.id)?' ally-passage':''}`:'blocked');
     const group=E('g',{class:classes.join(' '),'data-id':d.id,role:'button',tabindex:'0','aria-label':`${d.name}, ${nation(p.ownerId).short}`});
     group.style.setProperty('--owner',nation(p.ownerId).color);group.style.setProperty('--diplo',diploState==='war'?'#e45c56':diploState==='alliance'?'#3fcf74':'#f3f1e9');
     // Le polygone est à la fois le dessin et la zone tactile (plus de chevauchement : B7).
     const points=d.geometry.points.map(x=>x.join(',')).join(' ');group.append(E('polygon',{points,class:'area'}));
-    if((selected===d.id&&!moveSource)||d.id===moveSource||(moveSource&&allowed.has(d.id))){const kind=moveSource&&allowed.has(d.id)?'destination':'selected',attrs={points,class:`outline ${kind}`};
-      if(kind==='selected'&&selected===d.id&&!moveSource)attrs['clip-path']='url(#clip-selected)';highlightLayer.append(E('polygon',attrs));}
+    if((selected===d.id&&!routing)||d.id===moveSource||(routing&&allowed.has(d.id))){const kind=routing&&allowed.has(d.id)?'destination':'selected',attrs={points,class:`outline ${kind}`};
+      if(kind==='selected'&&selected===d.id&&!routing)attrs['clip-path']='url(#clip-selected)';highlightLayer.append(E('polygon',attrs));}
     labelLayer.append(provinceLabel(d,p,badges?.[d.id]));
     group.addEventListener('click',()=>{if(Date.now()<ignoreClickUntil)return;selectProvince(d.id);});
     group.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectProvince(d.id);}});provinceLayer.append(group);
@@ -230,7 +242,7 @@ export function render(){
     $('#turn').closest('.hud-stat')?.classList.toggle('turn-final',!state.gameOver&&state.turn>gameLengthOf(state)-5);$('#gold').textContent=state.nations[state.playerNationId].treasury;
     $('#armyTotal').textContent=army.total;
   $('#pendingCount').textContent=state.orders.filter(o=>o.status==='pending').length;updateTalkBadge(); if(!rt)save(); /* V17.3 : en temps réel, sauvegarde espacée (realtime-ui.js) */announceOrder();syncMusic();if(tutoStep!==null)queueMicrotask(refreshTuto);
-  if(tutoStep===null)$('#miniTuto').classList.toggle('bottom',Boolean(moveSource)); // V13.4 : ne cache pas le bandeau de déplacement (V14.3 : le tutoriel place sa bulle lui-même)
+  if(tutoStep===null)$('#miniTuto').classList.toggle('bottom',routing); // V13.4 : ne cache pas le bandeau de déplacement (V14.3 : le tutoriel place sa bulle lui-même)
 }
 // V17.6 : copies de #mapWorld de chaque côté. Elles ne reçoivent pas les touchers eux-mêmes : un toucher sur une copie
 // décale la carte d'une largeur (invisible) puis est rejoué sur la carte d'origine (voir onCopyClick).

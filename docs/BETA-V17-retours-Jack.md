@@ -166,3 +166,31 @@ Retours de Jack (résumés) :
 → **corrigé** : l'aide envoyée chez un allié reste bloquée 90 jours (IA comme joueur, décision de Jack de 21 h 02), prolongée
 tant que la guerre contre l'agresseur dure ; retour anticipé seulement si la capitale de l'aidant est en grand danger. En plus
 (Jack, 21 h 12) : une guerre entre l'invité et l'hôte fait attaquer les troupes stationnées sur place (« ⚔ Trahir »).
+
+### 01/12/2026 — 7 h 44 — rediriger les troupes (traité en V17.18)
+« Quand des troupes sont en déplacement, peu importe qu'elles soient en train d'attaquer, en train de revenir, etc., il faut que
+le joueur puisse déplacer ses troupes à n'importe quel moment. […] Ça fait 80 jours que les troupes sont parties pour attaquer
+Y ; il préfère attaquer Z alors que les troupes sont encore en mer : il attaquera Z. […] Si les troupes sont renvoyées à la
+maison parce qu'une alliance a été rompue et que le joueur décide de les envoyer ailleurs, il faut qu'il puisse cliquer dessus
+et les envoyer ailleurs. Évidemment, les autres dirigeants (IA) doivent pouvoir le faire également. »
+→ **fait** : bouton « 🧭 Rediriger » sur toute armée ou tout convoi à soi en mouvement (aller, retour, rappel, itinéraire,
+convoi renvoyé) ; en mer, le convoi change de cap là où il est. Les IA redirigent aussi. Règles : cahier V17, section V17.18.
+
+### 01/12/2026 — 8 h 02 — durée des trajets (traité en V17.18)
+« Avant de valider tout déplacement, le joueur voit clairement le nombre de jours que ça prendra. Quand une armée est en route et
+qu'on clique dessus : les jours restants avant d'arriver. » → **fait** : « ⏱ Arrivée dans N jours — le … » dans la fenêtre
+d'ordre (renfort, aide chez un allié, attaque, débarquement, itinéraire, envoi au point de rassemblement), dans sa confirmation,
+dans l'attaque groupée ⚑ (chaque armée et l'arrivée commune) et dans la redirection (jours restants actuels + durée vers la
+nouvelle cible) ; fiche d'une armée en route et « Troupes en route » : jours restants jusqu'à la destination finale, mis à jour
+chaque jour. Le compte à rebours de renvoi après une rupture d'alliance est traité par l'équipe V17.19.
+
+### 01/12/2026 — 8 h 06 — point de rassemblement ⚑ sans allié (traité en V17.18)
+« Le point de rassemblement doit aussi servir sans allié : avec des troupes éparpillées, le joueur choisit un point, y envoie
+plusieurs armées, puis lance une grosse attaque groupée (ou toutes partent pour arriver le même jour). » → **fait** selon la précision
+de Jack (8 h 30, sélection multiple) : « ＋ Grouper » sur une province ou une armée en route, toucher d'autres troupes (ajouter /
+retirer, compteur, annuler), puis la destination : « ⚑ Rassembler » (toutes arrivent le même jour, chez soi ou chez l'adversaire)
+ou « ⚔ Chacune de son côté » (arrivées différentes, affichées).
+
+### 01/12/2026 — 8 h 30 — sélection multiple pour le rassemblement (traité en V17.18)
+Toucher une de ses troupes → « ＋ Grouper » → toucher d'autres troupes → destination : point de rassemblement ⚑ ou attaque
+directe (arrivées à des moments différents, affichées). → **fait** (voir 8 h 06).

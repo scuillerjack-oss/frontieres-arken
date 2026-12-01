@@ -232,7 +232,7 @@ test('V17.7 branchements : 🎁 sur le bord de la carte, pubs aux moments calmes
   assert.match(ui, /calmMoment\('home', \{ tutorial: leftTutorial \}\)/, 'retour à l’accueil depuis le tutoriel : pas de pub');
   assert.match(ui, /premium: profile\?\.premium === true, tutorial, refused: adsRefusedThisSession\(\), action: playerActing\(\)/);
   assert.match(ui, /isTutorial\(state\) \|\| tutoStep !== null;/); // V17.9 : plus de mini tuto
-  assert.match(ui, /if \(moveSource\) return true;/);
+  assert.match(ui, /if \(moveSource \|\| redirecting \|\| groupSel\) return true;/); // V17.18 : choix d'une redirection compris
   assert.match(ui, /battlesOf\(state, state\.playerNationId\)\.length/);
   assert.match(ui, /document\.body\.dataset\.adPlaying = '1'[\s\S]*showRewardedAd[\s\S]*finally \{ delete document\.body\.dataset\.adPlaying;/);
   assert.match(ui, /applyGiftReward\(game, me, gold, \{ rewarded: true \}\)/);

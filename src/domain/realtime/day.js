@@ -46,9 +46,10 @@ import { departMoves, marchArrivals, marchEncounters } from './marches.js';
 import { joinBattle, resolveBattles } from './battles.js';
 import { aiReact, deferAnswers, releaseAnswers } from './ai-schedule.js';
 import { dailyEnd } from './end.js';
-import { jointDepartures, organizeRallies } from './joint.js';
+import { groupRallyCheck, jointDepartures, organizeRallies, waitingDeparture } from './joint.js';
 import { noteAidArrivals, syncHelpMissions } from './help-missions.js';
 import { aidMissionReturns } from '../engine/ai-help.js';
+import { applyRedirects } from './redirect.js';
 
 const R = RULES.realtime;
 const settleStationed = (state, map) => { stationedBetrayals(state, map); settlePassage(state, map); settleMysteryIsland(state); };
@@ -110,7 +111,12 @@ const BALLOON_REPORT_KINDS = new Set(['recruitment', 'move']);
 export function executePendingOrders(state, map, { random = () => seededRandom(state) } = {}) {
   if (!isRealtime(state)) return [];
   deferAnswers(state);
-  const pending = (state.orders || []).filter(o => o.status === 'pending');
+  // V17.18 : redirections d'armées en mouvement (joueur et IA), avant les départs du jour (une armée encore à son point de
+  // départ y revient et repart aussitôt : son nouvel ordre part avec les autres).
+  const redirectFrom = state.events.length;
+  if ((state.orders || []).some(o => o.kind === 'redirect' && o.status === 'pending')) { applyRedirects(state, map); stampDay(state, redirectFrom); }
+  // V17.18 : un ordre d'attaque groupée attend son jour de départ (`departDay`) : il reste en file, troupes réservées.
+  const pending = (state.orders || []).filter(o => o.status === 'pending' && !waitingDeparture(state, o));
   if (!pending.length) return [];
   const rt = realtimeLedger(state), eventStart = state.events.length;
   const locked = pending.map(o => ({ ...o, units: o.units ? { ...o.units } : undefined }));
@@ -250,6 +256,7 @@ export function advanceDay(state, map, { random = () => seededRandom(state) } = 
   resolveBattles(state, map, fought, day);
   settleStationed(state, map);
   lighthouseAlerts(state); // V17.9 : île prise aujourd'hui → les flottes déjà en route sont signalées
+  groupRallyCheck(state); // V17.18 : point de rassemblement ⚑ atteint (sélection multiple)
   // 7a) Tous les 10 jours : bombardements permanents, puis guérison (pas dans une province en bataille, ni 10 jours après).
   if (day % R.bombard.everyDays === 0) markDays(rt.bombarded, bombardTick(state, map, fought), day);
   markDays(rt.fought, fought, day);

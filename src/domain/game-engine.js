@@ -41,11 +41,12 @@ export {
   aiNationOfDay, dateOfDay, dayOfDate, endAlertDays, formatDate, formatShortDate, gameDaysOf, gamePeriodsOf, isRealtime, periodOfDay
 } from './realtime/clock.js';
 export { landTravelDays, recallConvoy, recallMarch } from './realtime/marches.js';
+export { checkRedirect, convoyPoint, currentGoal, movingArmy, planRedirect, queueRedirectOrder, redirectArmy, redirectDestinations } from './realtime/redirect.js'; // V17.18
 export { answerSeaContact, pendingSeaContacts, seaContactPending } from './engine/convoys.js'; // V17.16 : rencontres en mer
 export { createRealtimeGame } from './realtime/create.js';
 // V17.13 : itinéraires en un seul ordre, attaques communes et points de rassemblement, issue probable d'une attaque.
 export { planItinerary, queueRouteOrder, reachableProvinces, STOPOVER_DAYS } from './realtime/itinerary.js';
-export { allyContribution, attackForecast, jointAllies, ralliesOf, rallyPointFor } from './realtime/joint.js';
+export { allyContribution, attackForecast, exactTravelDays, groupedAttacksOf, jointAllies, planGroup, planGroupedAttack, queueGroup, queueGroupedAttack, ralliesOf, rallyPointFor, waitingDeparture } from './realtime/joint.js';
 export { homeDanger, lockDaysLeft, lockedAt, missionOf, stationedCountAt } from './realtime/help-missions.js'; // V17.16.1
 // V17.8 : fin de partie et classement à points du temps réel.
 export { famineTotal, nationScore, nextRankingDay, noFamineDays, rankingSnapshot, realtimeRanking, refreshRanking, troopGold } from './realtime/ranking.js';
