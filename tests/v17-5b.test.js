@@ -197,6 +197,9 @@ test('V17.5b : menace publique — un agresseur de plusieurs nations (jamais un 
 // Parties IA courtes (7 ans), graines fixes : comportement mesurable de chaque caractère.
 const GAMES = Array.from({ length: 8 }, (_, i) => playGame(`v175b-test-${i}`, { short: true }));
 const BY = byArchetype(GAMES);
+// V17.19 : les 40 parties (8 + 32) servent à deux mesures ; calculées une seule fois.
+let FORTY = null;
+const forty = () => (FORTY ||= [...GAMES, ...Array.from({ length: 32 }, (_, i) => playGame(`v175b-test-${i + 8}`, { short: true }))]);
 
 test('V17.5b : même graine = même partie ; graines différentes = parties différentes', () => {
   const again = playGame('v175b-test-0', { short: true });
@@ -209,7 +212,7 @@ test('V17.5b : même graine = même partie ; graines différentes = parties diff
 test('V17.5b : le Conquérant attaque le plus, le Bâtisseur le moins et a le plus de bâtiments', () => {
   // V17.14 : assauts mesurés sur 40 parties (les 8 ci-dessus + 32) — sur 8 parties, l'écart Conquérant / Traître est dans le
   // bruit (capitales hors des ports : 5,4 contre 7,3 sur 8 parties, 8,3 contre 7,6 sur 40 ; avant : 6,9 contre 7,4 sur 40).
-  const ALL = [...GAMES, ...Array.from({ length: 32 }, (_, i) => playGame(`v175b-test-${i + 8}`, { short: true }))];
+  const ALL = forty();
   const LARGE = Object.assign(byArchetype(ALL), { __games: ALL });
   const att = Object.fromEntries(ARCHETYPES.map(a => [a, LARGE[a].assautsLances]));
   // V17.17 (Jack : « le Conquérant veut conquérir la carte, donc agressif ») : exigence rétablie — il attaque le plus (V17.16
@@ -231,7 +234,10 @@ test('V17.5b : le Traître trahit parfois, et pas toujours la même cible ; le H
   assert.ok(Object.keys(t.ciblesDesTrahisons).length >= 2, JSON.stringify(t.ciblesDesTrahisons));
   const targets = new Set(GAMES.flatMap(g => g.byNation.filter(n => n.arch === 'traitre').flatMap(n => n.betrayals.map(b => b.target))));
   assert.ok(targets.size >= 3, 'cibles différentes d\'une partie à l\'autre');
-  const vs = Object.fromEntries(ARCHETYPES.map(a => [a, BY[a].alliancesContreLeConquerant]));
+  // V17.19 : le Conquérant n'ouvre plus que 2 fronts à la fois : il est moins souvent la « menace publique » et ces alliances
+  // sont plus rares ; mesure sur les 40 parties (sur 8, le hasard décide : Héros 0, Bâtisseur 0,22).
+  const LARGE = byArchetype(forty());
+  const vs = Object.fromEntries(ARCHETYPES.map(a => [a, LARGE[a].alliancesContreLeConquerant]));
   // V17.17 : menace publique dès 2 victimes (réglage V17.16 retiré) — le Traître, qui s'allie contre tout ennemi commun
   // (prétexte, V17.5b), en conclut désormais autant ou plus que le Héros (8 parties : Héros 0,91, Traître 1,17). Le Héros
   // reste au-dessus du Bâtisseur et du Conquérant ; il intervient en plus par la guerre (tests/v17-17.test.js).
