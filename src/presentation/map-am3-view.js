@@ -84,6 +84,35 @@ export function wrapMinZoom(viewport, frame, period = wrapPeriod(frame), fit = W
   return Math.min(1, Math.max(fit * contain / cover, vw / (period * cover)));
 }
 
+/**
+ * V17.18.1 (bêta de Jack : « un voile noir qui prend la moitié de l'écran, qui disparaît quand on zoome et réapparaît quand
+ * on dézoome ») : au zoom minimal, la carte n'occupe que WORLD_FIT de la hauteur, et la marge de glisse verticale (PAN_SLACK)
+ * permet de la pousser vers le bas ou le haut : jusqu'à ~45 % de l'écran n'était plus couvert par la carte (fond du cadre,
+ * noir sur le téléphone). Fond de mer ajouté AUTOUR de la carte, dans le même calque : bande de `seaBackdropMargin` unités
+ * au-dessus et au-dessous du cadre, sur toute la largeur du SVG (copies comprises).
+ * Marge = 1,5 hauteur d'écran au zoom minimal (en unités de carte) : plus que tout ce que la glisse permet de découvrir.
+ */
+export function seaBackdropMargin(viewport, minZoom, pixelsPerUnitAtZoomOne) {
+  const vh = Number(viewport?.height), z = Number(minZoom), k = Number(pixelsPerUnitAtZoomOne);
+  if (!(vh > 0) || !(z > 0) || !(k > 0)) return 0;
+  return Math.ceil(1.5 * vh / (z * k));
+}
+
+/**
+ * Rectangle (pixels de l'écran, repère du cadre) couvert par le SVG de la carte, fond de mer compris, pour une transformation
+ * { scale, x, y } — même géométrie que measureFrame / applyTransform (map-view.js) : SVG large de la carte + 2 × copies
+ * périodes (pixels au zoom 1), centré sur le cadre, origine de la transformation au centre de la carte d'origine.
+ * `margin` en unités de carte, `pixelsPerUnit` = pixels par unité au zoom 1. Sert aux tests (« la carte couvre tout l'écran »).
+ */
+export function mapScreenRect({ viewport, content, periodPx, copies, margin = 0, pixelsPerUnit = 1 }, transform) {
+  const vw = viewport.width, vh = viewport.height, s = transform.scale, half = copies * periodPx + content.width / 2;
+  const halfH = content.height / 2 + margin * pixelsPerUnit;
+  return {
+    left: vw / 2 + transform.x - s * half, right: vw / 2 + transform.x + s * half,
+    top: vh / 2 + transform.y - s * halfH, bottom: vh / 2 + transform.y + s * halfH
+  };
+}
+
 /** Repère de la carte (x) ramené dans la période d'origine [0, période[ (période = largeur de carte + océan). */
 export const wrapMapX = (x, period) => ((Number(x) % period) + period) % period;
 

@@ -202,6 +202,8 @@ export const planGroupedAttack = (state, map, { nationId, toId, sources }) => pl
 export const queueGroupedAttack = (state, map, { nationId, toId, sources }) => queueGroup(state, map, { nationId, toId, members: asMembers(sources), mode: 'rally' });
 /** Ordre en attente d'un départ différé (attaque groupée) : il ne part pas encore aujourd'hui. */
 export const waitingDeparture = (state, o) => Number.isFinite(o?.departDay) && o.departDay > state.day;
+/** Un ordre en attente doit-il partir maintenant ? (les ordres d'un groupe qui attendent leur jour de départ, non). */
+export const hasDueOrders = state => (state?.orders || []).some(o => o.status === 'pending' && !waitingDeparture(state, o));
 
 // --- V17.18 (Jack, 8 h 30) : SÉLECTION MULTIPLE — un groupe d'armées (dans leurs provinces ou déjà en route) vers une destination.
 //  - mode 'rally' (⚑ point de rassemblement, chez soi ou chez l'adversaire) : toutes arrivent LE MÊME JOUR ; les armées dans

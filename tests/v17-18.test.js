@@ -449,8 +449,26 @@ test('V17.18 sélection multiple : interface — « ＋ Grouper » (province et 
   assert.match(read('src/domain/realtime/day.js'), /filter\(o => o\.status === 'pending' && !waitingDeparture\(state, o\)\)/);
 });
 
-test('V17.18 : version 17.18.0', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '17.18.0');
+test('V17.18 relecture (bug) : un ordre ⚑ qui attend son jour de départ ne relance pas l’exécution ni la sauvegarde à chaque image', () => {
+  const s = game('groupe-image');
+  s.provinces.p02.units.infantry = 200; s.provinces.p04.units.infantry = 200;
+  const sources = [{ fromId: 'p01', units: { infantry: 150 } }, { fromId: 'p02', units: { infantry: 150 } }, { fromId: 'p04', units: { infantry: 150 } }];
+  const r = queueGroupedAttack(s, map, { nationId: ME, toId: 'p13', sources });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(E.hasDueOrders(s), true, 'la plus lente part tout de suite');
+  executePendingOrders(s, map);
+  assert.ok(s.orders.some(o => o.group === r.group && waitingDeparture(s, o)), 'des ordres attendent leur départ');
+  assert.equal(E.hasDueOrders(s), false, 'rien à exécuter tant que le jour de départ n’est pas venu');
+  const ui = read('src/presentation/ui/realtime-ui.js');
+  assert.match(ui, /if \(hasDueOrders\(state\)\) \{ executePendingOrders\(state, map\); changed = true; saveFor\('order'\); \}/);
+  assert.doesNotMatch(ui, /if \(\(state\.orders \|\| \[\]\)\.some\(o => o\.status === 'pending'\)\) \{ executePendingOrders/);
+  const first = Math.min(...s.orders.filter(o => o.group === r.group).map(o => o.departDay));
+  while (s.day < first) advanceDay(s, map);
+  assert.equal(E.hasDueOrders(s), true, 'le jour venu, l’ordre part');
+});
+
+test('V17.18 : version 17.18.0 (V17.18.1 : 17.18.1)', () => {
+  assert.equal(JSON.parse(read('package.json')).version, '17.18.1');
   assert.match(read('docs/V17-cahier-des-charges.md'), /## V17\.18 — rediriger les troupes en déplacement/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 7 h 44 — rediriger les troupes \(traité en V17\.18\)/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 8 h 02/);

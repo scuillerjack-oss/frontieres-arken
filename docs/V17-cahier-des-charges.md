@@ -2468,6 +2468,19 @@ Jamais de nouvelle guerre par une redirection d'IA.
   gardait son ancien jour de départ ; quand une route réapparaissait, l'invariant « retour sans fin » se déclenchait. Le retour
   commence maintenant le jour où la route réapparaît.
 
+### Relecture et vérification navigateur (01/12/2026)
+- Bug corrigé (`realtime-ui.js`, test « relecture (bug) » de `tests/v17-18.test.js`) : un ordre de groupe ⚑ qui attend son
+  jour de départ restait « en attente » ; la boucle d'affichage relançait alors l'exécution des ordres, un rafraîchissement
+  complet et une demande de sauvegarde **à chaque image** (60 fois par seconde), même en pause. La boucle ne réagit plus
+  qu'aux ordres qui doivent vraiment partir (`hasDueOrders`, `realtime/joint.js`).
+- Chrome mobile simulé (Playwright, 915 × 412, paysage) : nouvelle partie (Valmorne) → armée Valmorne → Sylvaren
+  (« Arrivée dans 17 jours ») → temps qui tourne → fiche de l'armée (jours restants) → « 🧭 Rediriger » → Branvale
+  (demi-tour, 33 jours) → « Troupes en route » → « ＋ Grouper » Haut-Bois + Branvale → ⚑ Glacenoire (les deux variantes) →
+  « ⚑ Lancer » (drapeau sur la carte, départ différé) → temps qui tourne → zoom / dézoom / toute la carte : aucune erreur console.
+- Carte : pas de zone noire reproduite dans Chrome. Au dézoom maximal en paysage, la carte (carrée) est moins haute que
+  l'écran : une bande de fond uni (bleu nuit, sans relief) apparaît sous la carte. C'est probablement ce que Jack voit en
+  « zones noires » sur son téléphone ; hors du périmètre de la V17.18 (à traiter à part : limiter le dézoom à la hauteur de l'écran).
+
 ### Ce qui n'est pas fait
 - Troupes stationnées chez un allié quand l'alliance est rompue sans guerre : elles rentrent toujours **instantanément**
   (règle existante, `settleStationed`) ; il n'y a donc rien en route à rediriger. Les troupes qui VOYAGENT au moment de la
@@ -2475,3 +2488,45 @@ Jamais de nouvelle guerre par une redirection d'IA.
 - L'IA n'utilise pas la sélection multiple / le rassemblement ⚑ sans allié.
 - Le rappel (« Rappeler ») garde son ancien affichage : l'icône repart du bout de la route (la redirection, elle, repart de la
   position exacte). À harmoniser si Jack le remarque.
+
+## V17.18.1 — voile noir, ordres fiables, navires qui restent au port (bêta de Jack du 01/12/2026)
+
+### 1. Voile noir sur la moitié de l'écran au dézoom
+- **Cause** : au zoom minimal (`wrapMinZoom`, `WORLD_FIT` = 72 % de la vue « contain »), la carte est moins haute que l'écran ;
+  la marge de glisse verticale (`PAN_SLACK` = 22 %) permet de la pousser jusqu'à laisser ~45 % du cadre découvert (fond du
+  cadre, noir sur le téléphone). Zoomer la rend plus haute que l'écran : le voile disparaît. Reproduit dans Chrome mobile simulé
+  (915×412, 800×360, 1080×480, DPR 2,75) : 34 % de l'écran découvert avant, 0 % après.
+- **Correction** : fond de mer (`#seaBackdrop`, couleur des bords de la carte) sous la carte, sur toute la largeur du SVG
+  (copies de la boucle comprises) et `seaBackdropMargin` unités au-dessus et au-dessous (1,5 hauteur d'écran au zoom minimal),
+  recalculé avec la taille d'écran. Le zoom minimal reste celui voulu par Jack (le monde entier visible). `will-change:transform`
+  n'est plus permanent sur `#map` (seulement pendant un pincement) : Chrome redessine la carte à l'échelle du zoom courant au
+  lieu de garder un calque énorme à l'ancienne échelle (tuiles non dessinées = zones noires sur Android).
+- **Tests** : `tests/v17-18-1.test.js` — couverture de l'écran pour 6 formats, tous les zooms, positions extrêmes et raccord
+  (`mapScreenRect`), et contre-épreuve sans fond de mer.
+
+### 2. Ordres qui « ne passent pas »
+- **Causes** : (a) `toast` affichait les refus dans la carte, SOUS la fenêtre modale ouverte (`<dialog>` au premier plan) :
+  « Confirmer » semblait ne rien faire ; (b) carte et fiche de province redessinées chaque jour (1 s, ½ s en ×2), boutons
+  remplacés même sans changement ; (c) recrutement de plusieurs troupes payé type par type (refus au milieu = commande partielle),
+  province relue au moment de confirmer.
+- **Corrections** : le message éphémère va dans la fenêtre ouverte la plus haute (`toastHost`, classe `.in-dialog`) ;
+  `recruitmentRefusal` / `recruitmentBatchRefusal` (moteur) vérifient toute la commande avant de payer, troupe en cause nommée ;
+  province fixée à l'ouverture (recrutement, construction) ; « Province attaquée (assiégée) » annoncé à l'ouverture ;
+  `setSheetHtml` ne remplace la fiche que si son contenu change ; le redessin quotidien attend que le doigt soit levé
+  (`refreshAllowed`, au plus 2,5 s d'attente).
+- **Tests** : `tests/v17-18-1.test.js` (commande refusée sans or pris, assiégée, usine, redessin, fenêtre).
+
+### 3. Navires de guerre qui repartent après une victoire
+- **Cause** : `dockEscort` (règle V10 / V13) renvoyait l'escorte vers son port de départ quand le point de port conquis n'avait
+  pas de port construit.
+- **Correction** : en temps réel, l'escorte reste toujours au point de port où elle arrive (victoire, ou arrivée chez soi),
+  joueur et IA. Défaite : les survivants rembarquent et rentrent comme avant (`turnBack`). Le tour par tour garde l'ancienne
+  règle. Cohérence : l'aide chez un allié (troupes stationnées, verrou V17.16.1) et la redirection V17.18 ne passent pas par
+  `dockEscort` ; les navires restés au port peuvent repartir par mer, être redirigés ou groupés comme toute armée.
+- **Tests** : victoire joueur et IA (navires à quai, aucun convoi de retour), défaite (retour au port de départ).
+
+### Ajouts (relectures)
+- Bulle d'aide placée sous le bandeau de déplacement / « Rediriger » / groupe (elle le cachait au premier lancement).
+- Textes d'itinéraire : l'armée repart le jour même de chaque étape (tutoriel « itinéraire », journal « Escale »).
+- « ＋ Grouper » masqué sur la fiche d'une armée pendant le tutoriel (comme sur la fiche de province).
+- Version 17.18.1.

@@ -15,7 +15,7 @@
 import { LAND_UNIT_TYPES, RULES } from '../../domain/constants.js';
 import {
   advanceDay, currentGoal, executePendingOrders, formatDate, incomeFor, peaceOfferPending, planRedirect, movingArmy, proposalsToAnswer, queueRedirectOrder, recallConvoy, recallMarch,
-  redirectDestinations, seaContactPending, exactTravelDays
+  redirectDestinations, seaContactPending, exactTravelDays, hasDueOrders
 } from '../../domain/game-engine.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { seaFatePopups } from '../alliances-view.js';
@@ -24,7 +24,7 @@ import {
 } from '../realtime-clock.js';
 import {
   arrivalText, compositionText, dateText, durationText, eventBanners, famineReminder, incomingBanners, monthlyIncomeText, proposalBanners, seaBanners,
-  redirectSummary, tickerText, tokenSheet, visibleBanners
+  redirectSummary, refreshAllowed, tickerText, tokenSheet, visibleBanners
 } from '../realtime-view.js';
 import { $, nation, province, toast } from './base.js';
 import { openBalloon } from './balloon-ui.js';
@@ -119,7 +119,7 @@ export function openUnit(token) {
   tuto('unit-open'); // V17.9 : tutoriel
   unitShown = { kind: token.kind, id: token.id };
   actionModal(s.title, s.kicker.toUpperCase(), `<div class="order-detail unit-sheet"><b>${s.route}</b><span id="rtUnitEta" class="move-eta">${etaLine(etaOf(token.kind, token.id))}</span><span>📅 ${s.arrival}</span><span>${token.known ? '👁' : '❔'} ${s.composition}</span></div>\
-<div class="confirm-actions rt-unit-actions"><button class="cancel" id="rtUnitSee">Voir l’arrivée</button>${token.redirectable ? '<button class="primary" id="rtRedirect">🧭 Rediriger</button>' : ''}${token.recallable ? '<button class="primary" id="rtRecall">Rappeler</button>' : ''}${token.own ? '<button class="cancel" id="rtGroup">＋ Grouper</button>' : ''}</div>\
+<div class="confirm-actions rt-unit-actions"><button class="cancel" id="rtUnitSee">Voir l’arrivée</button>${token.redirectable ? '<button class="primary" id="rtRedirect">🧭 Rediriger</button>' : ''}${token.recallable ? '<button class="primary" id="rtRecall">Rappeler</button>' : ''}${token.own && !isTutorial(state) ? '<button class="cancel" id="rtGroup">＋ Grouper</button>' : ''}</div>\
 ${token.redirectable ? `<p class="help-intro">${token.recallable ? 'Rappelées, les troupes font demi-tour sur place : le retour dure le temps déjà parcouru. ' : ''}Redirigées, elles partent vers une autre destination depuis l’endroit où elles sont${token.kind === 'convoy' ? ' (en mer : changement de cap)' : ''}.</p>` : ''}`);
   $('#rtUnitSee').onclick = () => { $('#actionDialog').close(); focusProvince(token.toId); };
   const b = $('#rtRecall');
@@ -386,6 +386,13 @@ function drawHud() {
   if (el && (el.textContent !== rate || el.hidden)) { el.textContent = rate; el.hidden = false; el.closest('.hud-stat')?.setAttribute('aria-label', `Trésor : revenu ${rate.replace('/mois', ' or par mois')}`); }
   drawFoodHud(); // V17.4 : réserve de vivres et « +N/j » dans l'emplacement #foodStat
 }
+// V17.18.1 : doigts posés sur l'écran (toute la page, en capture) — voir refreshAllowed (realtime-view.js).
+const press = { down: 0, lastDown: 0, lastUp: 0, ids: new Set() };
+let refreshDue = false;
+function trackPress() {
+  addEventListener('pointerdown', e => { press.ids.add(e.pointerId); press.down = press.ids.size; press.lastDown = now(); }, { capture: true, passive: true });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { press.ids.delete(e.pointerId); press.down = press.ids.size; press.lastUp = now(); }, { capture: true, passive: true });
+}
 function refresh() {
   render();
   liveEtas(); // V17.18
@@ -425,14 +432,17 @@ export function syncRealtime() {
   // V17.9 (relecture) : le début des événements est pris AVANT les ordres exécutés par l'interface : leurs avis (phare,
   // annulations, guerre déclarée…) passent eux aussi par les bandeaux (collectBanners) et les missions.
   const eventStart = state.events.length;
-  if ((state.orders || []).some(o => o.status === 'pending')) { executePendingOrders(state, map); changed = true; saveFor('order'); }
+  // V17.18 (relecture) : un ordre de groupe ⚑ qui attend son jour de départ ne relance pas l'exécution (ni une sauvegarde) à chaque image.
+  if (hasDueOrders(state)) { executePendingOrders(state, map); changed = true; saveFor('order'); }
   const days = dueDays(clock, t);
   // V17.8 : la boucle s'arrête dès qu'une offre de paix générale arrive (elle doit toujours être montrée, temps arrêté).
   const dayBefore = state.day;
   // V17.16 : sur une rencontre en mer à décider (« Attention, troupes détectées »), advanceDay n'avance plus (moteur).
   for (let i = 0; i < days && !state.gameOver && !peaceOfferPending(state); i++) advanceDay(state, map);
   let months = 0; for (let d = dayBefore + 1; d <= state.day; d++) if ((d - 1) % 30 === 0) months++; // V17.9 : mois de jeu joués (missions)
-  if (days || changed) refresh();
+  // V17.18.1 : le redessin quotidien attend que le doigt soit levé (sinon le bouton touché disparaît sous le doigt).
+  if (days || changed) refreshDue = true;
+  if (refreshDue && refreshAllowed(press, t)) { refreshDue = false; refresh(); }
   if (days || changed) collectBanners(state.events.slice(eventStart));
   // V17.9 : missions des Atouts en temps réel (jamais dans le tutoriel) : faits du joueur et mois de jeu joués.
   if ((days || changed) && !isTutorial(state)) { const fresh = state.events.slice(eventStart); for (let k = 0; k < months; k++) fresh.push({ type: 'month-played' }); if (fresh.length) trackMissions(fresh); }
@@ -499,6 +509,7 @@ export function installRealtime() {
   $('#rtPause')?.addEventListener('click', () => setRealtimeSpeed('pause'));
   $('#rtFast')?.addEventListener('click', () => setRealtimeSpeed('fast'));
   $('#rtDate')?.addEventListener('click', () => { if (realtimeOn()) openTroops(); });
+  trackPress(); // V17.18.1
   clearInterval(timer); timer = setInterval(syncRealtime, RULES.realtime.clock.tickMs);
   syncRealtime();
 }

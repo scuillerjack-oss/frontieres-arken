@@ -17,7 +17,7 @@ import { playSfx, syncMusic } from './audio.js';
 import { relationWithPlayer, totalArmy } from '../overview-view.js';
 import { tensionLevel } from '../talk-facade.js';
 import { MYSTERY_ISLAND_ID, islandMapBadge } from '../mystery-island-view.js';
-import { ZOOM_REFERENCE, copyShift, detailLevel, wrapMinZoom, iconScale, nationLabels, troopBadges, wrapCopyCount, wrapPeriod, wrapTransform, zoomOneScale } from '../map-am3-view.js';
+import { ZOOM_REFERENCE, copyShift, detailLevel, seaBackdropMargin, wrapMinZoom, iconScale, nationLabels, troopBadges, wrapCopyCount, wrapPeriod, wrapTransform, zoomOneScale } from '../map-am3-view.js';
 import { crestGlyph } from '../leaders-view.js';
 import { $, E, icons, nation, province, toast } from './base.js';
 import { balloonLayer } from './balloon-ui.js';
@@ -236,7 +236,7 @@ export function render(){
       );
     arrow.addEventListener('click',event=>{event.stopPropagation();openPendingOrder(order.id)});arrow.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openPendingOrder(order.id)}});world.append(arrow);
   }
-  svg.replaceChildren(defs,base,...wrapUses('#mapBase'),world,...wrapUses('#mapWorld'));
+  svg.replaceChildren(defs,seaBackdrop(),base,...wrapUses('#mapBase'),world,...wrapUses('#mapWorld'));
   const coalition=coalitionBanner(state,id=>nation(id).short),chip=$('#coalitionBtn');chip.hidden=!coalition;if(coalition){chip.textContent=coalition.text;chip.dataset.mine=coalition.mine?'1':'0';}
   const army=totalArmy(state,state.playerNationId);if(!rt)$('#turn').innerHTML=`${Math.min(state.turn,gameLengthOf(state))}<span class="turn-max">/${gameLengthOf(state)}</span>`;
     $('#turn').closest('.hud-stat')?.classList.toggle('turn-final',!state.gameOver&&state.turn>gameLengthOf(state)-5);$('#gold').textContent=state.nations[state.playerNationId].treasury;
@@ -247,6 +247,15 @@ export function render(){
 // V17.6 : copies de #mapWorld de chaque côté. Elles ne reçoivent pas les touchers eux-mêmes : un toucher sur une copie
 // décale la carte d'une largeur (invisible) puis est rejoué sur la carte d'origine (voir onCopyClick).
 // V17.10.2 : copies espacées d'une PÉRIODE (carte + océan), plus d'une largeur de carte.
+// V17.18.1 (bêta de Jack : « voile noir sur la moitié de l'écran » au dézoom) : fond de mer sous la carte, sur toute la largeur
+// du SVG et `seaMargin` unités au-dessus et au-dessous du cadre (le SVG laisse déborder son contenu : #map{overflow:visible}).
+// La carte couvre ainsi tout l'écran à tous les zooms, même poussée vers le haut ou le bas (marge de glisse).
+let seaMargin=0,backdropRect=null;
+function seaBackdrop(){
+  const side=wrapCopies*PERIOD;backdropRect ||= E('rect',{id:'seaBackdrop',fill:SEA_EDGE,'aria-hidden':'true','pointer-events':'none'});
+  for(const [k,v] of Object.entries({x:-side,y:-seaMargin,width:FRAME.width+2*side,height:FRAME.height+2*seaMargin}))backdropRect.setAttribute(k,String(v));
+  return backdropRect;
+}
 function wrapUses(href){const out=[];for(let k=-wrapCopies;k<=wrapCopies;k++)if(k)out.push(E('use',{href,x:k*PERIOD,y:0,class:'wrap-copy','data-copy':k}));return out;}
 const periodPx=()=>mapContentSize.width*PERIOD/FRAME.width;
 // La carte est un SVG large de (2 × copies + 1) cartes ; l'origine de la transformation est le centre de la carte d'origine,
@@ -256,12 +265,13 @@ export function measureFrame(){const viewport=$('#viewport'),svg=$('#map');frame
   const cover=zoomOneScale(frameSize,ZOOM_REFERENCE);
   mapContentSize={width:FRAME.width*cover,height:FRAME.height*cover};minZoom=wrapMinZoom(frameSize,FRAME,PERIOD,undefined,ZOOM_REFERENCE); // V17.10.2 : le monde entier, jamais deux fois le même point
   const copies=wrapCopyCount(frameSize.width,periodPx()*minZoom),changed=copies!==wrapCopies;wrapCopies=copies;
+  seaMargin=seaBackdropMargin(frameSize,minZoom,cover);seaBackdrop(); // V17.18.1 : fond de mer recalculé (taille d'écran, copies)
   // SVG large de 2 × copies périodes + une carte ; la carte d'origine reste au centre (origine de la transformation).
   const side=wrapCopies*PERIOD,sidePx=wrapCopies*periodPx();svg.setAttribute('viewBox',`${-side} 0 ${FRAME.width+2*side} ${FRAME.height}`);
   Object.assign(svg.style,{position:'absolute',width:`${mapContentSize.width+2*sidePx}px`,height:`${mapContentSize.height}px`,left:`${(frameSize.width-mapContentSize.width)/2-sidePx}px`,
     top:`${(frameSize.height-mapContentSize.height)/2}px`,transformOrigin:`${sidePx+mapContentSize.width/2}px 50%`});
   if(changed&&svg.querySelector('#mapWorld')){const keep=[...svg.children].filter(c=>!c.classList.contains('wrap-copy')),[d,b,w]=['defs','#mapBase','#mapWorld'].map(q=>keep.find(c=>c.matches(q)));
-    svg.replaceChildren(d,b,...wrapUses('#mapBase'),w,...wrapUses('#mapWorld'));}
+    svg.replaceChildren(d,seaBackdrop(),b,...wrapUses('#mapBase'),w,...wrapUses('#mapWorld'));}
   clampTransform();updateLabelScale();}
 // Centre la vue sur une province (capitale du joueur au lancement).
 export function focusProvince(id){const d=province(id);if(!mapContentSize.width)return;const k=mapContentSize.width/FRAME.width;tx=(FRAME.width/2-d.markerAnchor.x)*k*scale;ty=(FRAME.height/2-d.markerAnchor.y)*k*scale;clampTransform(0);}

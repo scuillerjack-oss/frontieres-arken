@@ -322,7 +322,7 @@ export function journalEntry(event, map, playerNationId = null) {
     }
     // V17.13 : itinéraires (un seul ordre jusqu'à l'autre bout de la carte) et attaques communes avec un allié.
     case 'route-stopover': if (event.nationId !== playerNationId) return null;
-      return { priority:1, type:'ITINÉRAIRE', category:'neutral', text:`Escale à ${where} : vos troupes repartent demain vers ${provinceDef(map,event.toId)?.name || '?'}${event.finalId && event.finalId !== event.toId ? ` (destination : ${provinceDef(map,event.finalId)?.name || '?'})` : ''}.` };
+      return { priority:1, type:'ITINÉRAIRE', category:'neutral', text:`Escale à ${where} : vos troupes repartent aussitôt vers ${provinceDef(map,event.toId)?.name || '?'}${event.finalId && event.finalId !== event.toId ? ` (destination : ${provinceDef(map,event.finalId)?.name || '?'})` : ''}.` };
     // V17.18 : redirection d'une armée en mouvement (joueur seulement : celles des IA se voient sur la carte).
     case 'army-redirected': if (event.nationId !== playerNationId || playerNationId === null) return null;
       return { priority:2, type:'ITINÉRAIRE', category:'neutral', text:`🧭 Changement de cap : ${event.armyKind === 'convoy' ? 'votre convoi' : 'votre armée'} (${safeNum(event.amount)} unités) ne va plus à ${provinceDef(map,event.fromId)?.name || '?'} : nouvelle destination ${where}${event.via && event.via !== event.toId ? ` (par ${provinceDef(map,event.via)?.name || '?'})` : ''}, arrivée dans ${safeNum(event.days)} jours environ.` };

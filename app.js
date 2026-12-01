@@ -35,9 +35,9 @@ new MutationObserver(()=>{if(tutoStep!==null)raiseMiniTuto();if(tutoStep!==null)
 // (isPrimary) repart d'une liste vide, et tout « lever » est lu sur toute la page (pas seulement sur la carte).
 const freshPointers=event=>event.isPrimary!==false;
 viewport.addEventListener('pointerdown',event=>{
-  if(freshPointers(event)){pointers.clear();if(pinching){setPinching(false);setPinchStart(null);}}
+  if(freshPointers(event)){pointers.clear();if(pinching){setPinching(false);setPinchStart(null);$('#map')?.classList.remove('pinching');}}
   pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,type:event.pointerType});
-  if(event.pointerType==='touch'&&pointers.size===2){const [a,b]=[...pointers.values()],rect=viewport.getBoundingClientRect();setPinching(true);setDrag(null);
+  if(event.pointerType==='touch'&&pointers.size===2){const [a,b]=[...pointers.values()],rect=viewport.getBoundingClientRect();setPinching(true);setDrag(null);$('#map')?.classList.add('pinching');
     setPinchStart({distance:pointerDistance(a,b),scale,x:tx,y:ty,left:rect.left,top:rect.top,centerX:frameSize.width/2,centerY:frameSize.height/2,mid:{x:(a.x+b.x)/2-rect.left,y:(a.y+b.y)/2-rect.top}}
     );setIgnoreClickUntil(Date.now()+600);event.preventDefault();return;}
   if(pointers.size===1)setDrag({pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,lastX:event.clientX,lastY:event.clientY,panning:false});
@@ -52,7 +52,7 @@ viewport.addEventListener('pointermove',event=>{
   if(!drag.panning&&Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>6){drag.panning=true;try{viewport.setPointerCapture?.(drag.pointerId);}catch{}setIgnoreClickUntil(Date.now()+400);}
   if(drag.panning){setTx(tx+(event.clientX-drag.lastX));setTy(ty+(event.clientY-drag.lastY));drag.lastX=event.clientX;drag.lastY=event.clientY;clampTransform();}
 });
-const endPointer=event=>{pointers.delete(event.pointerId);if(pointers.size<2&&pinching){setPinching(false);setPinchStart(null);setIgnoreClickUntil(Date.now()+600);centerIfWholeMap();updateLabelScale();}if(drag?.pointerId===event.pointerId){if(drag.panning){setIgnoreClickUntil(Date.now()+400);tuto('pan');}setDrag(null);}}; // V17.9 : tutoriel (faire glisser la carte)
+const endPointer=event=>{pointers.delete(event.pointerId);if(pointers.size<2&&pinching){setPinching(false);setPinchStart(null);$('#map')?.classList.remove('pinching');setIgnoreClickUntil(Date.now()+600);centerIfWholeMap();updateLabelScale();}if(drag?.pointerId===event.pointerId){if(drag.panning){setIgnoreClickUntil(Date.now()+400);tuto('pan');}setDrag(null);}}; // V17.9 : tutoriel (faire glisser la carte)
 viewport.addEventListener('pointerup',endPointer);viewport.addEventListener('pointercancel',endPointer);
 for(const type of ['pointerup','pointercancel'])window.addEventListener(type,event=>{if(pointers.has(event.pointerId))endPointer(event);},true); // V17.13 : lever hors de la carte
 

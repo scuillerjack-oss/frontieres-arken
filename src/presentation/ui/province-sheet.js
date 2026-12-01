@@ -6,7 +6,7 @@ import {
   availableForces, bombardStatus, buildingIncome, embarkStatus, guestsAt, hasPassage, isPortPoint,
   legalDestinations, queueBombard, queueConstruction, queueMoveOrder, queueRecruitment, seaMoveRefusal,
   seaRoutesFrom, shipRepairInfo, spendableTreasury, stationedAt, planItinerary, queueRouteOrder, exactTravelDays, jointAllies, allyContribution, attackForecast, ralliesOf,
-  homeDanger, lockDaysLeft, lockedAt, executePendingOrders
+  homeDanger, lockDaysLeft, lockedAt, executePendingOrders, recruitmentBatchRefusal
 } from '../../domain/game-engine.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { BOMBARD_RULE_TEXT, bombardPreviewText, canBombardFrom, pendingBombardChip } from '../bombard-view.js';
@@ -37,6 +37,10 @@ const perTurn=n=>rtOn()?monthlyIncomeText(n):`+${n} or/tour`;
  * reçoit l'identifiant de la province et renvoie du HTML (vide par défaut). */
 export const sheetSlots={food:id=>{const line=provinceFoodLine(state,id);return line?`<span class="info-chip food-chip">${line}</span>`:'';}}; // V17.4 : ligne 🌾 (vide sur l'île et au tour par tour)
 
+// V17.18.1 (bêta de Jack : « une demande d'action ne marche pas ») : la fiche est redessinée chaque jour en temps réel ; ses
+// boutons n'étaient plus les mêmes entre le doigt posé et le doigt levé (clic perdu). Le contenu n'est remplacé que s'il a
+// changé : les boutons restent les mêmes éléments, et leurs actions sont simplement rebranchées.
+export function setSheetHtml(node,html){if(!node)return false;if(node.dataset.html===html&&node.childNodes.length)return false;node.innerHTML=html;node.dataset.html=html;return true;}
 export function selectProvince(id){
   if(redirecting&&redirectPick){redirectPick(id);return;} // V17.18 : choix de la nouvelle destination d'une armée en route
   if(groupSel&&groupHooks){groupHooks.pickProvince(id);return;} // V17.18 : sélection multiple (ajouter / retirer, destination)
@@ -84,14 +88,14 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
     return `<span class="info-chip rally-chip">⚑ Point de rassemblement avec ${nation(other).short} pour ${goal} · troupes de ${nation(r.pact.ally).short} ici : ${r.allyUnits}${r.pact.requester===state.playerNationId?' · lancez l’attaque (d’ici ou d’ailleurs) : votre allié part le même jour':''}</span>`;}).join('');
   // V16.2 : fiche « Île mystérieuse » — garnison (toujours visible), super banque, routes, co-propriétaire ; seulement « Déplacer ».
   const islandChips=island?island.chips.map(t=>`<span class="info-chip island-chip">${rtOn()?realtimeText(t):t}</span>`).join(''):''; // V17.3 : jours / mois en temps réel
-  $('#sheetInfo').innerHTML=island?`${islandChips}${rallyChips}${forcesHtml}${shipChip}${mineChip}${naval}${island.canDiplo&&!mine?nationChips(p.ownerId):''}`
-    :`${allyChip}<span class="info-chip">${structures}</span>${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${forcesHtml}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`;
+  setSheetHtml($('#sheetInfo'),island?`${islandChips}${rallyChips}${forcesHtml}${shipChip}${mineChip}${naval}${island.canDiplo&&!mine?nationChips(p.ownerId):''}`
+    :`${allyChip}<span class="info-chip">${structures}</span>${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${forcesHtml}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`);
   // V13.3 (Jack) : un seul bouton pour parler à un dirigeant — « Échanger publiquement » est dans la Diplomatie.
   const actions=island?[...(island.canMove?[['move',mine?'Déplacer / Débarquer':'Déplacer mes troupes']]:[]),...(island.canDiplo?[['diplo','Diplomatie']]:[])]:mine?[['move','Déplacer / Attaquer'],['recruit','Recruter'],['build','Construire'],...(canBombardFrom(state,map,selected)?[['bombard','💥 Bombarder']]:[])]:mineHere?[lockLeft&&!early&&!lock.free?['move',`🔒 Bloquées encore ${dayWord(lockLeft)}`,true]:['move','Déplacer mes troupes'],['diplo','Diplomatie']]:[['diplo','Diplomatie']];
   // V17.18 (Jack, 01/12/2026, 8 h 06) : point de rassemblement ⚑ sans allié — « attaque groupée » (ou rassemblement chez soi).
   // V17.18 (Jack, 8 h 30) : sélection multiple — « ＋ Grouper » sur une province à soi qui a des troupes (ou des troupes stationnées).
   if(rtOn()&&!isTutorial(state)&&(mine||mineHere)&&LAND_UNIT_TYPES.some(k=>availableForces(state,selected,state.playerNationId)[k]>0))actions.push(['group','＋ Grouper']);
-  $('#sheetActions').innerHTML=actions.map(([id,label,off])=>`<button data-sheet-action="${id}" class="${id==='diplo'||id==='talk'?'secondary':''}"${off?' disabled style="opacity:.55" title="Aide promise : rappel impossible avant la fin (sauf grand danger chez vous)"':''}>${label}</button>`).join('');$('#provinceSheet').dataset.province=selected;$('#provinceSheet').hidden=false;placeTutorial();
+  setSheetHtml($('#sheetActions'),actions.map(([id,label,off])=>`<button data-sheet-action="${id}" class="${id==='diplo'||id==='talk'?'secondary':''}"${off?' disabled style="opacity:.55" title="Aide promise : rappel impossible avant la fin (sauf grand danger chez vous)"':''}>${label}</button>`).join(''));$('#provinceSheet').dataset.province=selected;$('#provinceSheet').hidden=false;placeTutorial();
   document.querySelectorAll('[data-sheet-action]').forEach(button=>button.onclick=()=>({move:startMove,group:()=>groupHooks?.start({type:'province',fromId:selected}),recruit:openRecruit,build:openBuild,bombard:openBombard,diplo:()=>openDiplomacy(p.ownerId),talk:()=>openTalkCompose(p.ownerId)})[button.dataset.sheetAction]());
   bindBalloonChips(showProvinceSheet);
   document.querySelectorAll('[data-cancel-bombard]').forEach(b=>b.onclick=()=>{const r=cancelPendingOrder(state,b.dataset.cancelBombard);if(!r.ok)return toast(r.error);render();showProvinceSheet();toast('Bombardement annulé ; les navires sont de nouveau disponibles.');});
@@ -192,11 +196,13 @@ Trésor après ordre : ${state.nations[state.playerNationId].treasury} or</span>
   if(route?.type==='sea')tutorial('maritime','Transport maritime',TUTORIAL_GUIDE.find(x=>x.id==='maritime').text);
 }
 function openRecruit(){
-  const p=state.provinces[selected],pendingBuild=Object.fromEntries(state.productionQueue.filter(o=>o.kind==='building'&&o.provinceId===selected).map(o=>[o.type,o.remaining]));
-  for(const o of state.orders)if(o.kind==='construction'&&o.provinceId===selected&&o.status==='pending')pendingBuild[o.type]??=RULES.buildings[o.type]?.turns||1;
+  const where=selected; // V17.18.1 : la province de la commande est fixée à l'ouverture (jamais relue au moment de confirmer)
+  const p=state.provinces[where],pendingBuild=Object.fromEntries(state.productionQueue.filter(o=>o.kind==='building'&&o.provinceId===where).map(o=>[o.type,o.remaining]));
+  for(const o of state.orders)if(o.kind==='construction'&&o.provinceId===where&&o.status==='pending')pendingBuild[o.type]??=RULES.buildings[o.type]?.turns||1;
   const items=Object.entries(RULES.units).sort(([a],[b])=>RECRUIT_ORDER.indexOf(a)-RECRUIT_ORDER.indexOf(b)).map(([key,r])=>{const reason=unitPrerequisiteText(r,p.buildings,pendingBuild);return{key,r,reason,blocked:Boolean(reason)};});
-  actionModal('Recrutement',province(selected).name,
-    `<div class="treasury-context"><span>Trésor actuel</span><b>${state.nations[state.playerNationId].treasury} or</b></div><div class="treasury-context"><span>Disponible après réserves</span><b>${spendableTreasury(state,
+  const siege=(state.battles||[]).some(b=>b.provinceId===where); // V17.18.1 : refus annoncé dès l'ouverture, pas après la commande
+  actionModal('Recrutement',province(where).name,
+    `${siege?'<p class="sea-warn recruit-siege">⚠ Province attaquée (assiégée) : impossible de recruter pendant la bataille.</p>':''}<div class="treasury-context"><span>Trésor actuel</span><b>${state.nations[state.playerNationId].treasury} or</b></div><div class="treasury-context"><span>Disponible après réserves</span><b>${spendableTreasury(state,
     state.playerNationId)} or</b></div>${items.map(({key,r,blocked,reason}
     )=>`<div class="action-card recruit-row${blocked?' blocked':''}"><span><button type="button" class="unit-info-btn" data-unit-info="${key}" aria-expanded="false" aria-label="Voir PV et dégâts : ${r.label}">\
 <b>${r.label}</b> <i>ⓘ PV et dégâts</i></button><small>${r.amount} par lot · ${r.cost} or · ${dur(r.turns,productionDays('unit',key,r.turns))}</small>${blocked?`<small class="prereq">⚠ ${reason}</small>`:''}</span><div class="lot-controls">\
@@ -215,36 +221,40 @@ function openRecruit(){
   $('#confirmRecruit').onclick=()=>{const total=Object.entries(lots).reduce((n,[k,v])=>n+v*RULES.units[k].cost,0),quantity=Object.entries(lots).reduce((n,[k,v])=>n+v*RULES.units[k].amount,0);
     if(!quantity)return toast('Choisis au moins un lot');if(total>spendableTreasury(state,state.playerNationId))return toast('Trésor insuffisant après les sommes réservées');
     confirmationModal('Confirmer le recrutement',
-      `<div class="order-detail"><span>Action : recrutement</span><span>Province : ${province(selected).name}</span><span>Quantité : ${quantity} unité(s) en ${Object.values(lots).filter(Boolean).reduce((n,
+      `<div class="order-detail"><span>Action : recrutement</span><span>Province : ${province(where).name}</span><span>Quantité : ${quantity} unité(s) en ${Object.values(lots).filter(Boolean).reduce((n,
       v)=>n+v,0)} lot(s)</span>${(()=>{const extra=recruitPreview(state,state.playerNationId,'infantry',lots.infantry*RULES.units.infantry.amount)-lots.infantry*RULES.units.infantry.amount;
       return extra>0?`<span class="boost-extra">${recruitBonusLabels(state,state.playerNationId).long} : +${extra} fantassins à la livraison</span>`:'';
       })()}<span>Coût total : ${total} or</span><span>Trésor après commande : ${state.nations[state.playerNationId].treasury-total} or</span><span>Disponible après réserves et commande : ${spendableTreasury(state,
-      state.playerNationId)-total} or</span></div>`,()=>{for(const [type,count] of Object.entries(lots))if(count){const result=queueRecruitment(state,{nationId:state.playerNationId,
-      provinceId:selected,type,lots:count});if(!result.ok)return toast(result.error);}$('#actionDialog').close();render();showProvinceSheet();toast(rtOn()?'Recrutement lancé : les troupes arrivent après leur formation':'Ordre de recrutement ajouté à l’inter-tour');
+      state.playerNationId)-total} or</span></div>`,()=>{
+      // V17.18.1 : tout est vérifié AVANT de payer (pas de commande à moitié passée) ; un refus s'affiche dans la fenêtre.
+      const refusal=safeEngine(()=>recruitmentBatchRefusal(state,{nationId:state.playerNationId,provinceId:where,lotsByType:lots}),null);if(refusal)return toast(refusal);
+      for(const [type,count] of Object.entries(lots))if(count){const result=queueRecruitment(state,{nationId:state.playerNationId,
+      provinceId:where,type,lots:count});if(!result.ok)return toast(result.error);}$('#actionDialog').close();render();showProvinceSheet();toast(rtOn()?'Recrutement lancé : les troupes arrivent après leur formation':'Ordre de recrutement ajouté à l’inter-tour');
       tuto('recruit');});
   };
   tutorial('recruit','Recruter par lots','Chaque + ajoute un lot : 20 fantassins ou 5 cavaliers. Le prix total s’affiche en bas. Touchez le nom d’une troupe pour voir ses PV et ses dégâts.');
 }
 function openBuild(){
-  const p=state.provinces[selected],orders=state.orders.filter(o=>o.kind==='construction'&&o.provinceId===selected&&o.status==='pending'),active=state.productionQueue.filter(o=>o.kind==='building'&&o.provinceId===selected);
+  const where=selected; // V17.18.1 : province fixée à l'ouverture
+  const p=state.provinces[where],orders=state.orders.filter(o=>o.kind==='construction'&&o.provinceId===where&&o.status==='pending'),active=state.productionQueue.filter(o=>o.kind==='building'&&o.provinceId===where);
   // V17.4 : la ferme (temps réel seulement) : 5 niveaux, un à la fois, 20 à 40 or, +10 vivres / jour par niveau.
   const types=['bank','factory','fort',...(p.portSite?['port']:[]),...(state.mode==='realtime'?['farm']:[])],items=types.map(type=>{const rule=RULES.buildings[type],
     count=(p.buildings[type]||0)+orders.filter(o=>o.type===type).length+active.filter(o=>o.type===type).length,cost=Array.isArray(rule.costs)?rule.costs[count]:rule.cost;const built=p.buildings[type]||0;
     return{type,rule,cost,turns:rule.turns,count,built,queued:count-built};
     }).map(x=>({...x,reason:buildingUnavailableReason({type:x.type,label:buildingNames[x.type],rule:x.rule,count:x.count,built:x.built,portSite:p.portSite,cost:x.cost??0,
     spendable:spendableTreasury(state,state.playerNationId)})}));
-  actionModal('Construction',province(selected).name,
+  actionModal('Construction',province(where).name,
     `<div class="treasury-context"><span>Trésor actuel</span><b>${state.nations[state.playerNationId].treasury} or</b></div><div class="treasury-context"><span>Disponible après réserves</span><b>${spendableTreasury(state,
     state.playerNationId)} or</b></div><p>Les nouvelles constructions sont payées maintenant et livrées après leur durée.</p><div class="action-list">${items.map(x=>`<div class="action-card"><span>\
 <b>${icons[x.type]} ${buildingNames[x.type]}</b><small>${x.type==='farm'?`${x.cost??'—'} or · ${farmCardText(x.count).days} jours · <b class="food-tag">${farmCardText(x.count).gain}</b>`:`${x.cost??'—'} or · ${dur(x.turns,productionDays('building',x.type,x.turns))}`}${x.type==='farm'?'':buildingIncome(x.type)?` · <b class="income-tag">rapporte ${perTurn(buildingIncome(x.type))}</b>`:x.type==='fort'?` · <b class="fort-tag">${fortBuildText(state,
-    selected)}</b>`:''}${x.built?` · ${x.type==='fort'||x.type==='farm'?`niveau ${x.built} construit`:`${x.built} déjà construite${x.built>1?'s':''}`}`:''}${x.queued>0?` · ${x.queued} en construction`:''}</small>${x.reason?`<small \
-class="prereq">⚠ ${x.reason}</small>`:''}</span><button data-build="${x.type}" ${x.reason?'disabled':''}>Vérifier</button></div>`).join('')}${balloonBuildCard(selected)}</div>`);
-  bindBalloonBuild(selected,showProvinceSheet); // V16.1 : ballon d'observation (usine requise)
+    where)}</b>`:''}${x.built?` · ${x.type==='fort'||x.type==='farm'?`niveau ${x.built} construit`:`${x.built} déjà construite${x.built>1?'s':''}`}`:''}${x.queued>0?` · ${x.queued} en construction`:''}</small>${x.reason?`<small \
+class="prereq">⚠ ${x.reason}</small>`:''}</span><button data-build="${x.type}" ${x.reason?'disabled':''}>Vérifier</button></div>`).join('')}${balloonBuildCard(where)}</div>`);
+  bindBalloonBuild(where,showProvinceSheet); // V16.1 : ballon d'observation (usine requise)
   document.querySelectorAll('[data-build]').forEach(button=>button.onclick=()=>{const type=button.dataset.build,item=items.find(x=>x.type===type);if(!item||item.reason)return;
     confirmationModal('Confirmer la construction',
-    `<div class="order-detail"><span>Action : construire ${buildingNames[type]}</span><span>Province : ${province(selected).name}</span><span>Quantité : 1 bâtiment (${dur(item.turns,productionDays('building',type,item.turns))})</span><span>\
+    `<div class="order-detail"><span>Action : construire ${buildingNames[type]}</span><span>Province : ${province(where).name}</span><span>Quantité : 1 bâtiment (${dur(item.turns,productionDays('building',type,item.turns))})</span><span>\
 Coût : ${item.cost} or</span><span>Trésor après commande : ${state.nations[state.playerNationId].treasury-item.cost} or</span><span>Disponible après réserves et commande : ${spendableTreasury(state,
-    state.playerNationId)-item.cost} or</span></div>`,()=>{const result=queueConstruction(state,{nationId:state.playerNationId,provinceId:selected,type});if(!result.ok)return toast(result.error);
+    state.playerNationId)-item.cost} or</span></div>`,()=>{const result=queueConstruction(state,{nationId:state.playerNationId,provinceId:where,type});if(!result.ok)return toast(result.error);
     $('#actionDialog').close();render();showProvinceSheet();toast(rtOn()?'Chantier lancé : il démarre tout de suite':'Ordre de construction ajouté à l’inter-tour');tuto(`build:${type}`);});});
   tutorial('build','Financer une construction',rtOn()?`Payé tout de suite, livré après sa durée. Banque : ${monthlyIncomeText(RULES.bankIncome)}, usine : ${monthlyIncomeText(RULES.factoryIncome)}, ferme : +10 vivres par jour.`:`Payé tout de suite, livré après sa durée. Banque : +${RULES.bankIncome} or par tour, usine : +${RULES.factoryIncome}.`);
 }

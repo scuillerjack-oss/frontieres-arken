@@ -194,3 +194,18 @@ ou « ⚔ Chacune de son côté » (arrivées différentes, affichées).
 ### 01/12/2026 — 8 h 30 — sélection multiple pour le rassemblement (traité en V17.18)
 Toucher une de ses troupes → « ＋ Grouper » → toucher d'autres troupes → destination : point de rassemblement ⚑ ou attaque
 directe (arrivées à des moments différents, affichées). → **fait** (voir 8 h 06).
+
+### 01/12/2026 — bêta (APK, Xiaomi, paysage) — trois bugs urgents (traités en V17.18.1)
+1. « Parfois il y a comme un voile noir qui prend la moitié de l'écran, qui disparaît quand on zoome et réapparaît quand on
+   dézoome. » → **corrigé** : au zoom minimal la carte n'occupait que 72 % de la hauteur et la glisse verticale pouvait la
+   pousser vers le bas ou le haut : jusqu'à ~45 % de l'écran n'était plus couvert (fond noir sur le téléphone). Fond de mer
+   autour de la carte (dans le même calque) : l'écran est couvert à tout zoom, à toute position, raccord de la boucle compris.
+   La carte n'est plus gardée en permanence en « calque figé » (redessinée à l'échelle du zoom après chaque zoom).
+2. « Une demande d'action (ex. recruter x blindés) ne marche pas, je dois retourner sur la carte et recommencer. » →
+   **corrigé** : les refus (trésor insuffisant, usine requise, province assiégée, « choisis au moins un lot »…) s'affichaient
+   SOUS la fenêtre ouverte, donc invisibles : ils s'affichent maintenant dans la fenêtre. La commande est vérifiée en entier
+   avant de payer (plus de commande à moitié passée), la province est fixée à l'ouverture, une province assiégée est annoncée
+   dès l'ouverture, et la carte / la fiche ne sont plus redessinées pendant qu'un doigt touche l'écran.
+3. « Lorsqu'on attaque une nation, les navires de guerre repartent d'où ils viennent […] il faudrait qu'ils restent dans le port
+   qu'ils viennent de prendre (s'ils ont gagné la bataille évidemment). » → **corrigé** pour le joueur et les IA : après une
+   victoire, l'escorte reste au point de port conquis (port construit ou non) ; défaite : retour au port de départ comme avant.

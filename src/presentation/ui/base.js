@@ -12,4 +12,11 @@ export const nation = id => id === null ? NEUTRAL : map.nations.find(n => n.id =
 export const province = id => map.provinces.find(p => p.id === id) || { name:'Province inconnue', markerAnchor:{x:0,y:0}, geometry:{points:[]} };
 let toastTimer;
 export const E = (tag, attrs={}) => { const node=document.createElementNS(SVG,tag); for(const [k,v] of Object.entries(attrs)) node.setAttribute(k,v); return node; };
-export function toast(message) { const node=$('#toast'); node.textContent=message; node.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>node.classList.remove('show'),4200); }
+// V17.18.1 (bêta de Jack : « une demande d'action ne marche pas, je dois retourner sur la carte et recommencer ») : un refus
+// (« Trésor insuffisant », « Province assiégée »…) donné pendant qu'une fenêtre est ouverte s'affichait SOUS la fenêtre (la
+// fenêtre modale passe au premier plan du navigateur, au-dessus de tout) : l'ordre semblait ne rien faire. Le message va
+// désormais dans la fenêtre ouverte la plus haute (dernière ouverte), sinon sur la carte comme avant.
+let toastHome=null;
+export function toastHost(doc=document){const open=[...doc.querySelectorAll('dialog[open]')];return open.at(-1)||toastHome||doc.querySelector('#mapShell');}
+export function toast(message) { const node=$('#toast'); if(!node)return; toastHome ||= node.parentElement; const host=toastHost(); if(host&&node.parentElement!==host)host.append(node);
+  node.classList.toggle('in-dialog',host?.tagName==='DIALOG'); node.textContent=message; node.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>node.classList.remove('show'),4200); }

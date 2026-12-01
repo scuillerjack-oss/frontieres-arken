@@ -148,7 +148,7 @@ test('forteresse : le % affiché est celui du moteur (RULES.fortDefense + atout)
 test('forteresse : affichée sur la fiche, le menu Construction, l\'attaque, le journal de combat et l\'aide', () => {
   const app = readSource('app.js');
   assert.match(app, /fortInfo\(state,selected\)/, 'fiche de province');
-  assert.match(flatSource('app.js'), /fortBuildText\(state,selected\)/, 'menu Construction');
+  assert.match(flatSource('app.js'), /fortBuildText\(state,(selected|where)\)/, 'menu Construction'); // V17.18.1 : province fixée à l'ouverture (where)
   assert.match(app, /fortAttackWarning\(state,toId\)/, 'préparation d\'une attaque');
   assert.doesNotMatch(app, /\(x\.built\+1\)\*10/, 'plus de % recopié à la main');
   const ev = { type: 'battle', attacker: 'oroel', attackers: ['oroel'], defender: 'valmorne', provinceId: 'p03', fortLevel: 2, fortPct: 20,
