@@ -97,7 +97,8 @@ test('Testeur V10 : le jeton d\'un convoi au départ ne masque plus les ancres d
 test('Testeur V10 : la bulle du tutoriel passe en haut quand la fiche de province est ouverte', () => {
   assert.match(read('v5.css'), /#tutorialBubble\.top\{top:[^}]*bottom:auto/);
   const app = readSource('app.js');
-  assert.match(app, /function placeTutorial\(\)\{[^}]*classList\.toggle\('top',!\$\('#provinceSheet'\)\.hidden\)/);
+  // V17.18.1 : sous le bandeau de déplacement s'il est affiché, sinon en haut quand la fiche est ouverte.
+  assert.match(app, /function placeTutorial\(\)\{[^}]*classList\.toggle\('top',!under&&!\$\('#provinceSheet'\)\.hidden\)/);
   assert.match(app, /\$\('#provinceSheet'\)\.hidden=false;placeTutorial\(\)/, 'appelé à l\'ouverture de la fiche');
 });
 
