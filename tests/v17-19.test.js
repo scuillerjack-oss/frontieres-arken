@@ -377,3 +377,36 @@ test('V17.19 tutoriel : étape « Rompre une alliance », durée de partie juste
   assert.match(TUTORIAL_STEPS.find(x => x.id === 'fin').text, /1 h 30/);
   assert.doesNotMatch(TUTORIAL_STEPS.find(x => x.id === 'fin').text, /3 h/);
 });
+
+// Relecture PR #64 (bloquant) : en Facile, le Traître ne trahit pas le joueur pendant l'année de répit, par aucun chemin
+// (marque « mûre », aide piégée, rupture préparée, compte à rebours après rupture).
+function weakAllyOfTraitor(seed, difficulty) {
+  const s = createRealtimeGame({ map, playerNationId: ME, seed, difficulty });
+  for (const id of AI) s.controllers[id] = 'ai';
+  s.controllers[ME] = 'human';
+  const tr = 'roc-epine';
+  s.leaders[tr].archetype = 'traitre';
+  s.diplomacy.treaties.push({ type: 'alliance', parties: [ME, tr], active: true, started: 0 });
+  for (const p of map.provinces) if (s.provinces[p.id].ownerId === ME) for (const k of Object.keys(s.provinces[p.id].units)) s.provinces[p.id].units[k] = Math.floor(s.provinces[p.id].units[k] * .4);
+  return { s, tr };
+}
+const betrayalsOfPlayer = (s, tr, upTo) => {
+  const out = [];
+  while (s.day <= upTo && !s.gameOver) {
+    const from = s.events.length;
+    advanceDay(s, map);
+    for (const e of s.events.slice(from)) if ((e.type === 'betrayal' && e.nationId === tr && e.target === ME) || (e.type === 'stationed-betrayal' && e.nationId === tr && e.defender === ME)
+      || (e.type === 'alliance-broken' && e.nationId === tr && e.target === ME)) out.push(`j${s.day} ${e.type}`);
+  }
+  return out;
+};
+test('V17.19 Facile : le Traître allié d\'un joueur faible ne le trahit pas avant le jour 365', () => {
+  for (let i = 0; i < 6; i++) {
+    const { s, tr } = weakAllyOfTraitor(`repit-${i}`, 'facile');
+    assert.deepEqual(betrayalsOfPlayer(s, tr, 365), [], `graine repit-${i}`);
+  }
+  // Contre-épreuve : en Normal, la même situation finit souvent en trahison la première année (mesuré : 26 parties sur 30).
+  let normal = 0;
+  for (let i = 0; i < 6; i++) { const { s, tr } = weakAllyOfTraitor(`repit-${i}`, 'normal'); if (betrayalsOfPlayer(s, tr, 365).length) normal++; }
+  assert.ok(normal >= 3, `Normal : ${normal} trahisons sur 6`);
+});

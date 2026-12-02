@@ -246,7 +246,7 @@ function traitorState(state, map, id) {
   // candidats (le plus faible a plus de chances, pas toutes) : sa cible n'est jamais fixe.
   const rt = isRealtime(state), C = PERS().traitre;
   const busyRatio = rt ? temper(state, id, 'busy-ratio', C.busyRatio) : .85, calmRatio = rt ? temper(state, id, 'calm-ratio', C.calmRatio) : .6;
-  const ripe = aliveNations(state).filter(n => n !== id && pairTreaty(state, id, n, 'alliance') && reachable(state, map, id, n)
+  const ripe = aliveNations(state).filter(n => n !== id && pairTreaty(state, id, n, 'alliance') && reachable(state, map, id, n) && !humanSpared(state, n) // V17.19 : répit du Facile
     && state.turn - (state.diplomacy.treaties.find(t => t.active !== false && t.type === 'alliance' && t.parties.includes(id) && t.parties.includes(n))?.started ?? state.turn) >= 5
     && (aliveNations(state).some(x => x !== id && x !== n && pairWar(state, n, x)) ? perceivedStrength(state, map, id, n) < busyRatio * strengthOf(state, id) : perceivedStrength(state, map, id, n) < calmRatio * strengthOf(state, id)))
     .sort((a, b) => perceivedStrength(state, map, id, a) - perceivedStrength(state, map, id, b) || a.localeCompare(b));
@@ -570,7 +570,7 @@ function stageToFront(state, map, nationId, owned, base, targets) {
 // pour qu'il puisse viser son allié), puis frappe dans le même inter-tour : c'est la trahison (V11 conservé).
 function traitorPrepare(state, nationId) {
   const mem = aiMemory(state, nationId), mark = mem.mark;
-  if (!mark || !pairTreaty(state, nationId, mark, 'alliance') || state.turn < mem.strikeTurn) return;
+  if (!mark || !pairTreaty(state, nationId, mark, 'alliance') || state.turn < mem.strikeTurn || humanSpared(state, mark)) return; // V17.19 : répit du Facile
   state.orders = state.orders.filter(o => !(o.kind === 'diplomacy' && openOrder(o) && o.nationId === nationId && o.target === mark));
   // Délai largement dépassé : rupture + déclaration de guerre, même sans invasion prête.
   const r = queueDiplomaticOrder(state, { nationId, target: mark, action: 'break' });
@@ -597,7 +597,7 @@ function insideWins(state, nationId, provinceId, margin) {
 function traitorPlant(state, map, id, owned) {
   if (!isRealtime(state)) return null;
   const C = PERS().traitre, mem = aiMemory(state, id), mark = mem.mark;
-  if (!C.plant || !mark || state.nations[mark]?.eliminated || !pairTreaty(state, id, mark, 'alliance') || state.turn < (mem.restUntil ?? -1)) return null;
+  if (!C.plant || !mark || state.nations[mark]?.eliminated || !pairTreaty(state, id, mark, 'alliance') || state.turn < (mem.restUntil ?? -1) || humanSpared(state, mark)) return null; // V17.19 : répit du Facile
   const pact = (state.diplomacy.treaties || []).find(t => t.active !== false && t.type === 'alliance' && t.parties.includes(id) && t.parties.includes(mark));
   if (!pact || state.turn - (pact.started ?? state.turn) < C.plantAfterPeriods || homeDanger(state, id)) return null;
   const inside = (state.stationed || []).filter(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === mark).map(e => e.provinceId);
@@ -656,7 +656,7 @@ function traitorPlant(state, map, id, owned) {
 function graceStrike(state, map, id, arch) {
   if (!isRealtime(state) || !(arch === 'conquerant' || arch === 'traitre')) return;
   for (const g of stationGraces(state, id).filter(x => x.mine)) {
-    if (pairWar(state, id, g.host) || pendingDiplo(state, id, g.host) || recentTruce(state, id, g.host)) continue;
+    if (pairWar(state, id, g.host) || pendingDiplo(state, id, g.host) || recentTruce(state, id, g.host) || humanSpared(state, g.host)) continue; // V17.19 : répit du Facile
     if (g.provinceIds.some(pid => insideWins(state, id, pid, archMargin(state, id, arch)))) queueDiplomaticOrder(state, { nationId: id, target: g.host, action: 'war' });
   }
 }
@@ -664,7 +664,7 @@ function graceStrike(state, map, id, arch) {
 function traitorStrike(state, nationId) {
   const mem = aiMemory(state, nationId), mark = mem.mark;
   const brk = (state.orders || []).find(o => o.kind === 'diplomacy' && o.action === 'break' && o.status === 'pending' && o.nationId === nationId && o.target === mark);
-  if (!brk || brk.war) return;
+  if (!brk || brk.war || humanSpared(state, mark)) return;
   // V17.19 : des troupes déjà stationnées chez sa marque qui la prendraient de l'intérieur : la rupture devient une trahison.
   if (isRealtime(state) && (state.stationed || []).some(e => e.nationId === nationId && state.provinces[e.provinceId]?.ownerId === mark && insideWins(state, nationId, e.provinceId, PERS().traitre.plantMargin))) { brk.war = true; return; }
   const invading = state.orders.some(o => o.kind === 'move' && o.status === 'pending' && !o.passage && o.nationId === nationId && state.provinces[o.toId]?.ownerId === mark);

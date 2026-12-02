@@ -2549,7 +2549,10 @@ Jamais de nouvelle guerre par une redirection d'IA.
   23 %) et était éliminé 47 fois sur 100 ; un joueur passif était éliminé 94 fois sur 100.
 - **Réglages réservés au Facile** (`RULES.difficulty.facile`, neutres ailleurs — `levelOf` les met à 0 / 1) :
   - `humanGraceDays: 365` — la première année, aucune IA ne choisit le joueur comme cible (attaques, aide à un allié, coalition,
-    marque du Traître), sauf guerre déjà ouverte entre eux (`humanSpared`) ;
+    marque du Traître), sauf guerre déjà ouverte entre eux (`humanSpared`). Le Traître allié du joueur ne le trahit par aucun
+    chemin pendant ce répit (marque « mûre », aide piégée, rupture préparée, compte à rebours après rupture) — relecture PR #64 :
+    joueur faible allié au Traître, trahisons la première année 0 / 30 en Facile (26 / 30 en Normal) ; Normal et Difficile
+    identiques avant / après ce correctif (empreintes 40 / 40) ;
   - `humanDefense: 1.5` — les IA estiment les garnisons du joueur 1,5 fois plus fortes (elles l'attaquent moins, et avec plus) ;
   - `humanHeroChance: .5` — le Héros intervient deux fois moins souvent contre un joueur belliqueux ;
   - `coalitionHumanExtra: 2` — il faut 9 provinces (au lieu de 7) pour qu'une coalition se forme contre le joueur ;
@@ -2636,7 +2639,7 @@ Jamais de nouvelle guerre par une redirection d'IA.
   rejoignent par la mer la base navale ou un port construit (`regroupIdleFleets`). Tests.
 
 ### Tests et mesures
-- `tests/v17-19.test.js` (19 tests) : Facile (réglages neutres ailleurs, un an de répit en vraie partie, coalition, trêve),
+- `tests/v17-19.test.js` (20 tests) : Facile (réglages neutres ailleurs, un an de répit en vraie partie, coalition, trêve),
   renvoi après rupture (10 jours en ×1, 20 en ×2, guerre au milieu et au dernier jour, sens IA → joueur, alliance renouée,
   sauvegarde au bit près, anciennes sauvegardes, textes, interface), IA qui en profite, aide piégée du Traître jusqu'à la guerre
   de l'intérieur, caractères secrets et variés, Conquérant épuisé, tutoriel, toast et flotte. Tests adaptés : `v17-16-1`
