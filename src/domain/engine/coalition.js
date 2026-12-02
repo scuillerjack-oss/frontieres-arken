@@ -8,6 +8,7 @@
 // V15.2 : elle se dissout aussi quand plus personne n'en fait partie (raison 'deserted') ; un membre ne propose pas d'alliance à la cible.
 import { RULES } from '../constants.js';
 import { scaleTurn } from '../game-length.js';
+import { levelOf } from '../difficulty.js';
 import { aliveNations, allied, archetypeOf, charmOf } from '../leaders.js';
 import { neighbors } from '../talk.js';
 import { aiMemory } from './ai.js';
@@ -60,6 +61,9 @@ export function updateCoalition(state) {
   if (!c) {
     const target = dominantNation(state);
     if (!target) return (state.coalition = null);
+    // V17.19 (Facile) : contre le joueur, il faut coalitionHumanExtra provinces de plus (0 en Normal et Difficile).
+    const extra = state.mode === 'realtime' && state.controllers?.[target] === 'human' ? levelOf(state).coalitionHumanExtra : 0;
+    if (extra && provinceCount(state, target) < RULES.coalition.formProvinces + extra) return (state.coalition = null);
     const members = refreshMembers(state, { target });
     if (!members.length) return (state.coalition = null);
     state.coalition = c = { target, since: state.turn, members };

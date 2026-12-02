@@ -26,7 +26,7 @@ export const TUTO_SEED = 'tutoriel-v17-9';
 // V17.17 : obligatoire au premier lancement, mis à jour (un port par nation relié à toutes, itinéraire, issue probable,
 // attaque commune et point de rassemblement ⚑, « Attention, troupes détectées », vitesse, capitales à l'intérieur des terres).
 // Règle (Jack, 30/11/2026) : CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR — et monte TUTO_VERSION.
-export const TUTO_VERSION = 191; // V17.18 : étape « Changer de destination » (rediriger une armée en route)
+export const TUTO_VERSION = 192; // V17.19 : étape « Rompre une alliance » (compte à rebours, Traître), fin de partie en 1 h 30, niveaux
 export const TUTO_NATION = 'valmorne';
 /** Seule nation dirigée par l'IA : le futur allié (il répond vraiment à la proposition, à sa prochaine décision). */
 export const TUTO_ALLY = 'roc-epine';
@@ -267,6 +267,9 @@ export const TUTORIAL_STEPS = Object.freeze([
   // 8. L'île mystérieuse
   { id: 'aide-bloquee', theme: 'diplomatie', title: 'L’aide reste sur place', on: 'ok', next: 'Suivant ›', targets: [],
     text: `Des troupes envoyées en aide chez un allié (par vous ou par une IA) restent sur place au moins ${R.helpMission.days} jours, plus longtemps si la guerre dure. Si une guerre éclate entre l’invité et l’hôte, elles attaquent sur place : « ⚔ Trahir ».` },
+  // V17.19 : rupture d'alliance sans guerre (compte à rebours de ~10 s) et le Traître qui « aide » pour mieux frapper.
+  { id: 'rupture', theme: 'diplomatie', title: 'Rompre une alliance', on: 'ok', next: 'Suivant ›', targets: [],
+    text: `Alliance rompue sans guerre : les troupes chez l’autre rentrent au bout de ${R.breakGrace.seconds} secondes (⏳ en haut). D’ici là, déclarer la guerre les fait combattre sur place. Méfiance : un allié qui vous « aide » peut être le Traître.` },
   { id: 'ile', theme: 'ile', title: 'L’île mystérieuse', on: `select:${MYSTERY_ISLAND_ID}`, targets: [P(MYSTERY_ISLAND_ID)],
     text: 'Au centre, une garnison neutre garde une super banque. Qui la prend gagne aussi un 2e ballon, et son phare 🗼 lui montre toute flotte qui s’approche de l’île.',
     goal: 'Touchez l’île mystérieuse, au centre.' },
@@ -275,7 +278,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: `Points : ${R.ranking.province} par province, +${R.ranking.capital} par capitale, et des points pour les troupes, le trésor et les jours sans famine. Mis à jour tous les ${R.ranking.refreshEveryDays} jours.`,
     goal: 'Touchez 🏆 Classement.' },
   { id: 'fin', theme: 'fin', title: 'La fin de la partie', on: 'ok', next: 'Suivant ›', targets: [],
-    text: `15 ans de jeu (environ 3 h) : le 31 décembre 2041, le classement 🏆 désigne le vainqueur. Avant : qui tient les 5 capitales (ou reste seul) gagne ; toutes les nations alliées et en paix ${R.end.peaceDays} jours : la fin vous est proposée.` },
+    text: `15 ans de jeu (environ 1 h 30 à vitesse normale) : le 31 décembre 2041, le classement 🏆 désigne le vainqueur. Avant : qui tient les 5 capitales (ou reste seul) gagne ; toutes les nations alliées et en paix ${R.end.peaceDays} jours : la fin vous est proposée.` },
   { id: 'cadeau', theme: 'fin', title: 'La 🎁', on: 'ok', next: 'Suivant ›', targets: [],
     text: `Dans une vraie partie, une 🎁 apparaît parfois à gauche de la carte : une courte pub, si vous voulez, contre un mois de revenus (${R.ads.rewardMinGold} or au moins). Jamais dans ce tutoriel.` },
   { id: 'bravo', theme: 'fin', title: 'Tutoriel terminé !', on: 'ok', next: 'Terminer', action: 'finish', targets: [],

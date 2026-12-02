@@ -617,6 +617,8 @@ body.rt-on .coalition-chip,body.rt-on #moveBanner{top:104px}
 .rt-alert-main span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .rt-alert-x{flex:none;min-width:40px;border:0;border-left:1px solid #ffffff22;background:none;color:#cfdde4;font-size:1.3rem}
 @keyframes rt-alert-in{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+/* V17.19 : compte à rebours du renvoi des troupes après une rupture d'alliance */
+.rt-grace{--alert:#ffb35c}.rt-grace-sec{flex:none;display:flex;align-items:center;justify-content:center;min-width:46px;padding:0 6px;border-left:1px solid #ffffff22;color:#ffd38f;font-size:1.05rem;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.rt-alert{animation:none}}
 body.rt-on:has(#provinceSheet:not([hidden])) .rt-dock{bottom:auto;top:150px}
 @media not all and (orientation:landscape) and (max-height:560px){body.rt-on:has(#provinceSheet:not([hidden])) .whole-map-btn{top:100px}}

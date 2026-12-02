@@ -55,7 +55,8 @@ function placeholder(doc, { kind, ms, label = '' }) {
     const count = overlay.querySelector('.ad-count b');
     let left = Math.ceil(ms / 1000);
     const tick = setInterval(() => { left = Math.max(0, left - 1); if (count) count.textContent = String(left); }, 1000);
-    setTimeout(() => { clearInterval(tick); try { overlay.close(); } catch {} overlay.remove(); resolve({ shown: true, rewarded: kind === 'rewarded', test: true }); }, ms);
+    // V17.19 : un message (#toast) qui se serait glissé dans la pub est remis sur la carte avant de supprimer la fenêtre.
+    setTimeout(() => { clearInterval(tick); try { overlay.close(); } catch {} const t = overlay.querySelector('#toast'); if (t) (doc.querySelector('#mapShell') || doc.body).append(t); overlay.remove(); resolve({ shown: true, rewarded: kind === 'rewarded', test: true }); }, ms);
   });
 }
 

@@ -309,7 +309,18 @@ export function journalEntry(event, map, playerNationId = null) {
       ? `Plus d’alliance avec ${nationName(map,event.target)} et aucun port ami : le convoi débarque à ${where}, son point de départ, et ses ${safeNum(event.amount)} unités sont rapatriées.`
       : event.toDeparture ? `Plus d’alliance avec ${nationName(map,event.target)} et aucun port ami : le convoi (${safeNum(event.amount)} unités) revient à ${provinceDef(map,event.toId)?.name || 'son point de départ'}, son point de départ, pour y débarquer (${safeNum(event.turns)} tours).`
       : `Plus d’alliance avec ${nationName(map,event.target)} : le convoi ne peut plus y accoster et rentre au port ami le plus proche, ${provinceDef(map,event.toId)?.name || 'un port ami'} (${safeNum(event.amount)} unités, ${safeNum(event.turns)} tours).` };
-    case 'stationed-recalled': return { priority:3, type:'PASSAGE', category:'neutral', text:`Plus d’alliance avec ${nationName(map,event.target)} : ${safeNum(event.amount)} unités quittent ${where} et rentrent à ${provinceDef(map,event.toId)?.name || 'leur base'}.` };
+    case 'stationed-recalled': return { priority:3, type:'PASSAGE', category:'neutral', text: event.afterGrace
+      ? (event.nationId === playerNationId ? `Fin du délai après la rupture avec ${nationName(map,event.target)} : vos ${safeNum(event.amount)} unités quittent ${where} et rentrent à ${provinceDef(map,event.toId)?.name || 'leur base'}.`
+        : `Fin du délai après la rupture : les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} quittent ${where} et rentrent à ${provinceDef(map,event.toId)?.name || 'leur base'}.`)
+      : `Plus d’alliance avec ${nationName(map,event.target)} : ${safeNum(event.amount)} unités quittent ${where} et rentrent à ${provinceDef(map,event.toId)?.name || 'leur base'}.` };
+    // V17.19 : rupture sans guerre — renvoi différé (compte à rebours d'environ 10 secondes réelles).
+    case 'station-grace': {
+      const places = (event.provinceIds || []).map(id => provinceDef(map, id)?.name || 'lieu inconnu').join(', ');
+      return { priority:4, type:'PASSAGE', category:'neutral', text: event.nationId === playerNationId
+        ? `⏳ Alliance rompue avec ${nationName(map,event.target)} : vos ${safeNum(event.amount)} unités à ${places} rentreront dans ${safeNum(event.seconds)} secondes (${safeNum(event.days)} jours). D’ici là, vous pouvez déclarer la guerre : elles attaqueraient sur place.`
+        : event.target === playerNationId ? `⏳ Alliance rompue avec ${nationName(map,event.nationId)} : ses ${safeNum(event.amount)} unités à ${places} quitteront vos terres dans ${safeNum(event.seconds)} secondes (${safeNum(event.days)} jours). D’ici là, vous pouvez déclarer la guerre : elles se battraient sur place.`
+        : `⏳ Alliance rompue : les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} à ${places} rentreront dans ${safeNum(event.days)} jours.` };
+    }
     case 'stationed-lost': if (event.eliminated) return { priority:3, type:'PASSAGE', category:'lost', text:`${nationName(map,event.nationId)} est éliminée : ses ${safeNum(event.amount)} unités stationnées à ${where} se dispersent.` };
       if (event.noHome) return { priority:3, type:'PASSAGE', category:'lost', text:`Guerre entre ${nationName(map,event.nationId)} et ${nationName(map,event.target)} : sans aucune province où se replier, les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} stationnées à ${where} se dispersent.` };
       return { priority:3, type:'PASSAGE', category:'lost', text:`Plus d’alliance avec ${nationName(map,event.target)} et plus aucune province où rentrer : ${safeNum(event.amount)} unités perdues à ${where}.` };
@@ -404,7 +415,7 @@ function aggregateEntries(entries) {
   return [...merged.values()];
 }
 export function buildTurnJournal(state, map, fromIndex = state.lastJournalEventIndex || 0) {
-  const priority = new Set(['difficulty-gold','bombardment','assault','battle-reinforced','battle-retreat','bombard-ordered','bombard-stopped','hostility-warning','hostility-war','auto-war','convoy-rerouted','stationed-recalled','stationed-lost','final-turns','income','battle','conquest',
+  const priority = new Set(['difficulty-gold','bombardment','assault','battle-reinforced','battle-retreat','bombard-ordered','bombard-stopped','hostility-warning','hostility-war','auto-war','convoy-rerouted','stationed-recalled','station-grace','stationed-lost','final-turns','income','battle','conquest',
     'field-battle','diplomacy','diplomatic-action','ceasefire-offer','war-chest','capital-plunder','elimination','attack-cancelled','production-held','production-suspended','lighthouse','production-lost','retreat-lost','interception','convoy-arrived',
     'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','army-redirected','redirect-failed','group-planned','group-gathered','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing','sea-ambush']);
   const entries = aggregateEntries(state.events.slice(fromIndex).filter(e => priority.has(e.type) && (e.type !== 'movement' || e.passage) && eventKnownToPlayer(state,map,e)).map(e => journalEntry(e,map,state.playerNationId)).filter(Boolean)).sort((a,b)=>b.priority-a.priority);

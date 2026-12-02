@@ -8,7 +8,18 @@ export const DIFFICULTY_IDS = Object.freeze(['facile', 'normal', 'difficile']);
 export const DEFAULT_DIFFICULTY = 'normal';
 export const sanitizeDifficulty = id => DIFFICULTY_IDS.includes(id) ? id : DEFAULT_DIFFICULTY;
 export const difficultyOf = state => sanitizeDifficulty(state?.difficulty);
-const NEUTRAL = Object.freeze({ marginAdd: 0, oneAttack: false, warDelay: 0, ambition: true, spendLots: 0, aiGoldPct: 0 });
+const NEUTRAL = Object.freeze({ marginAdd: 0, oneAttack: false, warDelay: 0, ambition: true, spendLots: 0, aiGoldPct: 0,
+  humanGraceDays: 0, humanDefense: 1, humanHeroChance: 1, coalitionHumanExtra: 0, humanPreyWeight: 1, humanPeaceBonus: 0 }); // V17.19 : réglages réservés au Facile
+/**
+ * V17.19 (Facile seulement) : `targetId` est-il un joueur humain qu'aucune IA ne doit encore choisir comme cible ? Pendant les
+ * `humanGraceDays` premiers jours (un an), sauf si la guerre est déjà ouverte entre eux (le joueur l'a voulue, ou elle a éclaté).
+ */
+/** V17.19 (Facile) : chance en plus qu'une IA accepte la trêve proposée par le joueur (0 ailleurs). */
+export const humanPeaceBonus = (state, fromId, toId) => state?.mode === 'realtime' && state.controllers?.[fromId] === 'human' && state.controllers?.[toId] === 'ai' ? levelOf(state).humanPeaceBonus : 0;
+export function humanSpared(state, targetId, atWar = false) {
+  const g = levelOf(state).humanGraceDays;
+  return Boolean(g && !atWar && state?.mode === 'realtime' && state.controllers?.[targetId] === 'human' && !state.tutorialMode && (state.day ?? 0) <= g);
+}
 /** Réglages du niveau de cette partie (RULES.difficulty ; Normal : aucun). */
 export const levelOf = state => ({ ...NEUTRAL, ...RULES.difficulty[difficultyOf(state)] });
 export const aiGoldPct = state => state?.tutorialMode ? 0 : levelOf(state).aiGoldPct;
@@ -18,7 +29,7 @@ export const difficultyLabel = id => LABELS[sanitizeDifficulty(id)];
 /** Texte du choix du niveau. Tout avantage donné aux IA y est écrit noir sur blanc. */
 export function difficultyText(id) {
   const pct = { ...NEUTRAL, ...RULES.difficulty[sanitizeDifficulty(id)] }.aiGoldPct;
-  return { facile: 'Les IA attaquent plus tard, moins souvent et prennent moins de risques.',
+  return { facile: 'Pour débuter : la première année, aucune IA ne vous attaque (sauf guerre ouverte entre vous). Ensuite, elles attaquent plus tard, moins souvent, prennent moins de risques et acceptent plus facilement vos trêves.',
     normal: 'Mêmes règles pour tous, sans triche.',
     difficile: `Les IA dépensent mieux et prennent plus de risques.${pct ? ` Elles reçoivent aussi +${pct} % d’or : c’est un avantage réel, annoncé ici.` : ' Sans aucun bonus : mêmes règles pour tous.'}` }[sanitizeDifficulty(id)];
 }

@@ -317,19 +317,22 @@ test('V17.5 : un ballon vole en jours — l\'envoi part le jour même, un saut =
 });
 
 test('V17.5 : Facile — une seule attaque terrestre lancée par 30 jours et par IA', () => {
-  const s = game({ seed: 'easy', difficulty: 'facile' });
-  for (const id of NATIONS) s.controllers[id] = 'ai';
-  const days = Object.fromEntries(NATIONS.map(id => [id, []]));
-  let ev = s.events.length;
-  for (let i = 0; i < 1500 && !s.gameOver; i++) {
-    E.advanceDay(s, map);
-    for (const e of s.events.slice(ev)) if (e.type === 'march-departed' && e.hostile) days[e.nationId].push(e.day);
-    ev = s.events.length;
-  }
+  // V17.19 : plusieurs graines (avec le Conquérant moins précipité, la graine « easy » ne lance plus d'attaque terrestre en 1 500 jours).
   let total = 0;
-  for (const [id, d] of Object.entries(days)) {
-    total += d.length;
-    for (let i = 1; i < d.length; i++) assert.ok(d[i] - d[i - 1] >= R.diplomacy.easyAttackEveryDays, `${id} : attaques les jours ${d[i - 1]} et ${d[i]}`);
+  for (const seed of ['easy', 'easy-2', 'easy-3']) {
+    const s = game({ seed, difficulty: 'facile' });
+    for (const id of NATIONS) s.controllers[id] = 'ai';
+    const days = Object.fromEntries(NATIONS.map(id => [id, []]));
+    let ev = s.events.length;
+    for (let i = 0; i < 1500 && !s.gameOver; i++) {
+      E.advanceDay(s, map);
+      for (const e of s.events.slice(ev)) if (e.type === 'march-departed' && e.hostile) days[e.nationId].push(e.day);
+      ev = s.events.length;
+    }
+    for (const [id, d] of Object.entries(days)) {
+      total += d.length;
+      for (let i = 1; i < d.length; i++) assert.ok(d[i] - d[i - 1] >= R.diplomacy.easyAttackEveryDays, `${seed} ${id} : attaques les jours ${d[i - 1]} et ${d[i]}`);
+    }
   }
   assert.ok(total > 0, 'des attaques ont bien eu lieu');
   assert.equal(attacksInPace({ mode: 'tour' }, AI), 0);

@@ -89,7 +89,15 @@ export const RULES = Object.freeze({
   // V15.3 : niveaux de difficulté (src/domain/difficulty.js). Normal n'a aucun réglage. marginAdd : marge d'attaque en plus ; oneAttack : une seule attaque
   // terrestre par tour ; warDelay : tours d'attente du Conquérant ; ambition : achever et viser le plus fort ; spendLots : blindés
   // en plus par tour quand le trésor le permet ; aiGoldPct : or en plus pour les IA, annoncé au joueur.
-  difficulty:{ facile:{ marginAdd:.3, oneAttack:true, warDelay:8, ambition:false }, normal:{}, difficile:{ marginAdd:-.05, spendLots:2, aiGoldPct:15 } },
+  // V17.19 (Jack, 01/12/2026 : « seul le niveau Facile est à simplifier ») — réglages réservés au Facile, sans effet ailleurs
+  // (absents = 0 / 1 en Normal et Difficile : parties identiques à l'octet près, tools/v17/empreintes-niveaux.mjs) :
+  // humanGraceDays : jours pendant lesquelles aucune IA ne choisit le joueur comme cible (sauf guerre déjà
+  // ouverte) ; humanDefense : les IA estiment les garnisons du joueur ce facteur plus fortes (elles l'attaquent moins et avec
+  // plus de troupes) ; humanHeroChance : chance d'intervention du Héros contre un joueur belliqueux (× ce facteur) ;
+  // coalitionHumanExtra : provinces de plus pour qu'une coalition se forme contre le joueur ; humanPreyWeight : poids du joueur
+  // dans le tirage de la proie du Conquérant ; humanPeaceBonus : chance en plus qu'une IA accepte la trêve proposée par le
+  // joueur.
+  difficulty:{ facile:{ marginAdd:.3, oneAttack:true, warDelay:8, ambition:false, humanGraceDays:365, humanDefense:1.5, humanHeroChance:.5, coalitionHumanExtra:2, humanPreyWeight:.5, humanPeaceBonus:.3 }, normal:{}, difficile:{ marginAdd:-.05, spendLots:2, aiGoldPct:15 } },
   // V15.3 : `builderLateTurn`, `builderLateStrength`, `builderSpendLots` = fin de partie du Bâtisseur (engine/ai.js) ; `baseAtCapital` = part des
   // dirigeants de ce caractère qui gardent leur base navale à leur capitale (graine de la partie) : docs/V15-cahier-des-charges.md, Réalisé V15.3.
   // V15.1 : coalition (engine/coalition.js). Seuils calibrés par simulation : docs/V15-cahier-des-charges.md, Réalisé V15.1.

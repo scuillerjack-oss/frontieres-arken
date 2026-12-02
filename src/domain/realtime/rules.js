@@ -115,7 +115,12 @@ export const REALTIME_RULES = freezeDeep({
       jitter: .12,
       // V17.9b (Jack : le Conquérant gagne le plus souvent, ~30-35 % face à un joueur passif) : marge 0,85, recrute tous les
       // 10 jours avec 3 lots de blindés de plus, une proie à la fois (2e dès 1,6 fois sa force), trêves rompues après 8 à 14 périodes.
-      conquerant: { margin: .85, warMargin: .78, attacks: 3, extraLots: 3, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [4, 7], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 2, anyPrey: true, capitalMargin: .1, avoidGuarded: .6, maxAllies: 9, maxInvasions: 2, ignoreBlind: false },
+      // V17.19 (Jack, 01/12/2026 : « agressif mais pas précipité ; objectif toujours conquérir le monde ; peut ralentir s'il
+      // s'épuise ») : marges un peu plus sûres (0,85 → 0,92 ; en guerre 0,78 → 0,84), premières guerres à 5-8 périodes ; pas plus
+      // de maxFronts guerres à la fois sauf s'il pèse frontsStrength fois ses ennemis réunis ; épuisé (force < tiredBelow × sa
+      // meilleure force, qui s'érode de peakDecay par décision), il souffle jusqu'à restedAbove (engine/ai.js, conquerorTired).
+      conquerant: { margin: .92, warMargin: .84, attacks: 3, extraLots: 3, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [5, 8], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 2, anyPrey: true, capitalMargin: .1, avoidGuarded: .6, maxAllies: 9, maxInvasions: 2, ignoreBlind: false,
+        maxFronts: 2, frontsStrength: 1.3, tiredBelow: .6, restedAbove: .85, peakDecay: .02, tiredMargin: .15 },
       // V17.17 (Jack : « dès qu'une nation est en guerre contre deux autres, le Héros essaie d'intervenir ») : réglage V17.16
       // retiré (3 victimes, 35 %, 80 % de sa force → 2, 60 %, 50 %). warVictims : victimes qui font une nation belliqueuse
       // (agressions des warMemory dernières périodes, ou guerres qu'elle a ouvertes et mène encore) ; coalitionChance : chance,
@@ -123,7 +128,15 @@ export const REALTIME_RULES = freezeDeep({
       // parmi ses victimes) ; il propose son alliance à chaque victime (allyVictimChance par période). defendOwnOnly : pour UNE
       // agression isolée, il ne riposte que si la victime est lui-même ou son allié (le reste passe par la règle des 2 victimes).
       heros: { menaceVictims: 2, menaceMemory: 12, coalitionChance: .6, strikeMenaceStrength: .5, warVictims: 2, warMemory: 12, allyVictimChance: .8, defendOwnOnly: true, noVictimAlliance: false },
-      traitre: { opportunityChance: .2, opportunityRatio: .8, courtChance: .35, courtFromPeriod: [5, 10], busyRatio: .85, calmRatio: .6, maxAllies: 2, restPeriods: [12, 30], peacePeriods: 3 },
+      // V17.19 (Jack, 01/12/2026 : « sa meilleure arme : alliance maintenue quelques mois, troupes envoyées chez l'allié, puis
+      // guerre de l'intérieur » et « multiplier les fausses alliances ») : plus d'alliances (3 alliés, courtise plus tôt et plus
+      // souvent, repos plus court, belles paroles : chaque proposition baisse de courtCharm la tension de l'autre envers lui ; démasqué, on ne se méfie de lui que distrustPeriods (1 an)
+      // périodes après sa dernière trahison) ; aide piégée (engine/ai.js, traitorPlant) : allié depuis plantAfterPeriods périodes, il envoie
+      // plantShare de ses troupes stationner chez sa marque (au plus plantMaxUnits unités et plantExposure de sa force), attend plantWaitDays jours, puis
+      // frappe de l'intérieur si ses troupes prendraient la province (garnison × plantMargin) et
+      // s'il peut tenir la guerre ensuite (marque à moins de plantStrength fois sa force, ou déjà en guerre ailleurs).
+      traitre: { opportunityChance: .2, opportunityRatio: .8, courtChance: .7, courtFromPeriod: [3, 7], busyRatio: .85, calmRatio: .6, maxAllies: 3, restPeriods: [6, 15], peacePeriods: 3,
+        plant: true, plantAfterPeriods: 2, plantShare: .4, plantWaitDays: [20, 50], plantMargin: .8, plantMaxUnits: 400, plantExposure: .35, plantStrength: .9, courtCharm: 10, distrustPeriods: 12 },
       // V17.9b : le Bâtisseur recrute moins en paix (85 % des fenêtres sautées) et garde 60 or (il gagnait 1 partie sur 3).
       // V17.17 (Jack : face à une nation extrêmement dangereuse, il peut s'allier, par exemple avec le Héros, pour la contrer) :
       // dangerProvinces : provinces tenues qui font une nation « extrêmement dangereuse » ; dangerChance : chance par période de
@@ -148,6 +161,10 @@ export const REALTIME_RULES = freezeDeep({
   // contre l'agresseur, au plus `maxDays` depuis son arrivée) ; celle du joueur redevient libre. `cooldownDays` : une IA dont
   // l'aide vient de rentrer n'en renvoie pas avant ce délai. Règles : docs/V17-cahier-des-charges.md, section V17.16.1.
   helpMission: { days: 90, extendDays: 30, maxDays: 180, cooldownDays: 30 },
+  // V17.19 (Jack, 01/12/2026) : alliance rompue SANS guerre → les troupes stationnées chez l'ex-allié (dans les deux sens)
+  // restent `seconds` secondes RÉELLES (converties en jours selon la vitesse : 10 jours en ×1, 20 en ×2) avant d'être renvoyées
+  // chez elles, pour laisser le temps de déclarer la guerre ; compte à rebours affiché au joueur. Joueur et IA.
+  breakGrace: { seconds: 10 },
   // §10 Pubs et Premium (V17.7)
   ads: { rewardedMinMinutes: 5, rewardedMaxMinutes: 10, forcedEveryMinutes: 10, rewardMinGold: 10, rewardRoundTo: 5 },
   premium: { priceEur: 1.99, starterPackEur: 2.99, starterPackTokens: 3 },

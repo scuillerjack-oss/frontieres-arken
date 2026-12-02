@@ -17,6 +17,8 @@ export const E = (tag, attrs={}) => { const node=document.createElementNS(SVG,ta
 // fenêtre modale passe au premier plan du navigateur, au-dessus de tout) : l'ordre semblait ne rien faire. Le message va
 // désormais dans la fenêtre ouverte la plus haute (dernière ouverte), sinon sur la carte comme avant.
 let toastHome=null;
-export function toastHost(doc=document){const open=[...doc.querySelectorAll('dialog[open]')];return open.at(-1)||toastHome||doc.querySelector('#mapShell');}
+// V17.19 (relecture V17.18.1) : jamais dans la fenêtre de pub (#adOverlay), supprimée à sa fermeture (ads.js) : le nœud #toast
+// partait avec elle et plus aucun message ne s'affichait.
+export function toastHost(doc=document){const open=[...doc.querySelectorAll('dialog[open]')].filter(d=>d.id!=='adOverlay');return open.at(-1)||toastHome||doc.querySelector('#mapShell');}
 export function toast(message) { const node=$('#toast'); if(!node)return; toastHome ||= node.parentElement; const host=toastHost(); if(host&&node.parentElement!==host)host.append(node);
   node.classList.toggle('in-dialog',host?.tagName==='DIALOG'); node.textContent=message; node.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>node.classList.remove('show'),4200); }

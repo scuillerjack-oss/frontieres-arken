@@ -1,6 +1,7 @@
 // Interface — diplomatie : cessez-le-feu, alliances, ruptures, demandes d'aide.
 
 import { HELP_TURNS, queueHelpRequest } from '../../domain/alliances.js';
+import { RULES } from '../../domain/constants.js';
 import { queueDiplomaticOrder, spendableTreasury } from '../../domain/game-engine.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
 import { helpChoices, helpPactStatus, helpPactsFor } from '../alliances-view.js';
@@ -28,7 +29,7 @@ const confirmationModal = (title, details, onConfirm) => confirmationModal0(rtx(
 const eventPopup = o => eventPopup0({ ...o, title: rtx(o.title), html: rtx(o.html) });
 const toast = t => toast0(rtx(t));
 
-function diplomaticExplanation(id,target){return({betray:`TRAHISON : rompre l’alliance avec ${nation(target).short} et lui déclarer la guerre. Vos troupes stationnées chez lui attaquent aussitôt la province où elles sont (3 assauts). Tout Arken le verra.`,break:`Rompre l’alliance avec ${nation(target).short} à l’inter-tour. Rompre et attaquer dans le même tour est une trahison que tout Arken verra.`,
+function diplomaticExplanation(id,target){return({betray:`TRAHISON : rompre l’alliance avec ${nation(target).short} et lui déclarer la guerre. Vos troupes stationnées chez lui attaquent aussitôt la province où elles sont (3 assauts). Tout Arken le verra.`,break:`Rompre l’alliance avec ${nation(target).short}. Sans guerre, les troupes stationnées de chacun chez l’autre rentrent au bout de ${RULES.realtime.breakGrace.seconds} secondes (⏳ compte à rebours) : d’ici là, déclarer la guerre les ferait combattre sur place. Rompre et attaquer aussitôt est une trahison que tout Arken verra.`,
   war:`Déclarer la guerre à ${nation(target).short}. L’état de guerre s’appliquera à l’inter-tour.${truceWarning(state,state.playerNationId,target,
   nation(target).short)?`</span><span class="sea-warn truce-warn">${truceWarning(state,state.playerNationId,target,nation(target).short)}`:''}`,
   alliance:`Proposer une alliance à ${nation(target).short}. Elle commencera à l’inter-tour. ${PASSAGE_TEXT} (dans les deux sens) : vous pourrez l’aider s’il est en guerre.`,

@@ -24,7 +24,7 @@ import {
 } from '../realtime-clock.js';
 import {
   arrivalText, compositionText, dateText, durationText, eventBanners, famineReminder, incomingBanners, monthlyIncomeText, proposalBanners, seaBanners,
-  redirectSummary, refreshAllowed, tickerText, tokenSheet, visibleBanners
+  redirectSummary, refreshAllowed, tickerText, tokenSheet, visibleBanners, graceRows
 } from '../realtime-view.js';
 import { $, nation, province, toast } from './base.js';
 import { openBalloon } from './balloon-ui.js';
@@ -36,7 +36,8 @@ import { focusProvince, render } from './map-view.js';
 import { actionModal, cancelMove, confirmationModal, selectProvince, showProvinceSheet } from './province-sheet.js';
 import { groupSel, profile, redirecting as redirectingNow, save, selected, setGroupHooks, setGroupSel, setMoveSource, setRedirectPick, setRedirecting, setSelected, state } from './session.js';
 import { availableForces, planGroup, queueGroup, reachableProvinces, legalDestinations, stationedAt } from '../../domain/game-engine.js';
-import { hasPassage } from '../../domain/passage.js';
+import { hasPassage, stationGraces } from '../../domain/passage.js';
+import { openDiplomacy } from './diplomacy-screen.js';
 import { MYSTERY_ISLAND_ID } from '../../domain/mystery-island.js';
 import { calmMoment, isNewGame, syncAds } from './ad-ui.js';
 import { openPremium, setPremiumFastHandler } from './premium-ui.js';
@@ -327,12 +328,16 @@ function openAlert(a) {
 function drawAlerts() {
   const box = $('#rtAlerts');
   if (!box) return;
-  const list = visibleBanners(alerts, now()), key = list.map(a => a.key).join('|');
+  const list = visibleBanners(alerts, now());
+  // V17.19 : compte à rebours du renvoi des troupes après une rupture d'alliance (toujours en tête, jamais fermé).
+  const graces = graceRows(stationGraces(state, state.playerNationId), id => nation(id).short, id => province(id).name, clock?.speed);
+  const key = [...graces.map(g => `${g.key}:${g.seconds}`), ...list.map(a => a.key)].join('|');
   if (key === lastAlerts) return;
   lastAlerts = key;
-  box.hidden = !list.length;
-  box.innerHTML = list.map(a => `<div class="rt-alert ${a.tone}" data-kind="${a.kind}"><button class="rt-alert-main" data-alert="${a.key}"><i aria-hidden="true">${a.icon}</i><span>${a.text}</span></button>\
+  box.hidden = !list.length && !graces.length;
+  box.innerHTML = graces.map(g => `<div class="rt-alert warn rt-grace" data-kind="grace"><button class="rt-alert-main" data-grace="${g.other}"><i aria-hidden="true">⏳</i><span>${g.text}</span></button><b class="rt-grace-sec" aria-hidden="true">${g.seconds} s</b></div>`).join('') + list.map(a => `<div class="rt-alert ${a.tone}" data-kind="${a.kind}"><button class="rt-alert-main" data-alert="${a.key}"><i aria-hidden="true">${a.icon}</i><span>${a.text}</span></button>\
 <button class="rt-alert-x" data-dismiss="${a.key}" aria-label="Fermer l’alerte">×</button></div>`).join('');
+  box.querySelectorAll('[data-grace]').forEach(b => b.onclick = () => openDiplomacy(b.dataset.grace));
   box.querySelectorAll('[data-alert]').forEach(b => b.onclick = () => { const a = alerts.find(x => x.key === b.dataset.alert); if (a) openAlert(a); });
   box.querySelectorAll('[data-dismiss]').forEach(b => b.onclick = () => { const a = alerts.find(x => x.key === b.dataset.dismiss); if (a) a.dismissed = true; lastAlerts = ''; drawAlerts(); });
 }
@@ -420,6 +425,8 @@ export function syncRealtime() {
     if (!isNewGame(state)) calmMoment('return'); // V17.7 : partie reprise = retour dans le jeu (moment calme), jamais une nouvelle partie
   }
   if (state.gameOver) { syncAds({ now: t, onScreen: true, running: false }); drawDock(); drawTicker(); return; }
+  // V17.19 : la vitesse choisie sert au moteur pour convertir les ~10 s du renvoi après rupture en jours (10 en ×1, 20 en ×2).
+  if ((state.rt?.speed === 2) !== (clock.speed === 2)) { const rt = state.rt || (state.rt = {}); if (clock.speed === 2) rt.speed = 2; else delete rt.speed; }
   if (isClockRunning(clock) && lastBeat) { const rt = state.rt || (state.rt = {}); rt.playMs = (Number(rt.playMs) || 0) + Math.min(1000, Math.max(0, t - lastBeat)); }
   lastBeat = t;
   syncClockHolds(clock, { hidden: document.visibilityState === 'hidden', ad: document.body.dataset.adPlaying === '1', menu: outOfGame() }, t);
