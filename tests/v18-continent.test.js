@@ -281,3 +281,115 @@ test('V18 : tutoriel — une étape « Deux cartes » présente le super-contine
   const src = readFileSync(join(root, 'src/presentation/ui/tutorials.js'), 'utf8');
   assert.match(src, /setActiveMap\(ISLANDS_MAP_ID\);[^\n]*\n\s*setState\(saved\?hydrateState\(saved\):createTutorialState\(\{map\}\)\)/);
 });
+
+// --- V18 après la fusion de la V17.20 : parties de 20 ans, victoire en alliance et bilan de fin sur le super-continent ---
+const ME20 = 'valmorne';
+/** Partie figée sur le super-continent (les autres nations « humaines » ne décident rien), ou avec les IA demandées. */
+function continentGame({ seed = 'v18-v1720', ais = [] } = {}) {
+  const s = createRealtimeGame({ map, playerNationId: ME20, seed });
+  for (const id of NATIONS) s.controllers[id] = id === ME20 ? 'human' : ais.includes(id) ? 'ai' : 'human';
+  s.diplomacy.wars = [];
+  return s;
+}
+const allyC = (s, a, b) => s.diplomacy.treaties.push({ type: 'alliance', parties: [a, b], active: true, started: s.turn });
+const eliminateC = (s, id, to = ME20) => { s.nations[id].eliminated = true; for (const p of Object.values(s.provinces)) if (p.ownerId === id) p.ownerId = to; };
+function onlyAlliesC(allies, opts) {
+  const s = continentGame(opts);
+  for (const id of NATIONS) if (id !== ME20 && !allies.includes(id)) eliminateC(s, id);
+  for (const a of allies) allyC(s, ME20, a);
+  return s;
+}
+const untilDayC = (s, day) => { while (s.day < day && !s.gameOver && !E20.allianceVictoryPending(s)) advanceDay(s, map); };
+const E20 = await import('../src/domain/game-engine.js');
+
+test('V18 + V17.20 : partie de 20 ans sur le super-continent (fin le 31 décembre 2046) ; bilan de fin au chrono', async () => {
+  const { endVerdict, endVerdictHtml } = await import('../src/presentation/ranking-view.js');
+  const s = continentGame();
+  assert.equal(E20.gameDaysOf(s), RULES.realtime.gameDays.normal);
+  assert.equal(RULES.realtime.gameDays.normal, 7305);
+  s.day = 7304; s.turn = E20.periodOfDay(7304);
+  advanceDay(s, map); advanceDay(s, map);
+  assert.equal(s.gameOver.reason, 'turn-limit'); assert.equal(s.gameOver.day, 7305);
+  assert.equal(s.mapId, CONTINENT_MAP_ID, 'la partie reste sur le super-continent');
+  const v = endVerdict(s.gameOver, { me: ME20 });
+  assert.equal(v.id, 'clock'); assert.equal(v.year, 2046);
+  assert.match(endVerdictHtml(s.gameOver, { me: ME20 }), /data-verdict="clock"/);
+});
+
+test('V18 + V17.20 : victoire en alliance sur le super-continent — le joueur et son allié voisin, 15 jours sans guerre → offre ; Terminer', async () => {
+  const { endVerdict, realtimeEndKicker } = await import('../src/presentation/ranking-view.js');
+  // Roc-Épine est voisine de Valmorne par la terre (flanc Boisclair c02 / flanc Ocrepierre c07).
+  const s = onlyAlliesC(['roc-epine']);
+  assert.ok(islandNeighbors(map, ME20).includes('roc-epine'));
+  untilDayC(s, 15);
+  assert.equal(E20.allianceVictoryPending(s), false, 'pas avant 15 jours');
+  advanceDay(s, map);
+  assert.equal(E20.allianceVictoryPending(s), true);
+  assert.equal(s.endOffer.allianceOfferDay, 15);
+  assert.deepEqual(E20.allianceGroup(s), ['roc-epine']);
+  assert.equal(E20.peaceOfferPending(s), false, 'pas de paix générale en même temps');
+  assert.deepEqual(E20.answerAllianceVictory(s, true), { ok: true, ended: true });
+  assert.equal(s.gameOver.reason, 'alliance'); assert.equal(s.gameOver.winnerId, ME20); assert.deepEqual(s.gameOver.allies, ['roc-epine']);
+  assert.equal(endVerdict(s.gameOver, { me: ME20 }).id, 'alliance');
+  assert.match(realtimeEndKicker(s.gameOver), /VICTOIRE EN ALLIANCE$/);
+  // Aucun port, aucun navire n'est apparu pendant ces jours.
+  assert.ok(Object.values(s.provinces).every(p => !p.portSite));
+});
+
+test('V18 + V17.20 : super-continent — allié non voisin, Continuer, guerre qui remet à zéro, sauvegarde et reprise', () => {
+  // Noireflamme ne touche pas Valmorne (il faut traverser Oroël) : la victoire en alliance ne dépend pas des frontières.
+  const s = onlyAlliesC(['noireflamme']);
+  assert.ok(!islandNeighbors(map, ME20).includes('noireflamme'));
+  untilDayC(s, 10);
+  s.diplomacy.wars.push({ participants: [ME20, 'noireflamme'], active: true, started: s.turn });
+  advanceDay(s, map);
+  assert.equal(s.endOffer.allianceSince, undefined, 'une guerre remet le compteur à zéro');
+  s.diplomacy.wars = [];
+  untilDayC(s, 60);
+  assert.ok(E20.allianceVictoryPending(s));
+  const back = decodeRealtimeSave(encodeSave(s)).state;
+  assert.equal(back.mapId, CONTINENT_MAP_ID); assert.equal(E20.allianceVictoryPending(back), true);
+  E20.answerAllianceVictory(back, false);
+  const again = decodeRealtimeSave(encodeSave(back)).state;
+  assert.equal(again.mapId, CONTINENT_MAP_ID); assert.equal(again.endOffer.allianceDeclined, 'noireflamme');
+  untilDayC(again, again.day + 60);
+  assert.equal(E20.allianceVictoryPending(again), false, 'Continuer : la question ne revient pas avec le même allié');
+  assert.equal(again.gameOver, undefined);
+});
+
+test('V18 + V17.20 : super-continent — un non-allié encore en jeu : jamais ; aucune victoire en alliance pour les IA', () => {
+  const t = continentGame(); allyC(t, ME20, 'roc-epine'); eliminateC(t, 'oroel'); eliminateC(t, 'aurel');
+  untilDayC(t, 60);
+  assert.equal(E20.allianceVictoryPending(t), false); assert.equal(E20.allianceGroup(t), null);
+  const ai = continentGame({ ais: NATIONS.filter(id => id !== ME20) }); ai.controllers[ME20] = 'ai';
+  eliminateC(ai, 'oroel', 'aurel'); eliminateC(ai, 'noireflamme', 'aurel');
+  allyC(ai, 'aurel', 'roc-epine'); allyC(ai, 'aurel', ME20); allyC(ai, ME20, 'roc-epine');
+  for (let i = 0; i < 40; i++) { E20.dailyEnd(ai, []); ai.day++; }
+  assert.equal(E20.allianceVictoryPending(ai), false); assert.equal(ai.gameOver, undefined);
+});
+
+test('V18 + V17.20 : super-continent — avec un vrai allié IA (Héros) qui joue par la terre, l\'offre arrive après 15 jours', () => {
+  // Graine choisie pour que Roc-Épine ne soit pas un Traître (un Traître plus fort trahit pendant les 15 jours : voulu, V17.20).
+  let s = null;
+  for (let i = 0; i < 40 && !s; i++) {
+    const t = onlyAlliesC(['roc-epine'], { seed: `v18-allie-${i}`, ais: ['roc-epine'] });
+    if (archetypeOf(t, 'roc-epine') !== 'traitre') s = t;
+  }
+  assert.ok(s, 'une graine sans Traître');
+  untilDayC(s, 40);
+  assert.ok(E20.allianceVictoryPending(s), 'offre faite');
+  assert.ok(s.endOffer.allianceOfferDay >= 15 && s.endOffer.allianceOfferDay <= 16);
+  assert.ok(Object.values(s.provinces).every(p => !p.portSite), 'toujours aucun port');
+});
+
+test('V18 + V17.20 : aide « Fin de partie » et tutoriel à jour sur les deux cartes ; étape « Deux cartes » après « La fin de la partie »', async () => {
+  const { TUTORIAL_STEPS, TUTO_VERSION } = await import('../src/presentation/tutorial.js');
+  assert.ok(TUTO_VERSION >= 194, 'TUTO_VERSION montée après la fusion V17.20 + V18');
+  const ids = TUTORIAL_STEPS.map(x => x.id);
+  assert.equal(ids.indexOf('continent'), ids.indexOf('fin') + 1);
+  assert.match(TUTORIAL_STEPS.find(x => x.id === 'fin').text, /20 ans.*victoire en alliance|victoire en alliance.*20 ans/s);
+  for (const m of [arkenV9Map, continentMap]) {
+    const end = guideForMap(m).find(x => x.id === 'endgame');
+    assert.ok(end, m.id); assert.match(end.text, /20 ans/); assert.match(end.text, /victoire en alliance/);
+  }
+});

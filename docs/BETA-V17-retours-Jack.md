@@ -233,3 +233,8 @@ directe (arrivées à des moments différents, affichées). → **fait** (voir 8
 5. Simulations « joueur + 4 IA », joueur plus offensif → **fait** ; mesuré franchement : l'IA comme joueur simulé perd d'autant
    plus qu'elle attaque, et aucune partie simulée ne finit en victoire en alliance (85 % au chrono, avant comme après). Ce sont
    les vrais joueurs qui diront si les 20 ans suffisent.
+
+### 01/12/2026 — deuxième carte, le super-continent (traité en V18)
+- « Une deuxième carte pour que le joueur ne se lasse pas » → **fait** : au menu, « Les îles » ou « Super-continent » (un seul
+  continent, sans port ni navire, toute la guerre par la terre, chaque nation a deux voisines). Mêmes règles de victoire, y
+  compris la victoire en alliance de la V17.20 (vérifiée sur le continent). Détails : `docs/V18-cahier-des-charges.md`.

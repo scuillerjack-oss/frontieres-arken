@@ -37,8 +37,8 @@ Tests, npm test vert, Playwright, relecture indépendante, version 18.0.0, cahie
 - [x] Tutoriel : étape « Deux cartes ».
 - [x] Équilibre mesuré (batteries de 100 à 300 parties) ; tests `tests/v18-continent.test.js` ; version 18.0.0.
 - [x] Vérification Playwright (915 × 412 et 800 × 360).
-- [ ] Fusion de `origin/main` après la V17.20 (victoire en alliance) et test de la victoire en alliance sur le super-continent.
-- [ ] Relecture indépendante, PR, APK de bêta.
+- [x] Fusion de `origin/main` après la V17.20 (victoire en alliance) et test de la victoire en alliance sur le super-continent (07/12).
+- [x] PR et APK de bêta (07/12). Relecture indépendante : par le chef de projet avant la fusion.
 
 ## Réalisé (06/12/2026)
 
@@ -82,7 +82,6 @@ Tests, npm test vert, Playwright, relecture indépendante, version 18.0.0, cahie
 | Avant (or de départ des îles, Oroël « naval ») | 100 | 20 / 13 / **31** / 14 / 22 % | 2,03 | 97 chrono, 3 conquêtes |
 | Sans or de départ, Oroël +4 % d'or | 200 | 21 / 20,5 / 17,5 / 19,5 / 21,5 % | 1,91 | 197 chrono, 3 conquêtes |
 | Final (+ l'aide rentre à pied, voir IA) | 200 | 22,5 / 13,5 / 23,5 / 15 / 25,5 % | 2,03 | 193 chrono, 7 conquêtes |
-| Final, 2e échantillon | 300 | RESULTATS_V18D | | |
 
   Lecture : sans le « bonus juste » des îles, aucun écart ne dépasse le bruit d'un échantillon (± 3 points pour 200 parties :
   Oroël et Solmara, même bonus et même géographie, varient autant entre deux échantillons). Avant correction, Noireflamme
@@ -135,7 +134,7 @@ Tests, npm test vert, Playwright, relecture indépendante, version 18.0.0, cahie
 ### Tutoriel
 - Le tutoriel se joue toujours sur la carte des îles (partie scriptée). Nouvelle étape **« Deux cartes »** avant la 🎁 :
   « Au menu « Nouvelle partie », choisissez la carte : les îles (comme ici) ou le super-continent, un seul continent sans port
-  ni navire où toute la guerre se fait par la terre. Chaque nation y a deux voisines. » `TUTO_VERSION` 193 (40 étapes).
+  ni navire où toute la guerre se fait par la terre. Chaque nation y a deux voisines. » `TUTO_VERSION` 194 après la fusion de la V17.20 (les deux branches étaient à 193).
 - Première partie sur le super-continent : l'introduction présente la carte (toujours affichée, sans dépendre des bulles).
 
 ### Vérifié dans Chrome mobile simulé (Playwright, 915 × 412 et 800 × 360, tactile, échelle 2)
@@ -160,3 +159,51 @@ hors ligne, menu, étape du tutoriel. Modifiés : versions (18.0.0), parcours du
 - Batterie : 2 cas sur 200 parties où une armée de passage chez un allié se mêle à une aide bloquée chez ce même allié
   (étape refusée par le verrou, ou départ compté comme une aide partie trop tôt). Sans effet sur les règles ; existait déjà
   sur les îles, en plus rare.
+
+## Après la fusion de la V17.20 (07/12/2026)
+
+### Fusion
+- `origin/main` (V17.20, commit b835f1f) fusionné dans la branche. Conflits résolus : version gardée à **18.0.0** (et les tests de
+  version, dont `v17-20`) ; tutoriel : étape « La fin de la partie » de la V17.20 (20 ans, victoire en alliance) **et** étape
+  « Deux cartes » juste après, `TUTO_VERSION` **194** ; `ranking-ui.js` : carte « en cours » de la V18 + fenêtre de victoire en
+  alliance de la V17.20 ; batterie `tools/v17/batterie-v17.9b.mjs` : `--carte=continent` et `--fichier=` de la V18 **et** le
+  joueur + 4 IA (offensif, `--joueur-style`, `--joueur-rythme`, `--ia-seules`) de la V17.20 ; cahier V17.20 : celui de `main`.
+- Empreintes de sauvegarde (`tests/v17-12`) : **inchangées**, rien à regénérer.
+
+### La V17.20 sur le super-continent
+- Rien de ce que la V17.20 a ajouté ne suppose la mer : la victoire en alliance ne regarde que les nations en jeu, les
+  alliances et les guerres ; la durée et le bilan de fin ne dépendent pas de la carte. Aucun code à ajouter.
+- Tests ajoutés à `tests/v18-continent.test.js` (6) : partie de 20 ans sur le continent (fin le 31 décembre 2046, bilan « Fin
+  au chrono ») ; victoire en alliance avec un allié voisin (offre au 15e jour, Terminer → fin `alliance`, bilan, aucun port) ;
+  avec un allié **non voisin** (Noireflamme), guerre qui remet à zéro, sauvegarde / reprise sur le continent, Continuer ;
+  non-allié en jeu et IA seules : jamais ; avec un vrai allié IA (Héros) qui joue par la terre : offre au 15e jour ; aide
+  « Fin de partie » à jour sur les deux cartes, étape « Deux cartes » juste après « La fin de la partie ».
+- **Mesure** (batterie joueur + 4 IA de la V17.20, joueur offensif, 100 parties de 20 ans, mêmes graines `v1720` que la mesure
+  des îles de la V17.20 ; `tools/v18/resultats-v18.json`) :
+
+| | Continent Normal | Îles Normal (V17.20) | Continent Facile | Îles Facile (V17.20) |
+|---|---|---|---|---|
+| Victoire totale du joueur | 0 % | 0 % | 0 % | 0 % |
+| Victoire en alliance | 0 % | 0 % | 0 % | 0 % |
+| Défaite (joueur éliminé) | 10 % | 15 % | 1 % | 5 % |
+| Fin au chrono | 90 % | 85 % | 99 % | 95 % |
+| dont joueur en tête au chrono | 43 % | 39 % | 41 % | 48 % |
+| Rang moyen du joueur | 2,06 | 2,09 | 2,05 | 1,92 |
+| Nations éliminées par partie | 1,90 | 1,92 | 1,34 | 1,71 |
+| Durée réelle médiane (×1) | 2 h 02 | 2 h 02 | 2 h 02 | 2 h 02 |
+
+  Vainqueur par nation (Normal) : Valmorne 21, Roc-Épine 21, Noireflamme 15, Oroël 25, Solmara 18 % (bruit d'un échantillon de
+  100 parties : ± 4 points). 0 erreur, 0 violation d'invariant, 0 écart de troupes, sauvegardes relues identiques, 0 navire,
+  0 débarquement. Lecture : le super-continent se joue comme les îles ; comme sur les îles, aucune partie simulée ne finit en
+  victoire en alliance (les IA ne s'éliminent pas jusqu'au dernier) : ce sont les vrais joueurs qui la feront.
+
+### Vérifié dans Chrome mobile simulé (Playwright, Pixel 7 portrait et paysage, 07/12)
+- Menu : « Les îles » / « Super-continent », texte de la carte, bonus d'Oroël « Fourrures du Nord » (continent) / « Marins du
+  Nord » (îles).
+- Partie Valmorne sur le super-continent : sauvegarde `arken-v18-continent`, 20 provinces, 0 port ; construction et recrutement
+  sans port ni navire ; **0 % de pixels noirs** au départ, au dézoom complet, après un glisser au dézoom et au zoom maximal.
+- Partie sur les îles : `arken-v9-leonardo`, 21 provinces, ports présents. Sauvegarde fabriquée avec le code de `main` (V17.20,
+  îles) : « Continuer » la reprend sur les îles (21 provinces).
+- Victoire en alliance sur le super-continent (il ne reste que Valmorne et son allié Roc-Épine) : fenêtre « Félicitations !
+  Vous et votre allié êtes les derniers survivants. » au 16 janvier 2027, temps « ARRÊTÉ » ; Terminer → « Victoire en
+  alliance ! », bilan « 🤝 Victoire en alliance · fin en 2027 ». **0 erreur de script.**
