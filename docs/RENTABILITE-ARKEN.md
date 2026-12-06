@@ -175,3 +175,8 @@ Lecture honnête :
    Console dès le test fermé.
 4. Le bonus de la 🎁 (+1 mois de revenus, ~+13 % d'or si on les prend toutes) aide sans faire gagner : on n'achète jamais
    d'or ni de troupes.
+
+## V18 — deuxième carte (super-continent), 06/12/2026
+Aucun coût nouveau : la carte est une image et des données dans le jeu (+0,4 Mo, hors ligne), toujours 0 € de fonctionnement,
+rien de payant ajouté ni activé. Les revenus projetés (pubs, Premium) ne changent pas : ils dépendent du temps de jeu, pas de
+la carte. Effet attendu, non chiffré : une raison de plus de rejouer (rétention), ce qui compte le plus pour ce modèle.

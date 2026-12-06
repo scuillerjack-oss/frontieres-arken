@@ -269,3 +269,15 @@ test('V18 : image, modules et cache hors ligne', () => {
   assert.match(html, /id="mapChoices"/);
   assert.ok(html.indexOf('id="mapChoices"') < html.indexOf('id="nationChoices"'));
 });
+
+test('V18 : tutoriel — une étape « Deux cartes » présente le super-continent (le tutoriel se joue sur les îles)', async () => {
+  const { TUTORIAL_STEPS, TUTO_VERSION, createTutorialState } = await import('../src/presentation/tutorial.js');
+  const step = TUTORIAL_STEPS.find(x => x.id === 'continent');
+  assert.ok(step);
+  assert.match(step.text, /super-continent/);
+  assert.match(step.text, /par la terre/);
+  assert.ok(TUTO_VERSION >= 193);
+  assert.equal(createTutorialState({ map: arkenV9Map }).mapId, ISLANDS_MAP_ID);
+  const src = readFileSync(join(root, 'src/presentation/ui/tutorials.js'), 'utf8');
+  assert.match(src, /setActiveMap\(ISLANDS_MAP_ID\);[^\n]*\n\s*setState\(saved\?hydrateState\(saved\):createTutorialState\(\{map\}\)\)/);
+});

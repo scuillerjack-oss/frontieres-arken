@@ -96,7 +96,7 @@ function playTutorial({ attackPct = 50, recallLate = false } = {}) {
   ev('ok');                                                  // V17.17 : attaque commune et point de rassemblement ⚑
   ev('ok');                                                  // V17.17 : l'aide reste sur place (V17.16.1)
   ev('ok');                                                  // V17.19 : rompre une alliance (compte à rebours, Traître)
-  ev('select:p21'); ev('ranking'); ev('ok'); ev('ok'); ev('ok');
+  ev('select:p21'); ev('ranking'); ev('ok'); ev('ok'); ev('ok'); ev('ok'); // V18 : + étape « Deux cartes »
   return { s, i, log, waited, issue, answer };
 }
 
