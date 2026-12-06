@@ -113,8 +113,11 @@ export function jointDepartures(state, map, departed) {
 export function rallyPointFor(state, map, pact) {
   const targets = pact.kind === 'island' ? [MYSTERY_ISLAND_ID] : Object.keys(state.provinces).filter(id => state.provinces[id].ownerId === pact.against);
   const sides = [pact.requester, pact.ally];
-  const ports = map.provinces.filter(d => sides.includes(state.provinces[d.id]?.ownerId) && isPortPoint(map, d.id)
-    && legalDestinations(map, state, d.id).some(r => targets.includes(r.id))).map(d => d.id);
+  // V18 (super-continent, sans mer) : le point de rassemblement est une province frontalière de la cible, chez le demandeur
+  // ou chez l'allié (même règle de choix ensuite : le trajet le plus juste depuis les deux capitales).
+  const ports = map.provinces.filter(d => sides.includes(state.provinces[d.id]?.ownerId) && (map.landOnly
+    ? (d.landConnections || []).some(id => targets.includes(id))
+    : isPortPoint(map, d.id) && legalDestinations(map, state, d.id).some(r => targets.includes(r.id)))).map(d => d.id);
   if (!ports.length) return null;
   const capitalDays = (nationId, id) => {
     const cap = state.nations[nationId]?.capitalId;

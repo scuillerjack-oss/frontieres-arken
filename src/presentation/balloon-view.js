@@ -59,7 +59,10 @@ const PERIOD = RULES.realtime.daysPerPeriod;
 export const balloonEtaDays = (eta, day) => Math.max(1, eta * PERIOD - (Math.max(1, Math.floor(day)) - 1) % PERIOD);
 /** V17.3 : jours avant le départ d'un ballon envoyé (il part à la fin de la période de 30 jours en cours, V17.1). */
 export const balloonDepartDays = day => (PERIOD - Math.floor(day) % PERIOD) % PERIOD;
-export const BALLOON_RULE_TEXT = (realtime = false) => realtime
+// V18 : sur le super-continent (landOnly), le ballon survole les terres d'une nation et passe d'une nation voisine à l'autre.
+export const BALLOON_RULE_TEXT = (realtime = false, landOnly = false) => landOnly
+  ? `Au-dessus des terres d’une nation, un ballon montre à son propriétaire toutes leurs provinces, troupes comprises, et lui envoie tous les ${PERIOD} jours un rapport des chantiers, recrutements et mouvements. Il met ${B.hopTurns * PERIOD} jours pour passer chez une nation voisine.`
+  : realtime
   ? `Au-dessus d’une île, un ballon montre à son propriétaire toutes les provinces de cette île, troupes comprises, et lui envoie tous les ${PERIOD} jours un rapport des chantiers, recrutements et mouvements. Il met ${B.hopTurns * PERIOD} jours par île, en suivant les routes maritimes.`
   : `Au-dessus d’une île, un ballon montre à son propriétaire toutes les provinces de cette île, troupes comprises, et lui envoie chaque tour un rapport des chantiers, recrutements et mouvements. Il avance de ${B.hopTurns} tours par île, en suivant les routes maritimes.`;
 /** V17.3 : en temps réel, l'ordre d'abattre est exécuté tout de suite (executePendingOrders, ballons abattus en premier). */
