@@ -84,10 +84,10 @@ test('V15.4 : les seuils de l’IA suivent la longueur (relance de la guerre, B�
   assert.ok(!ctx(game(), 36).includes('fin'));
   assert.ok(ctx(game(), 75).includes('fin'));
 });
-test('V15.4 : le tutoriel a la longueur normale, sans longueur propre (V17.9 : temps réel, 183 périodes = 15 ans)', () => {
+test('V15.4 : le tutoriel a la longueur normale, sans longueur propre (V17.9 : temps réel ; V17.20 : 244 périodes = 20 ans)', () => {
   const t = createTutorialState({ map });
   assert.equal('gameLength' in t, false);
-  assert.equal(gameLengthOf(t), 183);
+  assert.equal(gameLengthOf(t), 244);
 });
 test('V15.4 : deux parties courtes de même graine sont identiques (moteur déterministe)', () => {
   const play = () => { const s = allAI(short({ seed: 'meme' })); for (let i = 0; i < 12; i++) resolveInterturn(s, map); return JSON.stringify(s); };
@@ -277,7 +277,7 @@ test('V15.4 : modules purs : ni DOM, ni hasard, ni date ; présents hors ligne ;
     assert.ok(sw.includes(`'./${f}'`), f);
   }
   assert.ok(sw.includes("'./src/presentation/palmares-view.js'"));
-  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '17.19.0');
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '17.20.0');
 });
 test('V15.4 : checkGameOver : ancienne partie à 80 au-delà du tour 40 non finie ; partie courte au tour 40 finie', () => {
   const l = game(); l.turn = 40; assert.equal(checkGameOver(l), null);

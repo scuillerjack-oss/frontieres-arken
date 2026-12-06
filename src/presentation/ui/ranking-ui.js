@@ -3,12 +3,13 @@
 // Textes : presentation/ranking-view.js (pur). Règles : domain/realtime/ranking.js et end.js.
 
 import {
-  answerPeaceOffer, formatDate, nextRankingDay, peaceOfferPending, rankingSnapshot, realtimeRanking
+  allianceGroup, allianceVictoryPending, answerAllianceVictory, answerPeaceOffer, formatDate, nextRankingDay, peaceOfferPending, rankingSnapshot, realtimeRanking
 } from '../../domain/game-engine.js';
 import { gameDaysOf } from '../../domain/realtime/clock.js';
 import { pairTreaty } from '../../domain/engine/shared.js';
 import { arkenV9Map as map } from '../../map/arken-v9-map.js';
-import { peaceOfferHtml, peaceRankingHtml, rankingHtml } from '../ranking-view.js';
+import { allianceVictoryHtml, allianceVictoryTitle, peaceOfferHtml, peaceRankingHtml, rankingHtml } from '../ranking-view.js';
+import { playSfx } from './audio.js';
 import { $, toast } from './base.js';
 import { save, state } from './session.js';
 import { tuto } from './tutorials.js';
@@ -42,6 +43,27 @@ export function offerPeaceIfDue() {
   d.showModal();
   return true;
 }
+/**
+ * V17.20 : fenêtre de victoire en alliance (s'ouvre d'elle-même ; le temps s'arrête tant qu'elle est ouverte ; pas de fermeture
+ * par « retour » : c'est une décision). « 🏆 Terminer » → écran de fin ; « ⚔️ Continuer » → la partie reprend.
+ */
+export function offerAllianceIfDue() {
+  const d = $('#allianceWinDialog');
+  if (!d || d.open || !state || !allianceVictoryPending(state)) return false;
+  const allies = allianceGroup(state) || [], name = id => map.nations.find(n => n.id === id)?.name || id;
+  $('#allianceWinTitle').textContent = allianceVictoryTitle(allies);
+  $('#allianceWinBody').innerHTML = allianceVictoryHtml(allies, { name });
+  d.showModal();
+  return true;
+}
+function answerAlliance(accept) {
+  const r = answerAllianceVictory(state, accept);
+  $('#allianceWinDialog').close();
+  if (!r.ok) { toast(r.error); return; }
+  save();
+  if (r.ended) { playSfx('victory'); showEndScreen(); return; }
+  toast('La partie continue : à vous la victoire totale !');
+}
 function answer(accept) {
   const r = answerPeaceOffer(state, accept);
   $('#peaceDialog').close();
@@ -54,7 +76,7 @@ function answer(accept) {
 export function syncRanking() {
   if (!state || state.mode !== 'realtime') return;
   if ($('#rankDialog')?.open && rankingSnapshot(state).day !== shownDay) drawRanking();
-  if (!state.gameOver) offerPeaceIfDue();
+  if (!state.gameOver && !offerAllianceIfDue()) offerPeaceIfDue();
 }
 export function installRanking() {
   $('#rankBtn')?.addEventListener('click', openRanking);
@@ -62,4 +84,8 @@ export function installRanking() {
   $('#peaceContinue')?.addEventListener('click', () => answer(false));
   // Pas de fermeture par « retour » : c'est une décision (Terminer ou Continuer).
   $('#peaceDialog')?.addEventListener('cancel', event => event.preventDefault());
+  // V17.20 : victoire en alliance.
+  $('#allianceWinEnd')?.addEventListener('click', () => answerAlliance(true));
+  $('#allianceWinContinue')?.addEventListener('click', () => answerAlliance(false));
+  $('#allianceWinDialog')?.addEventListener('cancel', event => event.preventDefault());
 }

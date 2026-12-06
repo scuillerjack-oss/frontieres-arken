@@ -10,10 +10,18 @@
 //    depuis 90 jours → offre (state.endOffer.offerDay). Accepter → 'peace', le classement désigne le vainqueur. Refuser →
 //    reproposée tous les 180 jours tant que la condition dure. Une alliance rompue (ou un combat) remet le compteur à zéro.
 //    L'IA ne termine jamais une partie par la paix (aucune offre sans joueur humain vivant).
+// 5. V17.20 — Victoire en alliance, proposée AU JOUEUR SEUL (cahier V17.20 §2) : il ne reste en jeu que le joueur et ses
+//    alliés (un ou plusieurs), sans aucune guerre ni combat entre survivants depuis 15 jours (une guerre ou un combat remet le
+//    compteur à zéro) → offre (state.endOffer.allianceOfferDay), le jeu en pause. Terminer → 'alliance', le joueur gagne.
+//    Continuer → l'offre ne revient pas tant que le même groupe tient (allianceDeclined = les alliés, triés) ; elle revient
+//    si la situation change puis se reforme (un allié éliminé, une alliance rompue puis renouée…). Jamais pour une IA.
+//    Elle remplace la paix générale pour le joueur : toutes les nations restantes alliées deux à deux, joueur vivant, c'est
+//    déjà « le joueur et ses alliés » — et la victoire en alliance lui donne la victoire au lieu du classement.
+//    Champs écrits seulement quand la situation existe (une partie sans elle garde une sauvegarde identique à la V17.19).
 // L'interface arrête le temps sur la fenêtre d'offre et sur l'écran de fin (§1.1).
 
 import { RULES } from '../constants.js';
-import { pairTreaty } from '../engine/shared.js';
+import { pairTreaty, pairWar } from '../engine/shared.js';
 import { capitalsVictor } from '../engine/turn.js';
 import { gameDaysOf, isRealtime } from './clock.js';
 import { countFamineDay, isRankingDay, refreshRanking } from './ranking.js';
@@ -63,6 +71,59 @@ export const peaceOfferPending = state => isRealtime(state) && !state.gameOver &
 /** Jours de paix générale déjà comptés (0 si la condition ne tient pas). */
 export const peaceDays = state => Number.isFinite(state.endOffer?.peaceSince) ? Math.max(0, state.day - state.endOffer.peaceSince) : 0; // jours déjà joués
 
+// --- V17.20 : victoire en alliance ---------------------------------------------------------------------------
+const ALLIANCE_KEYS = ['allianceSince', 'allianceOfferDay', 'allianceDeclined'];
+/**
+ * Alliés du joueur humain (triés) quand il ne reste en jeu que lui et eux (au moins un), sinon null. Ne regarde pas les
+ * guerres : voir allianceVictoryCalm.
+ */
+export function allianceGroup(state) {
+  const me = humanPlayer(state);
+  if (!me) return null;
+  const others = aliveNations(state).filter(id => id !== me).sort();
+  return others.length && others.every(id => pairTreaty(state, me, id, 'alliance')) ? others : null;
+}
+/** Aucune guerre en cours entre deux nations encore en jeu ? */
+export function noWarBetweenAlive(state) {
+  const alive = aliveNations(state);
+  for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) if (pairWar(state, alive[i], alive[j])) return false;
+  return true;
+}
+const clearAlliance = (o, keys = ALLIANCE_KEYS) => { for (const k of keys) delete o[k]; };
+/** Une victoire en alliance attend la réponse du joueur ? */
+export const allianceVictoryPending = state => isRealtime(state) && !state.gameOver && Number.isFinite(state.endOffer?.allianceOfferDay);
+/** Jours déjà comptés vers la victoire en alliance (0 si la situation ne tient pas). */
+export const allianceDays = state => Number.isFinite(state.endOffer?.allianceSince) ? Math.max(0, state.day - state.endOffer.allianceSince) : 0; // jours déjà joués
+/** Suivi quotidien : compteur de 15 jours, offre, mémoire du refus (même groupe d'alliés). */
+function updateAlliance(state, events) {
+  const group = allianceGroup(state), o = state.endOffer;
+  if (!group) { if (o && typeof o === 'object') clearAlliance(o); return null; }
+  const e = endOfferOf(state), key = group.join('+');
+  // Le groupe a changé (un allié éliminé…) : la situation s'est reformée, la question pourra revenir après 15 jours calmes.
+  if (e.allianceDeclined && e.allianceDeclined !== key) { delete e.allianceDeclined; delete e.allianceSince; }
+  if (!noWarBetweenAlive(state) || combatBetweenAlive(state, events)) { clearAlliance(e, ['allianceSince', 'allianceOfferDay']); return group; }
+  if (!Number.isFinite(e.allianceSince)) e.allianceSince = state.day;
+  if (Number.isFinite(e.allianceOfferDay) || e.allianceDeclined === key) return group;
+  if (state.day - e.allianceSince + 1 >= E().allianceDays) e.allianceOfferDay = state.day;
+  return group;
+}
+/**
+ * Réponse du joueur à la victoire en alliance. `accept` : fin 'alliance', le joueur est vainqueur (ses alliés dans
+ * state.gameOver.allies). Refus : la partie continue, la question ne revient pas avec les mêmes alliés. { ok, ended }.
+ */
+export function answerAllianceVictory(state, accept) {
+  if (!allianceVictoryPending(state)) return { ok: false, error: 'Aucune victoire en alliance en attente' };
+  const o = endOfferOf(state), group = allianceGroup(state) || [];
+  if (accept) {
+    const go = endRealtimeGame(state, 'alliance', state.playerNationId);
+    go.allies = group;
+    clearAlliance(o);
+    return { ok: true, ended: true };
+  }
+  delete o.allianceOfferDay;
+  o.allianceDeclined = group.join('+');
+  return { ok: true, ended: false };
+}
 /** Termine la partie (une seule fois) : classement à points du jour, vainqueur, événement « game-over ». */
 export function endRealtimeGame(state, reason, winnerId = null) {
   if (state.gameOver) return state.gameOver;
@@ -73,9 +134,9 @@ export function endRealtimeGame(state, reason, winnerId = null) {
   return state.gameOver;
 }
 /** Suivi de la paix générale (chaque jour) : compteur, offre au bout de 90 jours, relance tous les 180 jours. */
-function updatePeace(state, events) {
+function updatePeace(state, events, allianceSituation = false) {
   const o = endOfferOf(state), day = state.day;
-  if (!humanPlayer(state) || !allAllied(state) || combatBetweenAlive(state, events)) {
+  if (!humanPlayer(state) || allianceSituation || !allAllied(state) || combatBetweenAlive(state, events)) {
     o.peaceSince = null; o.nextOfferDay = null; o.offerDay = null;
     return;
   }
@@ -100,7 +161,9 @@ export function dailyEnd(state, events = []) {
   if (playerOut) return endRealtimeGame(state, 'player-eliminated');
   if (alive.length === 1) return endRealtimeGame(state, 'last-nation', alive[0]);
   if (state.day >= gameDaysOf(state)) return endRealtimeGame(state, 'turn-limit');
-  updatePeace(state, events);
+  // V17.20 : la victoire en alliance passe avant la paix générale (qui n'est plus proposée au joueur dans cette situation).
+  const group = updateAlliance(state, events);
+  updatePeace(state, events, Boolean(group));
   if (isRankingDay(state.day)) refreshRanking(state);
   return null;
 }

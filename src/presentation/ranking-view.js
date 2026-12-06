@@ -26,11 +26,15 @@ export function playTimeText(ms) {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 }
 /** Longueurs proposées à la création d'une partie en temps réel (au lieu de « 80 tours / 40 tours »). */
-export const realtimeLengthLabel = short => short ? 'Courte · 7 ans' : '15 ans';
+// V17.20 : 20 ans (le chrono n'est qu'un garde-fou). Durées réelles calculées à la vitesse normale (1 jour = 1 s depuis la
+// V17.15 ; les anciens textes « 1 h 25 » et « 3 h » dataient de 2 s par jour).
+export const yearsOfGame = days => dateOfDay(days).year - R.startDate.year + 1;
+export const realTimeText = days => playTimeText(Math.round(days * R.clock.msPerDay / 300000) * 300000).replace(/^(\d+) h 00$/, '$1 h'); // à 5 min près
+export const realtimeLengthLabel = short => short ? `Courte · ${yearsOfGame(R.gameDays.short)} ans` : `${yearsOfGame(R.gameDays.normal)} ans`;
 export function realtimeLengthText(short) {
   return short
-    ? `Partie courte : 7 ans, fin le ${formatDate(R.gameDays.short)} (environ 1 h 25 de jeu). Les dirigeants se pressent plus tôt.`
-    : `Partie complète : 15 ans, du ${formatDate(1)} au ${formatDate(R.gameDays.normal)} (environ 3 h de jeu).`;
+    ? `Partie courte : ${yearsOfGame(R.gameDays.short)} ans, fin le ${formatDate(R.gameDays.short)} (environ ${realTimeText(R.gameDays.short)} de jeu). Les dirigeants se pressent plus tôt.`
+    : `Partie complète : ${yearsOfGame(R.gameDays.normal)} ans au plus, du ${formatDate(1)} au ${formatDate(R.gameDays.normal)} (environ ${realTimeText(R.gameDays.normal)} de jeu). On gagne avant : conquête du monde, ou victoire en alliance.`;
 }
 /** Comment les points sont comptés (écran 🏆 et écran de fin). */
 export const RANKING_RULE = `${K.province} points par province, +${K.capital} par capitale tenue, 1 point par ${K.troopGoldPerPoint} or de troupes, 1 par ${K.treasuryGoldPerPoint} or de trésor, 1 par ${K.noFamineDaysPerPoint} jours sans famine.`;
@@ -53,7 +57,7 @@ ${r.eliminated ? '' : open ? detailHtml(r) : '<p class="rank-secret">Détail con
   }).join('');
   const when = snapshot ? `Classement du ${formatDate(snapshot.day)} · mis à jour tous les ${K.refreshEveryDays} jours${nextDay ? ` (prochain : ${formatDate(nextDay)})` : ''}.` : '';
   return `<p class="rank-when">${esc(when)}</p><ol class="rank-list">${rows}</ol><p class="rank-rule">${esc(RANKING_RULE)} Égalité : provinces, puis capitales. Une nation éliminée a 0 point.</p>\
-<p class="rank-rule">${gameDays ? `Au ${formatDate(gameDays)}, le premier du classement gagne la partie` : 'À la fin du temps, le premier du classement gagne la partie'} (sauf conquête du monde avant : les cinq capitales, ou la dernière nation debout).</p>`;
+<p class="rank-rule">${gameDays ? `Au ${formatDate(gameDays)}, le premier du classement gagne la partie` : 'À la fin du temps, le premier du classement gagne la partie'} (sauf conquête du monde avant : les cinq capitales, ou la dernière nation debout ; ou victoire en alliance : il ne reste que vous et vos alliés).</p>`;
 }
 /** Fenêtre de paix générale (§9.1, fin n° 4) : la question et ce que donnerait « Terminer » (avant les boutons). */
 export function peaceOfferHtml(snapshot, { me, nations, peaceDays = R.end.peaceDays }) {
@@ -68,10 +72,42 @@ export function peaceRankingHtml(snapshot, { me, nations }) {
   const nat = id => nations.find(n => n.id === id)?.short || id;
   return `<ol class="rank-list compact">${(snapshot?.rows || []).filter(r => !r.eliminated).map(r => `<li class="rank-row${r.nationId === me ? ' me' : ''}"><div class="rank-line"><span class="rank-pos">${r.rank}</span><b class="rank-name">${esc(nat(r.nationId))}</b><span class="rank-score">${pointsText(r.score)}</span></div></li>`).join('')}</ol>`;
 }
+/**
+ * V17.20 — Fenêtre de victoire en alliance (cahier V17.20 §2) : « Félicitations ! Vous et votre allié êtes les derniers
+ * survivants. » (au pluriel avec plusieurs alliés), les alliés nommés, ce que fait chaque bouton.
+ */
+export function allianceVictoryTitle(allies = []) {
+  return allies.length > 1 ? 'Félicitations ! Vous et vos alliés êtes les derniers survivants.' : 'Félicitations ! Vous et votre allié êtes les derniers survivants.';
+}
+export function allianceVictoryHtml(allies = [], { name = id => id, days = R.end.allianceDays } = {}) {
+  const list = allies.map(id => `<b>${esc(name(id))}</b>`), who = list.length > 1 ? `${list.slice(0, -1).join(', ')} et ${list.at(-1)}` : list[0] || '';
+  return `<p>Il ne reste en jeu que vous et ${allies.length > 1 ? 'vos alliés' : 'votre allié'} ${who}, sans guerre entre vous depuis ${days} jours.</p>\
+<p class="peace-verdict">🏆 Terminer : la partie s’arrête sur une <b>victoire en alliance</b>, qui compte comme une victoire.</p>\
+<p class="rank-rule">⚔️ Continuer : la partie reprend, pour viser la victoire totale (titre « Maître d’Arken »). Cette question ne reviendra que si la situation change puis se reforme.</p>`;
+}
+/**
+ * V17.20 — Bilan de fin (cahier V17.20 §4) : comment la partie s'est terminée, en une ligne, avec l'année de fin — ce que les
+ * bêta-testeurs envoient en capture. `id` : 'total' (victoire totale du joueur), 'alliance', 'defeat' (éliminé, ou une IA a
+ * conquis le monde), 'clock' (fin au chrono), 'peace' (paix générale, ancienne partie).
+ */
+export function endVerdict(go, { me } = {}) {
+  const year = dateOfDay(go.day).year, won = go.winnerId === me && go.reason !== 'player-eliminated';
+  const conquest = go.reason === 'capitals' || go.reason === 'last-nation';
+  if (conquest && won) return { id: 'total', icon: '👑', label: 'Victoire totale', year };
+  if (go.reason === 'alliance') return { id: 'alliance', icon: '🤝', label: 'Victoire en alliance', year };
+  if (go.reason === 'player-eliminated' || conquest) return { id: 'defeat', icon: '💀', label: 'Défaite', year };
+  if (go.reason === 'peace') return { id: 'peace', icon: '🕊️', label: won ? 'Paix générale, en tête' : 'Paix générale', year };
+  return { id: 'clock', icon: '⏳', label: won ? 'Fin au chrono, en tête du classement' : 'Fin au chrono', year };
+}
+export function endVerdictHtml(go, { me } = {}) {
+  const v = endVerdict(go, { me });
+  return `<p class="end-verdict" data-verdict="${v.id}"><span aria-hidden="true">${v.icon}</span> <b>${esc(v.label)}</b> · fin en ${v.year} (${esc(elapsedText(go.day))} de jeu)</p>`;
+}
 /** Raison de la fin, en clair (écran de fin du temps réel). */
 export function realtimeEndWhy(go, { me, name }) {
   const w = name(go.winnerId);
   switch (go.reason) {
+    case 'alliance': { const a = (go.allies || []).map(name); return `Il ne reste que ${name(me)} et ${a.length > 1 ? 'ses alliés' : 'son allié'}${a.length ? ` ${a.length > 1 ? `${a.slice(0, -1).join(', ')} et ${a.at(-1)}` : a[0]}` : ''} : victoire en alliance.`; }
     case 'capitals': return `${w} tient les cinq capitales : conquête du monde.`;
     case 'last-nation': return `${w} est la dernière nation debout : conquête du monde.`;
     case 'player-eliminated': return `${name(me)} n’a plus aucune province.`;
@@ -79,7 +115,7 @@ export function realtimeEndWhy(go, { me, name }) {
     default: return `Le temps est écoulé : nous sommes le ${formatDate(go.day)}. Le classement à points désigne le vainqueur.`;
   }
 }
-export const realtimeEndKicker = go => `${formatDate(go.day).toUpperCase()} · ${({ capitals: 'CONQUÊTE DU MONDE', 'last-nation': 'CONQUÊTE DU MONDE', 'player-eliminated': 'NATION ÉLIMINÉE', peace: 'PAIX GÉNÉRALE' })[go.reason] || 'FIN DE LA PARTIE'}`;
+export const realtimeEndKicker = go => `${formatDate(go.day).toUpperCase()} · ${({ capitals: 'CONQUÊTE DU MONDE', 'last-nation': 'CONQUÊTE DU MONDE', 'player-eliminated': 'NATION ÉLIMINÉE', peace: 'PAIX GÉNÉRALE', alliance: 'VICTOIRE EN ALLIANCE' })[go.reason] || 'FIN DE LA PARTIE'}`;
 /** Bloc « durée » de l'écran de fin : dates, durée en jeu, temps réellement joué. */
 export function endDurationHtml(go, playMs) {
   const span = elapsedText(go.day);

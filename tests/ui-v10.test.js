@@ -151,5 +151,5 @@ test('V13.2 : aide « maritime » courte et juste (anneau, point de port, 40 jou
   assert.match(text, /85 %/);
   // Retour de Jack : plus de pavé illisible.
   for (const x of TUTORIAL_GUIDE) assert.ok(x.text.length <= 280, `${x.id} : ${x.text.length} caractères`);
-  assert.ok(TUTORIAL_GUIDE.some(x => x.id === 'endgame' && /15 ans \(fin le 31 décembre 2041\)/.test(x.text))); // V17.9 : temps réel
+  assert.ok(TUTORIAL_GUIDE.some(x => x.id === 'endgame' && /20 ans \(fin le 31 décembre 2046\)/.test(x.text))); // V17.9 : temps réel ; V17.20 : 20 ans
 });

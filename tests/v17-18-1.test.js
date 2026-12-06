@@ -195,7 +195,7 @@ test('V17.18.1 : textes d’itinéraire cohérents (repart le jour même) ; « �
 });
 
 test('V17.18.1 : version 17.18.1, cahier et retours de bêta à jour', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '17.19.0');
+  assert.equal(JSON.parse(read('package.json')).version, '17.20.0');
   assert.match(read('docs/V17-cahier-des-charges.md'), /## V17\.18\.1 — voile noir, ordres fiables, navires qui restent au port/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /trois bugs urgents \(traités en V17\.18\.1\)/);
 });
