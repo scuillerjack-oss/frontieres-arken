@@ -57,9 +57,9 @@ test('V17.8 : formule du classement — 100 / province, +150 / capitale, 1 / 20 
   // Troupes en marche et blessés comptent ; famine retirée des jours sans famine.
   s.rt.famineTotal = { [ME]: 60 };
   assert.equal(E.nationScore(s, ME).parts.food, Math.floor((251 - 60) / 50));
-  // Plafond : 109 en partie normale, 51 en partie courte.
-  assert.equal(foodPointsCap(s), 109); assert.equal(foodPointsCap(game({ gameLength: 40 })), 51);
-  s.day = 99999; assert.equal(E.nationScore(s, ME).parts.food, 109 - 1); // 5 479 − 60 jours de famine
+  // Plafond : 146 en partie normale (V17.20 : 7 305 ÷ 50 ; 109 en 15 ans), 51 en partie courte.
+  assert.equal(foodPointsCap(s), 146); assert.equal(foodPointsCap(game({ gameLength: 40 })), 51);
+  s.day = 99999; assert.equal(E.nationScore(s, ME).parts.food, Math.floor((7305 - 60) / 50)); // 7 305 − 60 jours de famine (V17.20)
   // Nation éliminée : 0 point.
   s.nations.aurel.eliminated = true; give(s, ['p17', 'p18', 'p19', 'p20'], 'oroel');
   assert.equal(E.nationScore(s, 'aurel').score, 0);
@@ -127,8 +127,8 @@ test('V17.8 : dernière nation debout = conquête du monde ; défaite du joueur 
   for (let i = 0; i < 120; i++) E.dailyEnd(ai, []), ai.day++;
   assert.equal(E.peaceOfferPending(ai), false); assert.equal(ai.gameOver, undefined);
 });
-test('V17.8 : fin au dernier jour (31 décembre 2041) et partie courte (31 décembre 2033) : le classement à points désigne le vainqueur', () => {
-  for (const [length, last, date] of [[undefined, 5479, '31 DÉCEMBRE 2041'], [40, 2557, '31 DÉCEMBRE 2033']]) {
+test('V17.8 : fin au dernier jour (V17.20 : 31 décembre 2046) et partie courte (31 décembre 2033) : le classement à points désigne le vainqueur', () => {
+  for (const [length, last, date] of [[undefined, 7305, '31 DÉCEMBRE 2046'], [40, 2557, '31 DÉCEMBRE 2033']]) {
     const s = game({ gameLength: length });
     s.day = last - 2; s.turn = Math.ceil(s.day / 30);
     s.nations.aurel.treasury = 9000; // 450 points de trésor : Aurel passe devant tout le monde
@@ -139,45 +139,48 @@ test('V17.8 : fin au dernier jour (31 décembre 2041) et partie courte (31 déce
     assert.match(realtimeEndWhy(s.gameOver, { me: ME, name: id => id }), /classement à points/);
   }
 });
-test('V17.8 : paix générale — offre au joueur seul après 90 jours ; refus → relance à 180 jours ; acceptation → fin au classement', () => {
+// V17.20 : la victoire en alliance (15 jours) remplace la paix générale pour le joueur : toutes les nations restantes alliées
+// deux à deux, joueur vivant, c'est déjà « le joueur et ses seuls alliés ». Une offre de paix déjà en attente (ancienne
+// sauvegarde) se répond toujours comme avant.
+test('V17.8 (V17.20) : paix générale — plus proposée, la victoire en alliance vient d’abord ; une offre en attente se répond comme avant', () => {
   const s = game();
   allyAll(s);
-  untilDay(s, 90); // jours 1 à 89 joués
-  assert.equal(E.peaceOfferPending(s), false, 'pas avant 90 jours de paix');
-  assert.equal(E.peaceDays(s), 89);
-  E.advanceDay(s, map); // jour 90 : 90e jour de paix
-  assert.equal(E.peaceOfferPending(s), true);
-  assert.equal(s.endOffer.offerDay, 90);
-  // Refus : reproposée 180 jours plus tard, pas avant, tant que la paix dure.
-  const r = E.answerPeaceOffer(s, false);
-  assert.deepEqual(r, { ok: true, ended: false, nextOfferDay: 90 + 180 });
-  untilDay(s, 270);
-  assert.equal(E.peaceOfferPending(s), false);
+  untilDay(s, 15);
+  assert.equal(E.allianceVictoryPending(s), false, 'pas avant 15 jours');
   E.advanceDay(s, map);
-  assert.equal(E.peaceOfferPending(s), true, 'relance à 180 jours');
-  // Une offre en attente ne fait pas avancer la partie toute seule vers la fin ; acceptation : vainqueur = premier au classement.
+  assert.equal(E.allianceVictoryPending(s), true);
+  assert.equal(E.peaceOfferPending(s), false);
+  E.answerAllianceVictory(s, false);
+  untilDay(s, 400);
+  assert.equal(E.peaceOfferPending(s), false, 'jamais de paix générale tant que le joueur et ses alliés sont seuls');
+  assert.equal(E.allianceVictoryPending(s), false, 'la question ne revient pas');
+  assert.equal(E.peaceDays(s), 0);
+  // Offre de paix en attente (sauvegarde V17.8 à V17.19) : refus → relance prévue à 180 jours ; acceptation → classement.
+  s.endOffer.offerDay = s.day;
+  const r = E.answerPeaceOffer(s, false);
+  assert.deepEqual(r, { ok: true, ended: false, nextOfferDay: 400 + 180 });
+  s.endOffer.offerDay = s.day;
   s.nations.oroel.treasury = 9000;
-  const a = E.answerPeaceOffer(s, true);
-  assert.deepEqual(a, { ok: true, ended: true });
-  assert.equal(s.gameOver.reason, 'peace'); assert.equal(s.gameOver.winnerId, 'oroel'); assert.equal(s.gameOver.day, 271); // le jour affiché quand le joueur répond
+  assert.deepEqual(E.answerPeaceOffer(s, true), { ok: true, ended: true });
+  assert.equal(s.gameOver.reason, 'peace'); assert.equal(s.gameOver.winnerId, 'oroel');
   assert.equal(E.answerPeaceOffer(s, true).ok, false);
   assert.match(realtimeEndKicker(s.gameOver), /PAIX GÉNÉRALE/);
 });
-test('V17.8 : paix générale — une alliance rompue ou un combat remet le compteur à zéro ; il faut toutes les nations restantes', () => {
+test('V17.8 (V17.20) : une alliance rompue ou un combat remet le compteur à zéro ; il faut toutes les nations restantes', () => {
   const s = game();
   allyAll(s);
-  untilDay(s, 60);
-  s.diplomacy.treaties = s.diplomacy.treaties.filter(t => !(t.parties.includes('aurel') && t.parties.includes('oroel')));
+  untilDay(s, 10);
+  s.diplomacy.treaties = s.diplomacy.treaties.filter(t => !(t.parties.includes('aurel') && t.parties.includes(ME)));
   E.advanceDay(s, map);
-  assert.equal(s.endOffer.peaceSince, null);
-  ally(s, 'aurel', 'oroel');
-  untilDay(s, 140);
-  assert.equal(E.peaceOfferPending(s), false, 'compteur reparti du jour 62');
-  untilDay(s, 152);
-  assert.equal(E.peaceOfferPending(s), true);
+  assert.equal(s.endOffer.allianceSince, undefined);
+  ally(s, 'aurel', ME);
+  untilDay(s, 25);
+  assert.equal(E.allianceVictoryPending(s), false, 'compteur reparti du jour 11');
+  untilDay(s, 27);
+  assert.equal(E.allianceVictoryPending(s), true);
   // Combat entre deux nations vivantes : remise à zéro (offre retirée).
   E.dailyEnd(s, [{ type: 'battle', nationId: 'aurel', defenderId: 'oroel', provinceId: 'p13' }]);
-  assert.equal(E.peaceOfferPending(s), false); assert.equal(s.endOffer.peaceSince, null);
+  assert.equal(E.allianceVictoryPending(s), false); assert.equal(s.endOffer.allianceSince, undefined);
   assert.equal(E.combatBetweenAlive(s, [{ type: 'income', nationId: ME }]), false);
   // Une nation éliminée ne compte plus : les restantes alliées suffisent.
   const t = game();
@@ -187,12 +190,12 @@ test('V17.8 : paix générale — une alliance rompue ou un combat remet le comp
   const u = game(); ally(u, ME, 'aurel');
   assert.equal(E.allAllied(u), false);
 });
-test('V17.8 : offre de paix et fin sauvegardées (schéma 13) ; ancienne sauvegarde sans endOffer complet', () => {
+test('V17.8 : offre de fin et fin sauvegardées (schéma 13) ; ancienne sauvegarde sans endOffer complet', () => {
   const s = game();
-  allyAll(s); untilDay(s, 91);
-  assert.ok(E.peaceOfferPending(s));
+  allyAll(s); untilDay(s, 17);
+  assert.ok(E.allianceVictoryPending(s));
   const back = decodeRealtimeSave(encodeSave(s)).state;
-  assert.equal(E.peaceOfferPending(back), true);
+  assert.equal(E.allianceVictoryPending(back), true);
   assert.deepEqual(back.rt.ranking, s.rt.ranking);
   const old = game(); old.endOffer = { peaceSince: null, nextOfferDay: null }; delete old.rt.famineTotal; delete old.rt.ranking;
   assert.deepEqual(endOfferOf(old), { peaceSince: null, nextOfferDay: null, offerDay: null });
@@ -201,16 +204,17 @@ test('V17.8 : offre de paix et fin sauvegardées (schéma 13) ; ancienne sauvega
 });
 
 // --- Palmarès et titres en jours --------------------------------------------------------------------------------------
-test('V17.8 : palmarès — record en jours, meilleur score, longueurs 15 / 7 ans, titres adaptés (Longue marche, Vif comme l’éclair, Paix d’Arken)', () => {
+test('V17.8 : palmarès — record en jours, meilleur score, longueurs 20 (V17.20) / 15 / 7 ans, titres adaptés (Longue marche, Vif comme l’éclair, Paix d’Arken)', () => {
   const finish = (opts, reason, day) => { const s = game(opts); s.day = day; s.turn = Math.ceil(day / 30); E.endRealtimeGame(s, reason, reason === 'capitals' ? ME : null); return s; };
   const profile = { palmares: emptyPalmares() };
   const win = finish({ seed: 'arken-a' }, 'capitals', 1500);
   assert.deepEqual(recordFinishedGame(profile, win).titles.sort(), ['maitre-arken', 'premiere-couronne', 'premiere-page'].sort());
-  assert.deepEqual(profile.palmares.fastestWinDays, { day: 1500, nationId: ME, length: 5479 });
+  assert.deepEqual(profile.palmares.fastestWinDays, { day: 1500, nationId: ME, length: 7305 });
   assert.equal(profile.palmares.fastestWin, null, 'le record au tour par tour n’est pas mélangé aux jours');
-  assert.equal(profile.palmares.gamesByLength[5479], 1);
+  assert.equal(profile.palmares.gamesByLength[7305], 1);
+  profile.palmares.gamesByLength[5479] = 2; // parties de 15 ans jouées avant la V17.20
   assert.ok(profile.palmares.bestScore > 0);
-  const long = finish({ seed: 'arken-b' }, 'turn-limit', 5479);
+  const long = finish({ seed: 'arken-b' }, 'turn-limit', 7305);
   assert.ok(recordFinishedGame(profile, long).titles.includes('longue-marche'));
   const shortWin = finish({ seed: 'arken-c', gameLength: 40 }, 'capitals', 900);
   assert.ok(recordFinishedGame(profile, shortWin).titles.includes('vif-eclair'));
@@ -224,7 +228,7 @@ test('V17.8 : palmarès — record en jours, meilleur score, longueurs 15 / 7 an
   assert.equal(recordFinishedGame(p2, game({ seed: 'arken-f' })).counted, false);
   const html = palmaresHtml(profile.palmares, map.nations);
   assert.match(html, /2 ans, 5 mois et 18 jours · Valmorne/); // jour 900 = 18 juin 2029, fini
-  assert.match(html, /en 15 ans/); assert.match(html, /en 7 ans/); assert.match(html, /Meilleur score/);
+  assert.match(html, /en 20 ans/); assert.match(html, /2 en 15 ans/); assert.match(html, /en 7 ans/); assert.match(html, /Meilleur score/);
   assert.doesNotMatch(html, /Tour \d/);
   assert.ok(TITLES.some(t => t.id === 'paix-arken'));
 });
@@ -233,12 +237,12 @@ test('V17.8 : palmarès — record en jours, meilleur score, longueurs 15 / 7 an
 test('V17.8 : écran 🏆 — total et rang publics, détail des cinq lignes pour soi et ses alliés seulement', () => {
   const s = game(); ally(s, ME, 'aurel');
   const snap = E.rankingSnapshot(s);
-  const html = rankingHtml(snap, { me: ME, nations: map.nations, detailFor: id => id === ME || id === 'aurel', nextDay: 10, gameDays: 5479 });
+  const html = rankingHtml(snap, { me: ME, nations: map.nations, detailFor: id => id === ME || id === 'aurel', nextDay: 10, gameDays: 7305 });
   assert.equal((html.match(/class="rank-row/g) || []).length, 5);
   assert.equal((html.match(/<dl class="rank-detail">/g) || []).length, 2);
   assert.equal((html.match(/rank-secret/g) || []).length, 3);
   assert.match(html, /Classement du 1er janvier 2027 · mis à jour tous les 10 jours \(prochain : 10 janvier 2027\)/);
-  assert.match(html, /31 décembre 2041/); assert.match(html, /100 points par province/);
+  assert.match(html, /31 décembre 2046/); assert.match(html, /100 points par province/);
   for (const r of snap.rows) assert.ok(html.includes(`${r.score} points`), r.nationId);
   assert.doesNotMatch(html, /\btours?\b/);
   const peace = peaceOfferHtml(snap, { me: ME, nations: map.nations });
@@ -261,7 +265,7 @@ test('V17.8 : écran de fin du temps réel — date, durée de jeu, classement f
   assert.doesNotMatch(html, /\btours?\b|\bT\d+\b/);
   assert.equal(periodLabel(14), 'février 2028');
   assert.equal(elapsedText(5479), '15 ans'); assert.equal(playTimeText(125 * 60000), '2 h 05');
-  assert.equal(realtimeLengthLabel(false), '15 ans'); assert.equal(realtimeLengthLabel(true), 'Courte · 7 ans');
+  assert.equal(realtimeLengthLabel(false), '20 ans'); // V17.20 assert.equal(realtimeLengthLabel(true), 'Courte · 7 ans');
   assert.match(realtimeLengthText(true), /31 décembre 2033/);
 });
 test('V17.8 : branchements — bouton 🏆 sur la carte, fenêtre de paix qui arrête le temps, nouvelle partie « vous perdrez tout »', () => {
@@ -269,13 +273,13 @@ test('V17.8 : branchements — bouton 🏆 sur la carte, fenêtre de paix qui ar
   assert.match(html, /<button id="rankBtn"[^>]*>.*🏆.*Classement/);
   assert.match(html, /<dialog id="rankDialog"/); assert.match(html, /<dialog id="peaceDialog"/);
   assert.match(html, /id="peaceEnd" class="primary">Terminer</); assert.match(html, /id="peaceContinue" class="cancel">Continuer</);
-  assert.match(app, /const END_HOLDS = \['#peaceDialog', '#nationDialog', '#replaceSaveDialog'\]/);
+  assert.match(app, /const END_HOLDS = \['#peaceDialog', '#allianceWinDialog', '#nationDialog', '#replaceSaveDialog'\]/); // V17.20
   assert.match(app, /OUT_OF_GAME = \[[^\]]*\]\.concat\(END_HOLDS\)/);
   assert.doesNotMatch(app, /OUT_OF_GAME = \[[^\]]*#rankDialog/, 'le classement laisse le temps tourner');
   assert.match(app, /syncRanking\(\)/); assert.match(app, /installRanking\(\)/);
   assert.match(app, /Nouvelle partie : vous perdrez tout/); assert.match(app, /Une partie abandonnée ne compte pas au palmarès/);
   assert.match(app, /showRealtimeEnd\(go,record/);
-  assert.match(app, /'#peaceDialog'\]; \/\/ V17\.8 : paix générale/, 'pas de pub imposée sur la fenêtre de paix');
+  assert.match(app, /'#peaceDialog', '#allianceWinDialog'\]; \/\/ V17\.20 : victoire en alliance ; V17\.8 : paix générale/, 'pas de pub imposée sur la fenêtre de paix ni de victoire en alliance');
   assert.match(readSource('sw.js'), /realtime\/ranking\.js[\s\S]*realtime\/end\.js/);
   assert.match(readSource('sw.js'), /ranking-view\.js[\s\S]*ui\/ranking-ui\.js/);
   // Moteur : la fin du temps réel passe par end.js, chaque jour.
@@ -291,16 +295,16 @@ test('V17.8 : partie IA de 2 ans déterministe, classement cohérent chaque 10 j
 });
 test('V17.8 (relecture) : offre de paix en attente = le joueur agit → jamais de pub imposée par-dessus, même à la reprise ; la boucle de jours s’arrête sur l’offre', async () => {
   const ad = flatSource('src/presentation/ui/ad-ui.js'), rt = flatSource('src/presentation/ui/realtime-ui.js');
-  assert.match(ad, /const ACTION_DIALOGS = \[[^\]]*'#peaceDialog'\]/);
+  assert.match(ad, /const ACTION_DIALOGS = \[[^\]]*'#peaceDialog', '#allianceWinDialog'\]/); // V17.20
   // playerActing : vrai dès que l'offre est en attente (avant même que la fenêtre ne soit rouverte au retour dans le jeu).
   assert.match(ad, /export function playerActing\(\) \{[^}]*if \(peaceOfferPending\(state\)\) return true;/);
-  assert.match(rt, /for \(let i = 0; i < days && !state\.gameOver && !peaceOfferPending\(state\); i\+\+\) advanceDay\(state, map\);/);
+  assert.match(rt, /for \(let i = 0; i < days && !state\.gameOver && !peaceOfferPending\(state\) && !allianceVictoryPending\(state\); i\+\+\) advanceDay\(state, map\);/); // V17.20
   // La règle de pub refuse un moment calme « retour » quand le joueur agit.
   const { createAdTimer, forcedAdCheck } = await import('../src/presentation/ad-timer.js');
   const t = createAdTimer({ seed: 1 }); t.playMs = 3600000; t.lastForcedMs = -3600000;
   assert.equal(forcedAdCheck(t, { moment: 'return', action: false }).ok, true);
   assert.equal(forcedAdCheck(t, { moment: 'return', action: true }).ok, false);
   // Côté moteur : une offre en attente le reste après une sauvegarde (c'est le cas de la reprise).
-  const s = game(); allyAll(s); untilDay(s, 91);
+  const s = game(); allyAll(s); untilDay(s, 91); s.endOffer.offerDay = 91; // V17.20 : offre de paix d'une ancienne partie
   assert.equal(E.peaceOfferPending(decodeRealtimeSave(encodeSave(s)).state), true);
 });

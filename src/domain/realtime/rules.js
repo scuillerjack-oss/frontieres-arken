@@ -19,10 +19,14 @@ export const REALTIME_RULES = freezeDeep({
   },
   // §1.2 Date : jour 1 = 1er janvier 2027 (une seule constante à décaler si la sortie glisse)
   startDate: Object.freeze({ year: 2027, month: 1, day: 1 }),
-  // §1.3 Durée : 15 ans (fin le 31/12/2041) ; partie courte 7 ans (fin le 31/12/2033)
-  gameDays: { normal: 5479, short: 2557 },
-  // Longueur en périodes de 30 jours (gameLengthOf d'une partie temps réel : scaleTurn étire les seuils de phase)
-  gamePeriods: { normal: 183, short: 86 },
+  // §1.3 Durée : V17.20 (Jack, 02/12/2026 : « une partie doit finir parce qu'on a gagné ou perdu ; le chrono n'est qu'un
+  // garde-fou ») 20 ans, fin le 31/12/2046 (avant : 15 ans, 5 479 jours, fin le 31/12/2041) ; partie courte 7 ans (31/12/2033).
+  gameDays: { normal: 7305, short: 2557 },
+  // Longueur en périodes de 30 jours (gameLengthOf d'une partie temps réel)
+  gamePeriods: { normal: 244, short: 86 },
+  // V17.20 : longueur de RÉFÉRENCE des seuils de phase de l'IA (scaleTurn : fin de partie de l'IA, coalition…) — celle des
+  // parties de 15 ans : allonger le chrono ne retarde pas l'IA (les 15 premières années se jouent comme en V17.19).
+  phasePeriods: { normal: 183, short: 86 },
   // Alertes de fin (§1.3) : en années / mois avant la fin (date calculée par clock.js)
   endAlerts: { normal: [{ id: 'year', months: 12 }, { id: 'month', days: 30 }], short: [{ id: 'half-year', months: 6 }, { id: 'month', days: 30 }] },
   // §2 Conversion
@@ -136,7 +140,10 @@ export const REALTIME_RULES = freezeDeep({
       // frappe de l'intérieur si ses troupes prendraient la province (garnison × plantMargin) et
       // s'il peut tenir la guerre ensuite (marque à moins de plantStrength fois sa force, ou déjà en guerre ailleurs).
       traitre: { opportunityChance: .2, opportunityRatio: .8, courtChance: .7, courtFromPeriod: [3, 7], busyRatio: .85, calmRatio: .6, maxAllies: 3, restPeriods: [6, 15], peacePeriods: 3,
-        plant: true, plantAfterPeriods: 2, plantShare: .4, plantWaitDays: [20, 50], plantMargin: .8, plantMaxUnits: 400, plantExposure: .35, plantStrength: .9, courtCharm: 10, distrustPeriods: 12 },
+        plant: true, plantAfterPeriods: 2, plantShare: .4, plantWaitDays: [20, 50], plantMargin: .8, plantMaxUnits: 400, plantExposure: .35, plantStrength: .9, courtCharm: 10, distrustPeriods: 12,
+        // V17.20 : dernier coup — le joueur et ses seuls alliés restent, la victoire en alliance approche (15 jours) : le
+        // Traître allié du joueur rompt et lui déclare la guerre si le joueur ne pèse pas plus que lastStrikeRatio × sa force.
+        lastStrikeRatio: 1 },
       // V17.9b : le Bâtisseur recrute moins en paix (85 % des fenêtres sautées) et garde 60 or (il gagnait 1 partie sur 3).
       // V17.17 (Jack : face à une nation extrêmement dangereuse, il peut s'allier, par exemple avec le Héros, pour la contrer) :
       // dangerProvinces : provinces tenues qui font une nation « extrêmement dangereuse » ; dangerChance : chance par période de
@@ -154,7 +161,9 @@ export const REALTIME_RULES = freezeDeep({
   vision: { growthAtEnd: 1, referenceDays: 5479 },
   // §9 Fin de partie et classement (V17.8)
   ranking: { province: 100, capital: 150, troopGoldPerPoint: 20, treasuryGoldPerPoint: 20, noFamineDaysPerPoint: 50, refreshEveryDays: 10 },
-  end: { peaceDays: 90, reofferDays: 180 },
+  // V17.20 : `allianceDays` = jours sans guerre ni combat entre survivants (le joueur et ses seuls alliés) avant la
+  // victoire en alliance (cahier V17.20 §2).
+  end: { peaceDays: 90, reofferDays: 180, allianceDays: 15 },
   // V17.16.1 (retour de bêta du 30/11/2026 : « l'aide arrive puis repart aussitôt » ; Jack, 21 h 02 : verrou symétrique) :
   // toute aide envoyée chez un allié (IA → joueur, joueur → IA, IA → IA) y reste bloquée `days` jours ; chaque nouvelle
   // arrivée relance le compte. Fin du verrou : l'aide d'une IA rentre seule (prolongée de `extendDays` tant que dure la guerre

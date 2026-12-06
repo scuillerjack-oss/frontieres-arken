@@ -467,8 +467,8 @@ test('V17.18 relecture (bug) : un ordre ⚑ qui attend son jour de départ ne re
   assert.equal(E.hasDueOrders(s), true, 'le jour venu, l’ordre part');
 });
 
-test('V17.18 : version 17.18.0 (V17.18.1 : 17.18.1, V17.19 : 17.19.0)', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '17.19.0');
+test('V17.18 : version 17.18.0 (V17.18.1 : 17.18.1, V17.19 : 17.19.0, V17.20 : 17.20.0)', () => {
+  assert.equal(JSON.parse(read('package.json')).version, '17.20.0');
   assert.match(read('docs/V17-cahier-des-charges.md'), /## V17\.18 — rediriger les troupes en déplacement/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 7 h 44 — rediriger les troupes \(traité en V17\.18\)/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 8 h 02/);

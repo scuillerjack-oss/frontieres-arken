@@ -32,7 +32,8 @@ const until = (s, cond, max = 400) => { let n = 0; while (!cond() && n < max) { 
 test('V17.1 : RULES.realtime porte les valeurs du cahier (lecture seule)', () => {
   assert.equal(R.clock.msPerDay, 1000); assert.equal(R.clock.fastMsPerDay, 500); assert.equal(R.clock.maxDaysPerTick, 4); // V17.15 : 2 s → 1 s, ×2 = 0,5 s
   assert.deepEqual(R.startDate, { year: 2027, month: 1, day: 1 });
-  assert.deepEqual(R.gameDays, { normal: 5479, short: 2557 }); assert.deepEqual(R.gamePeriods, { normal: 183, short: 86 });
+  // V17.20 : 20 ans (7 305 jours, 244 périodes) ; seuils de phase de l'IA gardés à 15 ans (183 périodes).
+  assert.deepEqual(R.gameDays, { normal: 7305, short: 2557 }); assert.deepEqual(R.gamePeriods, { normal: 244, short: 86 }); assert.deepEqual(R.phasePeriods, { normal: 183, short: 86 });
   assert.equal(R.daysPerPeriod, 30); assert.equal(R.incomeDays, 50); // V17.9b : 50 jours (avant 60), +20 % de revenus
   assert.deepEqual(R.durations.units, { infantry: 30, cavalry: 30, armor: 60, artillery: 60, warship: 90 });
   assert.deepEqual(R.durations.buildings, { bank: 90, factory: 90, port: 90, fort: 60, farm: 60 });
@@ -44,36 +45,38 @@ test('V17.1 : RULES.realtime porte les valeurs du cahier (lecture seule)', () =>
   assert.equal(R.battle.assaults, 3); assert.equal(R.battle.assaultEveryDays, 3);
   assert.equal(R.ai.decisionEveryDays, 10); assert.equal(R.ai.offsetDays, 2);
   assert.deepEqual(R.ranking, { province: 100, capital: 150, troopGoldPerPoint: 20, treasuryGoldPerPoint: 20, noFamineDaysPerPoint: 50, refreshEveryDays: 10 });
-  assert.deepEqual(R.end, { peaceDays: 90, reofferDays: 180 });
+  assert.deepEqual(R.end, { peaceDays: 90, reofferDays: 180, allianceDays: 15 }); // V17.20 : victoire en alliance
   assert.equal(R.save.schema, 13); assert.equal(REALTIME_SCHEMA_VERSION, 13);
   assert.ok(Object.isFrozen(R) && Object.isFrozen(R.durations.units), 'les équipes suivantes ne font que lire');
 });
 
 // --- Horloge et dates -------------------------------------------------------------------------------------------------
-test('V17.1 : jour 1 = 1er janvier 2027, fin le 31 décembre 2041 (jour 5 479), partie courte le 31 décembre 2033 (2 557)', () => {
+test('V17.1 : jour 1 = 1er janvier 2027, fin le 31 décembre 2046 (jour 7 305, V17.20 ; 2041 avant), partie courte le 31 décembre 2033 (2 557)', () => {
   assert.deepEqual(E.dateOfDay(1), { year: 2027, month: 1, day: 1 });
   assert.equal(E.formatDate(1), '1er janvier 2027'); assert.equal(E.formatShortDate(1), '01/01/2027');
   assert.equal(E.dayOfDate(2041, 12, 31), 5479); assert.equal(E.formatDate(5479), '31 décembre 2041');
   assert.equal(E.dayOfDate(2033, 12, 31), 2557);
-  assert.equal(E.gameDaysOf(game()), 5479); assert.equal(E.gameDaysOf(game({ gameLength: 40 })), 2557);
+  assert.equal(E.dayOfDate(2046, 12, 31), 7305); assert.equal(E.formatDate(7305), '31 décembre 2046');
+  assert.equal(E.gameDaysOf(game()), 7305); assert.equal(E.gameDaysOf(game({ gameLength: 40 })), 2557);
   assert.equal(E.formatDate(E.dayOfDate(2029, 3, 14)), '14 mars 2029'); assert.equal(E.formatShortDate(E.dayOfDate(2029, 3, 14)), '14/03/2029');
 });
 test('V17.1 : calendrier réel, années bissextiles comprises (2028, 2032, 2036, 2040), aller-retour jour ↔ date sur toute la partie', () => {
   for (const y of [2028, 2032, 2036, 2040]) assert.equal(E.dayOfDate(y, 3, 1) - E.dayOfDate(y, 2, 28), 2, `29 février ${y}`);
   for (const y of [2027, 2029, 2030, 2031, 2041]) assert.equal(E.dayOfDate(y, 3, 1) - E.dayOfDate(y, 2, 28), 1, `pas de 29 février ${y}`);
   assert.equal(E.dayOfDate(2028, 1, 1) - E.dayOfDate(2027, 1, 1), 365); assert.equal(E.dayOfDate(2029, 1, 1) - E.dayOfDate(2028, 1, 1), 366);
-  for (let d = 1; d <= 5479; d++) { const x = E.dateOfDay(d); assert.equal(E.dayOfDate(x.year, x.month, x.day), d); }
+  for (let d = 1; d <= 7305; d++) { const x = E.dateOfDay(d); assert.equal(E.dayOfDate(x.year, x.month, x.day), d); }
 });
-test('V17.1 : période de 30 jours = state.turn ; longueur 183 / 86 périodes ; seuils de phase étirés', () => {
+test('V17.1 : période de 30 jours = state.turn ; longueur 244 (V17.20) / 86 périodes ; seuils de phase étirés (sur 183 périodes)', () => {
   assert.equal(E.periodOfDay(1), 1); assert.equal(E.periodOfDay(30), 1); assert.equal(E.periodOfDay(31), 2); assert.equal(E.periodOfDay(5479), 183);
   assert.equal(E.periodOfDay(2557), 86);
-  assert.equal(gameLengthOf(game()), 183); assert.equal(gameLengthOf(game({ gameLength: 40 })), 86);
+  assert.equal(E.periodOfDay(7305), 244);
+  assert.equal(gameLengthOf(game()), 244); assert.equal(gameLengthOf(game({ gameLength: 40 })), 86);
   assert.equal(scaleTurn(game(), 45), 103, 'IA « fin de partie » : période 103 ≈ jour 3 081');
   const s = game(); E.advanceDays(s, map, 30); assert.equal(s.day, 31); assert.equal(s.turn, 2);
 });
-test('V17.1 : alertes de fin (« Il reste 1 an » le 1er janvier 2041, « Dernier mois » le 2 décembre 2041 ; partie courte : 6 mois)', () => {
-  assert.deepEqual(E.endAlertDays(game()), [{ id: 'year', day: 5115 }, { id: 'month', day: 5450 }]);
-  assert.equal(E.formatDate(5115), '1er janvier 2041'); assert.equal(E.formatDate(5450), '2 décembre 2041');
+test('V17.1 : alertes de fin (V17.20 : « Il reste 1 an » le 1er janvier 2046, « Dernier mois » le 2 décembre 2046 ; partie courte : 6 mois)', () => {
+  assert.deepEqual(E.endAlertDays(game()), [{ id: 'year', day: 6941 }, { id: 'month', day: 7276 }]);
+  assert.equal(E.formatDate(6941), '1er janvier 2046'); assert.equal(E.formatDate(7276), '2 décembre 2046');
   const short = E.endAlertDays(game({ gameLength: 40 }));
   assert.equal(E.formatDate(short[0].day), '1er juillet 2033'); assert.equal(short[1].day, 2557 - 29);
 });
@@ -261,14 +264,14 @@ test('V17.1 : l\'IA ne donne d\'ordres que le jour où elle décide (même logiq
 });
 
 // --- Fin de partie --------------------------------------------------------------------------------------------------
-test('V17.1 : partie IA de 5 479 jours sans erreur ni Math.random, fin le 31 décembre 2041 ; partie courte le 31 décembre 2033', () => {
+test('V17.1 : partie IA de 7 305 jours (V17.20) sans erreur ni Math.random, fin le 31 décembre 2046 ; partie courte le 31 décembre 2033', () => {
   const random = Math.random;
   Math.random = () => { throw new Error('Math.random interdit dans le moteur'); };
   try {
-    for (const [gameLength, end] of [[undefined, 5479], [40, 2557]]) {
+    for (const [gameLength, end] of [[undefined, 7305], [40, 2557]]) {
       const s = game({ ai: true, seed: `fin-${end}`, gameLength });
       s.controllers.valmorne = 'ai';
-      let n = 0; while (!s.gameOver && n < 6000) { E.advanceDay(s, map); n++; }
+      let n = 0; while (!s.gameOver && n < 8000) { E.advanceDay(s, map); n++; }
       assert.ok(s.gameOver);
       if (s.gameOver.reason === 'turn-limit') { assert.equal(s.gameOver.day, end); assert.equal(s.day, end); }
       else assert.ok(s.gameOver.day < end);

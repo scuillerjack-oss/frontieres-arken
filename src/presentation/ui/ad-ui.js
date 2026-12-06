@@ -8,7 +8,7 @@
 // Le compteur de minutes de jeu est un réglage du téléphone (`frontieres-arken-pub`), jamais dans la partie.
 // Réglage de TEST caché : `?pub-test=60` dans l'adresse = 1 seconde réelle compte pour 60 secondes de jeu (Playwright).
 
-import { battlesOf, incomeFor, peaceOfferPending, seaContactPending } from '../../domain/game-engine.js';
+import { allianceVictoryPending, battlesOf, incomeFor, peaceOfferPending, seaContactPending } from '../../domain/game-engine.js';
 import {
   adTimerSnapshot, applyGiftReward, createAdTimer, forcedAdCheck, forcedShown, giftAvailable, giftUsed, restoreAdTimer, rewardGold, tickAdTimer
 } from '../ad-timer.js';
@@ -24,7 +24,7 @@ import { PLAY_CONFIG } from '../play-config.js';
 
 const KEY = 'frontieres-arken-pub';
 // V17.9 (relecture) : l'écran Atouts (#boostDialog) est une boutique (achats, pub de mission) : jamais de pub imposée par-dessus.
-const ACTION_DIALOGS = ['#actionDialog', '#eventDialog', '#nationDialog', '#replaceSaveDialog', '#endDialog', '#premiumDialog', '#boostDialog', '#seaContactDialog', '#peaceDialog']; // V17.8 : paix générale (V17.16 : #seaContactDialog, troupes détectées en mer)
+const ACTION_DIALOGS = ['#actionDialog', '#eventDialog', '#nationDialog', '#replaceSaveDialog', '#endDialog', '#premiumDialog', '#boostDialog', '#seaContactDialog', '#peaceDialog', '#allianceWinDialog']; // V17.20 : victoire en alliance ; V17.8 : paix générale (V17.16 : #seaContactDialog, troupes détectées en mer)
 let timer = null, busy = false, wasOn = false, leftTutorial = false, lastSaved = -1, lastGift = '';
 // V17.9 (relecture) : ignoré dans le build Google Play (PLAY_CONFIG.play) : seul un test peut accélérer le compteur.
 const speedup = (() => { try { if (PLAY_CONFIG.play) return 1; const v = Number(new URLSearchParams(globalThis.location?.search || '').get('pub-test')); return v > 0 ? Math.min(v, 600) : 1; } catch { return 1; } })();
@@ -48,6 +48,7 @@ export function playerActing() {
   if (moveSource || redirecting || groupSel) return true; // V17.18 : redirection ou groupe (sélection multiple) en cours
   if (ACTION_DIALOGS.some(sel => $(sel)?.open)) return true;
   if (state && seaContactPending(state)) return true; // V17.16 : question « troupes détectées » en attente
+  if (allianceVictoryPending(state)) return true; // V17.20 : victoire en alliance proposée (décision de fin)
   if (peaceOfferPending(state)) return true; // V17.8 : offre de paix générale en attente (décision de fin), même avant que sa fenêtre s'ouvre
   if (state?.mode === 'realtime' && battlesOf(state, state.playerNationId).length) return true;
   return false;

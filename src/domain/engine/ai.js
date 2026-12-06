@@ -398,10 +398,11 @@ function aiPlan(state, map, nationId) {
   }
   aiDiplomacy(state, map, nationId, arch, targets, helpTargets);
   graceStrike(state, map, nationId, arch); // V17.19 : rupture sans guerre, compte à rebours en cours
+  const lastStrike = arch === 'traitre' && traitorLastStrike(state, map, nationId); // V17.20 : avant la victoire en alliance
   // V17.19 : l'aide piégée du Traître (troupes envoyées chez sa marque, puis guerre de l'intérieur).
   const plant = arch === 'traitre' ? traitorPlant(state, map, nationId, owned) : null;
   // Troupes en route ou en place : il garde son masque (sauf si son coup tarde trop : 12 périodes après le délai prévu).
-  if (arch === 'traitre' && plant !== 'strike' && !(plant === 'wait' && isRealtime(state) && state.turn < (aiMemory(state, nationId).strikeTurn || 0) + 12)) traitorPrepare(state, nationId);
+  if (arch === 'traitre' && !lastStrike && plant !== 'strike' && !(plant === 'wait' && isRealtime(state) && state.turn < (aiMemory(state, nationId).strikeTurn || 0) + 12)) traitorPrepare(state, nationId);
   // V17.5 : en temps réel, marge d'attaque corrigée par RULES.realtime.ai.marginAdd (la bataille en 3 assauts, les renforts
   // et les réactions de l'IA favorisent la défense : réglage d'équilibre, pas une règle nouvelle).
   const base0 = levelOf(state), level = isRealtime(state) ? { ...base0, marginAdd: (base0.marginAdd || 0) + RULES.realtime.ai.marginAdd } : base0;
@@ -659,6 +660,26 @@ function graceStrike(state, map, id, arch) {
     if (pairWar(state, id, g.host) || pendingDiplo(state, id, g.host) || recentTruce(state, id, g.host) || humanSpared(state, g.host)) continue; // V17.19 : répit du Facile
     if (g.provinceIds.some(pid => insideWins(state, id, pid, archMargin(state, id, arch)))) queueDiplomaticOrder(state, { nationId: id, target: g.host, action: 'war' });
   }
+}
+/**
+ * V17.20 (cahier V17.20 §2, « voulu ») — le dernier coup du Traître : il ne reste en jeu que le joueur et ses alliés, et le
+ * compte des 15 jours de la victoire en alliance a commencé (end.js, state.endOffer.allianceSince). Le Traître allié du joueur
+ * ne partage pas la victoire : s'il pèse au moins autant que le joueur (perçu, × lastStrikeRatio), il rompt et déclare la
+ * guerre dans le même ordre (trahison) ; ses troupes stationnées chez le joueur attaquent sur place. Sinon il garde son masque.
+ * Répit du Facile respecté. Renvoie true s'il frappe.
+ */
+function traitorLastStrike(state, map, id) {
+  const me = state.playerNationId, o = state.endOffer;
+  if (!isRealtime(state) || !me || me === id || state.controllers?.[me] !== 'human' || state.nations[me]?.eliminated) return false;
+  if (!(Number.isFinite(o?.allianceSince) || Number.isFinite(o?.allianceOfferDay)) || !pairTreaty(state, id, me, 'alliance') || humanSpared(state, me)) return false;
+  if (!(perceivedStrength(state, map, id, me) <= PERS().traitre.lastStrikeRatio * strengthOf(state, id))) return false;
+  state.orders = state.orders.filter(x => !(x.kind === 'diplomacy' && openOrder(x) && x.nationId === id && x.target === me));
+  const r = queueDiplomaticOrder(state, { nationId: id, target: me, action: 'break' });
+  if (!r.ok) return false;
+  state.orders.find(x => x.id === r.orderId).war = true;
+  const mem = aiMemory(state, id); mem.mark = me; mem.strikeTurn = state.turn; mem.plantedDay = null;
+  state.ai.rtStats ||= {}; state.ai.rtStats.traitorLastStrikes = (state.ai.rtStats.traitorLastStrikes || 0) + 1;
+  return true;
 }
 /** Sans invasion lancée contre son allié (et avant la limite), le Traître garde son masque : rupture annulée. */
 function traitorStrike(state, nationId) {

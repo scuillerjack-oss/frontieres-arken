@@ -12,9 +12,14 @@ export const sanitizeGameLength = n => n === SHORT_GAME_LENGTH ? SHORT_GAME_LENG
 export const gameLengthOf = state => state?.mode === 'realtime'
   ? (sanitizeGameLength(state.gameLength) === SHORT_GAME_LENGTH ? RULES.realtime.gamePeriods.short : RULES.realtime.gamePeriods.normal)
   : sanitizeGameLength(state?.gameLength);
+// V17.20 : en temps réel, les seuils de phase restent ceux d'une partie de 15 ans (RULES.realtime.phasePeriods), même si
+// le chrono est à 20 ans : l'IA ne change pas de rythme.
+const phaseLengthOf = state => state?.mode === 'realtime'
+  ? (sanitizeGameLength(state.gameLength) === SHORT_GAME_LENGTH ? RULES.realtime.phasePeriods.short : RULES.realtime.phasePeriods.normal)
+  : sanitizeGameLength(state?.gameLength);
 /** Un seuil exprimé en tours d'une partie de 80 tours, ramené à la longueur de cette partie. En 80 tours : le seuil tel quel. */
 export const scaleTurn = (state, turn) => {
-  const length = gameLengthOf(state);
+  const length = phaseLengthOf(state);
   return length === DEFAULT_GAME_LENGTH ? turn : Math.round(turn * length / DEFAULT_GAME_LENGTH);
 };
 const LABELS = Object.freeze({ [DEFAULT_GAME_LENGTH]: `${DEFAULT_GAME_LENGTH} tours`, [SHORT_GAME_LENGTH]: `Courte · ${SHORT_GAME_LENGTH} tours` });

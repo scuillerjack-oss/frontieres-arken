@@ -130,7 +130,7 @@ test('tutoriel : étapes courtes, une idée chacune, dans l’ordre des thèmes,
   assert.match(text('reponse'), new RegExp(`${R.diplomacy.aiAnswerMaxDays} au plus`));
   assert.match(text('ile'), /phare 🗼/);
   assert.match(text('classement'), new RegExp(`${R.ranking.province} par province, \\+${R.ranking.capital} par capitale`));
-  assert.match(text('fin'), /31 décembre 2041/); assert.match(text('fin'), /5 capitales/); assert.match(text('fin'), /en paix/);
+  assert.match(text('fin'), /31 décembre 2046/); assert.match(text('fin'), /5 capitales/); assert.match(text('fin'), /victoire en alliance/); // V17.20
   assert.match(text('cadeau'), /🎁/); assert.match(text('cadeau'), /Jamais dans ce tutoriel/);
 });
 

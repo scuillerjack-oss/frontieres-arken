@@ -5,7 +5,8 @@ import { RULES } from '../domain/constants.js';
 import { elapsedText } from './ranking-view.js';
 
 // V17.8 : longueurs en jours (temps réel) et en tours (anciennes parties) ; records du temps réel en années / mois / jours.
-const LENGTH_NAMES = { [RULES.realtime.gameDays.normal]: '15 ans', [RULES.realtime.gameDays.short]: '7 ans (courtes)' };
+// V17.20 : parties de 20 ans ; celles de 15 ans (5 479 jours, jusqu'à la V17.19) restent comptées à part.
+const LENGTH_NAMES = { [RULES.realtime.gameDays.normal]: '20 ans', 5479: '15 ans', [RULES.realtime.gameDays.short]: '7 ans (courtes)' };
 const lengthName = k => LENGTH_NAMES[k] || `${k} tours`;
 
 const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -20,7 +21,7 @@ export function palmaresHtml(palmares, nations) {
   const fastTurns = p.fastestWin ? `Tour ${p.fastestWin.turn}${by(p.fastestWin.nationId)}` : null;
   const fast = fastDays || fastTurns || '—';
   const lengths = Object.keys(p.gamesByLength).map(Number).sort((a, b) => b - a).filter(k => p.gamesByLength[k]).map(k => `${p.gamesByLength[k]} en ${lengthName(k)}`).join(' · ');
-  return `<div class="palmares-block">${row('Parties terminées', p.games)}${lengths ? `<small class="palmares-note">${esc(lengths)}</small>` : ''}${row('Victoires', p.wins)}\
+  return `<div class="palmares-block">${row('Parties terminées', p.games)}${lengths ? `<small class="palmares-note">${esc(lengths)}</small>` : ''}${row('Victoires', p.wins)}${p.winsTotal || p.winsAlliance ? `<small class="palmares-note">${esc([p.winsTotal && `dont ${p.winsTotal} ${p.winsTotal > 1 ? 'victoires totales' : 'victoire totale'}`, p.winsAlliance && `${p.winsTotal ? '' : 'dont '}${p.winsAlliance} en alliance`].filter(Boolean).join(' · '))}</small>` : ''}\
 ${row('Meilleur classement', p.bestRank ? rankFr(p.bestRank) : '—')}${row('Plus rapide victoire', fast)}${fastDays && fastTurns ? row('Plus rapide au tour par tour', fastTurns) : ''}${p.bestScore ? row('Meilleur score', `${p.bestScore.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} points`) : ''}</div>\
 <h3 class="palmares-head">Victoires par nation</h3><div class="palmares-block">${nations.map(n => row(n.short, p.winsByNation[n.id] || 0)).join('')}</div>\
 <h3 class="palmares-head">Victoires par niveau</h3><div class="palmares-block">${DIFFICULTY_IDS.map(id => row(difficultyLabel(id), p.winsByDifficulty[id] || 0)).join('')}</div>\
