@@ -6,7 +6,7 @@
 // Les positions viennent de realtime-view.js (pur, testé).
 
 import { visibleProvinces } from '../../domain/vision.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { tokenTag, unitTokens } from '../realtime-view.js';
 import { E, nation } from './base.js';
 import { state } from './session.js';

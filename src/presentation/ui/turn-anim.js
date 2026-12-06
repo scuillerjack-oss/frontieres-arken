@@ -3,7 +3,7 @@
 // Elle ne peut pas bloquer la partie : une seule minuterie (plan.total, jamais plus de MAX_ANIMATION_MS) la termine, un toucher la
 // termine, passer en arrière-plan la termine, et aucune de ces fins n'attend quoi que ce soit. Toucher ne relance rien.
 
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { wholeMapView } from '../launch-view.js';
 import { MAX_ANIMATION_MS, guardTouches, planTurnAnimation, soundCues } from '../turn-animation.js';
 import { playSfx } from './audio.js';

@@ -8,7 +8,7 @@ import {
   seaRoutesFrom, shipRepairInfo, spendableTreasury, stationedAt, planItinerary, queueRouteOrder, exactTravelDays, jointAllies, allyContribution, attackForecast, ralliesOf,
   homeDanger, lockDaysLeft, lockedAt, executePendingOrders, recruitmentBatchRefusal
 } from '../../domain/game-engine.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { graceDaysLeft, graceSecondsLeft } from '../../domain/passage.js';
 import { BOMBARD_RULE_TEXT, bombardPreviewText, canBombardFrom, pendingBombardChip } from '../bombard-view.js';
 import { TUTORIAL_GUIDE, forceSelection } from '../guide-input.js';

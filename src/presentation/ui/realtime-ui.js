@@ -17,7 +17,7 @@ import {
   advanceDay, currentGoal, executePendingOrders, formatDate, incomeFor, peaceOfferPending, planRedirect, movingArmy, proposalsToAnswer, queueRedirectOrder, recallConvoy, recallMarch,
   redirectDestinations, seaContactPending, exactTravelDays, hasDueOrders
 } from '../../domain/game-engine.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { seaFatePopups } from '../alliances-view.js';
 import {
   createDayClock, createSaveGate, dueDays, isClockRunning, setClockPaused, setClockSpeed, syncClockHolds, wantSave

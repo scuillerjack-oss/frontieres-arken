@@ -1,6 +1,6 @@
 // Interface — dirigeants : tension, indices, fil d'échanges publics.
 
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { tensionText } from '../alliances-view.js';
 import { TONE_ORDER, crestGlyph, talkBadgeCount, talkFeed, tensionGauge, toneMeta } from '../leaders-view.js';
 import { leaderHint, queueTalk, talkOptions, tensionLabel, tensionLevel } from '../talk-facade.js';

@@ -1,6 +1,6 @@
 // V17.9b — Batterie finale : centaines de parties complètes sur le vrai moteur temps réel, avec contrôle des invariants.
 //
-//   node tools/v17/batterie-v17.9b.mjs [parties=500] [préfixe=v179b] [--courte] [--joueur] [--processus=2] [--cle=nom] [--trahisons]
+//   node tools/v17/batterie-v17.9b.mjs [parties=500] [préfixe=v179b] [--carte=continent] [--fichier=chemin.json] [--courte] [--joueur] [--processus=2] [--cle=nom] [--trahisons]
 //
 // V17.16.1 : invariants de l'aide bloquée (verrou ≤ helpMission.days jours, pas de verrou éternel, aucune aide repartie avant la
 // fin hors retour anticipé annoncé) ; --trahisons : une guerre forcée tous les 97 jours entre une nation et l'allié qui l'héberge.
@@ -25,11 +25,14 @@
 // partie relue et l'originale jouent 30 jours, les sauvegardes doivent être identiques), Math.random jamais appelé.
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
-import { arkenV9Map as map } from '../../src/map/arken-v9-map.js';
+import { mapById, ISLANDS_MAP_ID, CONTINENT_MAP_ID } from '../../src/map/maps.js';
+// V18 : --carte=continent fait jouer les parties sur le super-continent (sinon : la carte des îles, comme avant).
+const CARTE = process.argv.find(a => a.startsWith('--carte='))?.split('=')[1] || null;
+const map = mapById(CARTE === 'continent' ? CONTINENT_MAP_ID : ISLANDS_MAP_ID);
 import { RULES } from '../../src/domain/constants.js';
 import { advanceDay, aiNationOfDay, answerPeaceOffer, answerSeaContact, createRealtimeGame, gameDaysOf, peaceOfferPending, pendingSeaContacts, queueDiplomaticOrder, realtimeRanking } from '../../src/domain/game-engine.js';
 import { archetypeOf } from '../../src/domain/leaders.js';
@@ -346,17 +349,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const [parties = 500, prefixe = 'v179b'] = plain, n = Number(parties), w = Number(opt('processus') || 2), t0 = performance.now();
     const step = Math.ceil(n / w);
     const part = (from, to) => new Promise((resolve, reject) => {
-      const out = join(tmpdir(), `arken-v179b-${prefixe}-${from}-${to}${short ? '-c' : ''}${player ? '-j' : ''}${opt('difficulte') ? '-' + opt('difficulte') : ''}${opt('joueur-niveau') ? '-jn' : ''}.json`);
-      const p = spawn(process.execPath, ['--max-old-space-size=3000', fileURLToPath(import.meta.url), '0', prefixe, `--brut=${from}:${to}`, `--sortie=${out}`, ...args.filter(a => ['--courte', '--joueur', '--passif', '--sans-invariants', '--trahisons'].includes(a) || a.startsWith('--difficulte=') || a.startsWith('--joueur-niveau='))], { stdio: ['ignore', 'inherit', 'inherit'] });
+      const out = join(tmpdir(), `arken-v179b-${prefixe}${CARTE ? '-' + CARTE : ''}-${from}-${to}${short ? '-c' : ''}${player ? '-j' : ''}${opt('difficulte') ? '-' + opt('difficulte') : ''}${opt('joueur-niveau') ? '-jn' : ''}.json`);
+      const p = spawn(process.execPath, ['--max-old-space-size=3000', fileURLToPath(import.meta.url), '0', prefixe, `--brut=${from}:${to}`, `--sortie=${out}`, ...args.filter(a => ['--courte', '--joueur', '--passif', '--sans-invariants', '--trahisons'].includes(a) || a.startsWith('--difficulte=') || a.startsWith('--carte=') || a.startsWith('--joueur-niveau='))], { stdio: ['ignore', 'inherit', 'inherit'] });
       p.on('close', code => code ? reject(new Error(`parties ${from}-${to} : code ${code}`)) : resolve(JSON.parse(readFileSync(out, 'utf8'))));
     });
     const games = (await Promise.all(Array.from({ length: w }, (_, i) => part(i * step, Math.min(n, (i + 1) * step))).filter((_, i) => i * step < n))).flat();
-    const summary = { prefixe, courte: short, difficulte: opt('difficulte') || 'normal', joueur: passive ? 'passif' : player, joueurNiveau: opt('joueur-niveau') || null, secondes: round((performance.now() - t0) / 1000), ...summarizeBattery(games),
+    const summary = { prefixe, carte: map.id, courte: short, difficulte: opt('difficulte') || 'normal', joueur: passive ? 'passif' : player, joueurNiveau: opt('joueur-niveau') || null, secondes: round((performance.now() - t0) / 1000), ...summarizeBattery(games),
       jourDeFin: { min: Math.min(...games.map(x => x.endDay)), mediane: median(games.map(x => x.endDay)), max: Math.max(...games.map(x => x.endDay)) },
       // V17.19 : durée réelle à la vitesse normale (1 jour par seconde), en minutes.
       dureeReelleMinutes: { mediane: round(median(games.map(x => x.endDay)) / 60), moyenne: round(mean(games.map(x => x.endDay)) / 60) } };
-    const key = opt('cle') || `${n} parties${short ? ' courtes' : ''}${passive ? ' joueur passif' : player ? ' joueur' : ''}${opt('joueur-niveau') ? ' niveau ' + opt('joueur-niveau') : ''}${opt('difficulte') ? ' ' + opt('difficulte') : ''}`;
-    const file = join(HERE, 'resultats-v17.9b.json'), all = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    const key = opt('cle') || `${CARTE ? CARTE + ' ' : ''}${n} parties${short ? ' courtes' : ''}${passive ? ' joueur passif' : player ? ' joueur' : ''}${opt('joueur-niveau') ? ' niveau ' + opt('joueur-niveau') : ''}${opt('difficulte') ? ' ' + opt('difficulte') : ''}`;
+    const file = opt('fichier') ? resolve(opt('fichier')) : join(HERE, 'resultats-v17.9b.json'), all = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
     all[key] = summary;
     writeFileSync(file, JSON.stringify(all, null, 1));
     writeFileSync(join(tmpdir(), `arken-v179b-brut-${key.replace(/\W+/g, '_')}.json`), JSON.stringify(games));

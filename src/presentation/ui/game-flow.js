@@ -4,7 +4,7 @@ import { DEFAULT_DIFFICULTY, DIFFICULTY_IDS, aiGoldPct, difficultyLabel, difficu
 import { DEFAULT_GAME_LENGTH, GAME_LENGTHS, gameLengthLabel, gameLengthText } from '../../domain/game-length.js';
 import { nationBonusInfo } from '../../domain/nations.js';
 import { recordGameStarted } from '../../domain/profile.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { createRealtimeGame } from '../../domain/realtime/create.js';
 import { leadersSnapshot } from '../../domain/leaders.js';
 import { formatDate } from '../../domain/realtime/clock.js';

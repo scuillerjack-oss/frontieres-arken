@@ -1,7 +1,7 @@
 // Interface — bulles d'explication (2 premières parties) et tutoriel du temps réel (V17.9, rejouable).
 
 import { hintsActive } from '../../domain/profile.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { decodeRealtimeSave } from '../../persistence/save-codec.js';
 import {
   TUTORIAL_STEPS, TUTO_REQUIRED, bubblePlacement, clearTutorial, createTutorialState, firstVisibleTarget, isTutorial, loadTutorial, markTutorialDoneVersion,

@@ -4,7 +4,7 @@ import { gameLengthOf } from '../../domain/game-length.js';
 import { RULES } from '../../domain/constants.js';
 import { formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations } from '../../domain/game-engine.js';
 import { isTutorial } from '../tutorial.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { allyBlockedTarget } from '../ceasefire-view.js';
 import { BACK_TO_CAPITAL_LABEL, WHOLE_MAP_LABEL, launchView, showsWholeMap } from '../launch-view.js';
 import { convoyTokenPosition, tensionBorderGroups } from '../leaders-view.js';

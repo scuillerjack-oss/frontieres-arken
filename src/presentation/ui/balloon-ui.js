@@ -5,7 +5,7 @@ import {
   balloonBuildStatus, balloonById, balloonDestinations, balloonMax, balloonPath, cancelBalloonOrder, pendingBalloonOrders, queueBalloonBuild,
   queueBalloonSend, queueBalloonShoot
 } from '../../domain/game-engine.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import {
   BALLOON_RULE_TEXT, BALLOON_SHOOT_TEXT, BALLOON_SHOOT_TEXT_RT, balloonDepartDays, balloonMarkers, balloonOf, balloonRouteText, balloonStatusText, islandCenter
 } from '../balloon-view.js';

@@ -6,7 +6,7 @@ import { formatDate, journalEntry, nextTurn } from '../../domain/game-engine.js'
 import { gameLengthOf } from '../../domain/game-length.js';
 import { nationBonusInfo } from '../../domain/nations.js';
 import { recordFinishedGame } from '../../domain/palmares.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { buildEndStory } from '../../domain/story.js';
 import { bombardSummary } from '../bombard-view.js';
 import { balloonOrderText } from '../balloon-view.js';
