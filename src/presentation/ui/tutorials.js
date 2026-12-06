@@ -1,7 +1,7 @@
 // Interface — bulles d'explication (2 premières parties) et tutoriel du temps réel (V17.9, rejouable).
 
 import { hintsActive } from '../../domain/profile.js';
-import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
+import { ISLANDS_MAP_ID, map, setActiveMap } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { decodeRealtimeSave } from '../../persistence/save-codec.js';
 import {
   TUTORIAL_STEPS, TUTO_REQUIRED, bubblePlacement, clearTutorial, createTutorialState, firstVisibleTarget, isTutorial, loadTutorial, markTutorialDoneVersion,
@@ -108,6 +108,7 @@ export async function startTutorial({resume=false}={}){
   stopTuto();closeAllDialogs();
   if(state&&!isTutorial(state))save(); // relecture V17.9 : la vraie partie en cours (⚙ → Jouer le tutoriel) est écrite AVANT d'être remplacée en mémoire
   const saved=resume?loadTutorial(decodeTuto):null;
+  setActiveMap(ISLANDS_MAP_ID); // V18 : le tutoriel se joue sur la carte des îles
   setState(saved?hydrateState(saved):createTutorialState({map}));if(!state)setState(createTutorialState({map}));
   setSelected(null);setMoveSource(null);setScale(1);setTx(0);setTy(0);updateLabelScale();$('#moveBanner').hidden=true;$('#provinceSheet').hidden=true;save();showGame();
   tutoStep=Math.max(0,Math.min(TUTORIAL_STEPS.length-1,Number(state.tutorialRun?.step)||0));tutoFocused=null;tutoRunning();

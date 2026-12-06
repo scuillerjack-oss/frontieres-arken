@@ -31,6 +31,8 @@ export const continentMap = Object.freeze({
   landOnly: true,
   label: 'Super-continent',
   landDistanceReference: CONTINENT_LAND_REFERENCE,
+  // Départ : aucun complément par nation (le « bonus juste » de la V17.17 compense la géographie des îles, pas celle-ci).
+  realtimeStart: Object.freeze({ nation: Object.freeze({}) }),
   nations: nationsContinent,
   frame: { width: D.imageSize[0], height: D.imageSize[1] },
   image: { href: D.source, width: D.imageSize[0], height: D.imageSize[1] },

@@ -12,7 +12,8 @@ import { foodOf } from './food.js';
  * L'île mystérieuse garde sa garnison (calculée sur START_UNITS). Sans réglage, état identique à createGameState.
  */
 export function applyRealtimeStart(state, map) {
-  const S = RULES.realtime.start || {};
+  // V18 : une carte peut remplacer une partie du réglage (super-continent : aucun « bonus juste », les 5 parts sont identiques).
+  const S = { ...(RULES.realtime.start || {}), ...(map.realtimeStart || {}) };
   for (const def of map.provinces) {
     const p = state.provinces[def.id];
     if (!p || def.neutral || !p.ownerId) continue;

@@ -43,7 +43,9 @@ export function bonusPct(state, nationId, key) {
 }
 
 /** V15.3 : bonus de nation, en %. */
-export const nationBonusPct = (state, nationId, key) => state?.tutorialMode ? 0 : int(RULES.nationBonus[nationId]?.[key]);
+// V18 : table de la carte de la partie (RULES.mapNationBonus[state.mapId]) si elle existe, sinon la table habituelle.
+export const nationBonusTable = mapId => RULES.mapNationBonus?.[mapId] || RULES.nationBonus;
+export const nationBonusPct = (state, nationId, key) => state?.tutorialMode ? 0 : int(nationBonusTable(state?.mapId)[nationId]?.[key]);
 /** V15.3 : effet total sur une mécanique = atout du joueur + bonus de la nation. */
 export const effectPct = (state, nationId, key) => bonusPct(state, nationId, key) + nationBonusPct(state, nationId, key);
 

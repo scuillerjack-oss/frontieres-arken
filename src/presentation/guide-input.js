@@ -65,3 +65,24 @@ export function resetActiveSave(storage, key = SAVE_KEY) {
   storage.removeItem(key);
   return !storage.getItem(key);
 }
+
+// V18 — Super-continent : aucune mer jouable. Les aides qui parlent de ports, de navires, de convois ou de l'île
+// mystérieuse sont retirées ou réécrites ; une aide présente la carte. Les autres aides sont les mêmes que sur les îles.
+export const CONTINENT_GUIDE = Object.freeze({ id:'continent', title:'Le super-continent',
+  text:'Un seul continent, entouré de mer, sans port ni navire : toute la guerre se fait par la terre. Chaque nation touche ses deux voisines par son intérieur (au pied des Monts du Cœur, infranchissables) et par ses deux flancs. Sa capitale, sur la côte, est entourée de ses trois autres provinces.' });
+const LAND_ONLY_DROP = new Set(['maritime', MYSTERY_HELP.id]);
+const LAND_ONLY_TEXT = Object.freeze({
+  build: `Banque : +${or(MONTH.bank)}. Usine : +${or(MONTH.factory)}. Ferme : +${RT.food.farmDaily} vivres / jour par niveau. Forteresse : −${fortReductionPct(1)} / −${fortReductionPct(2)} / −${fortReductionPct(3)} % de dégâts reçus en défense (niveaux 1 à 3). Pas de port sur le super-continent.`,
+  history: 'Les bandeaux annoncent les faits sans arrêter le temps. Touchez-les pour agir. Le Journal garde les alertes, les propositions et tout l’historique.',
+  orders: 'Touchez une armée sur la carte : arrivée prévue, composition, « Rappeler ». Toucher la date en bas à droite les liste toutes.',
+  balloon: `Construit dans une province avec usine (${RULES.balloon.cost} or, ${DUR.balloon} jours), un seul à la fois. Touchez 🎈 pour l’envoyer : ${DUR.balloonHop} jours par nation voisine, il montre tout des terres survolées. La nation survolée le voit et peut l’abattre, sans guerre.`
+});
+/** Aides de la carte jouée : TUTORIAL_GUIDE sur les îles ; version « terre seule » sur le super-continent. */
+export function guideForMap(m) {
+  if (!m?.landOnly) return TUTORIAL_GUIDE;
+  const out = TUTORIAL_GUIDE.filter(x => !LAND_ONLY_DROP.has(x.id)).map(x => LAND_ONLY_TEXT[x.id] ? Object.freeze({ ...x, text: LAND_ONLY_TEXT[x.id] }) : x);
+  out.splice(out.findIndex(x => x.id === 'map') + 1, 0, CONTINENT_GUIDE);
+  return Object.freeze(out);
+}
+/** Une aide de la carte jouée, par identifiant (null si elle n'existe pas sur cette carte). */
+export const guideEntry = (m, id) => guideForMap(m).find(x => x.id === id) || null;

@@ -14,7 +14,7 @@ import { showBalloonPopups } from './balloon-ui.js';
 import { endStoryHtml } from '../end-view.js';
 import { RANKING_RULE, endDurationHtml, finalRankingHtml, periodLabel, rankText, realtimeEndKicker, realtimeEndWhy, revealedCharactersHtml } from '../ranking-view.js';
 import { endTitlesHtml, palmaresHtml } from '../palmares-view.js';
-import { TUTORIAL_GUIDE, sanitizeJournalEntry } from '../guide-input.js';
+import { TUTORIAL_GUIDE, guideForMap, sanitizeJournalEntry } from '../guide-input.js';
 import { journalCategoryClass } from '../map-orders-view.js';
 import { totalArmy } from '../overview-view.js';
 import { isTutorial } from '../tutorial.js';
@@ -46,7 +46,7 @@ export function renderJournal(permanent=false){
 }
 /** V15.3 : le niveau de la partie et le bonus de la nation, écrits noir sur blanc (tout avantage des IA y figure). */
 export function levelSummary(){const pct=aiGoldPct(state);return `Niveau ${difficultyLabel(difficultyOf(state))}${pct?` : les IA reçoivent +${pct} % d’or ${state?.mode==='realtime'?'sur leurs revenus':'à chaque tour'}`:''}.`;}
-export function openHelp(){const bonus=nationBonusInfo(state.playerNationId),entries=[{title:'Cette partie',text:`${levelSummary()}${bonus&&!state.tutorialMode?` Votre bonus de nation, ${bonus.title} : ${bonus.text}. Chaque IA a aussi le sien.`:''}`},...TUTORIAL_GUIDE];$('#helpBody').innerHTML=entries.map(x=>`<article class="help-item"><b>${x.title}</b><p>${x.text.replace('{nation}',nation(state.playerNationId).name).replace(`dure ${RULES.gameLength} tours`,`dure ${gameLengthOf(state)} tours`)}</p></article>`).join('');$('#helpDialog').showModal();}
+export function openHelp(){const bonus=nationBonusInfo(state.playerNationId,state.mapId),entries=[{title:'Cette partie',text:`${levelSummary()}${bonus&&!state.tutorialMode?` Votre bonus de nation, ${bonus.title} : ${bonus.text}. Chaque IA a aussi le sien.`:''}`},...guideForMap(map)]; /* V18 : aides de la carte jouée */$('#helpBody').innerHTML=entries.map(x=>`<article class="help-item"><b>${x.title}</b><p>${x.text.replace('{nation}',nation(state.playerNationId).name).replace(`dure ${RULES.gameLength} tours`,`dure ${gameLengthOf(state)} tours`)}</p></article>`).join('');$('#helpDialog').showModal();}
 /** V15.4 : palmarès et titres (profil du joueur), depuis l'accueil. */
 export function openPalmares(){$('#palmaresBody').innerHTML=palmaresHtml(profile.palmares,map.nations);$('#palmaresDialog').showModal();}
 export function openArmy(){const army=totalArmy(state,state.playerNationId);actionModal('Armée totale',state.mode==='realtime'?formatDate(state.day).toUpperCase():`TOUR ${state.turn}`,Object.entries(army.byType).map(([key,value])=>`<div class="unit-row"><span>${unitKeys[key]}</span><b>${value}</b></div>`).join(''));}
