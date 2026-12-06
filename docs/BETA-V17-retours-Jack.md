@@ -221,3 +221,15 @@ directe (arrivées à des moments différents, affichées). → **fait** (voir 8
    ×1, 20 en ×2 ; bandeau ⏳ qui ouvre la Diplomatie, fiche, journal).
 5. Durée de partie (8 h 06) → **non allongée** : les parties ne sont pas trop rapides (1 h 31 en ×1, presque toutes au chrono) et
    allonger ne les ferait pas finir par une victoire. Question posée : une victoire par domination ?
+
+### 02/12/2026 — débat du matin : durée, victoire en alliance, bilan, simulations (traités en V17.20)
+1. « Une partie doit finir parce qu'on a gagné ou perdu ; le chrono n'est qu'un garde-fou » → **fait** : 20 ans au lieu de 15
+   (fin le 31 décembre 2046, ≈ 2 h en ×1) ; l'IA garde le rythme des parties de 15 ans.
+2. Victoire en alliance pour le joueur seulement → **fait** : il ne reste que vous et vos alliés, 15 jours sans guerre →
+   « Félicitations ! Vous et votre allié êtes les derniers survivants. » (Terminer / Continuer, temps arrêté). Compte comme une
+   victoire ; la victoire totale garde le titre « Maître d'Arken ». Le Traître, dernier allié, peut trahir pendant les 15 jours.
+3. Pas de domination ni de capitulation → **respecté** (rien ajouté).
+4. Bilan de fin → **fait** : une ligne en tête de l'écran de fin (victoire totale / en alliance / défaite / chrono + année).
+5. Simulations « joueur + 4 IA », joueur plus offensif → **fait** ; mesuré franchement : l'IA comme joueur simulé perd d'autant
+   plus qu'elle attaque, et aucune partie simulée ne finit en victoire en alliance (85 % au chrono, avant comme après). Ce sont
+   les vrais joueurs qui diront si les 20 ans suffisent.

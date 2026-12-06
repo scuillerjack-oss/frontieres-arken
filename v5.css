@@ -720,6 +720,10 @@ body.rt-on #rankBtn span{font-size:.9rem}body.rt-on #rankBtn i{font-size:1.25rem
 .rank-list.compact .rank-row{padding:4px}
 .peace-verdict{font-weight:700;color:#ffe9b8}
 .end-duration{font-size:.82rem;color:#cfdbe0;margin:4px 0}
+/* V17.20 : bilan de fin en une ligne (victoire totale, en alliance, défaite, chrono + année) */
+.end-verdict{font-size:1rem;margin:2px 0 8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.07);border-left:4px solid #9aa8ad}
+.end-verdict[data-verdict="total"]{border-color:#f2c14e}.end-verdict[data-verdict="alliance"]{border-color:#7fd1a8}
+.end-verdict[data-verdict="defeat"]{border-color:#e0685c}.end-verdict[data-verdict="clock"]{border-color:#8ab4f8}
 .end-ranking .rank-detail{margin-left:30px}
 .end-characters small{color:#a8bbc4}
 

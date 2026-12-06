@@ -26,7 +26,7 @@ export const TUTO_SEED = 'tutoriel-v17-9';
 // V17.17 : obligatoire au premier lancement, mis à jour (un port par nation relié à toutes, itinéraire, issue probable,
 // attaque commune et point de rassemblement ⚑, « Attention, troupes détectées », vitesse, capitales à l'intérieur des terres).
 // Règle (Jack, 30/11/2026) : CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR — et monte TUTO_VERSION.
-export const TUTO_VERSION = 193; // V18 : étape « Deux cartes » (super-continent). V17.19 : V17.19 : étape « Rompre une alliance » (compte à rebours, Traître), fin de partie en 1 h 30, niveaux
+export const TUTO_VERSION = 194; // V18 : étape « Deux cartes » (super-continent), après la fusion de la V17.20. V17.20 : parties de 20 ans (≈ 2 h), victoire en alliance ; V17.19 : étape « Rompre une alliance », niveaux
 export const TUTO_NATION = 'valmorne';
 /** Seule nation dirigée par l'IA : le futur allié (il répond vraiment à la proposition, à sa prochaine décision). */
 export const TUTO_ALLY = 'roc-epine';
@@ -278,7 +278,8 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: `Points : ${R.ranking.province} par province, +${R.ranking.capital} par capitale, et des points pour les troupes, le trésor et les jours sans famine. Mis à jour tous les ${R.ranking.refreshEveryDays} jours.`,
     goal: 'Touchez 🏆 Classement.' },
   { id: 'fin', theme: 'fin', title: 'La fin de la partie', on: 'ok', next: 'Suivant ›', targets: [],
-    text: `15 ans de jeu (environ 1 h 30 à vitesse normale) : le 31 décembre 2041, le classement 🏆 désigne le vainqueur. Avant : qui tient les 5 capitales (ou reste seul) gagne ; toutes les nations alliées et en paix ${R.end.peaceDays} jours : la fin vous est proposée.` },
+    // V17.20 : 20 ans au plus, victoire en alliance (cahier V17.20).
+    text: `5 capitales tenues (ou seul en jeu) : victoire totale. Plus que vous et vos alliés, sans guerre ${R.end.allianceDays} jours : victoire en alliance, ou continuer. Sinon, au bout de 20 ans (31 décembre 2046, environ 2 h), le classement 🏆 désigne le vainqueur.` },
   // V18 : deuxième carte (le tutoriel se joue toujours sur les îles).
   { id: 'continent', theme: 'fin', title: 'Deux cartes', on: 'ok', next: 'Suivant ›', targets: [],
     text: 'Au menu « Nouvelle partie », choisissez la carte : les îles (comme ici) ou le super-continent, un seul continent sans port ni navire où toute la guerre se fait par la terre. Chaque nation y a deux voisines.' },

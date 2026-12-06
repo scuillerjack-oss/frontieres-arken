@@ -51,6 +51,8 @@ export { homeDanger, lockDaysLeft, lockedAt, missionOf, stationedCountAt } from 
 // V17.8 : fin de partie et classement à points du temps réel.
 export { famineTotal, nationScore, nextRankingDay, noFamineDays, rankingSnapshot, realtimeRanking, refreshRanking, troopGold } from './realtime/ranking.js';
 export { aliveNations, allAllied, answerPeaceOffer, combatBetweenAlive, dailyEnd, endRealtimeGame, peaceDays, peaceOfferPending } from './realtime/end.js';
+// V17.20 : victoire en alliance (proposée au joueur seul).
+export { allianceDays, allianceGroup, allianceVictoryPending, answerAllianceVictory, noWarBetweenAlive } from './realtime/end.js';
 export { FARM_IN_PROGRESS, FARM_REALTIME_ONLY } from './engine/orders.js';
 export {
   aiFarmOrders, dailyFood, desertion, farmCost, farmLevel, fireFactorFor, foodConsumption, foodOf, foodProduction, foodStatus,

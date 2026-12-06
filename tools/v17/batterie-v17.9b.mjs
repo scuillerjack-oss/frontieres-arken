@@ -10,6 +10,16 @@
 // V17.19 : --joueur-niveau=normal — le joueur simulé (--joueur) décide comme une IA Normale, quel que soit le niveau des IA
 // (avant, en Facile, il jouait lui aussi « facile » : la mesure du niveau Facile était biaisée). Mesure aussi le temps réel
 // d'une partie (1 jour = 1 seconde à la vitesse normale).
+// V17.20 (cahier V17.20 §5) : la ligne de commande joue par défaut une VRAIE partie — le joueur + 4 IA (`--joueur` implicite ;
+// `--ia-seules` pour l'ancienne mesure à 5 IA) — avec un joueur simulé OFFENSIF (`--joueur-style=offensif`, défaut en ligne
+// de commande) : il décide tous les 5 jours (`--joueur-rythme=`, un humain réagit plus vite qu'une IA) ; il se défend et
+// s'allie comme un Héros tant qu'il n'est pas le plus fort, puis conquiert comme un Conquérant dès qu'il pèse 1,2 fois la plus
+// forte des autres nations (essais sur 40 parties : un Conquérant d'emblée est éliminé 80 à 90 fois sur 100, voir le cahier
+// V17.20). `--joueur-style=caractere` = l'ancien joueur simulé (caractère caché tiré pour lui) ; `--joueur-style=heros|
+// conquerant|traitre|batisseur` = caractère imposé. Il accepte la
+// victoire en alliance quand elle lui est proposée (« Terminer »). Bilan : part des parties finies par une victoire totale
+// du joueur, une victoire en alliance, une défaite, le chrono, ou une conquête du monde par une IA.
+// playBattery (tests) garde ses défauts d'avant : IA seules sauf `player: true`, joueur « caractère ».
 // --courte : parties de 7 ans. --joueur : la nation du joueur reste « humaine » (fins réservées au joueur : paix générale,
 // défaite) mais elle est jouée par une IA de niveau Normal (son plan est fait les jours où elle déciderait) ; elle accepte
 // la paix générale si elle est première du classement, sinon elle refuse.
@@ -34,8 +44,11 @@ import { mapById, ISLANDS_MAP_ID, CONTINENT_MAP_ID } from '../../src/map/maps.js
 const CARTE = process.argv.find(a => a.startsWith('--carte='))?.split('=')[1] || null;
 const map = mapById(CARTE === 'continent' ? CONTINENT_MAP_ID : ISLANDS_MAP_ID);
 import { RULES } from '../../src/domain/constants.js';
+import * as ENGINE from '../../src/domain/game-engine.js';
 import { advanceDay, aiNationOfDay, answerPeaceOffer, answerSeaContact, createRealtimeGame, gameDaysOf, peaceOfferPending, pendingSeaContacts, queueDiplomaticOrder, realtimeRanking } from '../../src/domain/game-engine.js';
-import { archetypeOf } from '../../src/domain/leaders.js';
+import { archetypeOf, strengthOf } from '../../src/domain/leaders.js';
+import { aiReact } from '../../src/domain/realtime/ai-schedule.js';
+import { nextAiDays } from '../../src/domain/realtime/clock.js';
 import { granaryOf } from '../../src/domain/realtime/food.js';
 import { aidCountAt } from '../../src/domain/realtime/help-missions.js';
 import { decodeRealtimeSave, encodeSave } from '../../src/persistence/save-codec.js';
@@ -130,8 +143,11 @@ function dangerousNations(s, elimBy) {
   const count = id => Object.values(s.provinces).filter(p => p.ownerId === id).length;
   return NATIONS.filter(id => !s.nations[id].eliminated && (count(id) >= 9 || (elimBy[id] || 0) >= 2));
 }
-export function playBattery(seed, { short = false, nation = NATIONS[0], player = false, passive = false, saveChecks = 2, invariants = true, difficulty, betray = false, playerLevel = null } = {}) {
+// V17.20 : victoire en alliance (absente des versions d'avant : la batterie mesure aussi l'« avant »).
+const allianceOfferPending = s => typeof ENGINE.allianceVictoryPending === 'function' && ENGINE.allianceVictoryPending(s);
+export function playBattery(seed, { short = false, nation = NATIONS[0], player = false, passive = false, saveChecks = 2, invariants = true, difficulty, betray = false, playerLevel = null, playerStyle = null, playerEvery = null } = {}) {
   if (passive) player = true;
+  const sim = { passive, playerLevel, style: player && !passive ? playerStyle : null, every: player && !passive ? playerEvery : null };
   const s = createRealtimeGame({ map, playerNationId: nation, seed, gameLength: short ? 40 : undefined, difficulty });
   for (const id of NATIONS) s.controllers[id] = player && id === nation ? 'human' : 'ai';
   const days = gameDaysOf(s), quarter = Math.ceil(days / 4);
@@ -139,7 +155,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
   const ctx = { battleStart: new Map(), lastGranary: {} };
   const g = { seed, player: player ? nation : null, passive, conquestsByQuarter: [0, 0, 0, 0], island: [], eliminations: [], betrayals: [], alliances: 0, landingsBy: {}, landingsOn: {},
     conquestsBy: Object.fromEntries(NATIONS.map(id => [id, 0])), lostBy: Object.fromEntries(NATIONS.map(id => [id, 0])), conqMatrix: {},
-    violations: [], violationCount: 0, troopDrift: 0, troopDriftDays: 0, saveChecks: 0, saveMismatch: [], error: null, peaceOffers: 0, peaceRefused: 0,
+    violations: [], violationCount: 0, troopDrift: 0, troopDriftDays: 0, saveChecks: 0, saveMismatch: [], error: null, peaceOffers: 0, peaceRefused: 0, allianceOffers: 0,
     attacksBy: Object.fromEntries(NATIONS.map(id => [id, 0])), heroWars: 0, heroAlliances: 0, heroWarsOnPlayer: 0, builderDangerAlliances: 0, traitorBreaks: 0, traitorAlliances: 0, elimBy: {},
     aid: { locks: 0, extends: 0, done: 0, danger: 0, unlocks: 0, betrayalAttacks: 0, betrayalsForced: 0, longestStay: 0 }, aidStart: {},
     battles: 0, assaults: 0, fieldBattles: 0, interceptions: 0, landings: 0, balloonsBuilt: 0, balloonsShot: 0, famine: Object.fromEntries(NATIONS.map(id => [id, { days: 0, longest: 0, run: 0, deserted: 0 }])) };
@@ -156,12 +172,13 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
         if (first === nation && !passive) answerPeaceOffer(s, true); else { answerPeaceOffer(s, false); g.peaceRefused++; }
         if (s.gameOver) break;
       }
+      if (player && allianceOfferPending(s)) { g.allianceOffers++; ENGINE.answerAllianceVictory(s, true); if (s.gameOver) break; }
       if (saveDays.includes(day)) {
         const copy = decodeRealtimeSave(encodeSave(s)).state, twin = structuredClone(s);
         if (!copy) g.saveMismatch.push(`j${day} relecture impossible`);
         else {
-          for (let i = 0; i < 30 && !copy.gameOver; i++) advanceDayAs(copy, copy.day, passive, playerLevel);
-          for (let i = 0; i < 30 && !twin.gameOver; i++) advanceDayAs(twin, twin.day, passive, playerLevel);
+          for (let i = 0; i < 30 && !copy.gameOver; i++) advanceDayAs(copy, copy.day, sim);
+          for (let i = 0; i < 30 && !twin.gameOver; i++) advanceDayAs(twin, twin.day, sim);
           g.saveChecks++;
           if (encodeSave(copy) !== encodeSave(twin)) g.saveMismatch.push(`j${day}`);
         }
@@ -175,7 +192,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
           if (queueDiplomaticOrder(s, { nationId: a, target: b, action: 'break', war: true }).ok) g.aid.betrayalsForced++; }
       }
       const locks = (s.helpMissions || []).map(m => ({ ...m, lockedBefore: aidCountAt(s, m.nationId, m.host) }));
-      advanceDayAs(s, day, passive, playerLevel);
+      advanceDayAs(s, day, sim);
       if (invariants) for (const v of earlyAidDepartures(s, locks, s.events.slice(ev), day)) note(v);
       // V17.16.1 (relecture) : une armée en escale n'est jamais de l'aide — aucune étape ne doit être refusée par le verrou.
       if (invariants) for (const e of s.events.slice(ev)) if (e.type === 'route-stopped' && /Aide bloquée/.test(String(e.reason))) note(`armée de passage ${e.nationId} retenue à ${e.provinceId} par le verrou d'aide`);
@@ -257,18 +274,50 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
   delete g.aidStart;
   return g;
 }
+// V17.20 : styles du joueur simulé = caractère imposé les jours où il décide (« caractere » : celui tiré pour lui).
+// « offensif » (défaut, proche d'un humain qui gagne) : il se défend et s'allie comme un Héros tant qu'il n'est pas le plus
+// fort, puis conquiert comme un Conquérant dès qu'il pèse `OFFENSIVE_LEAD` fois la plus forte des autres nations en jeu.
+const OFFENSIVE_LEAD = 1.2;
+const STYLE_ARCH = { offensif: s => offensiveArch(s), conquerant: 'conquerant', traitre: 'traitre', heros: 'heros', batisseur: 'batisseur' };
+function offensiveArch(s) {
+  const me = s.playerNationId, others = NATIONS.filter(id => id !== me && !s.nations[id].eliminated);
+  return strengthOf(s, me) >= OFFENSIVE_LEAD * Math.max(0, ...others.map(id => strengthOf(s, id))) ? 'conquerant' : 'heros';
+}
+const archOfStyle = (s, style) => typeof STYLE_ARCH[style] === 'function' ? STYLE_ARCH[style](s) : STYLE_ARCH[style];
 /** Un jour, la nation du joueur simulé décidant comme une IA Normale les jours où elle déciderait. */
-function advanceDayAs(s, day, passive = false, playerLevel = null) {
+function advanceDayAs(s, day, { passive = false, playerLevel = null, style = null, every = null } = {}) {
   // V17.16 : rencontre en mer avec une nation neutre — le joueur simulé laisse passer (comme l'IA), sinon le temps n'avance plus.
   for (const c of [...pendingSeaContacts(s)]) answerSeaContact(s, { contactId: c.id, engage: false });
   const me = s.playerNationId, human = s.controllers[me] === 'human' && !passive;
   if (human) { s.controllers[me] = 'ai'; if (aiNationOfDay(s, day) !== me) s.controllers[me] = 'human'; }
+  // V17.20 : joueur simulé plus réactif qu'une IA (un humain regarde la carte bien plus souvent que tous les 10 jours) :
+  // `every` = il décide aussi tous les `every` jours entre ses jours d'IA (réactions comprises), avant que le jour passe.
+  if (human && every && s.controllers[me] === 'human' && !s.nations[me].eliminated) {
+    const own = nextAiDaysOf(s, me, day);
+    if ((own - day) % every === 0 && own !== day) extraDecision(s, me, style);
+  }
   // V17.19 : le jour où le joueur simulé décide, il joue au niveau demandé (les IA gardent celui de la partie).
   const level = s.difficulty, swap = playerLevel && human && s.controllers[me] === 'ai';
   if (swap) s.difficulty = playerLevel;
-  try { advanceDay(s, map); } finally { if (human) s.controllers[me] = 'human'; if (swap) { if (level === undefined) delete s.difficulty; else s.difficulty = level; } }
+  // V17.20 : joueur simulé offensif — le jour où il décide, il pense en Conquérant (son dirigeant est remis tel quel après).
+  const hadLeader = s.leaders && me in s.leaders, leader = s.leaders?.[me], offensive = STYLE_ARCH[style] && human && s.controllers[me] === 'ai';
+  if (offensive) (s.leaders ||= {})[me] = { archetype: archOfStyle(s, style), revealed: false };
+  try { advanceDay(s, map); } finally {
+    if (human) s.controllers[me] = 'human'; if (swap) { if (level === undefined) delete s.difficulty; else s.difficulty = level; }
+    if (offensive) { if (hadLeader) s.leaders[me] = leader; else delete s.leaders[me]; }
+  }
 }
 
+/** Prochain jour de décision « IA » de la nation `id` à partir de `day`. */
+function nextAiDaysOf(s, id, day) { return nextAiDays(s, day)[id]; }
+/** Une décision de plus du joueur simulé (comme une IA de son style), hors de son jour d'IA. */
+function extraDecision(s, me, style) {
+  const hadLeader = s.leaders && me in s.leaders, leader = s.leaders?.[me];
+  s.controllers[me] = 'ai';
+  if (STYLE_ARCH[style]) (s.leaders ||= {})[me] = { archetype: archOfStyle(s, style), revealed: false };
+  try { aiReact(s, map, me); ENGINE.planAIOrders(s, map, { only: me }); }
+  finally { s.controllers[me] = 'human'; if (STYLE_ARCH[style]) { if (hadLeader) s.leaders[me] = leader; else delete s.leaders[me]; } }
+}
 /** Résumé de la batterie (en plus de summarize de partie-jours.mjs, qui lit les champs communs). */
 export function summarizeBattery(games) {
   const ok = games.filter(x => !x.error), n = ok.length || 1;
@@ -329,6 +378,11 @@ export function summarizeBattery(games) {
         conquetesEcartType: round(Math.sqrt(mean(ok.map(x => (x.conquests - mean(ok.map(y => y.conquests))) ** 2))), 1),
         partiesIdentiques: ok.length - new Set(ok.map(x => JSON.stringify([x.winnerId, x.conquests, x.provinces, x.eliminations]))).size };
     })(),
+    // V17.20 : comment finissent les parties du joueur (en % des parties).
+    bilanJoueur: ok[0]?.player ? (() => { const p = k => round(100 * ok.filter(k).length / n); const total = x => (x.reason === 'capitals' || x.reason === 'last-nation');
+      return { victoireTotale: p(x => total(x) && x.winnerId === x.player), victoireEnAlliance: p(x => x.reason === 'alliance'), defaite: p(x => x.reason === 'player-eliminated'),
+        conqueteParUneIA: p(x => total(x) && x.winnerId !== x.player), chrono: p(x => x.reason === 'turn-limit'), chronoGagne: p(x => x.reason === 'turn-limit' && x.winnerId === x.player),
+        paix: p(x => x.reason === 'peace'), offresAlliance: ok.reduce((a, x) => a + (x.allianceOffers || 0), 0) }; })() : null,
     joueur: ok[0]?.player ? { rangMoyen: round(mean(ok.map(x => x.playerRank)), 2), rangs: count(ok, x => x.playerRank), offresDePaix: ok.reduce((a, x) => a + x.peaceOffers, 0), refus: ok.reduce((a, x) => a + x.peaceRefused, 0) } : null,
     invariants: { violations: ok.reduce((a, x) => a + x.violationCount, 0), partiesTouchees: ok.filter(x => x.violationCount).length, exemples: ok.flatMap(x => x.violations.map(v => `${x.seed} ${v}`)).slice(0, 15),
       joursAvecEcartDeTroupes: ok.reduce((a, x) => a + x.troopDriftDays, 0), ecartDeTroupesTotal: ok.reduce((a, x) => a + x.troopDrift, 0),
@@ -339,26 +393,30 @@ export function summarizeBattery(games) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   Math.random = () => { throw new Error('Math.random appelé pendant une simulation'); };
   const args = process.argv.slice(2), plain = args.filter(a => !a.startsWith('--')), opt = k => args.find(a => a.startsWith(`--${k}=`))?.split('=')[1];
-  const short = args.includes('--courte'), betray = args.includes('--trahisons'), passive = args.includes('--passif'), player = args.includes('--joueur') || passive, noInv = args.includes('--sans-invariants');
+  const short = args.includes('--courte'), betray = args.includes('--trahisons'), passive = args.includes('--passif'), noInv = args.includes('--sans-invariants');
+  // V17.20 : joueur + 4 IA par défaut ; `--ia-seules` pour 5 IA. Joueur simulé offensif par défaut.
+  const player = !args.includes('--ia-seules') || args.includes('--joueur') || passive, style = player && !passive ? (opt('joueur-style') || 'offensif') : null;
+  // V17.20 : le joueur offensif décide tous les 5 jours (un humain réagit plus vite qu'une IA) ; `--joueur-rythme=10` = comme une IA.
+  const rythme = style ? Number(opt('joueur-rythme')) || (style === 'offensif' ? 5 : null) : null;
   const raw = opt('brut');
   if (raw) {
     const [from, to] = raw.split(':').map(Number), out = [];
-    for (let i = from; i < to; i++) out.push(playBattery(`${plain[1] || 'v179b'}-${i}`, { short, player, passive, betray, nation: NATIONS[i % 5], invariants: !noInv, saveChecks: noInv ? 0 : 2, difficulty: opt('difficulte'), playerLevel: opt('joueur-niveau') || null }));
+    for (let i = from; i < to; i++) out.push(playBattery(`${plain[1] || 'v179b'}-${i}`, { short, player, passive, betray, nation: NATIONS[i % 5], invariants: !noInv, saveChecks: noInv ? 0 : 2, difficulty: opt('difficulte'), playerLevel: opt('joueur-niveau') || null, playerStyle: style === 'caractere' ? null : style, playerEvery: rythme }));
     writeFileSync(opt('sortie'), JSON.stringify(out));
   } else {
     const [parties = 500, prefixe = 'v179b'] = plain, n = Number(parties), w = Number(opt('processus') || 2), t0 = performance.now();
     const step = Math.ceil(n / w);
     const part = (from, to) => new Promise((resolve, reject) => {
-      const out = join(tmpdir(), `arken-v179b-${prefixe}${CARTE ? '-' + CARTE : ''}-${from}-${to}${short ? '-c' : ''}${player ? '-j' : ''}${opt('difficulte') ? '-' + opt('difficulte') : ''}${opt('joueur-niveau') ? '-jn' : ''}.json`);
-      const p = spawn(process.execPath, ['--max-old-space-size=3000', fileURLToPath(import.meta.url), '0', prefixe, `--brut=${from}:${to}`, `--sortie=${out}`, ...args.filter(a => ['--courte', '--joueur', '--passif', '--sans-invariants', '--trahisons'].includes(a) || a.startsWith('--difficulte=') || a.startsWith('--carte=') || a.startsWith('--joueur-niveau='))], { stdio: ['ignore', 'inherit', 'inherit'] });
+      const out = join(tmpdir(), `arken-v179b-${prefixe}${CARTE ? '-' + CARTE : ''}-${from}-${to}${short ? '-c' : ''}${player ? '-j' + (style || '') : ''}${opt('difficulte') ? '-' + opt('difficulte') : ''}${opt('joueur-niveau') ? '-jn' : ''}${rythme ? '-r' + rythme : ''}.json`);
+      const p = spawn(process.execPath, ['--max-old-space-size=3000', fileURLToPath(import.meta.url), '0', prefixe, `--brut=${from}:${to}`, `--sortie=${out}`, ...args.filter(a => ['--courte', '--joueur', '--ia-seules', '--passif', '--sans-invariants', '--trahisons'].includes(a) || a.startsWith('--difficulte=') || a.startsWith('--carte=') || a.startsWith('--joueur-niveau=') || a.startsWith('--joueur-style=') || a.startsWith('--joueur-rythme='))], { stdio: ['ignore', 'inherit', 'inherit'] });
       p.on('close', code => code ? reject(new Error(`parties ${from}-${to} : code ${code}`)) : resolve(JSON.parse(readFileSync(out, 'utf8'))));
     });
     const games = (await Promise.all(Array.from({ length: w }, (_, i) => part(i * step, Math.min(n, (i + 1) * step))).filter((_, i) => i * step < n))).flat();
-    const summary = { prefixe, carte: map.id, courte: short, difficulte: opt('difficulte') || 'normal', joueur: passive ? 'passif' : player, joueurNiveau: opt('joueur-niveau') || null, secondes: round((performance.now() - t0) / 1000), ...summarizeBattery(games),
+    const summary = { prefixe, carte: map.id, courte: short, difficulte: opt('difficulte') || 'normal', joueur: passive ? 'passif' : player, joueurStyle: style, joueurRythme: rythme, joueurNiveau: opt('joueur-niveau') || null, secondes: round((performance.now() - t0) / 1000), ...summarizeBattery(games),
       jourDeFin: { min: Math.min(...games.map(x => x.endDay)), mediane: median(games.map(x => x.endDay)), max: Math.max(...games.map(x => x.endDay)) },
       // V17.19 : durée réelle à la vitesse normale (1 jour par seconde), en minutes.
       dureeReelleMinutes: { mediane: round(median(games.map(x => x.endDay)) / 60), moyenne: round(mean(games.map(x => x.endDay)) / 60) } };
-    const key = opt('cle') || `${CARTE ? CARTE + ' ' : ''}${n} parties${short ? ' courtes' : ''}${passive ? ' joueur passif' : player ? ' joueur' : ''}${opt('joueur-niveau') ? ' niveau ' + opt('joueur-niveau') : ''}${opt('difficulte') ? ' ' + opt('difficulte') : ''}`;
+    const key = opt('cle') || `${CARTE ? CARTE + ' ' : ''}${n} parties${short ? ' courtes' : ''}${passive ? ' joueur passif' : player ? ` joueur ${style}` : ''}${opt('joueur-niveau') ? ' niveau ' + opt('joueur-niveau') : ''}${opt('difficulte') ? ' ' + opt('difficulte') : ''}`;
     const file = opt('fichier') ? resolve(opt('fichier')) : join(HERE, 'resultats-v17.9b.json'), all = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
     all[key] = summary;
     writeFileSync(file, JSON.stringify(all, null, 1));

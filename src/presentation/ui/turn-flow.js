@@ -12,7 +12,7 @@ import { bombardSummary } from '../bombard-view.js';
 import { balloonOrderText } from '../balloon-view.js';
 import { showBalloonPopups } from './balloon-ui.js';
 import { endStoryHtml } from '../end-view.js';
-import { RANKING_RULE, endDurationHtml, finalRankingHtml, periodLabel, rankText, realtimeEndKicker, realtimeEndWhy, revealedCharactersHtml } from '../ranking-view.js';
+import { RANKING_RULE, endDurationHtml, endVerdictHtml, finalRankingHtml, periodLabel, rankText, realtimeEndKicker, realtimeEndWhy, revealedCharactersHtml } from '../ranking-view.js';
 import { endTitlesHtml, palmaresHtml } from '../palmares-view.js';
 import { TUTORIAL_GUIDE, guideForMap, sanitizeJournalEntry } from '../guide-input.js';
 import { journalCategoryClass } from '../map-orders-view.js';
@@ -58,7 +58,7 @@ export function showEndScreen(){
   // V15.4 : comptée une seule fois au palmarès, même si l'écran est rouvert ou la sauvegarde rechargée.
   const record=recordFinishedGame(profile,state);if(record.counted)saveMyProfile();
   const me=state.playerNationId,mine=go.ranking.find(r=>r.nationId===me),won=go.winnerId===me;
-  const title=go.reason==='player-eliminated'?'Défaite':won?'Victoire !':'Fin de la partie';
+  const title=go.reason==='player-eliminated'?'Défaite':go.reason==='alliance'&&won?'Victoire en alliance !':won?'Victoire !':'Fin de la partie';
   if(state.mode==='realtime'&&go.scoring==='points')return showRealtimeEnd(go,record,{me,mine,won,title});
   const rt=state.mode==='realtime'&&Number.isFinite(go.day); // V17.1 : la date à la place du tour
   const why=go.reason==='capitals'?`${nation(go.winnerId).name} tient les cinq capitales.`:go.reason==='player-eliminated'?`${nation(me).name} n’a plus aucune province.`:rt?`Le temps est écoulé : nous sommes le ${formatDate(go.day)}.`:`Les ${go.turn} tours sont écoulés.`;
@@ -77,8 +77,10 @@ function showRealtimeEnd(go,record,{me,mine,won,title}){
   const conquest=go.reason==='capitals'||go.reason==='last-nation';
   $('#endKicker').textContent=realtimeEndKicker(go);$('#endTitle').textContent=title;
   $('#endDialog').dataset.result=go.reason==='player-eliminated'||!won&&conquest?'defeat':won?'victory':'end';
-  const place=go.reason==='player-eliminated'?'':won?`Votre nation termine première avec ${mine.score} points.`:`Votre nation termine ${rankText(mine?.rank||go.ranking.length)} sur ${go.ranking.length} avec ${mine?.score||0} points ; ${nation(go.winnerId).short} gagne avec ${go.ranking[0].score} points.`;
-  $('#endBody').innerHTML=`<p class="end-why">${realtimeEndWhy(go,{me,name})} ${place} ${levelSummary()}</p>${endDurationHtml(go,state.rt?.playMs)}\
+  // V17.20 : victoire en alliance — le joueur gagne, quel que soit son rang au classement (donné pour mémoire).
+  const place=go.reason==='player-eliminated'?'':go.reason==='alliance'?`Classement à points pour mémoire : ${rankText(mine?.rank||go.ranking.length)} avec ${mine?.score||0} points.`:won?`Votre nation termine première avec ${mine.score} points.`:`Votre nation termine ${rankText(mine?.rank||go.ranking.length)} sur ${go.ranking.length} avec ${mine?.score||0} points ; ${nation(go.winnerId).short} gagne avec ${go.ranking[0].score} points.`;
+  // V17.20 : bilan en tête (victoire totale, en alliance, défaite, chrono + année de fin) : la capture d'écran suffit.
+  $('#endBody').innerHTML=`${endVerdictHtml(go,{me})}<p class="end-why">${realtimeEndWhy(go,{me,name})} ${place} ${levelSummary()}</p>${endDurationHtml(go,state.rt?.playMs)}\
 ${endTitlesHtml(record.titles)}${finalRankingHtml(go,{me,nations:map.nations})}${revealedCharactersHtml(story?.nations)}${endStoryHtml(story,{when:periodLabel,realtime:true,rule:`Classement à points : ${RANKING_RULE}`})}`;
   // Remise en haut APRÈS l'ouverture (une fenêtre fermée ne garde pas un scrollTop posé avant) : sinon l'écran rouvert part d'en bas.
   $('#endDialog').showModal();$('#endDialog').scrollTop=0;const sec=$('#endDialog section');if(sec)sec.scrollTop=0;return true;

@@ -15,7 +15,8 @@ const int = v => { const n = Math.floor(Number(v)); return Number.isFinite(n) &&
 const counts = (raw, ids) => Object.fromEntries(ids.map(id => [id, int(raw?.[id])]));
 // V17.8 : en temps réel, la longueur d'une partie est comptée en JOURS (5 479 = 15 ans ; 2 557 = 7 ans, partie courte) :
 // ce sont aussi les clés de gamesByLength, distinctes des 80 / 40 tours des anciennes parties.
-export const FULL_LENGTHS = Object.freeze([DEFAULT_GAME_LENGTH, RULES.realtime.gameDays.normal]);
+// V17.20 : 7 305 jours = 20 ans ; 5 479 (15 ans, parties jouées jusqu'à la V17.19) reste une partie complète.
+export const FULL_LENGTHS = Object.freeze([DEFAULT_GAME_LENGTH, RULES.realtime.gameDays.normal, 5479]);
 export const isFullLength = length => FULL_LENGTHS.includes(length);
 
 /** Titres : découverts en jouant. Les conditions restent cachées tant que le titre n'est pas obtenu. */
@@ -25,7 +26,8 @@ export const TITLES = Object.freeze([
   { id: 'longue-marche', name: 'Longue marche', text: 'Aller au bout d’une partie complète.', earned: f => f.reason === 'turn-limit' && isFullLength(f.length) },
   { id: 'vif-eclair', name: 'Vif comme l’éclair', text: 'Gagner une partie courte.', earned: f => f.won && !isFullLength(f.length) },
   { id: 'maitre-arken', name: 'Maître d’Arken', text: 'Conquérir Arken : tenir les cinq capitales, ou rester la dernière nation debout.', earned: f => f.won && (f.reason === 'capitals' || f.reason === 'last-nation') },
-  { id: 'paix-arken', name: 'Paix d’Arken', text: 'Finir une partie par la paix générale.', earned: f => f.reason === 'peace' },
+  // V17.20 : la victoire en alliance remplace la paix générale pour le joueur (toutes les nations restantes à ses côtés).
+  { id: 'paix-arken', name: 'Paix d’Arken', text: 'Finir une partie en paix avec toutes les nations restantes (victoire en alliance ou paix générale).', earned: f => f.reason === 'peace' || f.reason === 'alliance' },
   { id: 'cinq-bannieres', name: 'Cinq bannières', text: 'Gagner avec chacune des cinq nations.', earned: (f, p) => NATION_IDS.every(id => p.winsByNation[id] > 0) },
   { id: 'contre-vents', name: 'Contre vents et marées', text: 'Gagner au niveau Difficile.', earned: f => f.won && f.difficulty === 'difficile' },
   { id: 'seul-contre-tous', name: 'Seul contre tous', text: 'Gagner malgré une coalition formée contre vous.', earned: f => f.won && f.coalitionAgainst },
@@ -36,7 +38,8 @@ export const TITLES = Object.freeze([
 export const titleById = id => TITLES.find(t => t.id === id) || null;
 
 export function emptyPalmares() {
-  return { games: 0, wins: 0, winsByNation: counts({}, NATION_IDS), winsByDifficulty: counts({}, DIFFICULTY_IDS),
+  // V17.20 : winsTotal (conquête du monde) et winsAlliance (victoire en alliance) : détail des victoires, au palmarès.
+  return { games: 0, wins: 0, winsTotal: 0, winsAlliance: 0, winsByNation: counts({}, NATION_IDS), winsByDifficulty: counts({}, DIFFICULTY_IDS),
     gamesByLength: {}, bestRank: null, fastestWin: null, fastestWinDays: null, bestScore: null, titles: [], counted: [], last: null };
 }
 /** Palmarès lu (profil ancien sans palmarès, ou abîmé) : tout champ invalide est remplacé, rien ne fait planter le jeu. */
@@ -45,7 +48,7 @@ export function sanitizePalmares(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
   const fast = raw.fastestWin, fastDays = raw.fastestWinDays, rank = int(raw.bestRank), last = raw.last;
   return {
-    games: int(raw.games), wins: int(raw.wins),
+    games: int(raw.games), wins: int(raw.wins), winsTotal: int(raw.winsTotal), winsAlliance: int(raw.winsAlliance),
     winsByNation: counts(raw.winsByNation, NATION_IDS), winsByDifficulty: counts(raw.winsByDifficulty, DIFFICULTY_IDS),
     gamesByLength: Object.fromEntries(Object.entries(raw.gamesByLength && typeof raw.gamesByLength === 'object' ? raw.gamesByLength : {}).filter(([k]) => /^\d+$/.test(k)).map(([k, v]) => [k, int(v)])),
     bestRank: rank || null,
@@ -92,6 +95,8 @@ export function recordFinishedGame(profile, state) {
   if (f.score && (!p.bestScore || f.score > p.bestScore)) p.bestScore = f.score;
   if (f.won) {
     p.wins = int(p.wins + 1);
+    if (f.reason === 'alliance') p.winsAlliance = int(p.winsAlliance + 1);
+    else if (f.reason === 'capitals' || f.reason === 'last-nation') p.winsTotal = int(p.winsTotal + 1);
     if (f.nationId in p.winsByNation) p.winsByNation[f.nationId]++;
     p.winsByDifficulty[f.difficulty]++;
     if (f.realtime) { if (f.day && (!p.fastestWinDays || f.day < p.fastestWinDays.day)) p.fastestWinDays = { day: f.day, nationId: f.nationId, length: f.length }; }

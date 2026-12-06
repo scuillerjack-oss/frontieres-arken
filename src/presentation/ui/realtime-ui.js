@@ -14,7 +14,7 @@
 
 import { LAND_UNIT_TYPES, RULES } from '../../domain/constants.js';
 import {
-  advanceDay, currentGoal, executePendingOrders, formatDate, incomeFor, peaceOfferPending, planRedirect, movingArmy, proposalsToAnswer, queueRedirectOrder, recallConvoy, recallMarch,
+  advanceDay, allianceVictoryPending, currentGoal, executePendingOrders, formatDate, incomeFor, peaceOfferPending, planRedirect, movingArmy, proposalsToAnswer, queueRedirectOrder, recallConvoy, recallMarch,
   redirectDestinations, seaContactPending, exactTravelDays, hasDueOrders
 } from '../../domain/game-engine.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
@@ -51,7 +51,8 @@ import { offerSeaContactIfDue } from './sea-contact-ui.js';
 
 const SPEED_KEY = 'frontieres-arken-vitesse'; // réglage du téléphone (§11) : jamais dans la partie
 // V17.8 : la fenêtre de paix générale (décision de fin) et le choix d'une nouvelle partie arrêtent aussi le temps.
-const END_HOLDS = ['#peaceDialog', '#nationDialog', '#replaceSaveDialog'];
+// V17.20 : la victoire en alliance (« Terminer » ou « Continuer ») aussi.
+const END_HOLDS = ['#peaceDialog', '#allianceWinDialog', '#nationDialog', '#replaceSaveDialog'];
 // V17.16 : la question « troupes détectées » (rencontre en mer avec une nation neutre) arrête aussi le temps.
 const SEA_HOLDS = ['#seaContactDialog'];
 const OUT_OF_GAME = ['#settingsDialog', '#helpDialog', '#boostDialog', '#palmaresDialog', '#premiumDialog', '#endDialog'].concat(END_HOLDS).concat(SEA_HOLDS);
@@ -445,7 +446,7 @@ export function syncRealtime() {
   // V17.8 : la boucle s'arrête dès qu'une offre de paix générale arrive (elle doit toujours être montrée, temps arrêté).
   const dayBefore = state.day;
   // V17.16 : sur une rencontre en mer à décider (« Attention, troupes détectées »), advanceDay n'avance plus (moteur).
-  for (let i = 0; i < days && !state.gameOver && !peaceOfferPending(state); i++) advanceDay(state, map);
+  for (let i = 0; i < days && !state.gameOver && !peaceOfferPending(state) && !allianceVictoryPending(state); i++) advanceDay(state, map); // V17.20 : victoire en alliance
   let months = 0; for (let d = dayBefore + 1; d <= state.day; d++) if ((d - 1) % 30 === 0) months++; // V17.9 : mois de jeu joués (missions)
   // V17.18.1 : le redessin quotidien attend que le doigt soit levé (sinon le bouton touché disparaît sous le doigt).
   if (days || changed) refreshDue = true;
