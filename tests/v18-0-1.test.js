@@ -226,3 +226,63 @@ test('V18.0.1 : l’accueil ne change pas la carte affichée (seule la reprise p
   assert.match(flow, /continueSavedGame\(\)\{stopTuto\(\);setState\(hydrateState\(load\(\)\)\)/, 'Continuer : la carte de la sauvegarde');
   assert.match(session, /export const resumableSave = value => Boolean\(value && value\.nations && value\.provinces && isKnownMapId\(value\.mapId\)\)/);
 });
+
+// --- Décision de Jack (07/12/2026, 7 h 45) : jetons de fin de partie ---------------------------------------------------
+import { recordFinishedGame, VICTORY_TOKENS } from '../src/domain/palmares.js';
+import { createProfile, sanitizeProfile } from '../src/domain/profile.js';
+import { decodeRealtimeSave, encodeSave } from '../src/persistence/save-codec.js';
+import { endTokensHtml } from '../src/presentation/palmares-view.js';
+import { boostScreenHtml } from '../src/presentation/boosts-screen.js';
+const ended = (reason, winnerId = ME, seed = `fin-${reason}`) => { const s = game(seed); s.day = 3000; E.endRealtimeGame(s, reason, winnerId); return s; };
+test('V18.0.1 jetons : victoire totale +2, victoire en alliance +1 ; rien en défaite, au chrono, à la paix, pour une IA gagnante', () => {
+  assert.deepEqual({ ...VICTORY_TOKENS }, { total: 2, alliance: 1 });
+  const p = createProfile();
+  assert.equal(recordFinishedGame(p, ended('capitals')).tokens, 2); assert.equal(p.tokens, 2);
+  assert.equal(recordFinishedGame(p, ended('last-nation')).tokens, 2); assert.equal(p.tokens, 4);
+  const a = onlyAllies(['roc-epine']); untilOffer(a, 30); E.answerAllianceVictory(a, true);
+  assert.equal(a.gameOver.reason, 'alliance');
+  const r = recordFinishedGame(p, a);
+  assert.equal(r.tokens, 1); assert.equal(p.tokens, 5);
+  assert.ok(r.titles.length >= 0 && p.palmares.winsAlliance === 1);
+  for (const [reason, w] of [['player-eliminated', 'aurel'], ['turn-limit', ME], ['turn-limit', 'aurel'], ['peace', ME], ['capitals', 'aurel']])
+    assert.equal(recordFinishedGame(p, ended(reason, w, `fin-${reason}-${w}`)).tokens, 0, `${reason} / ${w}`);
+  assert.equal(p.tokens, 5); assert.equal(p.earned.victories, 5);
+  assert.equal(sanitizeProfile(JSON.parse(JSON.stringify(p))).earned.victories, 5, 'compteur gardé dans le profil');
+  assert.ok(recordFinishedGame(createProfile(), ended('capitals', ME, 'maitre')).titles.includes('maitre-arken'), 'le titre de la victoire totale reste');
+});
+test('V18.0.1 jetons : une seule fois par partie (écran rouvert, sauvegarde rechargée), jamais en tutoriel', () => {
+  const p = createProfile(), s = ended('capitals');
+  assert.equal(recordFinishedGame(p, s).tokens, 2);
+  const again = recordFinishedGame(p, s);
+  assert.equal(again.counted, false); assert.equal(again.tokens, 2, 'l’écran rouvert rappelle le gain…'); assert.equal(p.tokens, 2, '…sans le redonner');
+  const reloaded = decodeRealtimeSave(encodeSave(s)).state;
+  assert.ok(reloaded?.gameOver);
+  assert.equal(recordFinishedGame(p, reloaded).counted, false); assert.equal(p.tokens, 2, 'partie chargée déjà terminée : rien de plus');
+  const sp = sanitizeProfile(JSON.parse(JSON.stringify(p)));
+  assert.equal(recordFinishedGame(sp, reloaded).counted, false); assert.equal(sp.tokens, 2, 'profil relu : rien de plus');
+  const t = ended('capitals', ME, 'tuto'); t.tutorialMode = true;
+  const q = createProfile();
+  assert.equal(recordFinishedGame(q, t).tokens, 0); assert.equal(q.tokens, 0);
+});
+test('V18.0.1 jetons : affichés sur l’écran de fin et dans « Atouts & missions »', () => {
+  assert.match(endTokensHtml(2), /\+2 jetons d’atout/); assert.match(endTokensHtml(1), /\+1 jeton d’atout</); assert.equal(endTokensHtml(0), '');
+  assert.match(read('src/presentation/ui/turn-flow.js'), /\$\{endTokensHtml\(record\.tokens\)\}\$\{endTitlesHtml\(record\.titles\)\}\$\{finalRankingHtml\(/);
+  assert.match(boostScreenHtml(createProfile(), '2026-12-07'), /victoire rapporte aussi des jetons : \+2 pour une victoire totale, \+1 pour une victoire en alliance/);
+});
+
+// --- Décision de Jack (07/12/2026, 7 h 45) : lignes maritimes invisibles ------------------------------------------------
+test('V18.0.1 : aucune ligne sur la mer — routes, flèches d’ordre par mer, trajet d’un convoi ; armées par la terre inchangées', () => {
+  const view = read('src/presentation/ui/map-view.js'), units = read('src/presentation/ui/map-units-layer.js');
+  assert.match(view, /export const SHOW_SEA_LINES=false;/);
+  assert.match(view, /if\(SHOW_SEA_LINES\)map\.seaLanes\.forEach\(lane=>routeLayer\.push\(seaLane\(lane\)\)\);/, 'routes entre ports et vers l’île : non dessinées');
+  assert.equal((view.match(/seaLanes\.forEach/g) || []).length, 1);
+  assert.match(view, /playerOrderArrows\(state,map\)\.filter\(o=>SHOW_SEA_LINES\|\|o\.routeType!=='sea'\)/, 'pas de flèche d’ordre sur la mer');
+  assert.match(view, /m\.own&&SHOW_SEA_LINES\)\{g\.append\(E\('path'/); assert.match(view, /if\(SHOW_SEA_LINES\)for\(const p of m\.stages\)/); assert.match(view, /at\.shifted&&SHOW_SEA_LINES/);
+  assert.match(units, /if \(t\.kind !== 'convoy'\) routes\.append\(routeOf\(t\)\); icons\.append\(tokenOf\(t\)\);/, 'convoi : icône seule ; armée : trajet et icône');
+  // Les convois restent des icônes qui avancent, avec leurs jours.
+  const s = game();
+  send(s, 'p03', 'p13', { infantry: 30 });
+  days(s, 5);
+  const tok = convoyTokens(s, map, ME, new Set()).find(t => t.kind === 'convoy');
+  assert.ok(tok && Number.isFinite(tok.x) && tok.arriveDay > s.day);
+});

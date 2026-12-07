@@ -2,6 +2,7 @@
 import { BOOST_KEYS, BOOST_MAX_LEVEL, BOOST_STEP_PCT } from '../domain/boosts.js';
 import { BOOST_INFO, missionStatus, STARTER_PACK_TOKENS, DAILY_REWARD_TOKENS, canUpgradeBoost, BONUS_ADS_PER_TOKEN } from '../domain/profile.js';
 import { storeItems, BILLING_ENABLED } from './store.js';
+import { VICTORY_TOKENS } from '../domain/palmares.js'; // V18.0.1
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pips = level => Array.from({ length: BOOST_MAX_LEVEL }, (_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('');
@@ -36,7 +37,8 @@ data-buy="pack_debutant" ${pack?.available ? '' : 'disabled'}>${buyText(pack)}</
   <div class="mission-list">${missions}</div><p class="v12-note">La progression compte sur toutes tes parties de la journée. Nouvelles missions à minuit.</p>
   <div class="mission ad bonus-ad" data-bonus-row><span class="mission-check" aria-hidden="true">▶</span><span class="mission-main"><b>Pub bonus (facultatif)</b><small>${BONUS_ADS_PER_TOKEN} pubs \
 regardées = +1 jeton, autant de fois que tu veux.</small><span class="mission-bar"><i style="width:${Math.round(100 * (profile.bonusAds || 0) / BONUS_ADS_PER_TOKEN)}%"></i></span></span>\
-<span class="mission-count">${profile.bonusAds || 0}/${BONUS_ADS_PER_TOKEN}</span><button class="mission-ad" data-bonus-ad>Regarder</button></div>
+<span class="mission-count">${profile.bonusAds || 0}/${BONUS_ADS_PER_TOKEN}</span><button class="mission-ad" data-bonus-ad>Regarder</button></div>\
+<p class="v12-note" data-victory-tokens>🏆 Une victoire rapporte aussi des jetons : +${VICTORY_TOKENS.total} pour une victoire totale, +${VICTORY_TOKENS.alliance} pour une victoire en alliance (une fois par partie).</p>
   <h3 class="v12-h">Boutique ${BILLING_ENABLED ? '' : '<span class="test-badge">BÊTA · AUCUN PAIEMENT</span>'}</h3>${packHtml}
   <div class="token-shop">${tokenItems}</div>
   <p class="v12-note">On n’achète jamais d’or ni de troupes : seulement des jetons d’atouts et le confort de Premium.</p>

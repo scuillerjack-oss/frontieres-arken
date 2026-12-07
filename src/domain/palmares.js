@@ -17,6 +17,18 @@ const counts = (raw, ids) => Object.fromEntries(ids.map(id => [id, int(raw?.[id]
 // ce sont aussi les clés de gamesByLength, distinctes des 80 / 40 tours des anciennes parties.
 // V17.20 : 7 305 jours = 20 ans ; 5 479 (15 ans, parties jouées jusqu'à la V17.19) reste une partie complète.
 export const FULL_LENGTHS = Object.freeze([DEFAULT_GAME_LENGTH, RULES.realtime.gameDays.normal, RULES.realtime.formerGameDays]);
+/**
+ * V18.0.1 (décision de Jack du 07/12/2026) : une victoire rapporte des jetons d'atout, une seule fois par partie (même mémoire
+ * `counted` que le palmarès : rouvrir l'écran de fin ou recharger une partie finie ne redonne rien) ; jamais en tutoriel.
+ * Victoire totale (cinq capitales / dernière nation) : 2 jetons ; victoire en alliance : 1 jeton. Rien en défaite, au chrono
+ * ni à la paix générale. Repère : 1 jeton par jour de missions réussies ; une victoire demande une partie entière (~2 h).
+ */
+export const VICTORY_TOKENS = Object.freeze({ total: 2, alliance: 1 });
+export function victoryTokensOf(f) {
+  if (!f.won) return 0;
+  if (f.reason === 'alliance') return VICTORY_TOKENS.alliance;
+  return f.reason === 'capitals' || f.reason === 'last-nation' ? VICTORY_TOKENS.total : 0;
+}
 export const isFullLength = length => FULL_LENGTHS.includes(length);
 
 /** Titres : découverts en jouant. Les conditions restent cachées tant que le titre n'est pas obtenu. */
@@ -58,7 +70,7 @@ export function sanitizePalmares(raw) {
     bestScore: int(raw.bestScore) || null,
     titles: [...new Set((Array.isArray(raw.titles) ? raw.titles : []).filter(titleById))],
     counted: (Array.isArray(raw.counted) ? raw.counted : []).filter(x => typeof x === 'string' && x).slice(-COUNTED_MEMORY),
-    last: last && typeof last.id === 'string' && Array.isArray(last.titles) ? { id: last.id, titles: last.titles.filter(titleById) } : null
+    last: last && typeof last.id === 'string' && Array.isArray(last.titles) ? { id: last.id, titles: last.titles.filter(titleById), ...(int(last.tokens) ? { tokens: Math.min(int(last.tokens), VICTORY_TOKENS.total) } : {}) } : null
   };
 }
 /** Identifiant de la partie, ou null : pas de graine propre à cette partie, donc rien pour la reconnaître. */
@@ -82,12 +94,12 @@ function factsOf(state) {
  * par CETTE partie, aussi quand on rouvre l'écran de fin. Ne modifie jamais `state`.
  */
 export function recordFinishedGame(profile, state) {
-  const none = { counted: false, titles: [] };
+  const none = { counted: false, titles: [], tokens: 0 };
   if (!state?.gameOver || state.tutorialMode || state.controllers?.[state.playerNationId] !== 'human') return none;
   const id = gameRecordId(state);
   if (!id) return none;
   const p = profile.palmares = sanitizePalmares(profile.palmares);
-  if (p.counted.includes(id)) return { counted: false, titles: p.last?.id === id ? p.last.titles : [] };
+  if (p.counted.includes(id)) return { counted: false, titles: p.last?.id === id ? p.last.titles : [], tokens: p.last?.id === id ? int(p.last.tokens) : 0 };
   const f = factsOf(state);
   p.games = int(p.games + 1);
   p.gamesByLength[f.length] = int((p.gamesByLength[f.length] || 0) + 1);
@@ -105,6 +117,13 @@ export function recordFinishedGame(profile, state) {
   const fresh = TITLES.filter(t => !p.titles.includes(t.id) && t.earned(f, p)).map(t => t.id);
   p.titles.push(...fresh);
   p.counted = [...p.counted, id].slice(-COUNTED_MEMORY);
-  p.last = { id, titles: fresh };
-  return { counted: true, titles: fresh };
+  // V18.0.1 : jetons de victoire (profil, hors sauvegarde de partie), comptés avec la partie.
+  const tokens = victoryTokensOf(f);
+  if (tokens) {
+    profile.tokens = Math.min(100000, int(profile.tokens) + tokens);
+    profile.earned = { missions: 0, purchases: 0, bonus: 0, ...(profile.earned || {}) };
+    profile.earned.victories = int(profile.earned.victories) + tokens;
+  }
+  p.last = { id, titles: fresh, ...(tokens ? { tokens } : {}) };
+  return { counted: true, titles: fresh, tokens };
 }

@@ -66,7 +66,8 @@ function tokenOf(t) {
 /** Couche complète (#rtUnits) : trajets dessous, icônes dessus. Vide hors temps réel. */
 export function unitsLayer(tokens = currentTokens()) {
   const layer = E('g', { id: 'rtUnits', class: 'rt-units' }), routes = E('g', { class: 'unit-routes' }), icons = E('g', { class: 'unit-icons' });
-  for (const t of tokens) { routes.append(routeOf(t)); icons.append(tokenOf(t)); }
+  // V18.0.1 (décision de Jack du 07/12/2026) : aucun trait sur la mer — le convoi est une icône qui avance, sans tracé.
+  for (const t of tokens) { if (t.kind !== 'convoy') routes.append(routeOf(t)); icons.append(tokenOf(t)); }
   layer.append(routes, icons);
   return layer;
 }

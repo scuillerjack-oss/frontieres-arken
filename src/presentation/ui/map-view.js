@@ -59,6 +59,8 @@ const pathData = points => points.map((pt,i)=>`${i?'L':'M'}${Math.round(pt.x)} $
 // V17.11 : une route vers l'île mystérieuse s'arrête au bord de l'île (ISLAND_LANE_GAP, repère de la carte) : l'îlot reste visible
 // au milieu de l'étoile des 10 routes (le convoi, lui, va jusqu'au centre de l'île).
 export const ISLAND_LANE_GAP=58;
+/** V18.0.1 : lignes maritimes invisibles (décision de Jack du 07/12/2026). Laissé en constante : un seul endroit à rouvrir. */
+export const SHOW_SEA_LINES=false;
 const towards=(from,to,gap)=>{const dx=to.x-from.x,dy=to.y-from.y,l=Math.hypot(dx,dy)||1;return{x:from.x+dx*gap/l,y:from.y+dy*gap/l};};
 function seaLane(lane){
   const a=province(lane.from),b=province(lane.to),pts=[a.port?.anchor||a.markerAnchor,...lane.waypoints,b.port?.anchor||b.markerAnchor];
@@ -80,12 +82,12 @@ function convoyMarker(m){
   const color=nation(m.nationId).color,g=E('g',{class:`convoy${m.own?' own':''}${m.returning?' returning':''}`,'data-convoy':m.id,role:'button',tabindex:'0',
     'aria-label':`Convoi de ${nation(m.nationId).short} vers ${province(m.toId).name}, ${m.remaining} tour${m.remaining>1?'s':''} restant${m.remaining>1?'s':''}`});
   g.style.setProperty('--nation',color);
-  if(m.own){g.append(E('path',{d:pathData([m.position,...m.path.filter((_,i,a)=>i>0&&pathProgress(a,i)>m.stage/m.turns)]),class:'convoy-wake'}));}
-  for(const p of m.stages)g.append(E('circle',{cx:p.x,cy:p.y,r:9,class:'convoy-stage'}));
+  if(m.own&&SHOW_SEA_LINES){g.append(E('path',{d:pathData([m.position,...m.path.filter((_,i,a)=>i>0&&pathProgress(a,i)>m.stage/m.turns)]),class:'convoy-wake'}));}
+  if(SHOW_SEA_LINES)for(const p of m.stages)g.append(E('circle',{cx:p.x,cy:p.y,r:9,class:'convoy-stage'}));
   // V11 (testeur V10) : au départ, le jeton glisse le long de la route pour ne pas masquer les ancres de port voisines ;
   // un petit repère relié au jeton garde la position réelle du convoi.
   const at=convoyTokenPosition(m,map);
-  if(at.shifted){g.append(E('line',{x1:m.position.x,y1:m.position.y,x2:at.x,y2:at.y,class:'convoy-tether'}),E('circle',{cx:m.position.x,cy:m.position.y,r:7,class:'convoy-origin'}));}
+  if(at.shifted&&SHOW_SEA_LINES){g.append(E('line',{x1:m.position.x,y1:m.position.y,x2:at.x,y2:at.y,class:'convoy-tether'}),E('circle',{cx:m.position.x,cy:m.position.y,r:7,class:'convoy-origin'}));}
   const token=E('g',{transform:`translate(${Math.round(at.x)} ${Math.round(at.y)})`}),inner=E('g',{class:'ui-scale'});
   const ship=E('text',{y:-4,class:'convoy-ship'});ship.textContent='⛵';
   const left=E('text',{y:30,class:'convoy-turns'});left.textContent=`${m.remaining}`;
@@ -207,7 +209,9 @@ export function render(){
     border.provinceIds.forEach(id=>clip.append(E('polygon',{points:polygonPoints(id)})));defs.append(clip);
     const d=outlinePath(border.segments);borderLayer.append(E('path',{d,class:`territory ${border.kind}`,'data-nation':border.nationId,'clip-path':`url(#${clipId})`}));}
   if(selected&&!routing){const clip=E('clipPath',{id:'clip-selected'});clip.append(E('polygon',{points:polygonPoints(selected)}));defs.append(clip);}
-  map.seaLanes.forEach(lane=>routeLayer.push(seaLane(lane)));
+  // V18.0.1 (décision de Jack du 07/12/2026) : AUCUNE ligne de route maritime n'est plus dessinée (routes entre ports, vers
+  // l'île mystérieuse, routes lointaines) ; les convois restent visibles comme icônes et les durées restent écrites.
+  if(SHOW_SEA_LINES)map.seaLanes.forEach(lane=>routeLayer.push(seaLane(lane)));
   // V17.11 : les 10 routes arrivent au centre de l'île mystérieuse (rien ne s'y construit) : pas de pastille de port sur l'île.
   map.provinces.filter(d=>d.port&&!d.neutral).forEach(d=>routeLayer.push(portMarker(d)));
   for(const d of map.provinces){
@@ -233,7 +237,7 @@ export function render(){
   world.append(safeEngine(()=>balloonLayer(),E('g',{class:'balloons'}))); // V16.1 : ballons d'observation (les siens, et les étrangers au-dessus de chez soi)
   if(rt)world.append(safeEngine(()=>unitsLayer(),E('g',{id:'rtUnits'})));
   if(rt)world.append(safeEngine(()=>battlesLayer(),E('g',{id:'rtBattles'}))); // V17.2 / V17.3 : ⚔ « n/3 » des batailles en cours // dans #mapWorld : les copies <use> du défilement sans fin la répètent
-  for(const order of playerOrderArrows(state,map)){
+  for(const order of playerOrderArrows(state,map).filter(o=>SHOW_SEA_LINES||o.routeType!=='sea')){ // V18.0.1 : pas de flèche sur la mer
     const arrow=E('path',{d:pathData(arrowPoints(order)),class:`order-arrow ${order.kind}${order.routeType==='sea'?' sea':''}`,'data-order-id':order.id,tabindex:'0',role:'button',
       'aria-label':`${order.kind==='bombard'?'Bombardement':order.kind==='attack'?'Attaque':'Déplacement'}${order.routeType==='sea'?` par mer (${order.turns||2} tours)`:''} : ${order.fromName} vers ${order.toName}`}
       );

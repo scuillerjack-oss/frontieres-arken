@@ -29,6 +29,8 @@ ${row('Meilleur classement', p.bestRank ? rankFr(p.bestRank) : '—')}${row('Plu
 ${hidden ? `<p class="palmares-note">${hidden} ${hidden > 1 ? 'titres restent' : 'titre reste'} à découvrir.</p>` : '<p class="palmares-note">Tous les titres sont découverts.</p>'}\
 <p class="palmares-note">Les titres sont des souvenirs : ils ne changent rien au jeu.</p>`;
 }
+/** V18.0.1 : jetons d'atout gagnés par la victoire (écran de fin) ; rien sans gain. */
+export const endTokensHtml = n => Number(n) > 0 ? `<p class="end-tokens" data-tokens="${Number(n)}">🎁 <b>+${Number(n)} jeton${Number(n) > 1 ? 's' : ''} d’atout</b> pour cette victoire (à dépenser dans « Atouts & missions »).</p>` : '';
 /** Titres obtenus par la partie qui vient de finir, pour l'écran de fin. */
 export function endTitlesHtml(ids) {
   const list = (ids || []).map(titleById).filter(Boolean);

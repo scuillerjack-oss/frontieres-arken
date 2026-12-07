@@ -186,7 +186,7 @@ test('V15.4 : partie finie sans identifiant : ne plante pas, n’est jamais comp
   for (const seed of [undefined, null, '', 42, 'arken-v0']) {
     const p = createProfile(), s = finished({}); s.seed = seed;
     assert.equal(gameRecordId(s), null);
-    for (let i = 0; i < 3; i++) assert.deepEqual(recordFinishedGame(p, s), { counted: false, titles: [] });
+    for (let i = 0; i < 3; i++) assert.deepEqual(recordFinishedGame(p, s), { counted: false, titles: [], tokens: 0 }); // V18.0.1 : jetons
     assert.equal(p.palmares.games, 0);
   }
   assert.equal(recordFinishedGame(createProfile(), game()).counted, false, 'partie pas finie');
