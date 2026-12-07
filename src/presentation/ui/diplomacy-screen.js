@@ -109,5 +109,5 @@ Attaquer ${n.name}${n.allyOfAlly?' <small>(son allié)</small>':''}</button>`).j
   $('#nationTalk')?.addEventListener('click',()=>{$('#actionDialog').close();openTalkCompose(ally);});
   document.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>{const req={from:state.playerNationId,to:ally,kind:b.dataset.help,target:b.dataset.target||null,provinceId:b.dataset.province||null};
     const r=safeEngine(()=>queueHelpRequest(state,req),{ok:false,error:'Demande impossible pour le moment'});if(!r.ok)return toast(r.error);
-    $('#actionDialog').close();render();tuto('help');toast(rtx(`Demande envoyée à ${nation(ally).short} : ${helpText({help:req.kind,target:req.target,provinceId:req.provinceId})}. Réponse à la fin du tour.`)); // V18.0.1 : texte du temps réel});
+    $('#actionDialog').close();render();tuto('help');toast(rtx(`Demande envoyée à ${nation(ally).short} : ${helpText({help:req.kind,target:req.target,provinceId:req.provinceId})}. Réponse à la fin du tour.`));}); // V18.0.1 : message traduit pour le temps réel (rtx)
 }
