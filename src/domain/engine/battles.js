@@ -123,8 +123,15 @@ export function fightAssault(state, toId, groups, fought, { passes, strike = () 
   } else if (guests.length) {
     // Survivants répartis au prorata de chaque contingent, type par type (le reste revient au propriétaire).
     let left = res.defender;
-    for (const e of guests) {
-      const g = legacyForce(e), counts = Object.fromEntries(COMBAT_TYPES.map(k => [k, before.units[k] ? Math.floor(res.defender.units[k] * g.units[k] / before.units[k]) : 0]));
+    const shares = guests.map(e => { const g = legacyForce(e); return { g, counts: Object.fromEntries(COMBAT_TYPES.map(k => [k, before.units[k] ? Math.floor(res.defender.units[k] * g.units[k] / before.units[k]) : 0])) }; });
+    // V18.0.1 (batterie) : les arrondis par défaut laissaient parfois au propriétaire PLUS d'unités d'un type qu'il n'en avait
+    // (une unité d'un invité passait chez lui, et le rapport comptait une perte de trop). Le surplus revient aux invités.
+    for (const k of COMBAT_TYPES) {
+      let surplus = (res.defender.units[k] || 0) - shares.reduce((n, x) => n + x.counts[k], 0) - (own.units[k] || 0);
+      for (const x of shares) { if (surplus <= 0) break; const add = Math.min(surplus, (x.g.units[k] || 0) - x.counts[k]); if (add > 0) { x.counts[k] += add; surplus -= add; } }
+    }
+    for (const [i, e] of guests.entries()) {
+      const { g, counts } = shares[i];
       const parts = splitForce(left, counts); left = parts.rest;
       guestLosses[e.nationId] = Object.fromEntries(COMBAT_TYPES.map(k => [k, g.units[k] - parts.taken.units[k]]));
       guestHpLost[e.nationId] = Math.max(0, totalHp(g) - totalHp(parts.taken)); // V14.0 : PV perdus, blessés compris

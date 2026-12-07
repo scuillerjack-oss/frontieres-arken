@@ -55,7 +55,11 @@ export function refreshTuto(){
   if(tutoStep===null||!state)return;
   if(tutorialWaitDone(tutoStep,state))return setTutoStep(tutoStep+1); // étape « regarder » finie : la suite, en pause
   const v=tutorialStepView(tutoStep,state),box=$('#miniTuto');
-  const sel=firstVisibleTarget(v.targets,tutoVisible),el=sel?document.querySelector(sel):null;
+  const sel=firstVisibleTarget(v.targets,tutoVisible);
+  // V18.0.1 (parcours Chrome) : une fenêtre restée ouverte d'une étape précédente (fiche de bataille…) cache ce qu'il faut
+  // toucher, et la bulle couvrait sa croix : on surligne alors la croix ✕ de la fenêtre (la bulle se place à l'opposé).
+  const topDialog=[...document.querySelectorAll('dialog[open]')].at(-1);
+  const el=sel?document.querySelector(sel):(topDialog&&(v.targets||[]).length?topDialog.querySelector('.close[data-close]'):null);
   // Cible de la carte hors de l'écran (ou sous la bulle) : la carte se centre sur sa province (une fois par étape, dès
   // qu'aucune fenêtre n'est ouverte).
   const prov=(v.targets||[]).map(t=>t.match(/^\[data-id="(p\d\d)"\]$/)?.[1]).filter(Boolean).at(-1);

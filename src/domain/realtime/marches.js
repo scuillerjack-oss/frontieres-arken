@@ -187,13 +187,24 @@ export function recallMarch(state, { nationId, marchId }) {
   state.marches = state.marches.filter(x => x !== m);
   const back = { ...m, fromId: m.toId, toId: m.fromId };
   if (!elapsed) { arriveHome(state, back, force); return { ok: true, arriveDay: state.day }; }
-  const r = createMarch(state, { nationId, fromId: m.toId, toId: m.fromId, force, startDay: state.day, returning: true });
+  // V18.0.1 : vrai demi-tour EN PLACE — la marche de retour couvre la même route entière en sens inverse, déjà parcourue
+  // à la même position (avant : une route de `elapsed` jours qui partait de la cible ; rediriger l'armée rappelée vers son
+  // ancienne cible l'y « téléportait » plus tôt qu'en y allant tout droit, et l'icône repartait du bout de la route).
+  const remaining = Math.max(1, m.arriveDay - state.day);
+  const r = createMarch(state, { nationId, fromId: m.toId, toId: m.fromId, force, startDay: state.day - remaining, returning: true, days: remaining + elapsed });
   r.arriveDay = state.day + elapsed; r.recalled = true;
   state.events.push({ turn: state.turn, type: 'march-recalled', nationId, fromId: m.fromId, toId: m.toId, provinceId: m.fromId, marchId: r.id, amount: unitCount(force), arriveDay: r.arriveDay });
   return { ok: true, marchId: r.id, arriveDay: r.arriveDay };
 }
+/** Position sur la carte d'un convoi qui a changé de cap en pleine mer (seaStart → port visé), ou null sans carte. */
+function seaPointOf(map, t) {
+  const d = map?.provinces?.find(p => p.id === t.toId), end = d?.port?.anchor || d?.markerAnchor;
+  if (!end || !t.seaStart) return null;
+  const T = Math.max(1, Number(t.turns) || 1), f = Math.max(0, Math.min(T, Math.floor(Number(t.stage) || 0))) / T;
+  return { x: Math.round((t.seaStart.x + (end.x - t.seaStart.x) * f) * 10) / 10, y: Math.round((t.seaStart.y + (end.y - t.seaStart.y) * f) * 10) / 10 };
+}
 /** Rappel d'un convoi en mer : il fait demi-tour sur place, le retour dure les jours déjà passés en mer. */
-export function recallConvoy(state, { nationId, convoyId }) {
+export function recallConvoy(state, { nationId, convoyId }, map = null) {
   const t = (state.transports || []).find(x => x.id === convoyId);
   if (!t || t.nationId !== nationId) return { ok: false, error: 'Convoi introuvable' };
   if (t.returning) return { ok: false, error: 'Ce convoi rentre déjà' };
@@ -202,8 +213,17 @@ export function recallConvoy(state, { nationId, convoyId }) {
   if (!elapsed) { arriveHome(state, { nationId, fromId: t.toId, toId: t.fromId }, force); return { ok: true, arriveDay: state.day }; }
   state.transportSequence = Math.max(1, Number(state.transportSequence) || 1);
   const id = `c${state.transportSequence++}`;
-  const back = stampConvoy(state, { id, nationId, fromId: t.toId, toId: t.fromId, via: t.fromId, lane: t.lane || [t.fromId, t.via].sort().join('|'), stage: 0, turns: elapsed, returning: true, recalled: true,
-    ...(t.allyPort ? { allyPort: t.allyPort } : {}), ...toLegacy(force) });
+  // V18.0.1 : vrai demi-tour EN PLACE (comme la marche) : même route entière en sens inverse, à la même position ; le port de
+  // départ et le jour de prise de la mer sont gardés (règle « jamais de raccourci » d'une redirection ensuite). Un convoi
+  // qui avait déjà changé de cap en pleine mer (seaStart) change encore de cap là où il est (avec la carte ; durée inchangée :
+  // le temps passé en mer depuis ce changement de cap).
+  const T = Math.max(1, Math.floor(Number(t.turns) || 1)), s = Math.min(T, elapsed);
+  const seaFrom = t.seaFrom || t.fromId, seaSince = Number.isFinite(t.seaSince) ? t.seaSince : Number.isFinite(t.departDay) ? t.departDay : state.day - elapsed;
+  const keep = { seaFrom, seaSince, ...(t.allyPort ? { allyPort: t.allyPort } : {}), ...toLegacy(force) };
+  const here = t.seaStart ? seaPointOf(map, t) : null;
+  const back = stampConvoy(state, t.seaStart
+    ? { id, nationId, fromId: t.toId, toId: t.fromId, via: t.fromId, lane: [t.toId, t.fromId].sort().join('|'), stage: 0, turns: elapsed, departDay: state.day, returning: true, recalled: true, ...(here ? { seaStart: here } : {}), ...keep }
+    : { id, nationId, fromId: t.toId, toId: t.fromId, via: t.fromId, lane: t.lane || [t.fromId, t.via].sort().join('|'), stage: T - s, turns: T, departDay: state.day - (T - s), returning: true, recalled: true, ...keep });
   state.transports.push(back);
   state.events.push({ turn: state.turn, type: 'convoy-returning', reason: 'recalled', nationId, fromId: t.toId, toId: t.fromId, provinceId: t.toId, convoyId: id, amount: unitCount(force), turns: elapsed });
   return { ok: true, convoyId: id, arriveDay: back.arriveDay };

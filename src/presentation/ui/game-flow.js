@@ -21,7 +21,7 @@ import {
   applyLaunchView, measureFrame, render, scale, setScale, setTx, setTy, tx, ty, updateLabelScale
 } from './map-view.js';
 import {
-  applyBoosts, hydrateState, load, moveSource, profile, save, saveMyProfile, selected, setMoveSource, setSelected,
+  applyBoosts, hydrateState, load, resumableSave, moveSource, profile, save, saveMyProfile, selected, setMoveSource, setSelected,
   setState, showSaveNotice, state
 } from './session.js';
 import { showEndScreen } from './turn-flow.js';
@@ -31,7 +31,7 @@ import {
 
 export function showWelcome(){
   if(state&&!$('#gameScreen').hidden)save(); // V17.7 : en temps réel, la partie n'est écrite que tous les 10 jours : rien de perdu en revenant à l'accueil
-  setActiveScreen(document,'welcome');const raw=load(),saved=hydrateState(raw);$('#continueGame').hidden=!saved;showSaveNotice(raw);$('#tutorialBubble').hidden=true;stopTuto();
+  setActiveScreen(document,'welcome');const raw=load(),saved=resumableSave(raw);$('#continueGame').hidden=!saved;showSaveNotice(raw);$('#tutorialBubble').hidden=true;stopTuto();
     $('#miniTuto').hidden=true;setState(null);syncMusic();updateTutoEntry();history.replaceState({arkenScreen:'home'},'',location.href);
 }
 export function showGame(){
@@ -104,4 +104,4 @@ function openNationChoice(){
       if(map.landOnly)tutorial('continent',CONTINENT_GUIDE.title,CONTINENT_GUIDE.text);}); // V18 : première partie sur le super-continent
   $('#nationDialog').showModal();
 }
-export function setup(){const raw=load(),saved=hydrateState(raw);$('#continueGame').hidden=!saved;showSaveNotice(raw);setActiveScreen(document,'welcome');updateTutoEntry();tutorialGate(Boolean(raw));}
+export function setup(){const raw=load(),saved=resumableSave(raw);$('#continueGame').hidden=!saved;showSaveNotice(raw);setActiveScreen(document,'welcome');updateTutoEntry();tutorialGate(Boolean(raw));}

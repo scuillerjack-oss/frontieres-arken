@@ -6,7 +6,7 @@ import { elapsedText } from './ranking-view.js';
 
 // V17.8 : longueurs en jours (temps réel) et en tours (anciennes parties) ; records du temps réel en années / mois / jours.
 // V17.20 : parties de 20 ans ; celles de 15 ans (5 479 jours, jusqu'à la V17.19) restent comptées à part.
-const LENGTH_NAMES = { [RULES.realtime.gameDays.normal]: '20 ans', 5479: '15 ans', [RULES.realtime.gameDays.short]: '7 ans (courtes)' };
+const LENGTH_NAMES = { [RULES.realtime.gameDays.normal]: '20 ans', [RULES.realtime.formerGameDays]: '15 ans', [RULES.realtime.gameDays.short]: '7 ans (courtes)' };
 const lengthName = k => LENGTH_NAMES[k] || `${k} tours`;
 
 const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -29,6 +29,8 @@ ${row('Meilleur classement', p.bestRank ? rankFr(p.bestRank) : '—')}${row('Plu
 ${hidden ? `<p class="palmares-note">${hidden} ${hidden > 1 ? 'titres restent' : 'titre reste'} à découvrir.</p>` : '<p class="palmares-note">Tous les titres sont découverts.</p>'}\
 <p class="palmares-note">Les titres sont des souvenirs : ils ne changent rien au jeu.</p>`;
 }
+/** V18.0.1 : jetons d'atout gagnés par la victoire (écran de fin) ; rien sans gain. */
+export const endTokensHtml = n => Number(n) > 0 ? `<p class="end-tokens" data-tokens="${Number(n)}">🎁 <b>+${Number(n)} jeton${Number(n) > 1 ? 's' : ''} d’atout</b> pour cette victoire (à dépenser dans « Atouts & missions »).</p>` : '';
 /** Titres obtenus par la partie qui vient de finir, pour l'écran de fin. */
 export function endTitlesHtml(ids) {
   const list = (ids || []).map(titleById).filter(Boolean);

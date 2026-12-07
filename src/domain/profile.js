@@ -103,7 +103,7 @@ const freshDaily = date => ({ date: isDate(date) ? date : null, progress: emptyP
 export function createProfile() {
   return {
     version: PROFILE_VERSION, tokens: 0, boosts: sanitizeLevels({}), adsRemoved: false, starterPack: false, premium: false,
-    purchases: [], daily: freshDaily(null), rewardedDates: [], earned: { missions: 0, purchases: 0, bonus: 0 }, bonusAds: 0,
+    purchases: [], daily: freshDaily(null), rewardedDates: [], earned: { missions: 0, purchases: 0, bonus: 0, victories: 0 }, bonusAds: 0,
     gamesStarted: 0, // V14.4 : vraies parties lancées (le tutoriel ne compte pas)
     palmares: emptyPalmares() // V15.4 : parties finies et titres, jamais dans la sauvegarde de partie
   };
@@ -135,7 +135,7 @@ export function sanitizeProfile(raw) {
     purchases,
     daily,
     rewardedDates: (Array.isArray(raw.rewardedDates) ? raw.rewardedDates : []).filter(isDate).slice(-90),
-    earned: { missions: int(raw.earned?.missions), purchases: int(raw.earned?.purchases), bonus: int(raw.earned?.bonus) },
+    earned: { missions: int(raw.earned?.missions), purchases: int(raw.earned?.purchases), bonus: int(raw.earned?.bonus), victories: int(raw.earned?.victories) }, // V18.0.1 : jetons de victoire
     bonusAds: Math.min(int(raw.bonusAds), BONUS_ADS_PER_TOKEN - 1),
     // V14.4 : migration sans perte — un profil d'avant la V14.4 (sans compteur) compte comme ayant déjà joué.
     gamesStarted: raw.gamesStarted === undefined ? LEGACY_GAMES_STARTED : Math.min(int(raw.gamesStarted), 1000000),

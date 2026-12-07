@@ -131,7 +131,8 @@ export function aidMissionReturns(state, map) {
     if (state.controllers?.[m.nationId] !== 'ai' || state.day < m.until) continue;
     // V18 (batterie du super-continent) : contingent en marche d'une province de l'allié à une autre quand le verrou échoit —
     // la mission passe aussi « sur le retour » (il repartira chez lui à son arrivée) au lieu de rester verrouillée jusque-là.
-    const moving = (state.marches || []).some(x => x.nationId === m.nationId && !x.returning && state.provinces[x.fromId]?.ownerId === m.host && state.provinces[x.toId]?.ownerId === m.host);
+    // V18.0.1 : réservé au super-continent (map.landOnly) — les îles restent identiques au bit près à la V17.20.
+    const moving = Boolean(map.landOnly) && (state.marches || []).some(x => x.nationId === m.nationId && !x.returning && state.provinces[x.fromId]?.ownerId === m.host && state.provinces[x.toId]?.ownerId === m.host);
     if (!hasPassage(state, m.nationId, m.host) || (!stationedCountAt(state, m.nationId, m.host) && !moving)) continue;
     const war = !m.leaving && (m.against || []).find(n => !state.nations[n]?.eliminated && atWar(state, m.host, n));
     if (war && m.until - m.start + H.extendDays <= H.maxDays) {

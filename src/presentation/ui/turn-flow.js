@@ -13,7 +13,7 @@ import { balloonOrderText } from '../balloon-view.js';
 import { showBalloonPopups } from './balloon-ui.js';
 import { endStoryHtml } from '../end-view.js';
 import { RANKING_RULE, endDurationHtml, endVerdictHtml, finalRankingHtml, periodLabel, rankText, realtimeEndKicker, realtimeEndWhy, revealedCharactersHtml } from '../ranking-view.js';
-import { endTitlesHtml, palmaresHtml } from '../palmares-view.js';
+import { endTitlesHtml, endTokensHtml, palmaresHtml } from '../palmares-view.js';
 import { TUTORIAL_GUIDE, guideForMap, sanitizeJournalEntry } from '../guide-input.js';
 import { journalCategoryClass } from '../map-orders-view.js';
 import { totalArmy } from '../overview-view.js';
@@ -65,7 +65,7 @@ export function showEndScreen(){
   $('#endKicker').textContent=`${rt?formatDate(go.day).toUpperCase():`TOUR ${go.turn}`} · ${go.reason==='capitals'?'VICTOIRE ANTICIPÉE':go.reason==='player-eliminated'?'NATION ÉLIMINÉE':rt?'FIN DE LA PARTIE':`FIN DES ${go.turn} TOURS`}`;
   $('#endTitle').textContent=title;$('#endDialog').dataset.result=go.reason==='player-eliminated'||!won&&go.reason==='capitals'?'defeat':won?'victory':'end';
   $('#endBody').innerHTML=`<p class="end-why">${why} ${go.reason==='player-eliminated'?'':won?'Votre nation termine première.':`Votre nation termine ${mine?.rank===1?'1re':`${mine?.rank}e`} sur ${go.ranking.length}.`} ${levelSummary()}</p>\
-${endTitlesHtml(record.titles)}${endStoryHtml(safeEndStory())}`;$('#endDialog').scrollTop=0;
+${endTokensHtml(record.tokens)}${endTitlesHtml(record.titles)}${endStoryHtml(safeEndStory())}`;$('#endDialog').scrollTop=0;
   $('#endDialog').showModal();return true;
 }
 /**
@@ -81,7 +81,7 @@ function showRealtimeEnd(go,record,{me,mine,won,title}){
   const place=go.reason==='player-eliminated'?'':go.reason==='alliance'?`Classement à points pour mémoire : ${rankText(mine?.rank||go.ranking.length)} avec ${mine?.score||0} points.`:won?`Votre nation termine première avec ${mine.score} points.`:`Votre nation termine ${rankText(mine?.rank||go.ranking.length)} sur ${go.ranking.length} avec ${mine?.score||0} points ; ${nation(go.winnerId).short} gagne avec ${go.ranking[0].score} points.`;
   // V17.20 : bilan en tête (victoire totale, en alliance, défaite, chrono + année de fin) : la capture d'écran suffit.
   $('#endBody').innerHTML=`${endVerdictHtml(go,{me})}<p class="end-why">${realtimeEndWhy(go,{me,name})} ${place} ${levelSummary()}</p>${endDurationHtml(go,state.rt?.playMs)}\
-${endTitlesHtml(record.titles)}${finalRankingHtml(go,{me,nations:map.nations})}${revealedCharactersHtml(story?.nations)}${endStoryHtml(story,{when:periodLabel,realtime:true,rule:`Classement à points : ${RANKING_RULE}`})}`;
+${endTokensHtml(record.tokens)}${endTitlesHtml(record.titles)}${finalRankingHtml(go,{me,nations:map.nations})}${revealedCharactersHtml(story?.nations)}${endStoryHtml(story,{when:periodLabel,realtime:true,rule:`Classement à points : ${RANKING_RULE}`})}`;
   // Remise en haut APRÈS l'ouverture (une fenêtre fermée ne garde pas un scrollTop posé avant) : sinon l'écran rouvert part d'en bas.
   $('#endDialog').showModal();$('#endDialog').scrollTop=0;const sec=$('#endDialog section');if(sec)sec.scrollTop=0;return true;
 }

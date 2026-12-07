@@ -101,7 +101,9 @@ function updateAlliance(state, events) {
   const e = endOfferOf(state), key = group.join('+');
   // Le groupe a changé (un allié éliminé…) : la situation s'est reformée, la question pourra revenir après 15 jours calmes.
   if (e.allianceDeclined && e.allianceDeclined !== key) { delete e.allianceDeclined; delete e.allianceSince; }
-  if (!noWarBetweenAlive(state) || combatBetweenAlive(state, events)) { clearAlliance(e, ['allianceSince', 'allianceOfferDay']); return group; }
+  // V18.0.1 : une guerre (ou un combat) entre les survivants change la situation : le refus est oublié aussi (comme une
+  // alliance rompue) — la question reviendra après 15 jours calmes (« revient si la situation change »).
+  if (!noWarBetweenAlive(state) || combatBetweenAlive(state, events)) { clearAlliance(e, ['allianceSince', 'allianceOfferDay', 'allianceDeclined']); return group; }
   if (!Number.isFinite(e.allianceSince)) e.allianceSince = state.day;
   if (Number.isFinite(e.allianceOfferDay) || e.allianceDeclined === key) return group;
   if (state.day - e.allianceSince + 1 >= E().allianceDays) e.allianceOfferDay = state.day;

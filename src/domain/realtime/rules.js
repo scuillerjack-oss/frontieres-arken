@@ -22,6 +22,9 @@ export const REALTIME_RULES = freezeDeep({
   // §1.3 Durée : V17.20 (Jack, 02/12/2026 : « une partie doit finir parce qu'on a gagné ou perdu ; le chrono n'est qu'un
   // garde-fou ») 20 ans, fin le 31/12/2046 (avant : 15 ans, 5 479 jours, fin le 31/12/2041) ; partie courte 7 ans (31/12/2033).
   gameDays: { normal: 7305, short: 2557 },
+  // V18.0.1 : durée d'une partie complète AVANT la V17.20 (15 ans, fin le 31/12/2041) — palmarès des anciennes parties et repère
+  // de l'estimation des garnisons (vision.referenceDays). Une seule constante au lieu de 5479 écrit en dur.
+  formerGameDays: 5479,
   // Longueur en périodes de 30 jours (gameLengthOf d'une partie temps réel)
   gamePeriods: { normal: 244, short: 86 },
   // V17.20 : longueur de RÉFÉRENCE des seuils de phase de l'IA (scaleTurn : fin de partie de l'IA, coalition…) — celle des
@@ -158,7 +161,9 @@ export const REALTIME_RULES = freezeDeep({
   // §2.2 Garnison estimée : × (1 + growthAtEnd × jour ÷ 5 479) (V17.0 : 2,37, comme au tour par tour)
   // V17.5b : estimation prudente d'une garnison invisible moins gonflée en fin de partie (× 2 au lieu de × 3,37) : l'IA
   // n'écartait plus que des attaques gagnables (mesuré : +3 conquêtes par partie, docs/V17 « Réalisé V17.5b »).
-  vision: { growthAtEnd: 1, referenceDays: 5479 },
+  // V18.0.1 : avec les parties de 20 ans (V17.20), le facteur est plafonné à son niveau de fin des 15 ans (× 2, la règle écrite) :
+  // les 15 premières années ne changent pas au bit près ; ensuite l'estimation ne gonfle plus (avant : × 2,33 au 31/12/2046).
+  vision: { growthAtEnd: 1, referenceDays: 5479, capAtReference: true },
   // §9 Fin de partie et classement (V17.8)
   ranking: { province: 100, capital: 150, troopGoldPerPoint: 20, treasuryGoldPerPoint: 20, noFamineDaysPerPoint: 50, refreshEveryDays: 10 },
   // V17.20 : `allianceDays` = jours sans guerre ni combat entre survivants (le joueur et ses seuls alliés) avant la

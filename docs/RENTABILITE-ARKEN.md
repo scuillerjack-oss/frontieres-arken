@@ -180,3 +180,17 @@ Lecture honnête :
 Aucun coût nouveau : la carte est une image et des données dans le jeu (+0,4 Mo, hors ligne), toujours 0 € de fonctionnement,
 rien de payant ajouté ni activé. Les revenus projetés (pubs, Premium) ne changent pas : ils dépendent du temps de jeu, pas de
 la carte. Effet attendu, non chiffré : une raison de plus de rejouer (rétention), ce qui compte le plus pour ce modèle.
+
+## V18.0.1 — jetons de victoire (décision de Jack du 07/12/2026)
+Une victoire rapporte des jetons d'atout, une seule fois par partie, jamais en tutoriel : **victoire totale = 2 jetons**,
+**victoire en alliance = 1 jeton** ; rien en défaite, au chrono ni à la paix générale. Coût : 0 € (aucun serveur, rien de payant).
+
+Est-ce raisonnable face à l'économie existante ?
+- Repères gratuits : 1 jeton par jour de missions réussies (~7 par semaine), 1 jeton toutes les 3 pubs bonus.
+- Une victoire demande une partie entière (au plus 20 ans de jeu, ~2 h à vitesse normale, ~1 h en ×2) et elle est rare :
+  en simulation (joueur offensif + 4 IA, 100 parties), 0 % de victoire totale et 0 % de victoire en alliance ; un bon humain
+  en fera, mais pas tous les jours. Au mieux 2 jetons pour 1 à 2 h de jeu, soit moins qu'une semaine de missions (7) :
+  ça ne raccourcit pas sensiblement les ~7 semaines pour tout maximiser (50 jetons).
+- Effet sur les achats de jetons : négligeable (quelques jetons par mois pour un très bon joueur, contre 50 pour tout maximiser).
+  Effet attendu : une récompense concrète qui donne envie de finir les parties (rétention).
+- Ce n'est pas de l'or ni des troupes : la règle d'or est respectée (jetons → atouts plafonnés à +10 %).
