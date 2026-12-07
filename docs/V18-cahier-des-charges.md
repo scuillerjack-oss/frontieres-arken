@@ -207,3 +207,64 @@ hors ligne, menu, étape du tutoriel. Modifiés : versions (18.0.0), parcours du
 - Victoire en alliance sur le super-continent (il ne reste que Valmorne et son allié Roc-Épine) : fenêtre « Félicitations !
   Vous et votre allié êtes les derniers survivants. » au 16 janvier 2027, temps « ARRÊTÉ » ; Terminer → « Victoire en
   alliance ! », bilan « 🤝 Victoire en alliance · fin en 2027 ». **0 erreur de script.**
+
+## V18.0.1 — campagne de contrôle et corrections (07/12/2026)
+
+Demande de Jack : « relance tout ce qui reste à faire, fais toutes les batteries de tests, corrige les défauts potentiels ».
+Aucune nouvelle règle de jeu, sauf deux décisions de Jack du 07/12 (7 h 45) : jetons de victoire, lignes maritimes invisibles.
+Version 18.0.1. Tutoriel inchangé (aucun texte devenu faux : `TUTO_VERSION` reste 194).
+
+### Défauts relevés par les relectures — vérifiés puis corrigés (tests : `tests/v18-0-1.test.js`)
+- **V17.18 (bloquant, relecture de la PR #61) — « téléportation » après un rappel : CONFIRMÉ et corrigé.** Une armée rappelée
+  devenait une marche de « temps déjà parcouru » qui partait de la cible : redirigée vers son ancienne cible, elle y arrivait
+  presque aussitôt (ex. 17 jours de marche, rappel au 6e jour, redirection : arrivée 1 jour plus tard au lieu de 11). Le rappel
+  est désormais un **vrai demi-tour en place** (`realtime/marches.js`) : marche de retour = la même route entière en sens
+  inverse, déjà parcourue à la même position ; convoi = même route, même position (le port de départ et le jour de prise de la
+  mer sont gardés pour la règle « jamais de raccourci ») ; un convoi qui avait déjà changé de cap en pleine mer change encore de
+  cap là où il est. Tests : marche, convoi, convoi qui avait changé de cap, convoi renvoyé après une rupture d'alliance →
+  **jamais d'arrivée avant l'arrivée d'origine**. Même durée de retour qu'avant (le temps déjà parcouru).
+- V17.18 : l'**icône d'une armée rappelée** repartait du bout de la route : corrigé par le même changement (testé : l'icône
+  fait demi-tour sur place).
+- V17.18 : « ⚑ réunies » un jour trop tôt et redirection « suite » affichée à 1 jour le jour de l'arrivée : **vérifiés, pas de
+  décalage** dans le moteur (journal « réunies » le jour même où la dernière armée arrive ; durée annoncée = durée réelle pour
+  chaque jour de marche, 0 à 16). Tests ajoutés pour le garder.
+- V17.20 : après « Continuer », une guerre puis la paix entre deux alliés du joueur ne refaisait pas revenir la victoire en
+  alliance : corrigé (`end.js` : une guerre ou un combat entre survivants oublie aussi le refus ; la question revient après
+  15 jours calmes).
+- V17.20 : `vision.referenceDays` resté à 5 479 : l'estimation prudente d'une garnison invisible continuait de gonfler après 15
+  ans (× 2,33 en 2046 au lieu du × 2 écrit dans la règle). **Plafonnée à × 2** (`capAtReference`) : les 15 premières années sont
+  identiques au bit près, seules les 5 dernières changent. (Autre choix possible, non fait car il change l'équilibre des
+  15 premières années : étaler le × 2 sur 20 ans.)
+- V17.20 : le Traître pouvait poser son **dernier coup** et une **aide piégée** le même jour (deux ordres « rupture + guerre »,
+  ou une aide envoyée chez celui qu'il trahit) : l'aide piégée est sautée ce jour-là (`engine/ai.js`).
+- V17.20 : date de fin de la victoire en alliance « décalée d'un jour » : **vérifiée** — la fin porte la date affichée dans la
+  fenêtre « Félicitations » (même convention que la paix générale) ; test ajouté.
+- V17.20 : 5 479 écrit en dur (`palmares.js`, `palmares-view.js`) : constante `RULES.realtime.formerGameDays`.
+- V18 : `ai-help.js` (aide qui marche chez l'allié quand son verrou échoit) réservé au super-continent (`map.landOnly`) : les îles
+  restent identiques à la V17.20.
+- V18 : `session.js` `hydrateState` changeait la carte affichée dès l'accueil : l'accueil vérifie seulement la sauvegarde
+  (`resumableSave`) ; la carte change au moment de « Continuer ».
+- V18 : refus « Super-continent » (port, navire de guerre) décidé par la carte de la partie (`state.mapId`, `LAND_ONLY_MAP_IDS`,
+  testé identique au registre des cartes) et non plus par l'absence de point de port.
+
+### Décisions de Jack du 07/12/2026 (7 h 45)
+1. **Jetons de victoire** : victoire totale (cinq capitales ou dernière nation) **+2 jetons d'atout**, victoire en alliance
+   **+1 jeton** ; une seule fois par partie (même mémoire que le palmarès : rouvrir l'écran de fin ou recharger une partie finie
+   ne redonne rien), jamais en tutoriel ; rien en défaite, au chrono ni à la paix générale ; le titre « Maître d'Arken » reste
+   réservé à la victoire totale. Écran de fin : « 🎁 +2 jetons d'atout pour cette victoire » ; écran « Atouts & missions » : une
+   ligne l'explique. Profil : compteur `earned.victories`. Économie vérifiée (1 jeton par jour de missions, 50 jetons pour tout
+   maximiser, victoire rare et longue) : les nombres proposés sont raisonnables, gardés tels quels (fiche de rentabilité).
+2. **Lignes maritimes invisibles** (îles) : plus aucune route maritime dessinée (routes entre ports, vers l'île mystérieuse,
+   routes lointaines), plus de flèche d'ordre par la mer, plus de trajet (pointillés, flèche) derrière un convoi en route ;
+   les convois restent des icônes qui avancent, avec leurs jours ; les routes terrestres ne changent pas. Un seul interrupteur
+   `SHOW_SEA_LINES` (map-view.js). Aucun texte du tutoriel ne parlait de lignes maritimes visibles : rien à corriger.
+
+### Batteries (BATTERIES_A_REMPLIR)
+
+### Chrome mobile simulé (CHROME_A_REMPLIR)
+
+### Ce qui reste
+- Anglais, fiches Google Play et fiche de rentabilité avant publication (à la fin, consigne de Jack) ; voir `docs/A-FAIRE.md`.
+- **Question pour Jack** : aucune partie simulée ne finit par une victoire (totale ou en alliance) ; le monde se fige à 3-4
+  nations après 10 ans. Ajouter une victoire par domination (déjà proposée le 01/12) ou rendre l'IA de fin de partie plus
+  « finisseuse » ? À juger avec les bêtas.

@@ -116,12 +116,15 @@ function checkDay(s, ctx) {
   return bad;
 }
 /** V17.16.1 : départs du jour qui font sortir une aide encore bloquée des terres de l'allié (hors retour anticipé annoncé). */
-function earlyAidDepartures(s, locks, events, day) {
+// V18.0.1 : propriétaires d'AVANT la journée (`owners`) : un départ vers une province de l'allié prise plus tard dans la même
+// journée (conquête après les départs) n'est pas une aide repartie (faux positif mesuré sur le super-continent).
+function earlyAidDepartures(s, locks, events, day, owners = {}) {
   const bad = [];
+  const ownerAtDeparture = id => owners[id] ?? s.provinces[id]?.ownerId;
   for (const e of events) {
     if (e.type !== 'march-departed' && e.type !== 'convoy-departed') continue;
-    const m = locks.find(x => x.nationId === e.nationId && x.until > day && x.host === s.provinces[e.fromId]?.ownerId);
-    if (!m || s.provinces[e.toId]?.ownerId === m.host) continue;
+    const m = locks.find(x => x.nationId === e.nationId && x.until > day && x.host === ownerAtDeparture(e.fromId));
+    if (!m || ownerAtDeparture(e.toId) === m.host) continue;
     // Troupes de passage ou en surplus : libres. Violation seulement si ce départ laisse moins que les troupes bloquées.
     if (aidCountAt(s, e.nationId, m.host) >= Math.min(m.locked ?? 0, m.lockedBefore ?? Infinity)) continue;
     if (events.some(x => x.type === 'aid-leave' && x.reason === 'danger' && x.nationId === e.nationId)) continue;
@@ -193,7 +196,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
       }
       const locks = (s.helpMissions || []).map(m => ({ ...m, lockedBefore: aidCountAt(s, m.nationId, m.host) }));
       advanceDayAs(s, day, sim);
-      if (invariants) for (const v of earlyAidDepartures(s, locks, s.events.slice(ev), day)) note(v);
+      if (invariants) for (const v of earlyAidDepartures(s, locks, s.events.slice(ev), day, before)) note(v);
       // V17.16.1 (relecture) : une armée en escale n'est jamais de l'aide — aucune étape ne doit être refusée par le verrou.
       if (invariants) for (const e of s.events.slice(ev)) if (e.type === 'route-stopped' && /Aide bloquée/.test(String(e.reason))) note(`armée de passage ${e.nationId} retenue à ${e.provinceId} par le verrou d'aide`);
       // Comptes de la partie

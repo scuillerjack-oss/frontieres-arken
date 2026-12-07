@@ -286,3 +286,34 @@ test('V18.0.1 : aucune ligne sur la mer — routes, flèches d’ordre par mer, 
   const tok = convoyTokens(s, map, ME, new Set()).find(t => t.kind === 'convoy');
   assert.ok(tok && Number.isFinite(tok.x) && tok.arriveDay > s.day);
 });
+
+// --- Trouvé par la batterie (îles, Difficile, graine v1801-3, jour 3 127) ------------------------------------------------
+import { fightAssault } from '../src/domain/engine/battles.js';
+import { addStationed } from '../src/domain/passage.js';
+import { normalizeForce } from '../src/domain/combat.js';
+test('V18.0.1 : bataille avec des alliés stationnés — aucune unité ne passe d’une nation à l’autre par les arrondis', () => {
+  let cases = 0;
+  for (let i = 0; i < 300; i++) {
+    const s = game(`arrondi-${i}`);
+    ally(s, ME, 'roc-epine'); ally(s, ME, 'aurel');
+    s.diplomacy.wars.push({ id: 'w', participants: ['oroel', ME], active: true, started: 0 });
+    const p = s.provinces.p02, r = n => (i * 7919 + n * 104729) % 37;
+    p.units = { infantry: 20 + r(1), cavalry: r(2) % 3, armor: r(3) % 2, artillery: r(4) % 2 }; p.buildings.fort = 0;
+    addStationed(s, 'roc-epine', 'p02', normalizeForce({ units: { infantry: 10 + r(5), cavalry: 1 + r(6) % 4, armor: 1 + r(7) % 5, artillery: r(8) % 3 } }));
+    addStationed(s, 'aurel', 'p02', normalizeForce({ units: { infantry: 5 + r(9), cavalry: 1 + r(10) % 3, armor: 1 + r(11) % 4, artillery: r(12) % 2 } }));
+    const own0 = { ...p.units }, guest0 = Object.fromEntries(['roc-epine', 'aurel'].map(id => [id, { ...s.stationed.find(e => e.nationId === id).units }]));
+    const atk = normalizeForce({ units: { infantry: 40 + r(13) * 3, cavalry: r(14) % 6, armor: r(15) % 6, artillery: r(16) % 4 } });
+    const ctx = fightAssault(s, 'p02', [{ nationId: 'oroel', force: atk, mode: 'land', originIds: ['p13'], retreatTo: ['p13'] }], new Set(), { passes: 1 });
+    if (!ctx || ctx.res.captured) continue;
+    cases++;
+    for (const k of ['infantry', 'cavalry', 'armor', 'artillery']) {
+      assert.ok((p.units[k] || 0) <= own0[k], `cas ${i} : ${k} du propriétaire ${own0[k]} → ${p.units[k]}`);
+      assert.ok(ctx.ownLosses[k] === own0[k] - (p.units[k] || 0), `cas ${i} : pertes ${k} du propriétaire exactes`);
+      for (const id of ['roc-epine', 'aurel']) {
+        const after = s.stationed.find(e => e.nationId === id && e.provinceId === 'p02')?.units?.[k] || 0;
+        assert.equal(ctx.guestLosses[id][k], guest0[id][k] - after, `cas ${i} : pertes ${k} de ${id} exactes`);
+      }
+    }
+  }
+  assert.ok(cases > 50, `${cases} batailles tenues`);
+});
