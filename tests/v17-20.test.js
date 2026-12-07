@@ -229,7 +229,7 @@ test('V17.20 : tutoriel et aide à jour (20 ans, victoire en alliance), version 
   assert.doesNotMatch(fin, /2041|15 ans/);
   const guide = TUTORIAL_GUIDE.find(x => x.id === 'endgame').text;
   assert.match(guide, /20 ans/); assert.match(guide, /victoire en alliance/);
-  assert.equal(JSON.parse(read('package.json')).version, '18.0.0');
+  assert.equal(JSON.parse(read('package.json')).version, '18.0.1');
 });
 
 // --- 5. Batterie : joueur + 4 IA, joueur offensif -----------------------------------------------------------------------

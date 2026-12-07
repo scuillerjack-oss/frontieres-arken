@@ -1,0 +1,228 @@
+// V18.0.1 — campagne de contrôle et corrections (docs/V18-cahier-des-charges.md, section « V18.0.1 »).
+// Aucune nouvelle règle : seulement des défauts relevés par les relectures, les batteries et le parcours dans Chrome.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { createRealtimeGame } from '../src/domain/realtime/create.js';
+import { advanceDay, executePendingOrders } from '../src/domain/realtime/day.js';
+import { queueMoveOrder } from '../src/domain/engine/orders.js';
+import { recallConvoy, recallMarch } from '../src/domain/realtime/marches.js';
+import { movingArmy, queueRedirectOrder } from '../src/domain/realtime/redirect.js';
+import { convoyTokens, marchTokens } from '../src/presentation/realtime-view.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { root } from './helpers/sources.js';
+import { RULES } from '../src/domain/constants.js';
+import * as E from '../src/domain/game-engine.js';
+import { queueGroup } from '../src/domain/realtime/joint.js';
+import { prudentEstimate } from '../src/domain/vision.js';
+import { FULL_LENGTHS } from '../src/domain/palmares.js';
+import { LAND_ONLY_MAP_IDS, NO_SEA_REFUSAL, landOnlyGame, queueConstruction, recruitmentRefusal } from '../src/domain/engine/orders.js';
+import { mapById, MAP_CHOICES } from '../src/map/maps.js';
+import { continentMap } from '../src/map/arken-v18-continent.js';
+
+const read = f => readFileSync(join(root, f), 'utf8');
+
+const AI = ['roc-epine', 'noireflamme', 'oroel', 'aurel'];
+const ME = 'valmorne';
+function game(seed = 'v18-0-1') {
+  const s = createRealtimeGame({ map, playerNationId: ME, seed });
+  for (const id of AI) s.controllers[id] = 'human';
+  return s;
+}
+const ally = (s, a, b) => s.diplomacy.treaties.push({ type: 'alliance', parties: [a, b], active: true, started: s.turn });
+const days = (s, n) => { for (let i = 0; i < n && !s.gameOver; i++) advanceDay(s, map); };
+const send = (s, fromId, toId, units) => {
+  const r = queueMoveOrder(s, map, { nationId: ME, fromId, toId, units }); assert.equal(r.ok, true, r.error); executePendingOrders(s, map);
+};
+const redirect = (s, armyKind, armyId, toId) => {
+  const r = queueRedirectOrder(s, map, { nationId: ME, armyKind, armyId, toId }); assert.equal(r.ok, true, r.error); executePendingOrders(s, map); return r;
+};
+
+// --- Rappel = vrai demi-tour en place (BLOQUANT relevé à la relecture de la PR #61) --------------------------------------
+test('V18.0.1 : rappel puis redirection vers l’ancienne cible — jamais avant l’arrivée d’origine (marche)', () => {
+  for (const [elapsed, wait] of [[6, 0], [6, 1], [10, 3], [1, 0], [15, 2]]) {
+    const s = game();
+    send(s, 'p01', 'p02', { infantry: 40 }); // Valmorne → Sylvaren (à soi)
+    const m = s.marches[0], arrive = m.arriveDay, total = m.arriveDay - m.startDay;
+    days(s, elapsed);
+    const f0 = marchTokens(s, map, ME, new Set()).find(t => t.id === m.id).fraction;
+    const r = recallMarch(s, { nationId: ME, marchId: m.id });
+    assert.equal(r.arriveDay, s.day + elapsed, 'le retour dure le temps déjà parcouru');
+    const back = s.marches.find(x => x.returning);
+    assert.equal(back.arriveDay - back.startDay, total, 'même route entière, parcourue en sens inverse');
+    const f1 = marchTokens(s, map, ME, new Set()).find(t => t.id === back.id).fraction;
+    assert.ok(Math.abs((1 - f1) - f0) < 1e-9, `l’icône fait demi-tour sur place (${f0} → ${1 - f1})`);
+    days(s, wait);
+    const rr = redirect(s, 'march', back.id, 'p02');
+    assert.ok(s.day + rr.days >= arrive, `redirigée après ${elapsed} + ${wait} j : arrivée ${s.day + rr.days} ≥ ${arrive}`);
+    while (movingArmy(s, ME, 'march', back.id)) advanceDay(s, map);
+    assert.ok(s.day + 1 >= arrive, 'arrivée réelle pas avant l’arrivée d’origine');
+  }
+});
+
+test('V18.0.1 : rappel puis redirection vers l’ancienne cible — jamais avant l’arrivée d’origine (convoi)', () => {
+  for (const [elapsed, wait] of [[10, 0], [10, 4], [25, 1], [39, 0]]) {
+    const s = game();
+    send(s, 'p03', 'p13', { infantry: 30 }); // Branvale → Kerbrume, par la mer
+    const t = s.transports[0], arrive = t.arriveDay, T = t.turns;
+    days(s, elapsed);
+    const k0 = convoyTokens(s, map, ME, new Set()).find(x => x.id === t.id);
+    const r = recallConvoy(s, { nationId: ME, convoyId: t.id });
+    assert.equal(r.arriveDay, s.day + elapsed);
+    const back = s.transports[0];
+    assert.equal(back.turns, T, 'même route entière, en sens inverse');
+    const k1 = convoyTokens(s, map, ME, new Set()).find(x => x.id === back.id);
+    assert.ok(Math.hypot(k1.x - k0.x, k1.y - k0.y) < 30, `le convoi fait demi-tour sur place (${k0.x},${k0.y} → ${k1.x},${k1.y})`);
+    days(s, wait);
+    const rr = redirect(s, 'convoy', back.id, 'p13');
+    assert.ok(s.day + rr.days >= arrive, `redirigé après ${elapsed} + ${wait} j : arrivée ${s.day + rr.days} ≥ ${arrive}`);
+  }
+});
+
+test('V18.0.1 : convoi renvoyé après une rupture d’alliance puis redirigé vers son ancienne cible — jamais avant', () => {
+  const s = game();
+  ally(s, ME, 'roc-epine');
+  send(s, 'p03', 'p07', { infantry: 40 });
+  const t = s.transports[0], arrive = t.arriveDay;
+  days(s, 10);
+  s.diplomacy.treaties.find(x => x.type === 'alliance').active = false;
+  days(s, 31);
+  const ret = s.transports.find(x => x.nationId === ME && x.returning);
+  assert.ok(ret);
+  const rr = redirect(s, 'convoy', ret.id, 'p07');
+  assert.ok(s.day + rr.days >= arrive);
+});
+
+test('V18.0.1 : convoi qui a changé de cap puis rappelé — il repart de là où il est, puis jamais de raccourci vers l’ancienne cible', () => {
+  const s = game();
+  send(s, 'p03', 'p07', { infantry: 30 }); // 40 jours
+  const t = s.transports[0], arrive7 = t.arriveDay;
+  days(s, 20);
+  redirect(s, 'convoy', t.id, 'p13'); // changement de cap vers Oroël
+  days(s, 5);
+  const k0 = convoyTokens(s, map, ME, new Set()).find(x => x.id === t.id);
+  const r = recallConvoy(s, { nationId: ME, convoyId: t.id }, map);
+  assert.equal(r.ok, true);
+  const back = s.transports[0];
+  const k1 = convoyTokens(s, map, ME, new Set()).find(x => x.id === back.id);
+  assert.ok(Math.hypot(k1.x - k0.x, k1.y - k0.y) < 6, `pas de saut (${k0.x},${k0.y} → ${k1.x},${k1.y})`);
+  assert.equal(back.seaFrom, 'p03', 'port de départ gardé');
+  const rr = redirect(s, 'convoy', back.id, 'p07');
+  assert.ok(s.day + rr.days >= arrive7, `vers Roc-Épine : ${s.day + rr.days} ≥ ${arrive7}`);
+});
+
+// --- Relectures V17.18 (mineurs) ---------------------------------------------------------------------------------------
+test('V18.0.1 : ⚑ « réunies » annoncé le jour où la dernière armée arrive (ni avant, ni après) — vérifié, pas de décalage', () => {
+  for (const [toId, members] of [['p03', [['p01', 100], ['p04', 30]]], ['p02', [['p03', 30], ['p04', 30]]], ['p13', [['p01', 150], ['p02', 150], ['p04', 150]]]]) {
+    const s = game('multi');
+    s.provinces.p02.units.infantry = 200; s.provinces.p04.units.infantry = 200;
+    const r = queueGroup(s, map, { nationId: ME, toId, members: members.map(([fromId, n]) => ({ type: 'province', fromId, units: { infantry: n } })), mode: 'rally' });
+    assert.equal(r.ok, true, r.error); executePendingOrders(s, map);
+    const mine = () => [...s.marches, ...s.transports].filter(x => x.nationId === ME).length + s.orders.filter(o => o.status === 'pending' && o.nationId === ME).length;
+    let gathered = null, arrived = null;
+    while (s.day < r.arriveDay + 5) {
+      const d = s.day; advanceDay(s, map);
+      if (gathered === null && s.events.some(e => e.type === 'group-gathered')) gathered = d;
+      if (arrived === null && mine() === 0) arrived = d;
+    }
+    assert.equal(gathered, arrived, `${toId} : annonce le jour de la dernière arrivée`);
+    assert.equal(gathered + 1, r.arriveDay, 'le jour annoncé à la création du groupe');
+  }
+});
+test('V18.0.1 : redirection « suite » — la durée annoncée est la durée réelle, jusqu’au dernier jour de la marche', () => {
+  for (let k = 0; k < 17; k++) {
+    const s = game();
+    send(s, 'p01', 'p02', { infantry: 40 });
+    const m = s.marches[0];
+    days(s, k);
+    const before = s.provinces.p04.units.infantry;
+    const r = redirect(s, 'march', m.id, 'p04'), d0 = s.day;
+    while (s.provinces.p04.units.infantry === before && s.day - d0 < 200) advanceDay(s, map);
+    assert.equal(s.day - d0, r.days, `après ${k} jours : annoncé ${r.days}`);
+  }
+});
+
+// --- Relectures V17.20 (mineurs) ---------------------------------------------------------------------------------------
+function onlyAllies(allies) {
+  const s = game('v18-0-1-alliance');
+  s.diplomacy.wars = [];
+  for (const id of map.nations.map(n => n.id)) if (id !== ME && !allies.includes(id)) { s.nations[id].eliminated = true; for (const p of Object.values(s.provinces)) if (p.ownerId === id) p.ownerId = ME; }
+  for (const a of allies) ally(s, ME, a);
+  return s;
+}
+const untilOffer = (s, max) => { const d0 = s.day; while (s.day < d0 + max && !s.gameOver && !E.allianceVictoryPending(s)) advanceDay(s, map); };
+test('V18.0.1 : « Continuer », puis une guerre et la paix entre deux alliés du joueur → la victoire en alliance est reproposée', () => {
+  const s = onlyAllies(['roc-epine', 'aurel']);
+  untilOffer(s, 30);
+  assert.ok(E.allianceVictoryPending(s));
+  E.answerAllianceVictory(s, false);
+  untilOffer(s, 100);
+  assert.equal(E.allianceVictoryPending(s), false, 'même situation : pas reposée');
+  const war = { id: 'w-test', participants: ['roc-epine', 'aurel'], active: true, started: s.turn };
+  s.diplomacy.wars.push(war);
+  advanceDay(s, map);
+  assert.equal(s.endOffer.allianceDeclined, undefined, 'la guerre change la situation : le refus est oublié');
+  war.active = false;
+  const from = s.day;
+  untilOffer(s, 40);
+  assert.ok(E.allianceVictoryPending(s), 'la paix revenue, 15 jours calmes : la question revient');
+  assert.ok(s.day - from >= 15 && s.day - from <= 17);
+  // La fin porte la date affichée dans la fenêtre (même convention que la paix générale).
+  const shown = s.day;
+  E.answerAllianceVictory(s, true);
+  assert.equal(s.gameOver.day, shown);
+});
+test('V18.0.1 : garnison estimée plafonnée à × 2 (fin des 15 ans) — identique avant, plus de gonflement jusqu’en 2046', () => {
+  const s = game();
+  const at = day => { s.day = day; return prudentEstimate(s, 'p07').units.infantry; };
+  const base = (() => { s.day = 0; return prudentEstimate(s, 'p07').units.infantry; })();
+  assert.equal(at(RULES.realtime.formerGameDays), at(RULES.realtime.gameDays.normal), 'même estimation au 31/12/2041 et au 31/12/2046');
+  assert.ok(at(RULES.realtime.formerGameDays) <= 2 * base + 1);
+  assert.ok(at(2000) < at(4000), 'elle grandit toujours pendant les 15 premières années');
+  assert.equal(RULES.realtime.vision.referenceDays, RULES.realtime.formerGameDays);
+});
+test('V18.0.1 : 5479 n’est plus écrit en dur (constante RULES.realtime.formerGameDays)', () => {
+  assert.equal(RULES.realtime.formerGameDays, 5479); assert.equal(E.formatDate(RULES.realtime.formerGameDays), '31 décembre 2041');
+  assert.ok(FULL_LENGTHS.includes(5479));
+  for (const f of ['src/domain/palmares.js', 'src/presentation/palmares-view.js', 'src/domain/vision.js']) assert.doesNotMatch(read(f), /\b5479\b/, f);
+});
+test('V18.0.1 : le Traître ne pose jamais son dernier coup et une aide piégée le même jour', () => {
+  const src = read('src/domain/engine/ai.js');
+  assert.match(src, /arch === 'traitre' && !lastStrike \? traitorPlant\(/);
+  // Vraie partie : le dernier allié Traître, plus fort, trahit ; au plus une trahison par jour.
+  const s = onlyAllies(['roc-epine']);
+  s.controllers['roc-epine'] = 'ai'; s.leaders['roc-epine'].archetype = 'traitre';
+  s.diplomacy.treaties[s.diplomacy.treaties.length - 1].started = 0;
+  s.turn = 60; s.day = 1771;
+  for (const p of map.provinces) if (s.provinces[p.id].ownerId === ME) for (const k of Object.keys(s.provinces[p.id].units)) s.provinces[p.id].units[k] = Math.floor(s.provinces[p.id].units[k] * .3);
+  const start = s.day;
+  while (s.day < start + 20 && !s.gameOver && !E.allianceVictoryPending(s)) {
+    const from = s.events.length; advanceDay(s, map);
+    assert.ok(s.events.slice(from).filter(e => e.type === 'betrayal' && e.nationId === 'roc-epine').length <= 1);
+    assert.ok(s.orders.filter(o => o.kind === 'diplomacy' && o.status === 'pending' && o.nationId === 'roc-epine' && o.action === 'break').length <= 1);
+  }
+});
+
+// --- Relectures V18 (mineurs) ------------------------------------------------------------------------------------------
+test('V18.0.1 : refus « Super-continent » décidé par la carte de la partie (mapId), îles inchangées', () => {
+  assert.deepEqual([...LAND_ONLY_MAP_IDS], MAP_CHOICES.map(c => c.id).filter(id => mapById(id).landOnly), 'même liste que le registre des cartes');
+  const c = createRealtimeGame({ map: continentMap, playerNationId: ME, seed: 'v18-0-1-c' });
+  assert.equal(landOnlyGame(c), true);
+  assert.equal(queueConstruction(c, { nationId: ME, provinceId: 'c01', type: 'port' }).error, NO_SEA_REFUSAL);
+  assert.equal(recruitmentRefusal(c, { nationId: ME, provinceId: 'c01', type: 'warship' }), NO_SEA_REFUSAL);
+  const s = game();
+  assert.equal(landOnlyGame(s), false);
+  for (const p of Object.values(s.provinces)) p.portSite = false; // même sans aucun point de port, une partie des îles n'est pas « Super-continent »
+  assert.notEqual(queueConstruction(s, { nationId: ME, provinceId: 'p01', type: 'port' }).error, NO_SEA_REFUSAL);
+  assert.notEqual(recruitmentRefusal(s, { nationId: ME, provinceId: 'p01', type: 'warship' }), NO_SEA_REFUSAL);
+});
+test('V18.0.1 : aide qui marche chez l’allié — règle du super-continent seulement (îles identiques à la V17.20)', () => {
+  assert.match(read('src/domain/engine/ai-help.js'), /const moving = Boolean\(map\.landOnly\) && \(state\.marches/);
+});
+test('V18.0.1 : l’accueil ne change pas la carte affichée (seule la reprise passe sur la carte de la sauvegarde)', () => {
+  const flow = read('src/presentation/ui/game-flow.js'), session = read('src/presentation/ui/session.js');
+  assert.equal((flow.match(/saved=resumableSave\(raw\)/g) || []).length, 2, 'accueil et démarrage : vérification seule');
+  assert.match(flow, /continueSavedGame\(\)\{stopTuto\(\);setState\(hydrateState\(load\(\)\)\)/, 'Continuer : la carte de la sauvegarde');
+  assert.match(session, /export const resumableSave = value => Boolean\(value && value\.nations && value\.provinces && isKnownMapId\(value\.mapId\)\)/);
+});

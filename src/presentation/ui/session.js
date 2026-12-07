@@ -40,6 +40,9 @@ export function showSaveNotice(raw){const notice=$('#saveNotice');noticeHtml??=n
   if(refusedSave){notice.textContent=`${refusedSave} Touchez « Nouvelle partie ».`;notice.dataset.refused='turn-based';notice.hidden=false;return;}
   if(notice.dataset.refused){notice.innerHTML=noticeHtml;delete notice.dataset.refused;}
   notice.hidden=!savedOnOtherMap(raw);}
+// V18.0.1 : l'accueil vérifie seulement qu'une sauvegarde peut être reprise, SANS changer la carte affichée (hydrateState
+// passe l'interface sur la carte de la sauvegarde : seulement au moment de reprendre la partie).
+export const resumableSave = value => Boolean(value && value.nations && value.provinces && isKnownMapId(value.mapId));
 export function hydrateState(value){
   if(!value||!isKnownMapId(value.mapId))return null;
   setActiveMap(value.mapId); // V18 : l'interface passe sur la carte de la sauvegarde (les anciennes sauvegardes : les îles)

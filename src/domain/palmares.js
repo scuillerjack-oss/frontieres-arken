@@ -16,7 +16,7 @@ const counts = (raw, ids) => Object.fromEntries(ids.map(id => [id, int(raw?.[id]
 // V17.8 : en temps réel, la longueur d'une partie est comptée en JOURS (5 479 = 15 ans ; 2 557 = 7 ans, partie courte) :
 // ce sont aussi les clés de gamesByLength, distinctes des 80 / 40 tours des anciennes parties.
 // V17.20 : 7 305 jours = 20 ans ; 5 479 (15 ans, parties jouées jusqu'à la V17.19) reste une partie complète.
-export const FULL_LENGTHS = Object.freeze([DEFAULT_GAME_LENGTH, RULES.realtime.gameDays.normal, 5479]);
+export const FULL_LENGTHS = Object.freeze([DEFAULT_GAME_LENGTH, RULES.realtime.gameDays.normal, RULES.realtime.formerGameDays]);
 export const isFullLength = length => FULL_LENGTHS.includes(length);
 
 /** Titres : découverts en jouant. Les conditions restent cachées tant que le titre n'est pas obtenu. */

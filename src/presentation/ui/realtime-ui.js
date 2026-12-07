@@ -80,7 +80,7 @@ function saveFor(reason) {
 
 // --- Icônes touchées et troupes en route ------------------------------------------------------------------------
 function recall(kind, id) {
-  const r = kind === 'convoy' ? recallConvoy(state, { nationId: state.playerNationId, convoyId: id }) : recallMarch(state, { nationId: state.playerNationId, marchId: id });
+  const r = kind === 'convoy' ? recallConvoy(state, { nationId: state.playerNationId, convoyId: id }, map) : recallMarch(state, { nationId: state.playerNationId, marchId: id });
   toast(r.ok ? `${kind === 'convoy' ? 'Convoi rappelé' : 'Armée rappelée'} : retour le ${formatDate(r.arriveDay)}` : r.error);
   if (r.ok) { saveFor('order'); tuto('recall'); } // V17.9 : tutoriel
   refresh();

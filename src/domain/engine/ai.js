@@ -400,7 +400,9 @@ function aiPlan(state, map, nationId) {
   graceStrike(state, map, nationId, arch); // V17.19 : rupture sans guerre, compte à rebours en cours
   const lastStrike = arch === 'traitre' && traitorLastStrike(state, map, nationId); // V17.20 : avant la victoire en alliance
   // V17.19 : l'aide piégée du Traître (troupes envoyées chez sa marque, puis guerre de l'intérieur).
-  const plant = arch === 'traitre' ? traitorPlant(state, map, nationId, owned) : null;
+  // V18.0.1 : jamais le même jour que le dernier coup (sinon deux ordres « rupture + guerre », ou une aide envoyée chez celui
+  // qu'il vient de trahir).
+  const plant = arch === 'traitre' && !lastStrike ? traitorPlant(state, map, nationId, owned) : null;
   // Troupes en route ou en place : il garde son masque (sauf si son coup tarde trop : 12 périodes après le délai prévu).
   if (arch === 'traitre' && !lastStrike && plant !== 'strike' && !(plant === 'wait' && isRealtime(state) && state.turn < (aiMemory(state, nationId).strikeTurn || 0) + 12)) traitorPrepare(state, nationId);
   // V17.5 : en temps réel, marge d'attaque corrigée par RULES.realtime.ai.marginAdd (la bataille en 3 assauts, les renforts
