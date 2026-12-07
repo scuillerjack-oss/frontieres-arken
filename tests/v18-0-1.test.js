@@ -324,3 +324,16 @@ test('V18.0.1 tutoriel : une fenêtre restée ouverte (fiche de bataille) qui ca
   assert.match(src, /const el=sel\?document\.querySelector\(sel\):\(topDialog&&\(v\.targets\|\|\[\]\)\.length\?topDialog\.querySelector\('\.close\[data-close\]'\):null\);/);
   assert.match(read('index.html'), /<dialog id="actionDialog"><section><button class="close" data-close>×<\/button>/, 'la fiche de bataille a bien une croix .close[data-close]');
 });
+import { realtimeText } from '../src/presentation/realtime-view.js';
+import { HELP_TURNS } from '../src/domain/alliances.js';
+test('V18.0.1 : demande d’aide en temps réel — plus de « répond à la fin du tour » (parcours Chrome)', () => {
+  const t = realtimeText(`Votre allié répond à la fin du tour, <b>selon son caractère</b>. Une aide acceptée dure ${HELP_TURNS} tours <b>une fois ses troupes arrivées</b>`);
+  assert.doesNotMatch(t, /tour/);
+  assert.match(t, /répond à sa prochaine décision \(10 jours au plus\)/);
+  assert.match(t, new RegExp(`dure ${HELP_TURNS * RULES.realtime.daysPerPeriod} jours`), 'engagement : HELP_TURNS périodes de 30 jours');
+  assert.match(read('src/presentation/ui/diplomacy-screen.js'), /Votre allié répond à la fin du tour/, 'texte du tour par tour, traduit par rtx');
+});
+test('V18.0.1 : message « Demande envoyée » en temps réel — plus de « Réponse à la fin du tour »', () => {
+  assert.equal(realtimeText('Demande envoyée à Roc-Épine : vous défendre. Réponse à la fin du tour.'), 'Demande envoyée à Roc-Épine : vous défendre. Réponse à sa prochaine décision (10 jours au plus).');
+  assert.match(read('src/presentation/ui/diplomacy-screen.js'), /toast\(rtx\(`Demande envoyée à/);
+});
