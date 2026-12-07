@@ -259,9 +259,58 @@ Version 18.0.1. Tutoriel inchangé (aucun texte devenu faux : `TUTO_VERSION` res
    les convois restent des icônes qui avancent, avec leurs jours ; les routes terrestres ne changent pas. Un seul interrupteur
    `SHOW_SEA_LINES` (map-view.js). Aucun texte du tutoriel ne parlait de lignes maritimes visibles : rien à corriger.
 
-### Batteries (BATTERIES_A_REMPLIR)
+### Défauts trouvés par la campagne et corrigés
+- **Batterie (îles, Difficile, graine v1801-3, 1 jour d'écart de troupes)** : dans une bataille où des alliés stationnés
+  défendent avec le propriétaire et tiennent, les survivants des invités étaient arrondis par défaut ; une unité d'un invité
+  pouvait passer chez le propriétaire (qui se retrouvait avec plus d'unités d'un type qu'il n'en avait) et le rapport comptait
+  une perte de trop. Le surplus revient désormais aux invités (`engine/battles.js`) ; test sur 300 batailles.
+- **Batterie (continent, 3 « aides reparties avant la fin »)** : faux positifs de l'outil — un contingent d'aide partait vers une
+  province de l'allié que l'ennemi prenait plus tard le même jour. L'invariant lit maintenant les propriétaires d'avant la
+  journée (`tools/v17/batterie-v17.9b.mjs`). Rejouées : plus aucune violation.
+- **Tutoriel dans Chrome (portrait)** : une fiche de bataille restée ouverte d'une étape précédente cachait la cible des étapes
+  suivantes, et la bulle couvrait sa croix ✕ (6 étapes bloquées pour un joueur qui ne pense pas à fermer la fiche). La croix de
+  la fenêtre est maintenant surlignée quand elle cache la cible (`ui/tutorials.js`). Rejoué : 40 étapes sur 40, aucune passée de
+  force, en portrait et en paysage.
+- **Demande d'aide en temps réel** : la fenêtre et le message disaient « répond à la fin du tour » / « Réponse à la fin du
+  tour » (texte du tour par tour) : « répond à sa prochaine décision (10 jours au plus) ».
 
-### Chrome mobile simulé (CHROME_A_REMPLIR)
+### Batteries (joueur + 4 IA offensif sauf « IA seules », 100 parties de 20 ans par ligne, graines `v1801`, code final)
+Résultats : `tools/v18/resultats-v18.0.1.json`. **1 000 parties : 0 erreur, 0 violation d'invariant, 0 écart de troupes,
+1 832 sauvegardes relues identiques** (2 par partie, moins les parties finies avant le jour tiré).
+
+| Combinaison | Défaite du joueur | Fin au chrono (dont en tête) | Victoire totale (joueur / IA) | Rang moyen | Nations éliminées |
+|---|---|---|---|---|---|
+| Îles Normal | 13 % | 86 % (46) | 0 / 1 | 2,02 | 1,93 |
+| Continent Normal | 10 % | 90 % (52) | 0 / 0 | 1,89 | 1,88 |
+| Îles Facile | 7 % | 93 % (46) | 0 / 0 | 1,94 | 1,66 |
+| Continent Facile | 0 % | 100 % (43) | 0 / 0 | 2,00 | 1,37 |
+| Îles Difficile | 17 % | 79 % (29) | 0 / 4 | 2,29 | 1,92 |
+| Continent Difficile | 16 % | 83 % (36) | 0 / 1 | 2,21 | 1,92 |
+| Îles + trahisons forcées | 49 % | 44 % (13) | 6 / 1 | 2,92 | 2,15 |
+| Continent + trahisons forcées | 29 % | 62 % (33) | 8 / 1 | 2,26 | 2,25 |
+| Îles, IA seules | — | 100 % | — / 0 | — | 2,14 |
+| Continent, IA seules | — | 90 % | — / 10 | — | 2,38 |
+
+Victoire en alliance : 0 partie (comme en V17.20 et V18 : les IA ne s'éliminent pas jusqu'au dernier). Vainqueurs par nation
+dans le bruit d'un échantillon de 100 parties (± 4 à 5 points), sur les deux cartes. Durée réelle médiane : 2 h 02 (×1).
+
+### Chrome mobile simulé (Playwright, Pixel 7, portrait et paysage, `dist/` servi sous `/frontieres-arken/`)
+- **Premier lancement** : le tutoriel obligatoire démarre seul ; joué geste par geste en portrait puis en paysage :
+  **40 étapes sur 40, aucune passée de force**, retour à l'accueil, tutoriel marqué « terminé ».
+- **Une partie sur chaque carte**, dans les deux orientations (Premium : ×2) : menu (carte choisie, texte), construction (banque)
+  et recrutement depuis la capitale (continent en paysage : fiche ouverte, « Port » absent, « Navire de guerre » absent),
+  attaque d'un voisin et d'une province outre-mer (« Arrivée dans 70 jours » par la mer sur les îles), armée touchée →
+  « 🧭 Rediriger » (demi-tour, nouvelle arrivée), « ＋ Grouper » deux provinces → ⚑ « toutes à Glacenoire / Chênemont le … »,
+  60 s en ×2 (≈ 4 mois de jeu), dézoom et zoom, retour à l'accueil → « Continuer » : même date, même carte.
+- **Milieu de partie** (sauvegarde fabriquée : allié Roc-Épine, 60 troupes chez lui) : demande d'aide envoyée, rupture →
+  bandeau « ⏳ Alliance rompue avec Roc-Épine : vos 60 troupes … rentrent dans 8 s » puis 4 s.
+- **Fins** (sauvegardes fabriquées) : conquête de la dernière capitale → « 17 avril 2035 · CONQUÊTE DU MONDE », « 👑 Victoire
+  totale », **« 🎁 +2 jetons d'atout pour cette victoire »**, titre « Maître d'Arken » ; partie au 26/12/2046 → « 31 DÉCEMBRE
+  2046 », « ⏳ Fin au chrono, en tête du classement », aucun jeton.
+- **Lignes maritimes** : compté dans le DOM à chaque étape (choix d'une destination outre-mer, convois en route, dézoom, zoom) :
+  0 route maritime, 0 flèche par la mer, 0 trajet de convoi ; les convois restent visibles (icônes ⛵ avec leurs jours) ; les
+  armées par la terre gardent leur trajet. Captures regardées (dézoom des îles : aucun trait sur la mer).
+- **0 erreur de script** sur tous les parcours (seule une requête `/favicon.ico` hors du site, propre au serveur local).
 
 ### Ce qui reste
 - Anglais, fiches Google Play et fiche de rentabilité avant publication (à la fin, consigne de Jack) ; voir `docs/A-FAIRE.md`.
