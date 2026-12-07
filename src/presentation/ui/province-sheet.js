@@ -8,10 +8,10 @@ import {
   seaRoutesFrom, shipRepairInfo, spendableTreasury, stationedAt, planItinerary, queueRouteOrder, exactTravelDays, jointAllies, allyContribution, attackForecast, ralliesOf,
   homeDanger, lockDaysLeft, lockedAt, executePendingOrders, recruitmentBatchRefusal
 } from '../../domain/game-engine.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { graceDaysLeft, graceSecondsLeft } from '../../domain/passage.js';
 import { BOMBARD_RULE_TEXT, bombardPreviewText, canBombardFrom, pendingBombardChip } from '../bombard-view.js';
-import { TUTORIAL_GUIDE, forceSelection } from '../guide-input.js';
+import { TUTORIAL_GUIDE, forceSelection, guideEntry } from '../guide-input.js';
 import { buildingUnavailableReason, cancelPendingOrder, unitPrerequisiteText } from '../map-orders-view.js';
 import { compactForces, relationWithPlayer } from '../overview-view.js';
 import { PASSAGE_TEXT, fortAttackWarning, fortBuildText, fortInfo, passageChip } from '../passage-fort-view.js';
@@ -139,7 +139,7 @@ export function openPendingOrder(orderId){
     `<div class="order-detail"><b>${isBombard?'Bombardement programmé (les navires restent au port)':isAttack?'Attaque programmée':'Déplacement programmé'}</b><span>Forces : ${amount}</span><span>\
 Coût : 0 or</span><span>${rtOn()?(order.departDay>state.day?`⚑ Groupe : départ le ${dateText(order.departDay)} · arrivée le ${dateText(order.groupArrive)} (les troupes défendent leur province d’ici là).`:'Départ dans un instant.'):'Ordre non résolu avant Fin du tour.'}</span></div><div class="confirm-actions"><button class="cancel" data-close-order>Fermer</button><button id="cancelPendingOrder" class="primary">Annuler cet ordre</button></div>`);
   $('[data-close-order]').onclick=()=>$('#actionDialog').close();$('#cancelPendingOrder').onclick=()=>{const result=cancelPendingOrder(state,order.id);if(!result.ok)return toast(result.error);
-    $('#actionDialog').close();render();toast('Ordre annulé ; les forces sont de nouveau disponibles.');tutorial('orders','Ordres en attente',TUTORIAL_GUIDE.find(x=>x.id==='orders').text);};
+    $('#actionDialog').close();render();toast('Ordre annulé ; les forces sont de nouveau disponibles.');tutorial('orders','Ordres en attente',guideEntry(map,'orders').text);};
 }
 const planDays=p=>p?p.legs.reduce((n,l)=>n+l.days,0):0; // V17.18 : durée réelle (l'armée repart le jour même de son arrivée à une étape)
 function openForceSelection(fromId,toId){
@@ -194,7 +194,7 @@ function openForceSelection(fromId,toId){
 <span>Province visée : ${province(toId).name}</span>${plan?`<span>Itinéraire : ${plan.path.map(id=>province(id).name).join(' → ')}</span>`:''}${!plan&&bySea?`<span>Trajet : par mer, ${rtOn()?`${seaDays(route.turns)} jours`:`${route.turns} tours`}</span>`:''}<span>Quantité : ${description}</span>${rtOn()?`<span class="move-eta">⏱ ${arrivalText(etaDays(units,warships),state.day)}</span>`:''}<span>Coût : 0 or</span><span>\
 Trésor après ordre : ${state.nations[state.playerNationId].treasury} or</span>${truceNote?`<span class="sea-warn truce-warn">${truceText()}</span>`:''}</div>`,()=>{const result=queueRouteOrder(state,map,{nationId:state.playerNationId,fromId,toId,units,warships}); /* V17.13 : un seul ordre, même lointain */
       if(!result.ok)return toast(result.error);$('#actionDialog').close();setSelected(null);render();toast(rtOn()?'Ordre donné : les troupes partent':'Ordre ajouté à la planification');
-      for(const ev of moveEvents({routeType:route?.type,fromId,toId}))tuto(ev); /* V17.9 : tutoriel */tutorial('orders','Ordres en attente',TUTORIAL_GUIDE.find(x=>x.id==='orders').text);});
+      for(const ev of moveEvents({routeType:route?.type,fromId,toId}))tuto(ev); /* V17.9 : tutoriel */tutorial('orders','Ordres en attente',guideEntry(map,'orders').text);});
   };
   tutorial(attack?'attack':'move-confirm',attack?'Préparer une attaque':'Préparer un déplacement',`Envoyez 50 %, 100 % ou choisissez unité par unité. ${rtOn()?'Le combat a lieu à leur arrivée.':'Le combat a lieu à la fin du tour.'}`);
   if(route?.type==='sea')tutorial('maritime','Transport maritime',TUTORIAL_GUIDE.find(x=>x.id==='maritime').text);
@@ -203,7 +203,7 @@ function openRecruit(){
   const where=selected; // V17.18.1 : la province de la commande est fixée à l'ouverture (jamais relue au moment de confirmer)
   const p=state.provinces[where],pendingBuild=Object.fromEntries(state.productionQueue.filter(o=>o.kind==='building'&&o.provinceId===where).map(o=>[o.type,o.remaining]));
   for(const o of state.orders)if(o.kind==='construction'&&o.provinceId===where&&o.status==='pending')pendingBuild[o.type]??=RULES.buildings[o.type]?.turns||1;
-  const items=Object.entries(RULES.units).sort(([a],[b])=>RECRUIT_ORDER.indexOf(a)-RECRUIT_ORDER.indexOf(b)).map(([key,r])=>{const reason=unitPrerequisiteText(r,p.buildings,pendingBuild);return{key,r,reason,blocked:Boolean(reason)};});
+  const items=Object.entries(RULES.units).filter(([key])=>key!=='warship'||!map.landOnly).sort(([a],[b])=>RECRUIT_ORDER.indexOf(a)-RECRUIT_ORDER.indexOf(b)).map(([key,r])=>{const reason=unitPrerequisiteText(r,p.buildings,pendingBuild);return{key,r,reason,blocked:Boolean(reason)};});
   const siege=(state.battles||[]).some(b=>b.provinceId===where); // V17.18.1 : refus annoncé dès l'ouverture, pas après la commande
   actionModal('Recrutement',province(where).name,
     `${siege?'<p class="sea-warn recruit-siege">⚠ Province attaquée (assiégée) : impossible de recruter pendant la bataille.</p>':''}<div class="treasury-context"><span>Trésor actuel</span><b>${state.nations[state.playerNationId].treasury} or</b></div><div class="treasury-context"><span>Disponible après réserves</span><b>${spendableTreasury(state,

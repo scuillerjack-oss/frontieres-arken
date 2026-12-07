@@ -3,7 +3,7 @@
 import { HELP_TURNS, queueHelpRequest } from '../../domain/alliances.js';
 import { RULES } from '../../domain/constants.js';
 import { queueDiplomaticOrder, spendableTreasury } from '../../domain/game-engine.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { helpChoices, helpPactStatus, helpPactsFor } from '../alliances-view.js';
 import {
   CEASEFIRE_STEP, ceasefireEstimate, ceasefireOrder, ceasefireRange, clampCeasefireAmount

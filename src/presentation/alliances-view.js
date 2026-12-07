@@ -15,6 +15,15 @@ export const INTRO_STORY = Object.freeze({
   ]),
   button: 'Prendre la couronne'
 });
+/**
+ * V18 : paragraphes de l'introduction selon la carte. Sur le super-continent, les couronnes ne se regardent pas « par-dessus
+ * la mer » : elles se partagent un seul continent, sans port ni navire (la carte est présentée en une phrase).
+ */
+export function introParagraphs(landOnly = false) {
+  if (!landOnly) return INTRO_STORY.paragraphs;
+  return Object.freeze(['Les cinq couronnes d’Arken se partagent un même continent, autour des Monts du Cœur. Vous portez l’une d’elles.',
+    'Ici, ni port ni navire : toute guerre se fait par la terre. Chaque nation a deux voisines.', ...INTRO_STORY.paragraphs.slice(1)]);
+}
 
 /**
  * Fenêtres de prise de capitale pour le joueur, à partir des événements de l'inter-tour qui vient d'être résolu :

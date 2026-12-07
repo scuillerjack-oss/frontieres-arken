@@ -75,6 +75,7 @@ dialog .primary{margin-top:10px}
 #nationChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
 #nationDialog h1{font-size:1.1rem}
 #levelText{min-height:0}
+#mapText{min-height:0}
 .order-summary{max-height:30dvh}
 #eventDialog{width:min(calc(100vw - 24px),560px)}
 #eventDialog h2{font-size:1.25rem;margin:4px 0 6px}

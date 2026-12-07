@@ -3,7 +3,7 @@
 // ⏸ Pause / ▶ Reprendre. À la fin de l'horloge : le même chemin que « Verrouiller et résoudre » (playTurn), sans confirmation.
 // Le moteur n'est pas touché (résolution simultanée). L'horloge (live-clock.js, pur) n'est jamais sauvegardée.
 
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import {
   clockView, createLiveClock, liveNationOrder, retime, syncHolds, tick, toggleManualPause
 } from '../live-clock.js';

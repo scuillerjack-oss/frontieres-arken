@@ -207,7 +207,22 @@ export function nationLabels(map, state, shortName = id => map.nations.find(n =>
     if (!groups.has(key)) groups.set(key, { nationId: owner, provinceIds: [] });
     groups.get(key).provinceIds.push(d.id);
   }
-  const all = [...groups.values()], largest = new Map();
+  // V18 (super-continent : une seule terre) : un groupe = des provinces d'un même propriétaire reliées par la terre ; sinon le
+  // nom d'une nation aux provinces dispersées tomberait au milieu d'une autre. Sur les îles, un groupe d'une île reste entier
+  // quand ses provinces se touchent (cas de départ).
+  const byId = new Map(map.provinces.map(d => [d.id, d]));
+  const split = g => {
+    if (!map.landOnly) return [g];
+    const left = new Set(g.provinceIds), parts = [];
+    while (left.size) {
+      const start = [...left][0], part = [], todo = [start];
+      left.delete(start);
+      while (todo.length) { const id = todo.pop(); part.push(id); for (const n of byId.get(id)?.landConnections || []) if (left.has(n)) { left.delete(n); todo.push(n); } }
+      parts.push({ nationId: g.nationId, provinceIds: g.provinceIds.filter(id => part.includes(id)) });
+    }
+    return parts;
+  };
+  const all = [...groups.values()].flatMap(split), largest = new Map();
   for (const g of all) { const best = largest.get(g.nationId); if (!best || g.provinceIds.length > best.provinceIds.length) largest.set(g.nationId, g); }
   const out = [];
   for (const g of all) {

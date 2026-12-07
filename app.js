@@ -1,7 +1,8 @@
 // FRONTIÈRES: ARKEN — démarrage de l'interface : branche les boutons et les gestes, puis lance le jeu.
 // Les écrans vivent dans src/presentation/ui/ (découpage V15.0).
 
-import { TUTORIAL_GUIDE } from './src/presentation/guide-input.js';
+import { TUTORIAL_GUIDE, guideEntry } from './src/presentation/guide-input.js';
+import { map } from './src/map/maps.js';
 import { showsWholeMap, wholeMapView } from './src/presentation/launch-view.js';
 import { pinchTransform } from './src/presentation/map-orders-view.js';
 import { installAudio, setMusic } from './src/presentation/ui/audio.js';
@@ -80,7 +81,7 @@ $('#endNewGame').onclick=()=>{$('#endDialog').close();beginNewGame();};$('#endJo
 // Zoom par boutons autour du centre de l'écran (la vue ne dérive pas).
 $('#zoomIn').onclick=()=>zoomBy(1.4);$('#zoomOut').onclick=()=>zoomBy(1/1.4);$('#zoomReset').onclick=()=>{setScale(1);setTx(0);setTy(0);clampTransform();applyLaunchView();updateLabelScale();};
 $('#wholeMapBtn').onclick=()=>{if(showsWholeMap(scale,minZoom))return applyLaunchView();const v=wholeMapView(minZoom);setScale(v.scale);setTx(v.x);setTy(v.y);clampTransform(0);updateLabelScale();};
-$('#mapShell').addEventListener('click',event=>{if(event.target.closest('.order-arrow'))tutorial('orders','Ordres en attente',TUTORIAL_GUIDE.find(x=>x.id==='orders').text);});
+$('#mapShell').addEventListener('click',event=>{if(event.target.closest('.order-arrow'))tutorial('orders','Ordres en attente',guideEntry(map,'orders').text);});
 function handleAppBack(){
   if(skipTurnAnimation()){history.pushState({arkenScreen:'game'},'',location.href);return;} // V15.2 : le retour Android passe l'animation
   if(document.querySelector('#adOverlay[open]')){history.pushState({arkenScreen:$('#gameScreen').hidden?'home':'game'},'',location.href);return;} // V12 : la pub de test se ferme seule

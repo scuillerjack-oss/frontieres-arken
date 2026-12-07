@@ -86,6 +86,9 @@ export const RULES = Object.freeze({
   // V15.3 : bonus de chaque nation, en %, sur les mêmes mécaniques que les atouts (src/domain/nations.js pour les textes).
   // Modestes et servant aussi aux IA. Calibrés par simulation : docs/V15-cahier-des-charges.md, Réalisé V15.3.
   nationBonus:{ valmorne:{ recruit:15 }, 'roc-epine':{ fort:15 }, noireflamme:{ build:10 }, oroel:{ naval:10 }, aurel:{ gold:4 } },
+  // V18 : bonus de nation propres à une carte (identifiant de carte → table complète). Sur le super-continent (aucun navire),
+  // les « Marins du Nord » d'Oroël ne serviraient à rien : Oroël y reçoit un bonus terrestre (mesuré : docs/V18, « Équilibre »).
+  mapNationBonus:{ 'arken-v18-continent':{ valmorne:{ recruit:15 }, 'roc-epine':{ fort:15 }, noireflamme:{ build:10 }, oroel:{ gold:4 }, aurel:{ gold:4 } } },
   // V15.3 : niveaux de difficulté (src/domain/difficulty.js). Normal n'a aucun réglage. marginAdd : marge d'attaque en plus ; oneAttack : une seule attaque
   // terrestre par tour ; warDelay : tours d'attente du Conquérant ; ambition : achever et viser le plus fort ; spendLots : blindés
   // en plus par tour quand le trésor le permet ; aiGoldPct : or en plus pour les IA, annoncé au joueur.

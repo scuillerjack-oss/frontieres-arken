@@ -1,0 +1,32 @@
+// V18 — Les cartes jouables et la carte « en cours » de l'interface.
+// Deux cartes : les îles (carte V9 Leonardo, `arken-v9-leonardo`, celle de toutes les parties d'avant la V18) et le
+// super-continent (`arken-v18-continent`). La sauvegarde retient la carte jouée (`state.mapId`, déjà écrit depuis la V9) :
+// une ancienne sauvegarde porte `arken-v9-leonardo` et reste donc sur la carte des îles.
+// `map` est une liaison vivante (ES) : les écrans l'importent et lisent toujours la carte de la partie en cours.
+import { arkenV9Map, ARKEN_V9_MAP_ID } from './arken-v9-map.js';
+import { continentMap, CONTINENT_MAP_ID } from './arken-v18-continent.js';
+
+export const ISLANDS_MAP_ID = ARKEN_V9_MAP_ID;
+export { CONTINENT_MAP_ID };
+export const DEFAULT_MAP_ID = ISLANDS_MAP_ID;
+/** Cartes proposées au menu, dans l'ordre d'affichage. */
+export const MAP_CHOICES = Object.freeze([
+  Object.freeze({ id: ISLANDS_MAP_ID, label: 'Les îles', text: '5 îles et l’île mystérieuse au centre : ports, navires de guerre, convois et débarquements.' }),
+  Object.freeze({ id: CONTINENT_MAP_ID, label: 'Super-continent', text: 'Un seul continent, sans port ni navire : toute la guerre se fait par la terre. Chaque nation a deux voisines.' })
+]);
+const MAPS = Object.freeze({ [ISLANDS_MAP_ID]: arkenV9Map, [CONTINENT_MAP_ID]: continentMap });
+/** Carte d'un identifiant ; null si inconnu. */
+export const mapById = id => MAPS[id] || null;
+export const isKnownMapId = id => Boolean(MAPS[id]);
+/** Carte d'une partie (sauvegarde) : sa carte, sinon la carte des îles (anciennes parties). */
+export const mapOfState = state => mapById(state?.mapId) || arkenV9Map;
+/** La carte n'a pas de mer jouable (ni port, ni route, ni île mystérieuse). */
+export const isLandOnlyMap = m => Boolean(m?.landOnly);
+
+export let map = arkenV9Map;
+/** Change la carte de l'interface (nouvelle partie, reprise d'une sauvegarde). Renvoie la carte active. */
+export function setActiveMap(idOrMap) {
+  const next = typeof idOrMap === 'string' ? mapById(idOrMap) : idOrMap;
+  if (next) map = next;
+  return map;
+}

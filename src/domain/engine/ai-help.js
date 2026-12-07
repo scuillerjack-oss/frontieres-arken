@@ -14,6 +14,7 @@ import { pairTreaty, pairWar, provinceDef } from './shared.js';
 import { isMysteryIsland } from '../mystery-island.js';
 import { isRealtime } from '../realtime/clock.js';
 import { helpMissions, homeDanger, stationedCountAt } from '../realtime/help-missions.js';
+import { planItinerary, queueRouteOrder } from '../realtime/itinerary.js';
 
 /**
  * V13 : un allié engagé à défendre masse ses renforts sur sa base navale (le point de départ vers la frontière
@@ -89,6 +90,13 @@ function homeOrder(state, map, nationId, e, host, threatened, ownIds, capital) {
   const step = home ? null : routes.filter(r => r.type === 'land' && state.provinces[r.id]?.ownerId === host && legalDestinations(map, state, r.id).some(x => ownIds.has(x.id) && x.type === 'sea'))
     .sort((a, b) => a.id.localeCompare(b.id))[0];
   const to = home || step;
+  // V18 (super-continent, sans mer) : pas de voisine chez soi ni de port d'où rembarquer — on rentre à pied à travers les terres
+  // de l'allié (itinéraire en un seul ordre, V17.13) : vers la province menacée, sinon la capitale, sinon la plus proche.
+  if (!to && map.landOnly && isRealtime(state)) {
+    const plans = [...ownIds].map(id => ({ id, plan: planItinerary(map, state, nationId, e.provinceId, id, { units }) })).filter(x => x.plan)
+      .sort((a, b) => rank(a.id) - rank(b.id) || a.plan.days - b.plan.days || a.id.localeCompare(b.id));
+    return plans.length ? queueRouteOrder(state, map, { nationId, fromId: e.provinceId, toId: plans[0].id, units }) : null;
+  }
   if (!to) return null;
   return queueMoveOrder(state, map, { nationId, fromId: e.provinceId, toId: to.id, units, warships: to.type === 'sea' ? avail.warships || 0 : 0 });
 }
@@ -121,7 +129,10 @@ export function aidMissionReturns(state, map) {
   const H = RULES.realtime.helpMission;
   for (const m of [...helpMissions(state)]) {
     if (state.controllers?.[m.nationId] !== 'ai' || state.day < m.until) continue;
-    if (!hasPassage(state, m.nationId, m.host) || !stationedCountAt(state, m.nationId, m.host)) continue;
+    // V18 (batterie du super-continent) : contingent en marche d'une province de l'allié à une autre quand le verrou échoit —
+    // la mission passe aussi « sur le retour » (il repartira chez lui à son arrivée) au lieu de rester verrouillée jusque-là.
+    const moving = (state.marches || []).some(x => x.nationId === m.nationId && !x.returning && state.provinces[x.fromId]?.ownerId === m.host && state.provinces[x.toId]?.ownerId === m.host);
+    if (!hasPassage(state, m.nationId, m.host) || (!stationedCountAt(state, m.nationId, m.host) && !moving)) continue;
     const war = !m.leaving && (m.against || []).find(n => !state.nations[n]?.eliminated && atWar(state, m.host, n));
     if (war && m.until - m.start + H.extendDays <= H.maxDays) {
       m.until += H.extendDays; m.extensions = (m.extensions || 0) + 1;
@@ -143,7 +154,7 @@ export function aidMissionReturns(state, map) {
     // elle disparaît quand plus aucune de ses troupes n'est chez l'allié (syncHelpMissions).
     // Aucune route pour rentrer (ex. son seul port a été pris) : le verrou prend fin quand même, les troupes restent chez
     // l'allié (elles le défendent) et repartent dès qu'une route existe (`noRoute`).
-    if ((left || stuck) && !m.leaving) {
+    if ((left || stuck || moving) && !m.leaving) {
       m.leaving = true; m.leftDay = state.day;
       const mem = aiMemory(state, m.nationId);
       (mem.helpEnded ||= {})[m.host] = state.day; (mem.recalled ||= {})[m.host] = state.turn;

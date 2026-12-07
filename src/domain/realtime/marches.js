@@ -27,7 +27,8 @@ const marchForce = m => legacyForce(m);
 export function landDistanceFactor(map, fromId, toId) {
   const L = D.landDistance, a = map?.provinces?.find(p => p.id === fromId)?.markerAnchor, b = map?.provinces?.find(p => p.id === toId)?.markerAnchor;
   if (!L || !a || !b) return 1;
-  return Math.max(L.min, Math.min(L.max, Math.hypot(a.x - b.x, a.y - b.y) / L.reference));
+  // V18 : une carte peut fixer sa propre distance de référence (super-continent : landDistanceReference).
+  return Math.max(L.min, Math.min(L.max, Math.hypot(a.x - b.x, a.y - b.y) / (Number(map.landDistanceReference) || L.reference)));
 }
 /**
  * Durée d'un trajet terrestre : RULES.realtime.durations.land jours (cavalerie seule : cavalryLand), × le facteur de

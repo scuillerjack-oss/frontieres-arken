@@ -4,7 +4,7 @@ import { DEFAULT_DIFFICULTY, DIFFICULTY_IDS, aiGoldPct, difficultyLabel, difficu
 import { DEFAULT_GAME_LENGTH, GAME_LENGTHS, gameLengthLabel, gameLengthText } from '../../domain/game-length.js';
 import { nationBonusInfo } from '../../domain/nations.js';
 import { recordGameStarted } from '../../domain/profile.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { DEFAULT_MAP_ID, MAP_CHOICES, isKnownMapId, map, setActiveMap } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { createRealtimeGame } from '../../domain/realtime/create.js';
 import { leadersSnapshot } from '../../domain/leaders.js';
 import { formatDate } from '../../domain/realtime/clock.js';
@@ -12,7 +12,7 @@ import { recordFinishedGame } from '../../domain/palmares.js';
 import { realtimeLengthLabel, realtimeLengthText } from '../ranking-view.js';
 import { syncMusic } from './audio.js';
 import { markNewGame } from './ad-ui.js';
-import { SAVE_KEY, TUTORIAL_GUIDE } from '../guide-input.js';
+import { CONTINENT_GUIDE, SAVE_KEY, TUTORIAL_GUIDE } from '../guide-input.js';
 import { setActiveScreen } from '../screen-flow.js';
 import { resolveNewGameRequest } from '../start-flow.js';
 import { $, nation, toast } from './base.js';
@@ -72,7 +72,16 @@ export function beginNewGame(){
 export const LAST_LEADERS_KEY='frontieres-arken-derniers-dirigeants';
 function lastLeaders(){try{const raw=JSON.parse(localStorage.getItem(LAST_LEADERS_KEY)||'null');if(raw&&typeof raw==='object')return raw;}catch{}const own=state&&!state.tutorialMode?leadersSnapshot(state):{};return Object.keys(own).length?own:null;}
 function rememberLeaders(s){try{localStorage.setItem(LAST_LEADERS_KEY,JSON.stringify(leadersSnapshot(s)));}catch{}}
+// V18 : dernière carte choisie, retenue sur l'appareil (présélectionnée à la partie suivante).
+export const LAST_MAP_KEY='frontieres-arken-derniere-carte';
+const lastMapId=()=>{try{const id=localStorage.getItem(LAST_MAP_KEY);return isKnownMapId(id)?id:DEFAULT_MAP_ID;}catch{return DEFAULT_MAP_ID;}};
 function openNationChoice(){
+  // V18 : choix de la carte avant la partie (îles ou super-continent).
+  let mapId=lastMapId();
+  $('#mapChoices').innerHTML=MAP_CHOICES.map(m=>`<button type="button" class="level-choice" data-map-choice="${m.id}" aria-pressed="${m.id===mapId}">${m.label}</button>`).join('');
+  const showMap=()=>{document.querySelectorAll('[data-map-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mapChoice===mapId)));$('#mapText').textContent=MAP_CHOICES.find(m=>m.id===mapId)?.text||'';
+    document.querySelectorAll('[data-nation-bonus]').forEach(el=>{const bonus=nationBonusInfo(el.closest('[data-nation]').dataset.nation,mapId);el.textContent=bonus?`${bonus.title} : ${bonus.text}`:'';});};
+  document.querySelectorAll('[data-map-choice]').forEach(b=>b.onclick=()=>{mapId=b.dataset.mapChoice;showMap();});
   // V15.3 : niveau (Normal présélectionné) et nation, sur le même écran.
   let level=DEFAULT_DIFFICULTY;
   $('#levelChoices').innerHTML=DIFFICULTY_IDS.map(id=>`<button type="button" class="level-choice" data-level="${id}" aria-pressed="${id===level}">${difficultyLabel(id)}</button>`).join('');
@@ -85,13 +94,14 @@ function openNationChoice(){
   $('#lengthChoices').innerHTML=GAME_LENGTHS.map(n=>`<button type="button" class="level-choice" data-length="${n}" aria-pressed="${n===gameLength}">${lengthLabel(n)}</button>`).join('');
   const showLength=()=>{document.querySelectorAll('[data-length]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.length)===gameLength)));$('#lengthText').textContent=lengthText(gameLength);};
   document.querySelectorAll('[data-length]').forEach(b=>b.onclick=()=>{gameLength=Number(b.dataset.length);showLength();});showLength();
-  $('#nationChoices').innerHTML=map.nations.map(n=>{const bonus=nationBonusInfo(n.id);return `<button class="nation" data-nation="${n.id}" style="--nation:${n.color}"><i></i><span class="nation-choice"><b>${n.name}</b>\
-<small data-nation-bonus>${bonus.title} : ${bonus.text}</small></span></button>`;}).join('');
-  document.querySelectorAll('[data-nation]').forEach(b=>b.onclick=async()=>{const previousLeaders=lastLeaders();stopTuto();setState(applyBoosts(createRealtimeGame({map,playerNationId:b.dataset.nation,previousLeaders,seed:'arken-'+Date.now().toString(36),difficulty:level,gameLength}))); /* V17.9 : toujours en temps réel (le tour par tour n'est plus jouable) */rememberLeaders(state);markNewGame(state);$('#nationDialog').close();save();recordGameStarted(profile);saveMyProfile();
+  $('#nationChoices').innerHTML=map.nations.map(n=>{const bonus=nationBonusInfo(n.id,mapId);return `<button class="nation" data-nation="${n.id}" style="--nation:${n.color}"><i></i><span class="nation-choice"><b>${n.name}</b>\
+<small data-nation-bonus>${bonus.title} : ${bonus.text}</small></span></button>`;}).join('');showMap();
+  document.querySelectorAll('[data-nation]').forEach(b=>b.onclick=async()=>{const previousLeaders=lastLeaders();stopTuto();setActiveMap(mapId);try{localStorage.setItem(LAST_MAP_KEY,mapId);}catch{}setState(applyBoosts(createRealtimeGame({map,playerNationId:b.dataset.nation,previousLeaders,seed:'arken-'+Date.now().toString(36),difficulty:level,gameLength}))); /* V17.9 : toujours en temps réel (le tour par tour n'est plus jouable) */rememberLeaders(state);markNewGame(state);$('#nationDialog').close();save();recordGameStarted(profile);saveMyProfile();
     // V17.7 : plus de publicité au début de la partie (cahier V17 §10.2) : la pub imposée ne passe qu'à un moment calme (ui/ad-ui.js).
     setSelected(null);setMoveSource(null);setScale(1);setTx(0);setTy(0);updateLabelScale();if(aiGoldPct(state))toast(`Niveau Difficile : les IA reçoivent +${aiGoldPct(state)} % d’or sur leurs revenus.`);showGame();
       await showIntro();tutorial('identity','Vous dirigez '+nation(state.playerNationId).name,TUTORIAL_GUIDE[0].text.replace('{nation}',nation(state.playerNationId).name));
-      tutorial('map','Votre carte stratégique',TUTORIAL_GUIDE[1].text);});
+      tutorial('map','Votre carte stratégique',TUTORIAL_GUIDE[1].text);
+      if(map.landOnly)tutorial('continent',CONTINENT_GUIDE.title,CONTINENT_GUIDE.text);}); // V18 : première partie sur le super-continent
   $('#nationDialog').showModal();
 }
 export function setup(){const raw=load(),saved=hydrateState(raw);$('#continueGame').hidden=!saved;showSaveNotice(raw);setActiveScreen(document,'welcome');updateTutoEntry();tutorialGate(Boolean(raw));}

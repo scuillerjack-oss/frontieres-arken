@@ -5,7 +5,7 @@ import {
   balloonBuildStatus, balloonById, balloonDestinations, balloonMax, balloonPath, cancelBalloonOrder, pendingBalloonOrders, queueBalloonBuild,
   queueBalloonSend, queueBalloonShoot
 } from '../../domain/game-engine.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import {
   BALLOON_RULE_TEXT, BALLOON_SHOOT_TEXT, BALLOON_SHOOT_TEXT_RT, balloonDepartDays, balloonMarkers, balloonOf, balloonRouteText, balloonStatusText, islandCenter
 } from '../balloon-view.js';
@@ -64,7 +64,7 @@ function openOwnBalloon(b) {
 <button class="chip-cancel" data-cancel-balloon="${pending.id}">Annuler</button></p>` : ''}<p>Envoyer le ballon vers :</p><div class="action-list balloon-dests">${dests.map(d => `<div \
 class="action-card"><span><b>${nation(d.id).name}</b><small>${balloonRouteText(d, short, rt())}</small></span><button data-balloon-to="${d.id}" ${pending?.to === d.id || b.to === d.id ? 'disabled' : ''}>\
 ${b.to === d.id ? 'En route' : 'Envoyer'}</button></div>`).join('')}</div>${b.to ? `<button class="secondary" data-balloon-to="${b.over}">Rester au-dessus ${balloonOf(short(b.over))}</button>` : ''}\
-<p class="sea-note">${BALLOON_RULE_TEXT(rt())}</p>`);
+<p class="sea-note">${BALLOON_RULE_TEXT(rt(),map.landOnly)}</p>`);
   document.querySelectorAll('[data-balloon-to]').forEach(btn => btn.onclick = () => {
     const to = btn.dataset.balloonTo, r = queueBalloonSend(state, map, { nationId: me(), balloonId: b.id, to });
     if (!r.ok) return toast(r.error);
@@ -79,7 +79,7 @@ ${b.to === d.id ? 'En route' : 'Envoyer'}</button></div>`).join('')}</div>${b.to
 async function openForeignBalloon(b) {
   const owner = short(b.nationId), pending = pendingFor('balloon-shoot', b.id);
   const answer = await eventPopup({ kicker: 'BALLON D’OBSERVATION', title: `Ballon ${balloonOf(owner)} au-dessus de chez vous`, cls: 'balloon-popup',
-    html: `<p class="capital-lead">${balloonStatusText(map, b, short, rtDay())}</p><p>Il montre à ${owner} toutes les provinces de cette île, troupes comprises.</p>\
+    html: `<p class="capital-lead">${balloonStatusText(map, b, short, rtDay())}</p><p>Il montre à ${owner} toutes les provinces ${map.landOnly?'de ces terres':'de cette île'}, troupes comprises.</p>\
 <p class="help-intro">${rt() ? BALLOON_SHOOT_TEXT_RT : BALLOON_SHOOT_TEXT}</p>${pending ? '<p class="balloon-pending">Ordre en attente : ce ballon sera abattu.</p>' : ''}`,
     buttons: pending ? [{ label: 'Annuler l’ordre', value: 'cancel' }, { label: 'Fermer', value: null, primary: true }] : [{ label: 'Laisser passer', value: false }, { label: 'Détruire', value: true, primary: true }] });
   if (answer === 'cancel') return cancelOrder(pending.id);
@@ -122,7 +122,7 @@ export function bindBalloonBuild(provinceId, after) {
     const st = balloonBuildStatus(state, { nationId: me(), provinceId });
     if (!st.ok) return toast(st.reason);
     confirmationModal('Confirmer la construction', `<div class="order-detail"><span>Action : construire un ballon d’observation</span><span>Province : ${province(provinceId).name}</span><span>\
-Durée : ${rt() ? '60 jours' : `${st.turns} tours`}</span><span>Coût : ${st.cost} or</span><span>Trésor après commande : ${state.nations[me()].treasury - st.cost} or</span><span>${BALLOON_RULE_TEXT(rt())}</span></div>`, () => {
+Durée : ${rt() ? '60 jours' : `${st.turns} tours`}</span><span>Coût : ${st.cost} or</span><span>Trésor après commande : ${state.nations[me()].treasury - st.cost} or</span><span>${BALLOON_RULE_TEXT(rt(),map.landOnly)}</span></div>`, () => {
       const r = queueBalloonBuild(state, { nationId: me(), provinceId });
       if (!r.ok) return toast(r.error);
       $('#actionDialog').close(); render(); after?.(); toast(rt() ? 'Chantier du ballon lancé : prêt dans 60 jours' : 'Ordre de construction du ballon ajouté à l’inter-tour');

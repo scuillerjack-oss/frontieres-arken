@@ -4,7 +4,7 @@ import { gameLengthOf } from '../../domain/game-length.js';
 import { RULES } from '../../domain/constants.js';
 import { formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations } from '../../domain/game-engine.js';
 import { isTutorial } from '../tutorial.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { allyBlockedTarget } from '../ceasefire-view.js';
 import { BACK_TO_CAPITAL_LABEL, WHOLE_MAP_LABEL, launchView, showsWholeMap } from '../launch-view.js';
 import { convoyTokenPosition, tensionBorderGroups } from '../leaders-view.js';
@@ -131,6 +131,8 @@ function provinceLabel(d,p,badge){
 // V17.6 : grands noms de nations en travers de leur île (repère de la carte : la taille suit le zoom).
 function nationNameLayer(){
   const layer=E('g',{class:'nation-names','aria-hidden':'true'});
+  // V18 : massif central du super-continent (décor infranchissable, ni province ni passage).
+  if(map.massif){const t=E('text',{class:'massif-name',x:map.massif.x,y:map.massif.y+8});t.textContent=map.massif.name;layer.append(t);}
   for(const l of safeEngine(()=>nationLabels(map,state,id=>nation(id).short),[])){
     const t=E('text',{class:'nation-name',transform:`translate(${l.x} ${l.y}) rotate(${l.angle})`,'font-size':l.size,'data-nation':l.nationId});
     t.style.setProperty('--owner',nation(l.nationId).color);t.textContent=l.text;layer.append(t);
@@ -183,6 +185,7 @@ export function render(){
   const base=E('g',{id:'mapBase',class:`detail-${Math.max(0,detail)}`}),world=E('g',{id:'mapWorld',class:`detail-${Math.max(0,detail)}`});
   for(const [id,color] of [['arrow-green','#62ed99'],['arrow-red','#ff625b']]){const marker=E('marker',{id,viewBox:'0 0 10 10',refX:'8',refY:'5',markerUnits:'strokeWidth',markerWidth:'3.4',
     markerHeight:'3.4',orient:'auto-start-reverse'});marker.append(E('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:color}));defs.append(marker)}
+  if(backgroundImage?.getAttribute('href')!==map.image.href)backgroundImage=null; // V18 : la carte de la partie a pu changer (îles / super-continent)
   backgroundImage ||= E('image',{href:map.image.href,x:0,y:0,width:map.image.width,height:map.image.height,preserveAspectRatio:'none',class:'map-image'});
   const provinceLayer=E('g',{class:'provinces'}),highlightLayer=E('g',{class:'highlights'}),borderLayer=E('g',{class:'territory-borders'}),labelLayer=E('g',{class:'labels'});
   // V17.6 : fondu des bords de l'image vers un même bleu : la jointure entre deux copies (bord droit / bord gauche de

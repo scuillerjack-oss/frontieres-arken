@@ -10,6 +10,8 @@ import { isMysteryIsland } from '../mystery-island.js';
 /** V16.2 : refus clair sur l'île mystérieuse (rien ne s'y construit ni ne s'y recrute ; seule la super banque existe). */
 export const MYSTERY_BUILD_REFUSAL = 'Île mystérieuse : on n’y construit rien et on n’y recrute personne (seule la super banque existe). Pour la garder, envoyez-y des troupes.';
 /** V17.5b (Jack) : une province où une bataille est en cours ne construit rien et ne recrute personne. */
+/** V18 : refus d'un navire de guerre ou d'un port sur une carte sans mer (super-continent). */
+export const NO_SEA_REFUSAL = 'Super-continent : aucun accès à la mer, ni port ni navire de guerre. Toute la guerre se fait par la terre.';
 export const underAttack = (state, provinceId) => (state.battles || []).some(b => b.provinceId === provinceId);
 export const UNDER_ATTACK_BUILD_REFUSAL = 'Province attaquée : impossible de construire pendant la bataille (les chantiers en cours reprendront après)';
 export const UNDER_ATTACK_RECRUIT_REFUSAL = 'Province attaquée (assiégée) : impossible de recruter pendant la bataille';
@@ -71,7 +73,7 @@ export function queueConstruction(state, { nationId, provinceId, type }) {
   if (underAttack(state, provinceId)) return { ok: false, error: UNDER_ATTACK_BUILD_REFUSAL };
   // V17.4 : la ferme n'existe qu'en temps réel (la nourriture n'existe pas au tour par tour).
   if (r.realtimeOnly && state.mode !== 'realtime') return { ok: false, error: FARM_REALTIME_ONLY };
-  if (type === 'port' && !p.portSite) return { ok: false, error: 'Cette province ne peut pas accueillir de port' };
+  if (type === 'port' && !p.portSite) return { ok: false, error: Object.values(state.provinces).every(x => !x.portSite) ? NO_SEA_REFUSAL : 'Cette province ne peut pas accueillir de port' }; // V18
   const count = buildingCount(state, provinceId, type);
   // V10 : plafonds par province, file de construction comprise (RULES.buildings[type].max).
   if (count >= (r.max ?? Infinity)) return { ok: false, error: BUILDING_CAP_ERRORS[type] || 'Maximum atteint dans cette province' };
@@ -93,6 +95,8 @@ export function recruitmentRefusal(state, { nationId, provinceId, type, lots = 1
   if (!r) return 'Unité inconnue';
   // V17.5 (décidé par le chef de projet) : pas de recrutement dans une province assiégée (bataille en cours).
   if (underAttack(state, provinceId)) return UNDER_ATTACK_RECRUIT_REFUSAL;
+  // V18 : super-continent (aucune province n'a d'accès à la mer) : pas de navire de guerre du tout.
+  if (r.requiresPort && Object.values(state.provinces).every(x => !x.portSite)) return NO_SEA_REFUSAL;
   // V13 : un navire de guerre exige un port CONSTRUIT et une usine dans la même province (le point de port ne suffit pas).
   if (r.requiresPort && r.requiresFactory && (!p.buildings.port || !p.buildings.factory))
     return `Navire de guerre : il faut un port construit et une usine dans cette province (manque : ${[!p.buildings.port && 'port', !p.buildings.factory && 'usine'].filter(Boolean).join(' et ')})`;

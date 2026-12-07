@@ -13,6 +13,7 @@ const ASSETS=[
   './icons/icon-maskable-512.png',
   './assets/carte-arken-v17-12.jpg',
   './assets/continents-decor.jpg',
+  './assets/carte-arken-v18-continent.jpg', // V18 : super-continent
   './src/domain/alliances-more-lines.js',
   './src/domain/alliances.js',
   './src/domain/boosts.js',
@@ -90,6 +91,9 @@ const ASSETS=[
   './src/map/arken-v1-map.js',
   './src/map/arken-v9-data.js',
   './src/map/arken-v9-map.js',
+  './src/map/maps.js', // V18 : les deux cartes et la carte en cours
+  './src/map/arken-v18-continent.js',
+  './src/map/arken-v18-continent-data.js',
   './src/map/validate-map.js',
   './src/persistence/save-codec.js',
   './src/presentation/ads.js',

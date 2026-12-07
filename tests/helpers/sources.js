@@ -31,6 +31,9 @@ export const PRESENTATION_MODULES_V17_4 = Object.freeze(['src/presentation/food-
 /** V17.3 : module de présentation pur du temps réel (lu par tests/v17-3.test.js : sans DOM, en cache hors ligne). */
 export const PRESENTATION_MODULES_V17_3 = Object.freeze(['src/presentation/realtime-view.js', 'src/presentation/realtime-clock.js']);
 
+/** V18 : modules de la deuxième carte (super-continent) et registre des cartes (lus par tests/v18-continent.test.js : en cache hors ligne). */
+export const MAP_MODULES_V18 = Object.freeze(['src/map/maps.js', 'src/map/arken-v18-continent.js', 'src/map/arken-v18-continent-data.js']);
+
 function group(dir, names, first) {
   const present = readdirSync(join(root, dir)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
   if (present.join() !== [...names].sort().join()) throw new Error(`${dir} : liste à tenir à jour dans tests/helpers/sources.js`);

@@ -3,7 +3,7 @@
 
 import { setPlayerBonuses } from '../../domain/boosts.js';
 import { eventKnownToPlayer, journalEntry } from '../../domain/game-engine.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { isKnownMapId, map, setActiveMap } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { decodeRealtimeSave, encodeSave } from '../../persistence/save-codec.js';
 import { SAVE_KEY } from '../guide-input.js';
 import { loadProfile, saveProfile } from '../profile-storage.js';
@@ -33,14 +33,16 @@ export const load = () => {
     return r.state;
   } catch { return null; }
 };
-function savedOnOtherMap(value){return Boolean(value&&value.mapId&&value.mapId!==map.id);}
+// V18 : deux cartes jouables (îles, super-continent) ; seule une sauvegarde d'une carte inconnue (V6) est refusée.
+function savedOnOtherMap(value){return Boolean(value&&value.mapId&&!isKnownMapId(value.mapId));}
 let noticeHtml = null;
 export function showSaveNotice(raw){const notice=$('#saveNotice');noticeHtml??=notice.innerHTML;
   if(refusedSave){notice.textContent=`${refusedSave} Touchez « Nouvelle partie ».`;notice.dataset.refused='turn-based';notice.hidden=false;return;}
   if(notice.dataset.refused){notice.innerHTML=noticeHtml;delete notice.dataset.refused;}
   notice.hidden=!savedOnOtherMap(raw);}
 export function hydrateState(value){
-  if(!value||value.mapId!==map.id)return null;
+  if(!value||!isKnownMapId(value.mapId))return null;
+  setActiveMap(value.mapId); // V18 : l'interface passe sur la carte de la sauvegarde (les anciennes sauvegardes : les îles)
   value.turnJournal||=value.journal||[];value.chronicle||=[];value.orders||=[];value.tutorial||={seen:[],stage:0,turn:value.turn,shown:[]};value.tutorial.shown||=[];value.tutorial.turn??=value.turn;
   value.orderSequence=Math.max(Number(value.orderSequence)||1,1+value.orders.length);value.transports||=[];value.transportSequence=Math.max(1,Number(value.transportSequence)||1);value.randomCounter=Math.max(0,Number(value.randomCounter)||0);value.warChestsClaimed||={};
   for(const n of map.nations)if(value.nations[n.id])value.nations[n.id].capitalId||=map.provinces.find(p=>p.initialOwner===n.id)?.id; // très vieilles sauvegardes : capitale d'alors (1re province)

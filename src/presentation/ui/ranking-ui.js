@@ -7,7 +7,7 @@ import {
 } from '../../domain/game-engine.js';
 import { gameDaysOf } from '../../domain/realtime/clock.js';
 import { pairTreaty } from '../../domain/engine/shared.js';
-import { arkenV9Map as map } from '../../map/arken-v9-map.js';
+import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { allianceVictoryHtml, allianceVictoryTitle, peaceOfferHtml, peaceRankingHtml, rankingHtml } from '../ranking-view.js';
 import { playSfx } from './audio.js';
 import { $, toast } from './base.js';

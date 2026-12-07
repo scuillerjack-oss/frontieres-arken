@@ -41,10 +41,15 @@ export function islandOfProvince(map, provinceId) {
   for (const n of map.nations || []) if (islandProvinces(map, n.id).includes(provinceId)) return n.id;
   return null;
 }
-/** Îles voisines par la mer (au moins une route maritime entre les deux îles), par ordre alphabétique. */
+/**
+ * Îles voisines par la mer (au moins une route maritime entre les deux îles), par ordre alphabétique.
+ * V18 : sur le super-continent (aucune route maritime), les « îles » sont les terres de départ de chaque nation et deux terres
+ * sont voisines quand une frontière terrestre les relie. Sur la carte des îles, aucune frontière ne relie deux îles : inchangé.
+ */
 export function islandNeighbors(map, nationId) {
   const mine = new Set(islandProvinces(map, nationId)), out = new Set();
-  for (const [a, b] of map.maritimeRoutes || []) {
+  const landLinks = map.provinces.flatMap(p => (p.landConnections || []).map(q => [p.id, q]));
+  for (const [a, b] of [...(map.maritimeRoutes || []), ...landLinks]) {
     const other = mine.has(a) ? b : mine.has(b) ? a : null;
     if (!other || mine.has(other)) continue;
     const n = islandOfProvince(map, other);

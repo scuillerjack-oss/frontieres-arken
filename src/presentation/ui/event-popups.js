@@ -2,7 +2,8 @@
 
 import { realtimeText } from '../realtime-view.js';
 import { formatDate, proposalsToAnswer, respondToProposal } from '../../domain/game-engine.js';
-import { INTRO_STORY, capitalPopups, seaFatePopups } from '../alliances-view.js';
+import { INTRO_STORY, capitalPopups, introParagraphs, seaFatePopups } from '../alliances-view.js';
+import { mapById } from '../../map/maps.js';
 import { coalitionDetails, coalitionPopups } from '../coalition-view.js';
 import { toneMeta } from '../leaders-view.js';
 import { PASSAGE_TEXT } from '../passage-fort-view.js';
@@ -23,7 +24,7 @@ export function eventPopup({kicker='',title,html='',cls='',buttons=[{label:'Cont
 }
 export const dialogClosed=dialog=>new Promise(resolve=>{if(!dialog.open)return resolve();dialog.addEventListener('close',()=>resolve(),{once:true});});
 export function showIntro(){return eventPopup({kicker:INTRO_STORY.kicker,title:INTRO_STORY.title,cls:'intro',
-  html:`<div class="intro-masks" aria-hidden="true"><span>🛡</span><span>⚔</span><span>🗡</span><span>⚒</span></div>${INTRO_STORY.paragraphs.map(p=>`<p>${p}</p>`).join('')}`,buttons:[{
+  html:`<div class="intro-masks" aria-hidden="true"><span>🛡</span><span>⚔</span><span>🗡</span><span>⚒</span></div>${introParagraphs(Boolean(state?.mapId&&mapById(state.mapId)?.landOnly)).map(p=>`<p>${p}</p>`).join('')}`,buttons:[{
   label:INTRO_STORY.button,value:true,primary:true}]});}
 export async function showCapitalPopups(events){
   for(const c of capitalPopups(events,state.playerNationId,{nation:id=>nation(id).short,province:id=>province(id).name}))
