@@ -317,3 +317,10 @@ test('V18.0.1 : bataille avec des alliés stationnés — aucune unité ne passe
   }
   assert.ok(cases > 50, `${cases} batailles tenues`);
 });
+
+// --- Trouvé par le parcours du tutoriel dans Chrome (Pixel 7, portrait) -------------------------------------------------
+test('V18.0.1 tutoriel : une fenêtre restée ouverte (fiche de bataille) qui cache la cible → sa croix ✕ est surlignée', () => {
+  const src = read('src/presentation/ui/tutorials.js');
+  assert.match(src, /const el=sel\?document\.querySelector\(sel\):\(topDialog&&\(v\.targets\|\|\[\]\)\.length\?topDialog\.querySelector\('\.close\[data-close\]'\):null\);/);
+  assert.match(read('index.html'), /<dialog id="actionDialog"><section><button class="close" data-close>×<\/button>/, 'la fiche de bataille a bien une croix .close[data-close]');
+});
