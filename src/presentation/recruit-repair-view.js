@@ -2,14 +2,17 @@
 //  5. Recrutement : chaque type de troupe s'ouvre sur un panneau PV / dégâts (par lot ou par unité, c'est écrit).
 //  6. Navires en convalescence : ce que ça veut dire, PV actuels et jours restants (V17.9 : en jours).
 import { RULES } from '../domain/constants.js';
-import { bonusPct, nationBonusPct } from '../domain/boosts.js';
+import { bonusPct, nationBonusPct, positionBonusTable } from '../domain/boosts.js';
 // V17.9 : en temps réel seulement (le tour par tour n'est plus jouable) : durées en jours, lues dans RULES.realtime.
 const RT = RULES.realtime;
 
 /** V15.3 : d'où viennent les fantassins en plus. L'atout du profil et le bonus de nation s'additionnent. */
 export function recruitBonusLabels(state, nationId) {
-  const atout = bonusPct(state, nationId, 'recruit'), nation = nationBonusPct(state, nationId, 'recruit');
-  const parts = [...(atout ? [`Atout Recrutement +${atout} %`] : []), ...(nation ? [`Bonus de nation +${nation} %`] : [])];
+  const atout = bonusPct(state, nationId, 'recruit'), total = nationBonusPct(state, nationId, 'recruit');
+  // V18.1.1 : le bonus de position (super-continent) est affiché à part du bonus de nation.
+  const position = state?.tutorialMode ? 0 : Math.min(total, Math.round(Number(positionBonusTable(state?.mapId)[nationId]?.recruit) || 0));
+  const nation = total - position;
+  const parts = [...(atout ? [`Atout Recrutement +${atout} %`] : []), ...(nation ? [`Bonus de nation +${nation} %`] : []), ...(position ? [`Bonus de position +${position} %`] : [])];
   return { short: atout && nation ? 'bonus et atout' : nation ? 'bonus' : 'atout', long: parts.join(' et ') };
 }
 
