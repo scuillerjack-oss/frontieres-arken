@@ -13,6 +13,7 @@ const ASSETS=[
   './icons/icon-maskable-512.png',
   './assets/carte-arken-v17-12.jpg',
   './assets/continents-decor.jpg',
+  './assets/continents-decor-continent.jpg',
   './assets/carte-arken-v18-continent.jpg', // V18 : super-continent
   './src/domain/alliances-more-lines.js',
   './src/domain/alliances.js',

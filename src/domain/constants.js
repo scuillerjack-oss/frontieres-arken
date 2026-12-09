@@ -89,6 +89,11 @@ export const RULES = Object.freeze({
   // V18 : bonus de nation propres à une carte (identifiant de carte → table complète). Sur le super-continent (aucun navire),
   // les « Marins du Nord » d'Oroël ne serviraient à rien : Oroël y reçoit un bonus terrestre (mesuré : docs/V18, « Équilibre »).
   mapNationBonus:{ 'arken-v18-continent':{ valmorne:{ recruit:15 }, 'roc-epine':{ fort:15 }, noireflamme:{ build:10 }, oroel:{ gold:4 }, aurel:{ gold:4 } } },
+  // V18.1 (Jack, 09/12/2026) : bonus de POSITION, propre à une carte, EN PLUS du bonus de nation. Sur le super-continent, les
+  // voisinages suivent la géographie (1 à 3 nations voisines) : une nation désavantagée par sa place est compensée. Mêmes
+  // mécaniques que les atouts (une clé par nation). Valeurs réglées par la batterie (joueur + 4 IA, 600 parties) :
+  // docs/V18.1-cahier-des-charges.md, « Équilibre » ; Noireflamme (la mieux placée, mesuré) n'en a pas.
+  mapPositionBonus:{ 'arken-v18-continent':{ valmorne:{ recruit:6 }, 'roc-epine':{ recruit:8 }, oroel:{ recruit:8 }, aurel:{ recruit:10 } } },
   // V15.3 : niveaux de difficulté (src/domain/difficulty.js). Normal n'a aucun réglage. marginAdd : marge d'attaque en plus ; oneAttack : une seule attaque
   // terrestre par tour ; warDelay : tours d'attente du Conquérant ; ambition : achever et viser le plus fort ; spendLots : blindés
   // en plus par tour quand le trésor le permet ; aiGoldPct : or en plus pour les IA, annoncé au joueur.

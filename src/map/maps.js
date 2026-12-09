@@ -12,7 +12,7 @@ export const DEFAULT_MAP_ID = ISLANDS_MAP_ID;
 /** Cartes proposées au menu, dans l'ordre d'affichage. */
 export const MAP_CHOICES = Object.freeze([
   Object.freeze({ id: ISLANDS_MAP_ID, label: 'Les îles', text: '5 îles et l’île mystérieuse au centre : ports, navires de guerre, convois et débarquements.' }),
-  Object.freeze({ id: CONTINENT_MAP_ID, label: 'Super-continent', text: 'Un seul continent, sans port ni navire : toute la guerre se fait par la terre. Chaque nation a deux voisines.' })
+  Object.freeze({ id: CONTINENT_MAP_ID, label: 'Super-continent', text: 'Un seul grand continent, sans port ni navire : toute la guerre se fait par la terre. Une, deux ou trois voisines selon la place de chaque nation.' })
 ]);
 const MAPS = Object.freeze({ [ISLANDS_MAP_ID]: arkenV9Map, [CONTINENT_MAP_ID]: continentMap });
 /** Carte d'un identifiant ; null si inconnu. */

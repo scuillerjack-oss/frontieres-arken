@@ -45,10 +45,12 @@ let backgroundImage = null, decorImage = null;
 // V17.13 : continents décoratifs (assets/continents-decor.jpg, tools/carte/continents-decor.py) : toute la bande d'océan entre
 // la carte et sa répétition, avec une étiquette « Terres inconnues » sur chaque continent (pas d'accès pour l'instant).
 export const DECOR = Object.freeze({ href: 'assets/continents-decor.jpg', labels: [[.26, .52], [.71, .45]] });
+// V18.1 : une carte peut avoir sa propre bande décorative (super-continent : d'autres formes que les deux continents fusionnés).
+export const decorOf = m => m?.decor || DECOR;
 function decorLayer(){
-  const W=FRAME.width,gap=PERIOD-W,g=E('g',{class:'map-decor','aria-hidden':'true'});
-  g.append(E('image',{href:DECOR.href,x:W,y:0,width:gap,height:FRAME.height,preserveAspectRatio:'none',class:'decor-image'}));
-  for(const [fx,fy] of DECOR.labels){const t=E('text',{class:'decor-name',x:Math.round(W+fx*gap),y:Math.round(fy*FRAME.height)});t.textContent='Terres inconnues';g.append(t);}
+  const W=FRAME.width,gap=PERIOD-W,g=E('g',{class:'map-decor','aria-hidden':'true','data-decor':decorOf(map).href}),decor=decorOf(map);
+  g.append(E('image',{href:decor.href,x:W,y:0,width:gap,height:FRAME.height,preserveAspectRatio:'none',class:'decor-image'}));
+  for(const [fx,fy] of decor.labels){const t=E('text',{class:'decor-name',x:Math.round(W+fx*gap),y:Math.round(fy*FRAME.height)});t.textContent='Terres inconnues';g.append(t);}
   return g;
 }
 // V17.6 : bleu commun des bords de la carte Leonardo (moyenne des bords) : jointures et marges invisibles.
@@ -133,8 +135,6 @@ function provinceLabel(d,p,badge){
 // V17.6 : grands noms de nations en travers de leur île (repère de la carte : la taille suit le zoom).
 function nationNameLayer(){
   const layer=E('g',{class:'nation-names','aria-hidden':'true'});
-  // V18 : massif central du super-continent (décor infranchissable, ni province ni passage).
-  if(map.massif){const t=E('text',{class:'massif-name',x:map.massif.x,y:map.massif.y+8});t.textContent=map.massif.name;layer.append(t);}
   for(const l of safeEngine(()=>nationLabels(map,state,id=>nation(id).short),[])){
     const t=E('text',{class:'nation-name',transform:`translate(${l.x} ${l.y}) rotate(${l.angle})`,'font-size':l.size,'data-nation':l.nationId});
     t.style.setProperty('--owner',nation(l.nationId).color);t.textContent=l.text;layer.append(t);
@@ -197,6 +197,7 @@ export function render(){
   const fade=(x,y,width,height,id)=>E('rect',{x,y,width,height,fill:`url(#${id})`,class:'edge-fade'}),W=FRAME.width,H=FRAME.height,B=70;
   // V17.13 (bêta de Jack) : continents décoratifs, pas encore accessibles, dans l'océan entre deux répétitions du monde
   // (repris à gauche et à droite par les copies du défilement sans fin).
+  if(decorImage?.getAttribute?.('data-decor')!==decorOf(map).href)decorImage=null; // V18.1 : bande décorative de la carte de la partie
   decorImage ||= decorLayer();
   base.append(decorImage,backgroundImage,fade(-1,0,B,H,'fade-l'),fade(W-B,0,B+1,H,'fade-r'),fade(-1,-1,W+2,B,'fade-t'),fade(-1,H-B,W+2,B+1,'fade-b'),provinceLayer,highlightLayer,borderLayer);
   // V10 : liseré bleu = mon territoire, liseré rouge = nations en guerre contre moi (au-dessus du voile et de la sélection).

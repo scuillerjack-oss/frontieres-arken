@@ -1,0 +1,3141 @@
+{
+ "premiere-decoupe sans-bonus": {
+  "prefixe": "v181",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.11,
+   "rangs": {
+    "1": 70,
+    "2": 53,
+    "3": 63,
+    "4": 13,
+    "5": 1
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 364.4,
+  "parties": 200,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 13.1,
+  "conquetesParQuart": [
+   4,
+   5.3,
+   2.8,
+   1.1
+  ],
+  "conquetesMinMediane": [
+   0,
+   10,
+   45
+  ],
+  "nationsElimineesParPartie": 1.61,
+  "partiesAvecEliminationAvant2Ans": 14,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 0,
+  "eliminationsParNation": {
+   "noireflamme": 68,
+   "oroel": 61,
+   "aurel": 71,
+   "roc-epine": 66,
+   "valmorne": 56
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 73,
+   "traitre": 152,
+   "batisseur": 69,
+   "null": 11,
+   "heros": 17
+  },
+  "jourEliminationMediane": 3156,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 5275,
+   "max": 16020
+  },
+  "famine": {
+   "taux": 2.1,
+   "nations": "21 sur 1000",
+   "joursMediane": 22,
+   "plusLongue": 91
+  },
+  "ballonsConstruits": 54.9,
+  "ballonsAbattus": 53.6,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 185,
+   "capitals": 4,
+   "player-eliminated": 11
+  },
+  "dureeDesConquetesJours": [
+   2222,
+   2618,
+   4435,
+   6837
+  ],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 36,
+   "roc-epine": 35,
+   "noireflamme": 41,
+   "oroel": 51,
+   "aurel": 37
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 18,
+   "roc-epine": 17.5,
+   "noireflamme": 20.5,
+   "oroel": 25.5,
+   "aurel": 18.5
+  },
+  "vainqueurParCaractere": {
+   "batisseur": 34,
+   "heros": 49,
+   "conquerant": 30,
+   "traitre": 17
+  },
+  "vainqueurParCaracterePct": {
+   "batisseur": 17,
+   "heros": 24.5,
+   "conquerant": 15,
+   "traitre": 8.5
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "batisseur": 17,
+   "conquerant": 15,
+   "traitre": 8.5,
+   "heros": 24.5
+  },
+  "conquetesParNation": {
+   "valmorne": 2.4,
+   "roc-epine": 2.3,
+   "noireflamme": 2.9,
+   "oroel": 3.2,
+   "aurel": 2.3
+  },
+  "pertesParNation": {
+   "valmorne": 2.2,
+   "roc-epine": 2.6,
+   "noireflamme": 2.9,
+   "oroel": 2.8,
+   "aurel": 2.6
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 4.3,
+   "roc-epine": 3.7,
+   "noireflamme": 3.9,
+   "oroel": 4.4,
+   "aurel": 3.7
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "noireflamme>oroel": 1.19,
+   "oroel>noireflamme": 1.12,
+   "oroel>aurel": 1.08,
+   "noireflamme>roc-epine": 0.88,
+   "valmorne>roc-epine": 0.81,
+   "roc-epine>noireflamme": 0.77,
+   "aurel>oroel": 0.66,
+   "oroel>valmorne": 0.64,
+   "aurel>valmorne": 0.63,
+   "valmorne>aurel": 0.58,
+   "aurel>noireflamme": 0.55,
+   "roc-epine>valmorne": 0.55,
+   "valmorne>oroel": 0.52,
+   "valmorne>noireflamme": 0.51,
+   "roc-epine>aurel": 0.51,
+   "aurel>roc-epine": 0.48,
+   "noireflamme>aurel": 0.47,
+   "roc-epine>oroel": 0.45,
+   "oroel>roc-epine": 0.4,
+   "noireflamme>valmorne": 0.35
+  },
+  "batailles": 19.6,
+  "debarquements": 0,
+  "assauts": 31.6,
+  "rencontresEnChemin": 0.51,
+  "interceptions": 0,
+  "trahisonsParPartie": 4.5,
+  "trahisonsParCaractere": {
+   "traitre": 875,
+   "conquerant": 14,
+   "batisseur": 5,
+   "null": 3,
+   "heros": 2
+  },
+  "ciblesDesTrahisons": {
+   "heros": 276,
+   "conquerant": 178,
+   "null": 40,
+   "batisseur": 391,
+   "traitre": 14
+  },
+  "alliancesParPartie": 8.61,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 7.3,
+    "parAnDeVie": 0.47
+   },
+   "traitre": {
+    "parNation": 7.1,
+    "parAnDeVie": 0.62
+   },
+   "heros": {
+    "parNation": 3.8,
+    "parAnDeVie": 0.2
+   },
+   "batisseur": {
+    "parNation": 3.4,
+    "parAnDeVie": 0.22
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.12,
+   "alliances": 0.14,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.12,
+  "traitre": {
+   "alliancesParPartie": 4.99,
+   "rupturesParLuiMemeParPartie": 4.38,
+   "aidesPiegeesParPartie": 1.62,
+   "trahisonsDeLInterieurParPartie": 0.14
+  },
+  "conquerantEpuiseParPartie": 1.03,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 6509,
+   "extends": 416,
+   "done": 1240,
+   "danger": 46,
+   "unlocks": 826,
+   "betrayalAttacks": 69,
+   "betrayalsForced": 0,
+   "noRouteDays": 1197,
+   "plusLongSejourJours": 5147
+  },
+  "victoiresDuJoueur": 70,
+  "vainqueurIAParCaracterePct": {
+   "batisseur": 17,
+   "heros": 24.5,
+   "conquerant": 15,
+   "traitre": 8.5
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 11,
+    "plusFrequent": "oroel>aurel (17 %)"
+   },
+   "premiereGuerreJourMediane": 527,
+   "premiereGuerreCaracteres": {
+    "differents": 13,
+    "plusFrequent": "null>traitre (21.5 %)"
+   },
+   "premiereAlliance": {
+    "differents": 6,
+    "plusFrequent": "roc-epine+valmorne (20.5 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "roc-epine (23 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "oroel (25.5 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 13,
+    "plusFrequent": "noireflamme>roc-epine (12.5 %)"
+   },
+   "conquetesEcartType": 10.1,
+   "partiesIdentiques": 16
+  },
+  "bilanJoueur": {
+   "victoireTotale": 1,
+   "victoireEnAlliance": 0,
+   "defaite": 5.5,
+   "conqueteParUneIA": 1,
+   "chrono": 92.5,
+   "chronoGagne": 34,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 0,
+   "partiesTouchees": 0,
+   "exemples": [],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 388,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 2019,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 117.8
+  }
+ },
+ "premiere-decoupe essai-1": {
+  "prefixe": "v181",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.05,
+   "rangs": {
+    "1": 111,
+    "2": 88,
+    "3": 80,
+    "4": 18,
+    "5": 3
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 533.4,
+  "parties": 300,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 12.3,
+  "conquetesParQuart": [
+   3.8,
+   5.2,
+   2.4,
+   1
+  ],
+  "conquetesMinMediane": [
+   0,
+   10,
+   42
+  ],
+  "nationsElimineesParPartie": 1.61,
+  "partiesAvecEliminationAvant2Ans": 18,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 5,
+  "eliminationsParNation": {
+   "noireflamme": 92,
+   "aurel": 122,
+   "oroel": 97,
+   "roc-epine": 86,
+   "valmorne": 86
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 106,
+   "heros": 24,
+   "traitre": 241,
+   "batisseur": 97,
+   "null": 15
+  },
+  "jourEliminationMediane": 3140,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 5437,
+   "max": 18278
+  },
+  "famine": {
+   "taux": 2.3,
+   "nations": "34 sur 1500",
+   "joursMediane": 24,
+   "plusLongue": 90
+  },
+  "ballonsConstruits": 53.9,
+  "ballonsAbattus": 52.4,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 278,
+   "capitals": 7,
+   "player-eliminated": 15
+  },
+  "dureeDesConquetesJours": [
+   2095,
+   2235,
+   2902,
+   3663,
+   3845,
+   4713,
+   6475
+  ],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 50,
+   "roc-epine": 53,
+   "noireflamme": 61,
+   "oroel": 64,
+   "aurel": 72
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 16.7,
+   "roc-epine": 17.7,
+   "noireflamme": 20.3,
+   "oroel": 21.3,
+   "aurel": 24
+  },
+  "vainqueurParCaractere": {
+   "conquerant": 61,
+   "heros": 74,
+   "traitre": 19,
+   "batisseur": 35
+  },
+  "vainqueurParCaracterePct": {
+   "conquerant": 20.3,
+   "heros": 24.7,
+   "traitre": 6.3,
+   "batisseur": 11.7
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "batisseur": 11.7,
+   "conquerant": 20.3,
+   "traitre": 6.3,
+   "heros": 24.7
+  },
+  "conquetesParNation": {
+   "valmorne": 2.3,
+   "roc-epine": 2.1,
+   "noireflamme": 2.6,
+   "oroel": 2.9,
+   "aurel": 2.4
+  },
+  "pertesParNation": {
+   "valmorne": 2.1,
+   "roc-epine": 2.2,
+   "noireflamme": 2.6,
+   "oroel": 2.7,
+   "aurel": 2.8
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 4.2,
+   "roc-epine": 3.9,
+   "noireflamme": 4.1,
+   "oroel": 4.2,
+   "aurel": 3.7
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "noireflamme>oroel": 1.12,
+   "oroel>aurel": 1.12,
+   "oroel>noireflamme": 0.96,
+   "aurel>oroel": 0.75,
+   "noireflamme>roc-epine": 0.73,
+   "valmorne>roc-epine": 0.72,
+   "roc-epine>noireflamme": 0.71,
+   "valmorne>aurel": 0.71,
+   "aurel>valmorne": 0.69,
+   "roc-epine>valmorne": 0.58,
+   "aurel>noireflamme": 0.54,
+   "valmorne>oroel": 0.48,
+   "roc-epine>aurel": 0.48,
+   "oroel>valmorne": 0.47,
+   "noireflamme>aurel": 0.47,
+   "aurel>roc-epine": 0.45,
+   "valmorne>noireflamme": 0.34,
+   "roc-epine>oroel": 0.33,
+   "noireflamme>valmorne": 0.33,
+   "oroel>roc-epine": 0.33
+  },
+  "batailles": 19.2,
+  "debarquements": 0,
+  "assauts": 30.5,
+  "rencontresEnChemin": 0.43,
+  "interceptions": 0,
+  "trahisonsParPartie": 4.14,
+  "trahisonsParCaractere": {
+   "traitre": 1223,
+   "heros": 2,
+   "batisseur": 3,
+   "conquerant": 13
+  },
+  "ciblesDesTrahisons": {
+   "heros": 419,
+   "conquerant": 240,
+   "null": 48,
+   "batisseur": 523,
+   "traitre": 11
+  },
+  "alliancesParPartie": 8.34,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 7.9,
+    "parAnDeVie": 0.51
+   },
+   "traitre": {
+    "parNation": 6.5,
+    "parAnDeVie": 0.61
+   },
+   "heros": {
+    "parNation": 3.5,
+    "parAnDeVie": 0.19
+   },
+   "batisseur": {
+    "parNation": 4.1,
+    "parAnDeVie": 0.26
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.12,
+   "alliances": 0.15,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.09,
+  "traitre": {
+   "alliancesParPartie": 4.69,
+   "rupturesParLuiMemeParPartie": 4.07,
+   "aidesPiegeesParPartie": 2.07,
+   "trahisonsDeLInterieurParPartie": 0.11
+  },
+  "conquerantEpuiseParPartie": 0.92,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 8848,
+   "extends": 685,
+   "done": 1858,
+   "danger": 62,
+   "unlocks": 1175,
+   "betrayalAttacks": 113,
+   "betrayalsForced": 0,
+   "noRouteDays": 0,
+   "plusLongSejourJours": 3380
+  },
+  "victoiresDuJoueur": 111,
+  "vainqueurIAParCaracterePct": {
+   "conquerant": 20.3,
+   "heros": 24.7,
+   "traitre": 6.3,
+   "batisseur": 11.7
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 12,
+    "plusFrequent": "oroel>aurel (18 %)"
+   },
+   "premiereGuerreJourMediane": 527,
+   "premiereGuerreCaracteres": {
+    "differents": 13,
+    "plusFrequent": "null>traitre (19.3 %)"
+   },
+   "premiereAlliance": {
+    "differents": 6,
+    "plusFrequent": "roc-epine+valmorne (19.3 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "aurel (22.3 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "aurel (24 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 15,
+    "plusFrequent": "valmorne>aurel (12.7 %)"
+   },
+   "conquetesEcartType": 8.7,
+   "partiesIdentiques": 20
+  },
+  "bilanJoueur": {
+   "victoireTotale": 1,
+   "victoireEnAlliance": 0,
+   "defaite": 5,
+   "conqueteParUneIA": 1.3,
+   "chrono": 92.7,
+   "chronoGagne": 36,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 8,
+   "partiesTouchees": 5,
+   "exemples": [
+    "v181-0 j2271 aide aurel repartie de chez roc-epine avant la fin (verrou jusqu'au 2329)",
+    "v181-0 j2300 arm\u00e9e de passage aurel retenue \u00e0 c05 par le verrou d'aide",
+    "v181-70 j2860 arm\u00e9e de passage aurel retenue \u00e0 c18 par le verrou d'aide",
+    "v181-99 j6954 aide aurel repartie de chez roc-epine avant la fin (verrou jusqu'au 7042)",
+    "v181-187 j5606 arm\u00e9e de passage noireflamme retenue \u00e0 c11 par le verrou d'aide",
+    "v181-187 j5611 arm\u00e9e de passage noireflamme retenue \u00e0 c11 par le verrou d'aide",
+    "v181-270 j399 aide valmorne repartie de chez aurel avant la fin (verrou jusqu'au 473)",
+    "v181-270 j404 aide valmorne repartie de chez aurel avant la fin (verrou jusqu'au 473)"
+   ],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 573,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 658,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 116.8
+  }
+ },
+ "premiere-decoupe essai-2": {
+  "prefixe": "v181",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.09,
+   "rangs": {
+    "1": 106,
+    "2": 88,
+    "3": 83,
+    "4": 20,
+    "5": 3
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 490.9,
+  "parties": 300,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 12.7,
+  "conquetesParQuart": [
+   3.8,
+   5.2,
+   2.6,
+   1.1
+  ],
+  "conquetesMinMediane": [
+   0,
+   11,
+   54
+  ],
+  "nationsElimineesParPartie": 1.62,
+  "partiesAvecEliminationAvant2Ans": 19,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 4,
+  "eliminationsParNation": {
+   "noireflamme": 100,
+   "oroel": 98,
+   "roc-epine": 88,
+   "valmorne": 86,
+   "aurel": 115
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 113,
+   "traitre": 235,
+   "batisseur": 96,
+   "heros": 25,
+   "null": 18
+  },
+  "jourEliminationMediane": 3148,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 5303,
+   "max": 17174
+  },
+  "famine": {
+   "taux": 1.5,
+   "nations": "22 sur 1500",
+   "joursMediane": 27,
+   "plusLongue": 93
+  },
+  "ballonsConstruits": 54.4,
+  "ballonsAbattus": 53.1,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 277,
+   "capitals": 7,
+   "player-eliminated": 16
+  },
+  "dureeDesConquetesJours": [
+   2685,
+   3058,
+   3878,
+   4478,
+   4666,
+   6148,
+   6597
+  ],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 52,
+   "roc-epine": 50,
+   "noireflamme": 65,
+   "oroel": 73,
+   "aurel": 60
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 17.3,
+   "roc-epine": 16.7,
+   "noireflamme": 21.7,
+   "oroel": 24.3,
+   "aurel": 20
+  },
+  "vainqueurParCaractere": {
+   "batisseur": 42,
+   "conquerant": 55,
+   "heros": 77,
+   "traitre": 20
+  },
+  "vainqueurParCaracterePct": {
+   "batisseur": 14,
+   "conquerant": 18.3,
+   "heros": 25.7,
+   "traitre": 6.7
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "batisseur": 14,
+   "conquerant": 18.3,
+   "traitre": 6.7,
+   "heros": 25.7
+  },
+  "conquetesParNation": {
+   "valmorne": 2.2,
+   "roc-epine": 2.2,
+   "noireflamme": 2.8,
+   "oroel": 3.1,
+   "aurel": 2.4
+  },
+  "pertesParNation": {
+   "valmorne": 2,
+   "roc-epine": 2.3,
+   "noireflamme": 2.8,
+   "oroel": 2.8,
+   "aurel": 2.8
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 4.2,
+   "roc-epine": 3.9,
+   "noireflamme": 4,
+   "oroel": 4.3,
+   "aurel": 3.5
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "oroel>aurel": 1.27,
+   "noireflamme>oroel": 1.15,
+   "oroel>noireflamme": 0.96,
+   "noireflamme>roc-epine": 0.77,
+   "roc-epine>noireflamme": 0.77,
+   "valmorne>roc-epine": 0.73,
+   "aurel>oroel": 0.72,
+   "valmorne>aurel": 0.65,
+   "aurel>valmorne": 0.63,
+   "aurel>noireflamme": 0.59,
+   "roc-epine>valmorne": 0.53,
+   "roc-epine>oroel": 0.48,
+   "oroel>valmorne": 0.47,
+   "noireflamme>aurel": 0.45,
+   "roc-epine>aurel": 0.44,
+   "valmorne>oroel": 0.43,
+   "valmorne>noireflamme": 0.43,
+   "aurel>roc-epine": 0.43,
+   "oroel>roc-epine": 0.39,
+   "noireflamme>valmorne": 0.38
+  },
+  "batailles": 19.8,
+  "debarquements": 0,
+  "assauts": 31.9,
+  "rencontresEnChemin": 0.41,
+  "interceptions": 0,
+  "trahisonsParPartie": 4.29,
+  "trahisonsParCaractere": {
+   "traitre": 1268,
+   "heros": 2,
+   "batisseur": 4,
+   "conquerant": 12,
+   "null": 2
+  },
+  "ciblesDesTrahisons": {
+   "heros": 434,
+   "conquerant": 230,
+   "null": 53,
+   "batisseur": 560,
+   "traitre": 11
+  },
+  "alliancesParPartie": 8.46,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 7.8,
+    "parAnDeVie": 0.51
+   },
+   "traitre": {
+    "parNation": 6.7,
+    "parAnDeVie": 0.61
+   },
+   "heros": {
+    "parNation": 3.9,
+    "parAnDeVie": 0.21
+   },
+   "batisseur": {
+    "parNation": 4.6,
+    "parAnDeVie": 0.29
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.12,
+   "alliances": 0.15,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.1,
+  "traitre": {
+   "alliancesParPartie": 4.85,
+   "rupturesParLuiMemeParPartie": 4.22,
+   "aidesPiegeesParPartie": 2.01,
+   "trahisonsDeLInterieurParPartie": 0.12
+  },
+  "conquerantEpuiseParPartie": 1.04,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 9110,
+   "extends": 675,
+   "done": 1884,
+   "danger": 64,
+   "unlocks": 1171,
+   "betrayalAttacks": 111,
+   "betrayalsForced": 0,
+   "noRouteDays": 246,
+   "plusLongSejourJours": 3380
+  },
+  "victoiresDuJoueur": 106,
+  "vainqueurIAParCaracterePct": {
+   "batisseur": 14,
+   "conquerant": 18.3,
+   "heros": 25.7,
+   "traitre": 6.7
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 12,
+    "plusFrequent": "oroel>aurel (17 %)"
+   },
+   "premiereGuerreJourMediane": 527,
+   "premiereGuerreCaracteres": {
+    "differents": 12,
+    "plusFrequent": "null>traitre (20 %)"
+   },
+   "premiereAlliance": {
+    "differents": 6,
+    "plusFrequent": "roc-epine+valmorne (19.3 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "aurel (20 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "oroel (24.3 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 15,
+    "plusFrequent": "valmorne>aurel (12.7 %)"
+   },
+   "conquetesEcartType": 9.5,
+   "partiesIdentiques": 25
+  },
+  "bilanJoueur": {
+   "victoireTotale": 1,
+   "victoireEnAlliance": 0,
+   "defaite": 5.3,
+   "conqueteParUneIA": 1.3,
+   "chrono": 92.3,
+   "chronoGagne": 34.3,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 5,
+   "partiesTouchees": 4,
+   "exemples": [
+    "v181-0 j3600 arm\u00e9e de passage aurel retenue \u00e0 c18 par le verrou d'aide",
+    "v181-3 j1394 arm\u00e9e de passage oroel retenue \u00e0 c11 par le verrou d'aide",
+    "v181-164 j4495 arm\u00e9e de passage aurel retenue \u00e0 c05 par le verrou d'aide",
+    "v181-270 j399 aide valmorne repartie de chez aurel avant la fin (verrou jusqu'au 473)",
+    "v181-270 j404 aide valmorne repartie de chez aurel avant la fin (verrou jusqu'au 473)"
+   ],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 579,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 658,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 117.4
+  }
+ },
+ "deuxieme-decoupe sans-bonus": {
+  "prefixe": "v181",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.51,
+   "rangs": {
+    "1": 110,
+    "2": 64,
+    "3": 41,
+    "4": 33,
+    "5": 52
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 471.6,
+  "parties": 300,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 20.9,
+  "conquetesParQuart": [
+   8.1,
+   7.8,
+   3.8,
+   1.1
+  ],
+  "conquetesMinMediane": [
+   4,
+   19,
+   77
+  ],
+  "nationsElimineesParPartie": 1.73,
+  "partiesAvecEliminationAvant2Ans": 12,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 0,
+  "eliminationsParNation": {
+   "noireflamme": 94,
+   "oroel": 86,
+   "aurel": 136,
+   "roc-epine": 125,
+   "valmorne": 77
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 169,
+   "traitre": 222,
+   "batisseur": 38,
+   "null": 75,
+   "heros": 14
+  },
+  "jourEliminationMediane": 3303,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 4985,
+   "max": 16127
+  },
+  "famine": {
+   "taux": 1.1,
+   "nations": "16 sur 1500",
+   "joursMediane": 42,
+   "plusLongue": 78
+  },
+  "ballonsConstruits": 44.8,
+  "ballonsAbattus": 43.2,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 222,
+   "player-eliminated": 75,
+   "capitals": 3
+  },
+  "dureeDesConquetesJours": [
+   4259,
+   4278,
+   5419
+  ],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 78,
+   "roc-epine": 17,
+   "noireflamme": 60,
+   "oroel": 76,
+   "aurel": 69
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 26,
+   "roc-epine": 5.7,
+   "noireflamme": 20,
+   "oroel": 25.3,
+   "aurel": 23
+  },
+  "vainqueurParCaractere": {
+   "conquerant": 42,
+   "heros": 78,
+   "traitre": 50,
+   "batisseur": 20
+  },
+  "vainqueurParCaracterePct": {
+   "conquerant": 14,
+   "heros": 26,
+   "traitre": 16.7,
+   "batisseur": 6.7
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "batisseur": 6.7,
+   "conquerant": 14,
+   "traitre": 16.7,
+   "heros": 26
+  },
+  "conquetesParNation": {
+   "valmorne": 4.9,
+   "roc-epine": 2.7,
+   "noireflamme": 4.4,
+   "oroel": 4.7,
+   "aurel": 4.3
+  },
+  "pertesParNation": {
+   "valmorne": 4.1,
+   "roc-epine": 4.4,
+   "noireflamme": 3.9,
+   "oroel": 3.8,
+   "aurel": 4.6
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 4.7,
+   "roc-epine": 2.3,
+   "noireflamme": 4.5,
+   "oroel": 4.8,
+   "aurel": 3.7
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "oroel>noireflamme": 1.72,
+   "valmorne>aurel": 1.7,
+   "noireflamme>oroel": 1.51,
+   "valmorne>roc-epine": 1.43,
+   "aurel>valmorne": 1.38,
+   "oroel>aurel": 1.34,
+   "noireflamme>roc-epine": 1.21,
+   "aurel>roc-epine": 1.18,
+   "oroel>valmorne": 1.01,
+   "aurel>oroel": 0.94,
+   "valmorne>oroel": 0.93,
+   "roc-epine>valmorne": 0.93,
+   "noireflamme>aurel": 0.89,
+   "aurel>noireflamme": 0.81,
+   "noireflamme>valmorne": 0.81,
+   "valmorne>noireflamme": 0.79,
+   "roc-epine>aurel": 0.71,
+   "oroel>roc-epine": 0.59,
+   "roc-epine>noireflamme": 0.59,
+   "roc-epine>oroel": 0.44
+  },
+  "batailles": 31.7,
+  "debarquements": 0,
+  "assauts": 58.2,
+  "rencontresEnChemin": 0.76,
+  "interceptions": 0,
+  "trahisonsParPartie": 5.04,
+  "trahisonsParCaractere": {
+   "traitre": 1488,
+   "null": 3,
+   "heros": 4,
+   "conquerant": 14,
+   "batisseur": 4
+  },
+  "ciblesDesTrahisons": {
+   "heros": 415,
+   "conquerant": 439,
+   "batisseur": 482,
+   "null": 165,
+   "traitre": 12
+  },
+  "alliancesParPartie": 9.62,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 15.1,
+    "parAnDeVie": 1.41
+   },
+   "traitre": {
+    "parNation": 15,
+    "parAnDeVie": 1.58
+   },
+   "heros": {
+    "parNation": 7.5,
+    "parAnDeVie": 0.47
+   },
+   "batisseur": {
+    "parNation": 5.1,
+    "parAnDeVie": 0.33
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.27,
+   "alliances": 0.3,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.2,
+  "traitre": {
+   "alliancesParPartie": 6.07,
+   "rupturesParLuiMemeParPartie": 4.93,
+   "aidesPiegeesParPartie": 2,
+   "trahisonsDeLInterieurParPartie": 0.25
+  },
+  "conquerantEpuiseParPartie": 1.49,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 7557,
+   "extends": 943,
+   "done": 1848,
+   "danger": 5,
+   "unlocks": 1330,
+   "betrayalAttacks": 140,
+   "betrayalsForced": 0,
+   "noRouteDays": 1263,
+   "plusLongSejourJours": 3529
+  },
+  "victoiresDuJoueur": 110,
+  "vainqueurIAParCaracterePct": {
+   "conquerant": 14,
+   "heros": 26,
+   "traitre": 16.7,
+   "batisseur": 6.7
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 11,
+    "plusFrequent": "aurel>roc-epine (16 %)"
+   },
+   "premiereGuerreJourMediane": 274,
+   "premiereGuerreCaracteres": {
+    "differents": 10,
+    "plusFrequent": "conquerant>joueur (36 %)"
+   },
+   "premiereAlliance": {
+    "differents": 8,
+    "plusFrequent": "noireflamme+roc-epine (19.7 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "aurel (34.7 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "valmorne (26 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 15,
+    "plusFrequent": "valmorne>aurel (12.3 %)"
+   },
+   "conquetesEcartType": 11.1,
+   "partiesIdentiques": 0
+  },
+  "bilanJoueur": {
+   "victoireTotale": 1,
+   "victoireEnAlliance": 0,
+   "defaite": 25,
+   "conqueteParUneIA": 0,
+   "chrono": 74,
+   "chronoGagne": 35.7,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 4,
+   "partiesTouchees": 4,
+   "exemples": [
+    "v181-56 j3160 arm\u00e9e de passage oroel retenue \u00e0 c20 par le verrou d'aide",
+    "v181-170 j1560 arm\u00e9e de passage valmorne retenue \u00e0 c19 par le verrou d'aide",
+    "v181-178 j1486 aide oroel repartie de chez aurel avant la fin (verrou jusqu'au 1514)",
+    "v181-239 j3174 aide noireflamme repartie de chez aurel avant la fin (verrou jusqu'au 3182)"
+   ],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 504,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 421,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 101.3
+  }
+ },
+ "sans-bonus": {
+  "prefixe": "v181",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.37,
+   "rangs": {
+    "1": 103,
+    "2": 85,
+    "3": 53,
+    "4": 17,
+    "5": 42
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 481.3,
+  "parties": 300,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 19.4,
+  "conquetesParQuart": [
+   7.2,
+   7.4,
+   3.6,
+   1.2
+  ],
+  "conquetesMinMediane": [
+   4,
+   18,
+   51
+  ],
+  "nationsElimineesParPartie": 1.75,
+  "partiesAvecEliminationAvant2Ans": 15,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 0,
+  "eliminationsParNation": {
+   "noireflamme": 111,
+   "oroel": 91,
+   "aurel": 102,
+   "roc-epine": 113,
+   "valmorne": 108
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 191,
+   "traitre": 237,
+   "null": 56,
+   "heros": 12,
+   "batisseur": 29
+  },
+  "jourEliminationMediane": 3243,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 5047,
+   "max": 14836
+  },
+  "famine": {
+   "taux": 1.1,
+   "nations": "17 sur 1500",
+   "joursMediane": 27,
+   "plusLongue": 69
+  },
+  "ballonsConstruits": 48.2,
+  "ballonsAbattus": 46.5,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 243,
+   "player-eliminated": 56,
+   "capitals": 1
+  },
+  "dureeDesConquetesJours": [
+   3887
+  ],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 56,
+   "roc-epine": 51,
+   "noireflamme": 80,
+   "oroel": 58,
+   "aurel": 55
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 18.7,
+   "roc-epine": 17,
+   "noireflamme": 26.7,
+   "oroel": 19.3,
+   "aurel": 18.3
+  },
+  "vainqueurParCaractere": {
+   "heros": 65,
+   "batisseur": 43,
+   "conquerant": 48,
+   "traitre": 41
+  },
+  "vainqueurParCaracterePct": {
+   "heros": 21.7,
+   "batisseur": 14.3,
+   "conquerant": 16,
+   "traitre": 13.7
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "batisseur": 14.3,
+   "conquerant": 16,
+   "traitre": 13.7,
+   "heros": 21.7
+  },
+  "conquetesParNation": {
+   "valmorne": 4.3,
+   "roc-epine": 3.6,
+   "noireflamme": 4.2,
+   "oroel": 3.6,
+   "aurel": 3.8
+  },
+  "pertesParNation": {
+   "valmorne": 4.4,
+   "roc-epine": 3.9,
+   "noireflamme": 3.9,
+   "oroel": 3.3,
+   "aurel": 3.9
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 3.9,
+   "roc-epine": 3.7,
+   "noireflamme": 4.3,
+   "oroel": 4.3,
+   "aurel": 3.8
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "valmorne>roc-epine": 1.84,
+   "roc-epine>valmorne": 1.82,
+   "oroel>noireflamme": 1.5,
+   "valmorne>aurel": 1.41,
+   "noireflamme>oroel": 1.28,
+   "aurel>oroel": 1.23,
+   "oroel>aurel": 1.13,
+   "aurel>valmorne": 1.1,
+   "noireflamme>valmorne": 1.01,
+   "noireflamme>roc-epine": 0.98,
+   "roc-epine>noireflamme": 0.89,
+   "noireflamme>aurel": 0.88,
+   "aurel>noireflamme": 0.87,
+   "valmorne>noireflamme": 0.64,
+   "aurel>roc-epine": 0.57,
+   "roc-epine>aurel": 0.52,
+   "oroel>roc-epine": 0.48,
+   "oroel>valmorne": 0.44,
+   "valmorne>oroel": 0.41,
+   "roc-epine>oroel": 0.36
+  },
+  "batailles": 29.9,
+  "debarquements": 0,
+  "assauts": 56.6,
+  "rencontresEnChemin": 0.57,
+  "interceptions": 0,
+  "trahisonsParPartie": 4.94,
+  "trahisonsParCaractere": {
+   "traitre": 1460,
+   "null": 4,
+   "conquerant": 13,
+   "heros": 5,
+   "batisseur": 1
+  },
+  "ciblesDesTrahisons": {
+   "heros": 459,
+   "conquerant": 418,
+   "batisseur": 473,
+   "null": 123,
+   "traitre": 10
+  },
+  "alliancesParPartie": 9.52,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 14.3,
+    "parAnDeVie": 1.37
+   },
+   "traitre": {
+    "parNation": 15.1,
+    "parAnDeVie": 1.63
+   },
+   "heros": {
+    "parNation": 7.9,
+    "parAnDeVie": 0.46
+   },
+   "batisseur": {
+    "parNation": 6,
+    "parAnDeVie": 0.36
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.23,
+   "alliances": 0.22,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.18,
+  "traitre": {
+   "alliancesParPartie": 5.9,
+   "rupturesParLuiMemeParPartie": 4.83,
+   "aidesPiegeesParPartie": 2.11,
+   "trahisonsDeLInterieurParPartie": 0.28
+  },
+  "conquerantEpuiseParPartie": 1.51,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 7837,
+   "extends": 962,
+   "done": 1887,
+   "danger": 20,
+   "unlocks": 1382,
+   "betrayalAttacks": 142,
+   "betrayalsForced": 0,
+   "noRouteDays": 3112,
+   "plusLongSejourJours": 3225
+  },
+  "victoiresDuJoueur": 103,
+  "vainqueurIAParCaracterePct": {
+   "heros": 21.7,
+   "batisseur": 14.3,
+   "conquerant": 16,
+   "traitre": 13.7
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 12,
+    "plusFrequent": "valmorne>aurel (18.7 %)"
+   },
+   "premiereGuerreJourMediane": 301,
+   "premiereGuerreCaracteres": {
+    "differents": 10,
+    "plusFrequent": "conquerant>joueur (31.3 %)"
+   },
+   "premiereAlliance": {
+    "differents": 7,
+    "plusFrequent": "noireflamme+roc-epine (19.3 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (26.3 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (26.7 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 16,
+    "plusFrequent": "valmorne>aurel (12.7 %)"
+   },
+   "conquetesEcartType": 9.6,
+   "partiesIdentiques": 0
+  },
+  "bilanJoueur": {
+   "victoireTotale": 0,
+   "victoireEnAlliance": 0,
+   "defaite": 18.7,
+   "conqueteParUneIA": 0.3,
+   "chrono": 81,
+   "chronoGagne": 34.3,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 8,
+   "partiesTouchees": 2,
+   "exemples": [
+    "v181-264 j3418 arm\u00e9e de passage aurel retenue \u00e0 c10 par le verrou d'aide",
+    "v181-281 j3460 aide roc-epine repartie de chez noireflamme avant la fin (verrou jusqu'au 3518)",
+    "v181-281 j3464 arm\u00e9e de passage roc-epine retenue \u00e0 c10 par le verrou d'aide",
+    "v181-281 j3469 arm\u00e9e de passage roc-epine retenue \u00e0 c10 par le verrou d'aide",
+    "v181-281 j3474 arm\u00e9e de passage roc-epine retenue \u00e0 c10 par le verrou d'aide",
+    "v181-281 j3476 arm\u00e9e de passage roc-epine retenue \u00e0 c10 par le verrou d'aide",
+    "v181-281 j3481 arm\u00e9e de passage roc-epine retenue \u00e0 c10 par le verrou d'aide",
+    "v181-281 j3485 arm\u00e9e de passage roc-epine retenue \u00e0 c10 par le verrou d'aide"
+   ],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 526,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 276,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 106.6
+  }
+ },
+ "essai-A": {
+  "prefixe": "v181",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.28,
+   "rangs": {
+    "1": 121,
+    "2": 76,
+    "3": 42,
+    "4": 21,
+    "5": 40
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 513.6,
+  "parties": 300,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 19.4,
+  "conquetesParQuart": [
+   7.1,
+   7.5,
+   3.9,
+   0.9
+  ],
+  "conquetesMinMediane": [
+   3,
+   18,
+   69
+  ],
+  "nationsElimineesParPartie": 1.84,
+  "partiesAvecEliminationAvant2Ans": 18,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 0,
+  "eliminationsParNation": {
+   "noireflamme": 115,
+   "oroel": 98,
+   "aurel": 106,
+   "roc-epine": 105,
+   "valmorne": 127
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 209,
+   "traitre": 238,
+   "null": 53,
+   "heros": 13,
+   "batisseur": 38
+  },
+  "jourEliminationMediane": 3322,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 5204,
+   "max": 15313
+  },
+  "famine": {
+   "taux": 1.3,
+   "nations": "20 sur 1500",
+   "joursMediane": 24,
+   "plusLongue": 70
+  },
+  "ballonsConstruits": 46.2,
+  "ballonsAbattus": 44.4,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 247,
+   "player-eliminated": 53
+  },
+  "dureeDesConquetesJours": [],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 53,
+   "roc-epine": 67,
+   "noireflamme": 72,
+   "oroel": 50,
+   "aurel": 58
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 17.7,
+   "roc-epine": 22.3,
+   "noireflamme": 24,
+   "oroel": 16.7,
+   "aurel": 19.3
+  },
+  "vainqueurParCaractere": {
+   "heros": 70,
+   "conquerant": 32,
+   "batisseur": 39,
+   "traitre": 38
+  },
+  "vainqueurParCaracterePct": {
+   "heros": 23.3,
+   "conquerant": 10.7,
+   "batisseur": 13,
+   "traitre": 12.7
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "batisseur": 13,
+   "conquerant": 10.7,
+   "traitre": 12.7,
+   "heros": 23.3
+  },
+  "conquetesParNation": {
+   "valmorne": 4.1,
+   "roc-epine": 3.6,
+   "noireflamme": 3.9,
+   "oroel": 3.7,
+   "aurel": 4.1
+  },
+  "pertesParNation": {
+   "valmorne": 4.5,
+   "roc-epine": 3.6,
+   "noireflamme": 3.8,
+   "oroel": 3.4,
+   "aurel": 4.1
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 3.6,
+   "roc-epine": 4.1,
+   "noireflamme": 4.1,
+   "oroel": 4.3,
+   "aurel": 3.9
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "roc-epine>valmorne": 1.92,
+   "valmorne>roc-epine": 1.84,
+   "oroel>noireflamme": 1.56,
+   "valmorne>aurel": 1.51,
+   "noireflamme>oroel": 1.46,
+   "aurel>oroel": 1.46,
+   "oroel>aurel": 1.36,
+   "aurel>valmorne": 1.27,
+   "roc-epine>noireflamme": 0.92,
+   "noireflamme>valmorne": 0.88,
+   "aurel>noireflamme": 0.81,
+   "noireflamme>roc-epine": 0.8,
+   "noireflamme>aurel": 0.73,
+   "aurel>roc-epine": 0.53,
+   "valmorne>noireflamme": 0.52,
+   "roc-epine>aurel": 0.52,
+   "oroel>valmorne": 0.41,
+   "oroel>roc-epine": 0.39,
+   "roc-epine>oroel": 0.26,
+   "valmorne>oroel": 0.25
+  },
+  "batailles": 29.7,
+  "debarquements": 0,
+  "assauts": 56.1,
+  "rencontresEnChemin": 0.53,
+  "interceptions": 0,
+  "trahisonsParPartie": 4.72,
+  "trahisonsParCaractere": {
+   "traitre": 1403,
+   "conquerant": 6,
+   "batisseur": 3,
+   "heros": 1,
+   "null": 3
+  },
+  "ciblesDesTrahisons": {
+   "heros": 450,
+   "conquerant": 371,
+   "null": 127,
+   "batisseur": 463,
+   "traitre": 5
+  },
+  "alliancesParPartie": 9.26,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 14.4,
+    "parAnDeVie": 1.44
+   },
+   "traitre": {
+    "parNation": 14.3,
+    "parAnDeVie": 1.56
+   },
+   "heros": {
+    "parNation": 7.9,
+    "parAnDeVie": 0.46
+   },
+   "batisseur": {
+    "parNation": 6.3,
+    "parAnDeVie": 0.38
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.17,
+   "alliances": 0.21,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.16,
+  "traitre": {
+   "alliancesParPartie": 5.76,
+   "rupturesParLuiMemeParPartie": 4.63,
+   "aidesPiegeesParPartie": 2.08,
+   "trahisonsDeLInterieurParPartie": 0.22
+  },
+  "conquerantEpuiseParPartie": 1.56,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 8672,
+   "extends": 996,
+   "done": 2011,
+   "danger": 14,
+   "unlocks": 1560,
+   "betrayalAttacks": 123,
+   "betrayalsForced": 0,
+   "noRouteDays": 3261,
+   "plusLongSejourJours": 3141
+  },
+  "victoiresDuJoueur": 121,
+  "vainqueurIAParCaracterePct": {
+   "heros": 23.3,
+   "conquerant": 10.7,
+   "batisseur": 13,
+   "traitre": 12.7
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 12,
+    "plusFrequent": "noireflamme>oroel (17 %)"
+   },
+   "premiereGuerreJourMediane": 284,
+   "premiereGuerreCaracteres": {
+    "differents": 10,
+    "plusFrequent": "conquerant>joueur (32.3 %)"
+   },
+   "premiereAlliance": {
+    "differents": 7,
+    "plusFrequent": "roc-epine+valmorne (20 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (26 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (24 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 15,
+    "plusFrequent": "valmorne>aurel (13 %)"
+   },
+   "conquetesEcartType": 9.2,
+   "partiesIdentiques": 2
+  },
+  "bilanJoueur": {
+   "victoireTotale": 0,
+   "victoireEnAlliance": 0,
+   "defaite": 17.7,
+   "conqueteParUneIA": 0,
+   "chrono": 82.3,
+   "chronoGagne": 40.3,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 1,
+   "partiesTouchees": 1,
+   "exemples": [
+    "v181-269 j3718 arm\u00e9e de passage aurel retenue \u00e0 c10 par le verrou d'aide"
+   ],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 529,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 360,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 106.4
+  }
+ },
+ "essai-B": {
+  "prefixe": "v181",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.32,
+   "rangs": {
+    "1": 116,
+    "2": 74,
+    "3": 48,
+    "4": 22,
+    "5": 40
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 521.8,
+  "parties": 300,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 19.5,
+  "conquetesParQuart": [
+   7.3,
+   7.5,
+   3.8,
+   0.9
+  ],
+  "conquetesMinMediane": [
+   4,
+   19,
+   75
+  ],
+  "nationsElimineesParPartie": 1.83,
+  "partiesAvecEliminationAvant2Ans": 18,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 0,
+  "eliminationsParNation": {
+   "noireflamme": 110,
+   "oroel": 97,
+   "aurel": 109,
+   "roc-epine": 112,
+   "valmorne": 122
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 208,
+   "traitre": 237,
+   "heros": 14,
+   "batisseur": 37,
+   "null": 54
+  },
+  "jourEliminationMediane": 3275,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 5264,
+   "max": 15270
+  },
+  "famine": {
+   "taux": 1.2,
+   "nations": "18 sur 1500",
+   "joursMediane": 27,
+   "plusLongue": 61
+  },
+  "ballonsConstruits": 46.2,
+  "ballonsAbattus": 44.5,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 245,
+   "player-eliminated": 54,
+   "capitals": 1
+  },
+  "dureeDesConquetesJours": [
+   2914
+  ],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 58,
+   "roc-epine": 71,
+   "noireflamme": 70,
+   "oroel": 52,
+   "aurel": 49
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 19.3,
+   "roc-epine": 23.7,
+   "noireflamme": 23.3,
+   "oroel": 17.3,
+   "aurel": 16.3
+  },
+  "vainqueurParCaractere": {
+   "heros": 59,
+   "batisseur": 44,
+   "conquerant": 45,
+   "traitre": 36
+  },
+  "vainqueurParCaracterePct": {
+   "heros": 19.7,
+   "batisseur": 14.7,
+   "conquerant": 15,
+   "traitre": 12
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "batisseur": 14.7,
+   "conquerant": 15,
+   "traitre": 12,
+   "heros": 19.7
+  },
+  "conquetesParNation": {
+   "valmorne": 4.3,
+   "roc-epine": 3.6,
+   "noireflamme": 4,
+   "oroel": 3.8,
+   "aurel": 3.9
+  },
+  "pertesParNation": {
+   "valmorne": 4.5,
+   "roc-epine": 3.7,
+   "noireflamme": 3.8,
+   "oroel": 3.4,
+   "aurel": 4.1
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 3.8,
+   "roc-epine": 4,
+   "noireflamme": 4.2,
+   "oroel": 4.3,
+   "aurel": 3.7
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "roc-epine>valmorne": 1.91,
+   "valmorne>roc-epine": 1.77,
+   "valmorne>aurel": 1.62,
+   "oroel>noireflamme": 1.48,
+   "noireflamme>oroel": 1.47,
+   "aurel>oroel": 1.32,
+   "oroel>aurel": 1.26,
+   "aurel>valmorne": 1.13,
+   "roc-epine>noireflamme": 0.97,
+   "noireflamme>roc-epine": 0.93,
+   "noireflamme>valmorne": 0.89,
+   "aurel>noireflamme": 0.84,
+   "noireflamme>aurel": 0.71,
+   "oroel>valmorne": 0.61,
+   "aurel>roc-epine": 0.56,
+   "roc-epine>aurel": 0.54,
+   "valmorne>noireflamme": 0.48,
+   "valmorne>oroel": 0.44,
+   "oroel>roc-epine": 0.4,
+   "roc-epine>oroel": 0.2
+  },
+  "batailles": 30.4,
+  "debarquements": 0,
+  "assauts": 56.7,
+  "rencontresEnChemin": 0.6,
+  "interceptions": 0,
+  "trahisonsParPartie": 4.74,
+  "trahisonsParCaractere": {
+   "traitre": 1414,
+   "conquerant": 5,
+   "batisseur": 1,
+   "null": 1
+  },
+  "ciblesDesTrahisons": {
+   "heros": 456,
+   "conquerant": 359,
+   "batisseur": 481,
+   "null": 121,
+   "traitre": 4
+  },
+  "alliancesParPartie": 9.31,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 15.1,
+    "parAnDeVie": 1.54
+   },
+   "traitre": {
+    "parNation": 14.3,
+    "parAnDeVie": 1.55
+   },
+   "heros": {
+    "parNation": 8,
+    "parAnDeVie": 0.47
+   },
+   "batisseur": {
+    "parNation": 6.2,
+    "parAnDeVie": 0.38
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.19,
+   "alliances": 0.26,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.17,
+  "traitre": {
+   "alliancesParPartie": 5.77,
+   "rupturesParLuiMemeParPartie": 4.68,
+   "aidesPiegeesParPartie": 2.08,
+   "trahisonsDeLInterieurParPartie": 0.2
+  },
+  "conquerantEpuiseParPartie": 1.61,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 8764,
+   "extends": 1073,
+   "done": 2008,
+   "danger": 10,
+   "unlocks": 1446,
+   "betrayalAttacks": 129,
+   "betrayalsForced": 0,
+   "noRouteDays": 525,
+   "plusLongSejourJours": 3680
+  },
+  "victoiresDuJoueur": 116,
+  "vainqueurIAParCaracterePct": {
+   "heros": 19.7,
+   "batisseur": 14.7,
+   "conquerant": 15,
+   "traitre": 12
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 12,
+    "plusFrequent": "valmorne>aurel (17.7 %)"
+   },
+   "premiereGuerreJourMediane": 284,
+   "premiereGuerreCaracteres": {
+    "differents": 10,
+    "plusFrequent": "conquerant>joueur (32.7 %)"
+   },
+   "premiereAlliance": {
+    "differents": 7,
+    "plusFrequent": "roc-epine+valmorne (20 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (23.3 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "roc-epine (23.7 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 15,
+    "plusFrequent": "valmorne>aurel (12.7 %)"
+   },
+   "conquetesEcartType": 8.9,
+   "partiesIdentiques": 2
+  },
+  "bilanJoueur": {
+   "victoireTotale": 0.3,
+   "victoireEnAlliance": 0,
+   "defaite": 18,
+   "conqueteParUneIA": 0,
+   "chrono": 81.7,
+   "chronoGagne": 38.3,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 0,
+   "partiesTouchees": 0,
+   "exemples": [],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 524,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 276,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 106
+  }
+ },
+ "essai-C": {
+  "prefixe": "v181",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.26,
+   "rangs": {
+    "1": 128,
+    "2": 62,
+    "3": 49,
+    "4": 25,
+    "5": 36
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 500.3,
+  "parties": 300,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 19.3,
+  "conquetesParQuart": [
+   7.2,
+   7.5,
+   3.8,
+   0.9
+  ],
+  "conquetesMinMediane": [
+   4,
+   18,
+   58
+  ],
+  "nationsElimineesParPartie": 1.76,
+  "partiesAvecEliminationAvant2Ans": 15,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 0,
+  "eliminationsParNation": {
+   "noireflamme": 104,
+   "oroel": 88,
+   "aurel": 104,
+   "roc-epine": 117,
+   "valmorne": 114
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 193,
+   "traitre": 246,
+   "heros": 11,
+   "null": 51,
+   "batisseur": 26
+  },
+  "jourEliminationMediane": 3211,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 5233,
+   "max": 15464
+  },
+  "famine": {
+   "taux": 1.1,
+   "nations": "17 sur 1500",
+   "joursMediane": 42,
+   "plusLongue": 114
+  },
+  "ballonsConstruits": 47.2,
+  "ballonsAbattus": 45.4,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 249,
+   "player-eliminated": 50,
+   "capitals": 1
+  },
+  "dureeDesConquetesJours": [
+   6451
+  ],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 56,
+   "roc-epine": 51,
+   "noireflamme": 78,
+   "oroel": 53,
+   "aurel": 62
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 18.7,
+   "roc-epine": 17,
+   "noireflamme": 26,
+   "oroel": 17.7,
+   "aurel": 20.7
+  },
+  "vainqueurParCaractere": {
+   "heros": 67,
+   "batisseur": 36,
+   "traitre": 32,
+   "conquerant": 37
+  },
+  "vainqueurParCaracterePct": {
+   "heros": 22.3,
+   "batisseur": 12,
+   "traitre": 10.7,
+   "conquerant": 12.3
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "batisseur": 12,
+   "conquerant": 12.3,
+   "traitre": 10.7,
+   "heros": 22.3
+  },
+  "conquetesParNation": {
+   "valmorne": 4.2,
+   "roc-epine": 3.4,
+   "noireflamme": 4,
+   "oroel": 3.7,
+   "aurel": 4.1
+  },
+  "pertesParNation": {
+   "valmorne": 4.4,
+   "roc-epine": 3.8,
+   "noireflamme": 3.7,
+   "oroel": 3.4,
+   "aurel": 4
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 3.8,
+   "roc-epine": 3.6,
+   "noireflamme": 4.4,
+   "oroel": 4.2,
+   "aurel": 4
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "roc-epine>valmorne": 1.87,
+   "valmorne>roc-epine": 1.82,
+   "valmorne>aurel": 1.47,
+   "aurel>oroel": 1.46,
+   "oroel>noireflamme": 1.43,
+   "noireflamme>oroel": 1.4,
+   "oroel>aurel": 1.34,
+   "aurel>valmorne": 1.09,
+   "noireflamme>roc-epine": 0.97,
+   "noireflamme>valmorne": 0.95,
+   "aurel>noireflamme": 0.88,
+   "roc-epine>noireflamme": 0.83,
+   "noireflamme>aurel": 0.71,
+   "aurel>roc-epine": 0.63,
+   "valmorne>noireflamme": 0.53,
+   "roc-epine>aurel": 0.5,
+   "oroel>valmorne": 0.48,
+   "oroel>roc-epine": 0.4,
+   "valmorne>oroel": 0.34,
+   "roc-epine>oroel": 0.22
+  },
+  "batailles": 29.5,
+  "debarquements": 0,
+  "assauts": 56.1,
+  "rencontresEnChemin": 0.53,
+  "interceptions": 0,
+  "trahisonsParPartie": 4.76,
+  "trahisonsParCaractere": {
+   "traitre": 1411,
+   "null": 6,
+   "batisseur": 1,
+   "conquerant": 8,
+   "heros": 3
+  },
+  "ciblesDesTrahisons": {
+   "heros": 443,
+   "conquerant": 359,
+   "batisseur": 505,
+   "null": 115,
+   "traitre": 7
+  },
+  "alliancesParPartie": 9.39,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 14.7,
+    "parAnDeVie": 1.39
+   },
+   "traitre": {
+    "parNation": 14.6,
+    "parAnDeVie": 1.56
+   },
+   "heros": {
+    "parNation": 7.8,
+    "parAnDeVie": 0.45
+   },
+   "batisseur": {
+    "parNation": 6.2,
+    "parAnDeVie": 0.37
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.23,
+   "alliances": 0.22,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.17,
+  "traitre": {
+   "alliancesParPartie": 5.82,
+   "rupturesParLuiMemeParPartie": 4.67,
+   "aidesPiegeesParPartie": 2.14,
+   "trahisonsDeLInterieurParPartie": 0.21
+  },
+  "conquerantEpuiseParPartie": 1.52,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 8385,
+   "extends": 1072,
+   "done": 2007,
+   "danger": 16,
+   "unlocks": 1505,
+   "betrayalAttacks": 122,
+   "betrayalsForced": 0,
+   "noRouteDays": 4390,
+   "plusLongSejourJours": 3768
+  },
+  "victoiresDuJoueur": 128,
+  "vainqueurIAParCaracterePct": {
+   "heros": 22.3,
+   "batisseur": 12,
+   "traitre": 10.7,
+   "conquerant": 12.3
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 12,
+    "plusFrequent": "noireflamme>oroel (17.7 %)"
+   },
+   "premiereGuerreJourMediane": 284,
+   "premiereGuerreCaracteres": {
+    "differents": 10,
+    "plusFrequent": "conquerant>joueur (32.7 %)"
+   },
+   "premiereAlliance": {
+    "differents": 7,
+    "plusFrequent": "roc-epine+valmorne (20 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (24 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (26 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 15,
+    "plusFrequent": "valmorne>aurel (12.3 %)"
+   },
+   "conquetesEcartType": 9,
+   "partiesIdentiques": 1
+  },
+  "bilanJoueur": {
+   "victoireTotale": 0,
+   "victoireEnAlliance": 0,
+   "defaite": 16.7,
+   "conqueteParUneIA": 0.3,
+   "chrono": 83,
+   "chronoGagne": 42.7,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 3,
+   "partiesTouchees": 2,
+   "exemples": [
+    "v181-229 j4618 arm\u00e9e de passage aurel retenue \u00e0 c10 par le verrou d'aide",
+    "v181-229 j4636 aide aurel repartie de chez noireflamme avant la fin (verrou jusqu'au 4662)",
+    "v181-266 j3530 arm\u00e9e de passage roc-epine retenue \u00e0 c06 par le verrou d'aide"
+   ],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 537,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 276,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 107.9
+  }
+ },
+ "final-graines-v181": {
+  "prefixe": "v181",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.26,
+   "rangs": {
+    "1": 128,
+    "2": 64,
+    "3": 50,
+    "4": 19,
+    "5": 39
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 519.1,
+  "parties": 300,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 19.2,
+  "conquetesParQuart": [
+   7.5,
+   7.4,
+   3.4,
+   0.9
+  ],
+  "conquetesMinMediane": [
+   4,
+   18,
+   51
+  ],
+  "nationsElimineesParPartie": 1.8,
+  "partiesAvecEliminationAvant2Ans": 19,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 0,
+  "eliminationsParNation": {
+   "noireflamme": 107,
+   "oroel": 91,
+   "aurel": 114,
+   "roc-epine": 114,
+   "valmorne": 114
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 210,
+   "traitre": 238,
+   "heros": 12,
+   "null": 56,
+   "batisseur": 24
+  },
+  "jourEliminationMediane": 3257,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 5250,
+   "max": 15742
+  },
+  "famine": {
+   "taux": 1.5,
+   "nations": "23 sur 1500",
+   "joursMediane": 42,
+   "plusLongue": 99
+  },
+  "ballonsConstruits": 44.4,
+  "ballonsAbattus": 42.6,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 242,
+   "player-eliminated": 56,
+   "capitals": 2
+  },
+  "dureeDesConquetesJours": [
+   2922,
+   5482
+  ],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 59,
+   "roc-epine": 52,
+   "noireflamme": 75,
+   "oroel": 54,
+   "aurel": 60
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 19.7,
+   "roc-epine": 17.3,
+   "noireflamme": 25,
+   "oroel": 18,
+   "aurel": 20
+  },
+  "vainqueurParCaractere": {
+   "heros": 66,
+   "batisseur": 40,
+   "traitre": 34,
+   "conquerant": 32
+  },
+  "vainqueurParCaracterePct": {
+   "heros": 22,
+   "batisseur": 13.3,
+   "traitre": 11.3,
+   "conquerant": 10.7
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "batisseur": 13.3,
+   "conquerant": 10.7,
+   "traitre": 11.3,
+   "heros": 22
+  },
+  "conquetesParNation": {
+   "valmorne": 4.2,
+   "roc-epine": 3.4,
+   "noireflamme": 3.8,
+   "oroel": 3.6,
+   "aurel": 4.1
+  },
+  "pertesParNation": {
+   "valmorne": 4.4,
+   "roc-epine": 3.7,
+   "noireflamme": 3.5,
+   "oroel": 3.4,
+   "aurel": 4.2
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 3.8,
+   "roc-epine": 3.8,
+   "noireflamme": 4.3,
+   "oroel": 4.2,
+   "aurel": 3.9
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "roc-epine>valmorne": 1.91,
+   "valmorne>roc-epine": 1.81,
+   "valmorne>aurel": 1.58,
+   "aurel>oroel": 1.48,
+   "oroel>noireflamme": 1.38,
+   "noireflamme>oroel": 1.32,
+   "oroel>aurel": 1.29,
+   "aurel>valmorne": 1.21,
+   "noireflamme>roc-epine": 0.93,
+   "aurel>noireflamme": 0.91,
+   "noireflamme>aurel": 0.82,
+   "roc-epine>noireflamme": 0.79,
+   "noireflamme>valmorne": 0.76,
+   "roc-epine>aurel": 0.51,
+   "aurel>roc-epine": 0.51,
+   "oroel>valmorne": 0.49,
+   "valmorne>noireflamme": 0.46,
+   "oroel>roc-epine": 0.4,
+   "valmorne>oroel": 0.36,
+   "roc-epine>oroel": 0.23
+  },
+  "batailles": 29.5,
+  "debarquements": 0,
+  "assauts": 55.8,
+  "rencontresEnChemin": 0.59,
+  "interceptions": 0,
+  "trahisonsParPartie": 4.66,
+  "trahisonsParCaractere": {
+   "traitre": 1376,
+   "batisseur": 3,
+   "heros": 4,
+   "conquerant": 11,
+   "null": 3
+  },
+  "ciblesDesTrahisons": {
+   "heros": 463,
+   "conquerant": 339,
+   "batisseur": 457,
+   "null": 127,
+   "traitre": 11
+  },
+  "alliancesParPartie": 9.31,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 14.8,
+    "parAnDeVie": 1.47
+   },
+   "traitre": {
+    "parNation": 14.2,
+    "parAnDeVie": 1.57
+   },
+   "heros": {
+    "parNation": 7.7,
+    "parAnDeVie": 0.45
+   },
+   "batisseur": {
+    "parNation": 5.8,
+    "parAnDeVie": 0.35
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.19,
+   "alliances": 0.23,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.17,
+  "traitre": {
+   "alliancesParPartie": 5.77,
+   "rupturesParLuiMemeParPartie": 4.56,
+   "aidesPiegeesParPartie": 2.08,
+   "trahisonsDeLInterieurParPartie": 0.23
+  },
+  "conquerantEpuiseParPartie": 1.7,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 8623,
+   "extends": 1033,
+   "done": 1999,
+   "danger": 20,
+   "unlocks": 1436,
+   "betrayalAttacks": 135,
+   "betrayalsForced": 0,
+   "noRouteDays": 1778,
+   "plusLongSejourJours": 3489
+  },
+  "victoiresDuJoueur": 128,
+  "vainqueurIAParCaracterePct": {
+   "heros": 22,
+   "batisseur": 13.3,
+   "traitre": 11.3,
+   "conquerant": 10.7
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 12,
+    "plusFrequent": "valmorne>aurel (17.7 %)"
+   },
+   "premiereGuerreJourMediane": 284,
+   "premiereGuerreCaracteres": {
+    "differents": 10,
+    "plusFrequent": "conquerant>joueur (32.7 %)"
+   },
+   "premiereAlliance": {
+    "differents": 7,
+    "plusFrequent": "roc-epine+valmorne (20 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (24.3 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (25 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 15,
+    "plusFrequent": "valmorne>aurel (12.3 %)"
+   },
+   "conquetesEcartType": 8.4,
+   "partiesIdentiques": 1
+  },
+  "bilanJoueur": {
+   "victoireTotale": 0.7,
+   "victoireEnAlliance": 0,
+   "defaite": 18.7,
+   "conqueteParUneIA": 0,
+   "chrono": 80.7,
+   "chronoGagne": 42,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 2,
+   "partiesTouchees": 2,
+   "exemples": [
+    "v181-184 j4449 aide aurel repartie de chez oroel avant la fin (verrou jusqu'au 4472)",
+    "v181-229 j1999 aide aurel repartie de chez noireflamme avant la fin (verrou jusqu'au 2022)"
+   ],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 523,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 276,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 106
+  }
+ },
+ "final-graines-v181f": {
+  "prefixe": "v181f",
+  "carte": "arken-v18-continent",
+  "courte": false,
+  "difficulte": "normal",
+  "joueur": {
+   "rangMoyen": 2.33,
+   "rangs": {
+    "1": 129,
+    "2": 62,
+    "3": 40,
+    "4": 20,
+    "5": 49
+   },
+   "offresDePaix": 0,
+   "refus": 0
+  },
+  "joueurStyle": "offensif",
+  "joueurRythme": 5,
+  "joueurNiveau": null,
+  "secondes": 523.8,
+  "parties": 300,
+  "erreurs": 0,
+  "premieresErreurs": [],
+  "conquetesParPartie": 18.9,
+  "conquetesParQuart": [
+   6.8,
+   7.2,
+   3.7,
+   1.1
+  ],
+  "conquetesMinMediane": [
+   2,
+   18,
+   55
+  ],
+  "nationsElimineesParPartie": 1.73,
+  "partiesAvecEliminationAvant2Ans": 22,
+  "partiesAvecEliminationsEnChaineAvant2Ans": 0,
+  "eliminationsParNation": {
+   "oroel": 106,
+   "noireflamme": 126,
+   "valmorne": 100,
+   "aurel": 96,
+   "roc-epine": 90
+  },
+  "eliminationsParCaractere": {
+   "conquerant": 182,
+   "traitre": 235,
+   "null": 61,
+   "heros": 9,
+   "batisseur": 31
+  },
+  "jourEliminationMediane": 3263,
+  "plusGrandeArmeeFinaleOr": {
+   "mediane": 5270,
+   "max": 15471
+  },
+  "famine": {
+   "taux": 0.7,
+   "nations": "11 sur 1500",
+   "joursMediane": 42,
+   "plusLongue": 87
+  },
+  "ballonsConstruits": 46.6,
+  "ballonsAbattus": 45,
+  "ile": {
+   "prisesParPartie": 0,
+   "partiesAvecPrise": 0,
+   "premierePriseJourMediane": 0,
+   "preneurs": {},
+   "preneursParCaractere": {},
+   "reprisesAUneNation": 0
+  },
+  "fins": {
+   "turn-limit": 239,
+   "player-eliminated": 61
+  },
+  "dureeDesConquetesJours": [],
+  "conquetesDuMondeAvant5Ans": 0,
+  "vainqueurParNation": {
+   "valmorne": 57,
+   "roc-epine": 55,
+   "noireflamme": 51,
+   "oroel": 55,
+   "aurel": 82
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 19,
+   "roc-epine": 18.3,
+   "noireflamme": 17,
+   "oroel": 18.3,
+   "aurel": 27.3
+  },
+  "vainqueurParCaractere": {
+   "batisseur": 27,
+   "conquerant": 42,
+   "heros": 67,
+   "traitre": 35
+  },
+  "vainqueurParCaracterePct": {
+   "batisseur": 9,
+   "conquerant": 14,
+   "heros": 22.3,
+   "traitre": 11.7
+  },
+  "tauxDeVictoireParCaractereTenu": {
+   "null": 0,
+   "heros": 22.3,
+   "traitre": 11.7,
+   "conquerant": 14,
+   "batisseur": 9
+  },
+  "conquetesParNation": {
+   "valmorne": 3.9,
+   "roc-epine": 3.4,
+   "noireflamme": 3.5,
+   "oroel": 3.7,
+   "aurel": 4.4
+  },
+  "pertesParNation": {
+   "valmorne": 3.8,
+   "roc-epine": 3.2,
+   "noireflamme": 4.1,
+   "oroel": 3.8,
+   "aurel": 4
+  },
+  "provincesFinalesParNation": {
+   "valmorne": 4,
+   "roc-epine": 4.2,
+   "noireflamme": 3.5,
+   "oroel": 3.9,
+   "aurel": 4.4
+  },
+  "debarquementsLancesParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "debarquementsRecusParNation": {
+   "valmorne": 0,
+   "roc-epine": 0,
+   "noireflamme": 0,
+   "oroel": 0,
+   "aurel": 0
+  },
+  "matriceDesConquetes": {
+   "aurel>oroel": 1.81,
+   "oroel>noireflamme": 1.66,
+   "roc-epine>valmorne": 1.65,
+   "valmorne>roc-epine": 1.53,
+   "valmorne>aurel": 1.43,
+   "noireflamme>oroel": 1.29,
+   "oroel>aurel": 1.28,
+   "aurel>valmorne": 1.06,
+   "aurel>noireflamme": 0.95,
+   "roc-epine>noireflamme": 0.88,
+   "noireflamme>aurel": 0.79,
+   "noireflamme>valmorne": 0.72,
+   "noireflamme>roc-epine": 0.72,
+   "valmorne>noireflamme": 0.56,
+   "aurel>roc-epine": 0.54,
+   "roc-epine>aurel": 0.47,
+   "oroel>roc-epine": 0.41,
+   "roc-epine>oroel": 0.4,
+   "oroel>valmorne": 0.38,
+   "valmorne>oroel": 0.34
+  },
+  "batailles": 29.8,
+  "debarquements": 0,
+  "assauts": 55.5,
+  "rencontresEnChemin": 0.59,
+  "interceptions": 0,
+  "trahisonsParPartie": 4.32,
+  "trahisonsParCaractere": {
+   "traitre": 1266,
+   "conquerant": 12,
+   "null": 8,
+   "heros": 6,
+   "batisseur": 3
+  },
+  "ciblesDesTrahisons": {
+   "batisseur": 444,
+   "heros": 399,
+   "conquerant": 313,
+   "null": 127,
+   "traitre": 12
+  },
+  "alliancesParPartie": 8.75,
+  "assautsParCaractere": {
+   "conquerant": {
+    "parNation": 15.4,
+    "parAnDeVie": 1.45
+   },
+   "traitre": {
+    "parNation": 13.3,
+    "parAnDeVie": 1.52
+   },
+   "heros": {
+    "parNation": 8.3,
+    "parAnDeVie": 0.5
+   },
+   "batisseur": {
+    "parNation": 5.7,
+    "parAnDeVie": 0.35
+   }
+  },
+  "interventionsDuHerosParPartie": {
+   "guerres": 0.18,
+   "alliances": 0.27,
+   "guerresContreLeJoueur": 0
+  },
+  "alliancesDuBatisseurContreUnDangereuxParPartie": 0.14,
+  "traitre": {
+   "alliancesParPartie": 5.26,
+   "rupturesParLuiMemeParPartie": 4.19,
+   "aidesPiegeesParPartie": 1.84,
+   "trahisonsDeLInterieurParPartie": 0.23
+  },
+  "conquerantEpuiseParPartie": 1.53,
+  "renvoisDifferes": {
+   "parPartie": 0,
+   "retoursApresDelai": 0
+  },
+  "aideAlliee": {
+   "locks": 7973,
+   "extends": 963,
+   "done": 1791,
+   "danger": 10,
+   "unlocks": 1255,
+   "betrayalAttacks": 131,
+   "betrayalsForced": 0,
+   "noRouteDays": 1028,
+   "plusLongSejourJours": 2444
+  },
+  "victoiresDuJoueur": 129,
+  "vainqueurIAParCaracterePct": {
+   "batisseur": 9,
+   "conquerant": 14,
+   "heros": 22.3,
+   "traitre": 11.7
+  },
+  "variete": {
+   "premiereGuerre": {
+    "differents": 11,
+    "plusFrequent": "oroel>noireflamme (17.3 %)"
+   },
+   "premiereGuerreJourMediane": 284,
+   "premiereGuerreCaracteres": {
+    "differents": 10,
+    "plusFrequent": "conquerant>joueur (28.3 %)"
+   },
+   "premiereAlliance": {
+    "differents": 8,
+    "plusFrequent": "roc-epine+valmorne (21.7 %)"
+   },
+   "premiereEliminee": {
+    "differents": 5,
+    "plusFrequent": "noireflamme (31 %)"
+   },
+   "vainqueur": {
+    "differents": 5,
+    "plusFrequent": "aurel (27.3 %)"
+   },
+   "cibleDePremiereTrahison": {
+    "differents": 14,
+    "plusFrequent": "oroel>noireflamme (14.7 %)"
+   },
+   "conquetesEcartType": 9.6,
+   "partiesIdentiques": 0
+  },
+  "bilanJoueur": {
+   "victoireTotale": 0,
+   "victoireEnAlliance": 0,
+   "defaite": 20.3,
+   "conqueteParUneIA": 0,
+   "chrono": 79.7,
+   "chronoGagne": 43,
+   "paix": 0,
+   "offresAlliance": 0
+  },
+  "invariants": {
+   "violations": 1,
+   "partiesTouchees": 1,
+   "exemples": [
+    "v181f-103 j3314 arm\u00e9e de passage oroel retenue \u00e0 c18 par le verrou d'aide"
+   ],
+   "joursAvecEcartDeTroupes": 0,
+   "ecartDeTroupesTotal": 0,
+   "sauvegardesVerifiees": 506,
+   "sauvegardesDifferentes": []
+  },
+  "jourDeFin": {
+   "min": 289,
+   "mediane": 7305,
+   "max": 7305
+  },
+  "dureeReelleMinutes": {
+   "mediane": 121.8,
+   "moyenne": 103.7
+  }
+ },
+ "final": {
+  "carte": "arken-v18-continent",
+  "parties": 600,
+  "erreurs": 0,
+  "note": "R\u00e9glage final (V18.1) : moyenne des deux batteries de 300 parties (graines v181f et v181), joueur offensif + 4 IA, Normal, 20 ans.",
+  "bonusDePosition": {
+   "valmorne": {
+    "recruit": 6
+   },
+   "roc-epine": {
+    "recruit": 8
+   },
+   "oroel": {
+    "recruit": 8
+   },
+   "aurel": {
+    "recruit": 10
+   }
+  },
+  "vainqueurParNationPct": {
+   "valmorne": 19.4,
+   "roc-epine": 17.8,
+   "noireflamme": 21.0,
+   "oroel": 18.1,
+   "aurel": 23.6
+  },
+  "bilanJoueur": {
+   "victoireTotale": 0.3,
+   "victoireEnAlliance": 0.0,
+   "defaite": 19.5,
+   "conqueteParUneIA": 0.0,
+   "chrono": 80.2,
+   "chronoGagne": 42.5,
+   "paix": 0.0,
+   "offresAlliance": 0.0
+  },
+  "nationsElimineesParPartie": 1.8,
+  "joueurRangMoyen": 2.3
+ }
+}

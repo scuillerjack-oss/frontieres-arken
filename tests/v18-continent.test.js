@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, MAP_MODULES_V18 } from './helpers/sources.js';
+import { ARKEN_V18_CONTINENT_DATA } from '../src/map/arken-v18-continent-data.js';
 import { arkenV9Map } from '../src/map/arken-v9-map.js';
 import { continentMap, CONTINENT_MAP_ID, CAPITALS_CONTINENT, CONTINENT_LAND_REFERENCE } from '../src/map/arken-v18-continent.js';
 import { MAP_CHOICES, ISLANDS_MAP_ID, isKnownMapId, mapById, mapOfState, setActiveMap } from '../src/map/maps.js';
@@ -31,7 +32,6 @@ import { BALLOON_RULE_TEXT } from '../src/presentation/balloon-view.js';
 
 const map = continentMap;
 const def = id => map.provinces.find(p => p.id === id);
-const RING = ['valmorne', 'oroel', 'noireflamme', 'aurel', 'roc-epine'];
 const NATIONS = ['valmorne', 'roc-epine', 'noireflamme', 'oroel', 'aurel'];
 const dist = (a, b) => Math.hypot(def(a).markerAnchor.x - def(b).markerAnchor.x, def(a).markerAnchor.y - def(b).markerAnchor.y);
 const marchDays = (a, b) => landTravelDays({ infantry: 1 }, map, a, b);
@@ -68,48 +68,81 @@ test('V18 : aucun accès à l’eau — ni port, ni route maritime, ni île myst
   assert.equal(seen.size, 20);
 });
 
-test('V18 : aucune nation avantagée — même géographie pour les 5 nations (rotation d’un cinquième de tour)', () => {
-  // La rotation envoie chaque nation sur la suivante de la couronne et chaque province sur la province de même rôle.
-  const roleOf = id => provincesOf(def(id).initialOwner).indexOf(id); // 0 = capitale, 1 et 2 = flancs, 3 = intérieur
-  const rot = id => { const n = def(id).initialOwner, next = RING[(RING.indexOf(n) + 1) % 5]; return provincesOf(next)[roleOf(id)]; };
+// V18.1 (Jack, 09/12/2026) : plus de disque en 5 parts identiques (« une pizza ») ni de Monts du Cœur ; le continent est la
+// fusion des deux « Terres inconnues » et les voisinages suivent la géographie. La symétrie par rotation n'a plus lieu d'être :
+// on vérifie la validité de la carte, puis l'équité MESURÉE (bonus de position, tests plus bas).
+const nationNeighbors = n => [...new Set(provincesOf(n).flatMap(id => def(id).landConnections).map(x => def(x).initialOwner).filter(x => x !== n))].sort();
+
+test('V18.1 : carte valide — voisinages symétriques, territoires d’un seul tenant, 1 à 3 nations voisines, aires proches', () => {
   for (const p of map.provinces) {
-    assert.deepEqual(def(rot(p.id)).landConnections.slice().sort(), p.landConnections.map(rot).sort(), `voisinage de ${p.id}`);
-    for (const n of p.landConnections) assert.ok(Math.abs(dist(p.id, n) - dist(rot(p.id), rot(n))) <= 2, `distance ${p.id}-${n}`);
+    assert.ok(p.landConnections.length >= 1, p.id);
+    assert.ok(!p.landConnections.includes(p.id), p.id);
+    for (const q of p.landConnections) assert.ok(def(q).landConnections.includes(p.id), `${p.id} ↔ ${q}`);
   }
   for (const n of NATIONS) {
-    const own = provincesOf(n), cap = CAPITALS_CONTINENT[n];
-    assert.equal(cap, own[0]);
-    // La capitale n'a que des voisines de sa nation ; chaque nation touche exactement ses 2 voisines de la couronne.
-    assert.ok(def(cap).landConnections.every(x => def(x).initialOwner === n), `capitale ${cap} à l’abri`);
-    const touched = new Set(own.flatMap(id => def(id).landConnections).map(x => def(x).initialOwner).filter(x => x !== n));
-    const i = RING.indexOf(n);
-    assert.deepEqual([...touched].sort(), [RING[(i + 1) % 5], RING[(i + 4) % 5]].sort(), n);
-    // Frontières : 2 liens avec chaque voisine (intérieur ↔ intérieur, flanc ↔ flanc).
-    const borders = own.flatMap(id => def(id).landConnections.filter(x => def(x).initialOwner !== n).map(x => def(x).initialOwner));
-    assert.equal(borders.length, 4, n);
+    // Territoire d'un seul tenant : ses 4 provinces se rejoignent sans sortir de chez soi.
+    const own = provincesOf(n), seen = new Set([own[0]]), todo = [own[0]];
+    while (todo.length) for (const q of def(todo.pop()).landConnections) if (own.includes(q) && !seen.has(q)) { seen.add(q); todo.push(q); }
+    assert.equal(seen.size, 4, `${n} d’un seul tenant`);
+    const nb = nationNeighbors(n);
+    assert.ok(nb.length >= 1 && nb.length <= 3, `${n} : ${nb.length} voisines`);
+    assert.equal(CAPITALS_CONTINENT[n], own[0], 'capitale en premier');
   }
+  // Les 5 nations forment un seul monde (on peut aller de n'importe laquelle à n'importe quelle autre par la terre).
+  const seen = new Set(['valmorne']), todo = ['valmorne'];
+  while (todo.length) for (const m of nationNeighbors(todo.pop())) if (!seen.has(m)) { seen.add(m); todo.push(m); }
+  assert.equal(seen.size, 5);
+  // Les voisinages ne sont plus tous identiques (la forme du continent compte) : au moins deux nombres de voisines différents.
+  assert.ok(new Set(NATIONS.map(n => nationNeighbors(n).length)).size >= 2);
+  // Aires des territoires proches (±10 %), d'après les polygones.
+  const area = pts => Math.abs(pts.reduce((a, [x, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + x * v - u * y; }, 0)) / 2;
+  const areas = NATIONS.map(n => provincesOf(n).reduce((a, id) => a + area(def(id).geometry.points), 0));
+  assert.ok(Math.max(...areas) / Math.min(...areas) <= 1.1, areas.map(Math.round).join(' '));
+  // Repère de chaque province à l'intérieur de son polygone.
+  const inside = ({ x, y }, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  for (const p of map.provinces) assert.ok(inside(p.markerAnchor, p.geometry.points), p.id);
 });
 
-test('V18 : durées de marche égales pour toutes les nations, moyenne de 20 jours comme sur les îles', () => {
-  const profile = n => provincesOf(n).flatMap(a => def(a).landConnections.map(b => marchDays(a, b))).sort((x, y) => x - y);
-  const ref = profile('valmorne');
-  for (const n of NATIONS) assert.deepEqual(profile(n), ref, n);
-  const edges = map.provinces.flatMap(p => p.landConnections.filter(q => p.id < q).map(q => marchDays(p.id, q)));
-  const mean = edges.reduce((a, b) => a + b, 0) / edges.length;
-  assert.ok(mean >= 18.5 && mean <= 21.5, `moyenne ${mean}`);
-  assert.ok(Math.min(...edges) >= 15 && Math.max(...edges) <= 24, edges.join(' '));
+test('V18.1 : capitales — mêmes noms qu’avant, à l’abri des frontières, hors côte quand c’est possible', () => {
+  assert.deepEqual(Object.fromEntries(NATIONS.map(n => [n, def(CAPITALS_CONTINENT[n]).name])),
+    { valmorne: 'Valmorne', 'roc-epine': 'Faucongris', noireflamme: 'Cendrelac', oroel: 'Tréfond', aurel: 'Clairazur' });
+  assert.deepEqual(Object.values(CAPITALS_CONTINENT), ['c01', 'c05', 'c09', 'c13', 'c17']);
+  const D = ARKEN_V18_CONTINENT_DATA, coast = id => D.provinces.find(p => p.id === id).coastPixels;
+  // Sur ce continent le danger vient de la terre : chaque capitale est à l'abri, entourée de provinces de sa nation (aucune
+  // frontière étrangère) ; puis hors côte quand c'est possible (au moins 4 capitales sur 5).
+  for (const n of NATIONS) assert.ok(def(CAPITALS_CONTINENT[n]).landConnections.every(x => def(x).initialOwner === n), `${n} : capitale à l’abri`);
+  assert.ok(NATIONS.filter(n => coast(CAPITALS_CONTINENT[n]) === 0).length >= 4);
+});
+
+test('V18.1 : plus de Monts du Cœur ni de forme ronde — fusion des « Terres inconnues », bande décorative propre', () => {
+  assert.equal(map.massif, undefined);
+  assert.equal(ARKEN_V18_CONTINENT_DATA.massif, undefined);
+  for (const f of ['src/map/arken-v18-continent-data.js', 'src/presentation/guide-input.js', 'src/presentation/alliances-view.js', 'src/presentation/tutorial.js', 'src/presentation/ui/map-view.js', 'v5.css'])
+    assert.doesNotMatch(readFileSync(join(root, f), 'utf8'), /Monts du Cœur|massif-name/, f);
+  // Plus grand que le disque de la V18.0 (~1 400 px de large) : il remplit le cadre, comme les « Terres inconnues ».
+  const xs = map.provinces.flatMap(p => p.geometry.points.map(q => q[0])), ys = map.provinces.flatMap(p => p.geometry.points.map(q => q[1]));
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  assert.ok(w > 1500 && h > 1500, `continent jouable grand : ${w} × ${h}`);
+  // Bande décorative : la carte des îles garde la sienne, le super-continent a d'autres formes.
+  assert.equal(arkenV9Map.decor, undefined);
+  assert.equal(map.decor.href, 'assets/continents-decor-continent.jpg');
+  assert.ok(map.decor.labels.length >= 2);
+  assert.ok(statSync(join(root, map.decor.href)).size > 50000);
+  assert.ok(readFileSync(join(root, 'sw.js'), 'utf8').includes("'./assets/continents-decor-continent.jpg'"));
+  assert.match(readFileSync(join(root, 'src/presentation/ui/map-view.js'), 'utf8'), /decorOf\(map\)/);
+});
+
+test('V18.1 : durées de marche cohérentes avec les distances, moyenne de 20 jours comme sur les îles', () => {
+  const edges = map.provinces.flatMap(p => p.landConnections.filter(q => p.id < q).map(q => [p.id, q, marchDays(p.id, q)]));
+  const days = edges.map(e => e[2]), mean = days.reduce((a, b) => a + b, 0) / days.length;
+  assert.ok(mean >= 19 && mean <= 21, `moyenne ${mean}`);
+  assert.ok(Math.min(...days) >= 15 && Math.max(...days) <= 30, days.join(' '));
+  // Plus loin = plus long (à l'arrondi près).
+  for (const [a, b, d] of edges) for (const [c, e, f] of edges) if (dist(a, b) > dist(c, e) * 1.15) assert.ok(d >= f, `${a}-${b} ${d} j / ${c}-${e} ${f} j`);
   assert.equal(map.landDistanceReference, CONTINENT_LAND_REFERENCE);
+  assert.equal(CONTINENT_LAND_REFERENCE, ARKEN_V18_CONTINENT_DATA.landDistanceReference);
   // La carte des îles garde sa référence (aucune durée ne change sur les îles).
   assert.equal(arkenV9Map.landDistanceReference, undefined);
-  // Trajets de capitale à capitale : mêmes durées pour toutes les nations, voisines et non voisines.
-  const s = createRealtimeGame({ map, playerNationId: 'valmorne', seed: 'trajets' });
-  for (const n of NATIONS) s.controllers[n] = 'human';
-  s.diplomacy.treaties = []; // trajets « à vide » : l'itinéraire n'emprunte que ses provinces et celles d'un allié → on donne tout à n
-  const capDays = (a, b) => { const t = structuredClone(s); for (const id of Object.keys(t.provinces)) t.provinces[id].ownerId = a; return planItinerary(map, t, a, CAPITALS_CONTINENT[a], CAPITALS_CONTINENT[b])?.days; };
-  const near = NATIONS.map(n => capDays(n, RING[(RING.indexOf(n) + 1) % 5])), far = NATIONS.map(n => capDays(n, RING[(RING.indexOf(n) + 2) % 5]));
-  assert.equal(new Set(near).size, 1, `voisines : ${near}`);
-  assert.equal(new Set(far).size, 1, `non voisines : ${far}`);
-  assert.ok(far[0] > near[0]);
 });
 
 test('V18 : registre des cartes — deux cartes au menu, les îles par défaut, anciennes sauvegardes sur les îles', () => {
@@ -187,13 +220,13 @@ test('V18 : tout ce qui suppose la mer est refusé proprement — port, navire, 
 });
 
 test('V18 : ballon d’observation — il passe d’une nation voisine à l’autre par la terre', () => {
-  assert.deepEqual(islandNeighbors(map, 'valmorne'), ['oroel', 'roc-epine']);
-  for (const n of NATIONS) assert.equal(islandNeighbors(map, n).length, 2, n);
+  // V18.1 : voisines selon la géographie (1 à 3).
+  for (const n of NATIONS) assert.deepEqual(islandNeighbors(map, n), nationNeighbors(n), n);
   const s = createRealtimeGame({ map, playerNationId: 'valmorne', seed: 'v18-ballon' });
   s.balloons = [{ id: 'b1', nationId: 'valmorne', over: 'valmorne', to: null, legTurns: 0 }];
   const dests = balloonDestinations(s, map, 'b1');
   assert.equal(dests.length, 4);
-  assert.ok(dests.every(d => d.path.length >= 1 && d.path.length <= 2));
+  assert.ok(dests.every(d => d.path.length >= 1 && d.path.length <= 4));
   // Îles : inchangé (voisines par la mer).
   assert.deepEqual(islandNeighbors(arkenV9Map, 'valmorne'), ['aurel', 'noireflamme', 'oroel', 'roc-epine']);
   assert.match(BALLOON_RULE_TEXT(true, true), /nation voisine/);
@@ -384,7 +417,7 @@ test('V18 + V17.20 : super-continent — avec un vrai allié IA (Héros) qui jou
 
 test('V18 + V17.20 : aide « Fin de partie » et tutoriel à jour sur les deux cartes ; étape « Deux cartes » après « La fin de la partie »', async () => {
   const { TUTORIAL_STEPS, TUTO_VERSION } = await import('../src/presentation/tutorial.js');
-  assert.ok(TUTO_VERSION >= 194, 'TUTO_VERSION montée après la fusion V17.20 + V18');
+  assert.ok(TUTO_VERSION >= 195, 'TUTO_VERSION montée (V18.1 : étape « Deux cartes » réécrite)');
   const ids = TUTORIAL_STEPS.map(x => x.id);
   assert.equal(ids.indexOf('continent'), ids.indexOf('fin') + 1);
   assert.match(TUTORIAL_STEPS.find(x => x.id === 'fin').text, /20 ans.*victoire en alliance|victoire en alliance.*20 ans/s);
@@ -392,4 +425,77 @@ test('V18 + V17.20 : aide « Fin de partie » et tutoriel à jour sur les deux c
     const end = guideForMap(m).find(x => x.id === 'endgame');
     assert.ok(end, m.id); assert.match(end.text, /20 ans/); assert.match(end.text, /victoire en alliance/);
   }
+});
+
+test('V18.1 : une sauvegarde de la V18.0 (ancienne forme du continent) se charge et se joue', () => {
+  // Fabriquée avec le code de la V18.0.1 (Oroël, 2250e jour, une province déjà conquise, 3 armées en marche).
+  const raw = readFileSync(join(root, 'tests/data/sauvegarde-v18-0-continent.json'), 'utf8');
+  const { state: s } = decodeRealtimeSave(raw);
+  assert.ok(s, 'chargée');
+  assert.equal(s.mapId, CONTINENT_MAP_ID);
+  assert.equal(mapOfState(s), continentMap);
+  assert.deepEqual(Object.keys(s.provinces).sort(), map.provinces.map(p => p.id).sort(), 'mêmes identifiants c01…c20');
+  assert.ok(s.marches.length > 0, 'armées en marche gardées');
+  const owners = JSON.stringify(Object.values(s.provinces).map(p => p.ownerId));
+  const day0 = s.day;
+  for (let i = 0; i < 200 && !s.gameOver; i++) advanceDay(s, map);
+  assert.ok(s.day >= day0 + 150, 'la partie avance');
+  assert.ok(Object.values(s.provinces).every(p => Object.values(p.units).every(n => Number.isInteger(n) && n >= 0)));
+  assert.ok(owners.length > 0);
+  // Les marches d'avant (tracées sur l'ancienne forme) arrivent : aucune ne reste en retard.
+  assert.ok((s.marches || []).every(m => m.arriveDay >= s.day), "aucune marche en retard");
+  // Et on peut la resauvegarder.
+  assert.equal(decodeRealtimeSave(encodeSave(s)).state.mapId, CONTINENT_MAP_ID);
+});
+
+test('V18.1 : bonus de position — propre au super-continent, ajouté au bonus de nation, lu par le moteur et affiché', async () => {
+  const { positionBonusInfo, nationChoiceText } = await import('../src/domain/nations.js');
+  const { recruitPreview, positionBonusTable } = await import('../src/domain/boosts.js');
+  const table = RULES.mapPositionBonus[CONTINENT_MAP_ID];
+  assert.ok(Object.keys(table).length >= 1, 'au moins une nation compensée');
+  assert.deepEqual(positionBonusTable(ISLANDS_MAP_ID), {}, 'aucun bonus de position sur les îles');
+  const s = createRealtimeGame({ map, playerNationId: 'valmorne', seed: 'v18-1-position' });
+  for (const n of NATIONS) {
+    const own = RULES.mapNationBonus[CONTINENT_MAP_ID][n], pos = table[n] || {};
+    for (const key of ['gold', 'recruit', 'build', 'fort']) assert.equal(nationBonusPct(s, n, key), (own[key] || 0) + (pos[key] || 0), `${n} ${key}`);
+    for (const [, pct] of Object.entries(pos)) assert.ok(pct > 0 && pct <= 15, `${n} : modeste`);
+    const info = positionBonusInfo(n, CONTINENT_MAP_ID);
+    assert.equal(Boolean(info), Object.keys(pos).length > 0, n);
+    if (info) {
+      assert.ok(info.text.includes(`${Object.values(pos)[0]} %`), n);
+      assert.ok(info.reason.length > 3, `${n} : la raison est dite`);
+      assert.match(nationChoiceText(n, CONTINENT_MAP_ID), /Bonus de position/);
+    } else assert.doesNotMatch(nationChoiceText(n, CONTINENT_MAP_ID), /Bonus de position/);
+    assert.equal(positionBonusInfo(n, ISLANDS_MAP_ID), null);
+    assert.doesNotMatch(nationChoiceText(n, ISLANDS_MAP_ID), /position/);
+  }
+  // Le moteur l'applique : recrutement d'infanterie d'une nation compensée par le recrutement.
+  const rec = NATIONS.find(n => table[n]?.recruit);
+  if (rec) {
+    const pct = (RULES.mapNationBonus[CONTINENT_MAP_ID][rec].recruit || 0) + table[rec].recruit;
+    assert.equal(recruitPreview(s, rec, 'infantry', 100), 100 + pct);
+  }
+  // Pas dans le tutoriel.
+  const t = createRealtimeGame({ map, playerNationId: 'valmorne', seed: 'v18-1-tuto' }); t.tutorialMode = true;
+  for (const n of NATIONS) assert.equal(nationBonusPct(t, n, 'recruit'), 0);
+  // Affiché au menu et dans l'aide « Cette partie ».
+  assert.match(readFileSync(join(root, 'src/presentation/ui/game-flow.js'), 'utf8'), /nationChoiceText\(n\.id,mapId\)/);
+  assert.match(readFileSync(join(root, 'src/presentation/ui/turn-flow.js'), 'utf8'), /positionBonusInfo\(state\.playerNationId,state\.mapId\)/);
+});
+
+test('V18.1 : équité mesurée — le tableau d’équilibre de la batterie (joueur + 4 IA) est gardé et serré', () => {
+  // tools/v18/resultats-v18.1.json : batterie V17.9b --carte=continent, joueur offensif + 4 IA, 300 parties, réglage final.
+  const all = JSON.parse(readFileSync(join(root, 'tools/v18/resultats-v18.1.json'), 'utf8'));
+  const fin = all.final;
+  assert.ok(fin, 'mesure finale enregistrée');
+  assert.equal(fin.carte, CONTINENT_MAP_ID);
+  assert.ok(fin.parties >= 200);
+  assert.equal(fin.erreurs, 0);
+  const pct = Object.values(fin.vainqueurParNationPct);
+  assert.equal(pct.length, 5);
+  assert.ok(Math.max(...pct) - Math.min(...pct) <= 10, `écart des victoires par nation : ${pct.join(' / ')}`);
+  // Le joueur ne gagne ni ne perd systématiquement.
+  assert.ok(fin.bilanJoueur.defaite < 30 && fin.bilanJoueur.chronoGagne < 70, JSON.stringify(fin.bilanJoueur));
+  // Le réglage mesuré est bien celui du jeu.
+  assert.deepEqual(fin.bonusDePosition, RULES.mapPositionBonus[CONTINENT_MAP_ID]);
 });

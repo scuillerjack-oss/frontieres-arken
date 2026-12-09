@@ -8,6 +8,13 @@
 # carte (affichée à l'échelle de la carte par le SVG) ; bords fondus vers le bleu des bords de la carte (#114464).
 # Déterministe (graine fixe) : relancer le script redonne exactement la même image.
 #   python3 tools/carte/continents-decor.py
+#
+# V18.1 : le super-continent est fait des deux grands continents de cette image, fusionnés (tools/carte/continent-v18.py
+# relit ce script jusqu'au masque des terres). Pour ne pas voir deux fois la même forme, la carte du super-continent a sa
+# propre bande décorative, d'autres formes avec le même rendu :
+#   python3 tools/carte/continents-decor.py --variante=continent   → assets/continents-decor-continent.jpg
+# Sans option, l'image de la carte des îles est inchangée (même graine, même code : octets identiques).
+import sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinates
@@ -15,7 +22,8 @@ from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinat
 MAP_W, MAP_H, OCEAN = 1826, 1900, 2.25
 SCALE = 0.6
 W, H = round(MAP_W * OCEAN * SCALE), round(MAP_H * SCALE)
-rng = np.random.default_rng(20261130)
+VARIANT = 'continent' if '--variante=continent' in sys.argv else None
+rng = np.random.default_rng(20261209 if VARIANT else 20261130)
 SEA_EDGE = np.array([17, 68, 100], float)
 SEA_MID = np.array([28, 92, 126], float)
 
@@ -54,11 +62,19 @@ def blob(cx, cy, rx, ry, angle=0.0):
 
 # Deux continents (un grand à gauche de la bande, un plus allongé à droite) et quelques îles. Marges d'océan sur les bords
 # (jamais collés aux îles des nations), plus de place en haut et en bas pour les barres d'interface.
-shape = np.maximum.reduce([blob(.26, .52, .15, .33, .25), blob(.18, .30, .08, .15, -.5), blob(.33, .72, .08, .14, .7),
-                           blob(.36, .36, .06, .12, .2),
-                           blob(.71, .44, .13, .30, -.35), blob(.79, .67, .07, .14, .3), blob(.63, .26, .06, .12, .9),
-                           blob(.50, .16, .02, .045), blob(.46, .85, .025, .05), blob(.91, .24, .016, .035), blob(.09, .80, .018, .035),
-                           blob(.55, .70, .012, .03)])
+if VARIANT:
+    # V18.1 (carte du super-continent) : trois terres plus petites que le continent jouable, autrement disposées, et des îlots.
+    shape = np.maximum.reduce([blob(.20, .36, .09, .20, .7), blob(.27, .60, .06, .12, -.4), blob(.14, .74, .04, .08, .3),
+                               blob(.55, .62, .08, .21, -.9), blob(.62, .40, .05, .10, .4),
+                               blob(.83, .34, .07, .17, .2), blob(.80, .66, .05, .09, -.6),
+                               blob(.42, .20, .02, .04), blob(.40, .84, .025, .05), blob(.93, .82, .016, .035), blob(.07, .16, .018, .035),
+                               blob(.70, .86, .012, .03)])
+else:
+    shape = np.maximum.reduce([blob(.26, .52, .15, .33, .25), blob(.18, .30, .08, .15, -.5), blob(.33, .72, .08, .14, .7),
+                               blob(.36, .36, .06, .12, .2),
+                               blob(.71, .44, .13, .30, -.35), blob(.79, .67, .07, .14, .3), blob(.63, .26, .06, .12, .9),
+                               blob(.50, .16, .02, .045), blob(.46, .85, .025, .05), blob(.91, .24, .016, .035), blob(.09, .80, .018, .035),
+                               blob(.55, .70, .012, .03)])
 height0 = shape + fbm(7, 5) * .17 + fbm(4, 40) * .025
 edge = np.minimum(np.minimum(xx, W - 1 - xx) / (W * .07), np.minimum(yy, H - 1 - yy) / (H * .07))
 height0 -= np.clip(1 - edge, 0, 1) * 1.5   # pas de terre près des bords de la bande
@@ -105,5 +121,6 @@ img = img * (1 - coast[..., None]) + col * coast[..., None]
 # --- Bords : fondu exact vers le bleu des bords de la carte. ------------------------------------------------------------
 fade = np.clip(np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy)) / 40, 0, 1)[..., None]
 img = SEA_EDGE[None, None, :] * (1 - fade) + img * fade
-Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save('assets/continents-decor.jpg', quality=82, optimize=True, progressive=True)
-print('assets/continents-decor.jpg', W, 'x', H)
+OUT = 'assets/continents-decor-continent.jpg' if VARIANT else 'assets/continents-decor.jpg'
+Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(OUT, quality=82, optimize=True, progressive=True)
+print(OUT, W, 'x', H)
