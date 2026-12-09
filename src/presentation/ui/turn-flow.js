@@ -4,7 +4,7 @@ import { RULES } from '../../domain/constants.js';
 import { aiGoldPct, difficultyLabel, difficultyOf } from '../../domain/difficulty.js';
 import { formatDate, journalEntry, nextTurn } from '../../domain/game-engine.js';
 import { gameLengthOf } from '../../domain/game-length.js';
-import { nationBonusInfo } from '../../domain/nations.js';
+import { nationBonusInfo, positionBonusInfo } from '../../domain/nations.js';
 import { recordFinishedGame } from '../../domain/palmares.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { buildEndStory } from '../../domain/story.js';
@@ -46,7 +46,7 @@ export function renderJournal(permanent=false){
 }
 /** V15.3 : le niveau de la partie et le bonus de la nation, écrits noir sur blanc (tout avantage des IA y figure). */
 export function levelSummary(){const pct=aiGoldPct(state);return `Niveau ${difficultyLabel(difficultyOf(state))}${pct?` : les IA reçoivent +${pct} % d’or ${state?.mode==='realtime'?'sur leurs revenus':'à chaque tour'}`:''}.`;}
-export function openHelp(){const bonus=nationBonusInfo(state.playerNationId,state.mapId),entries=[{title:'Cette partie',text:`${levelSummary()}${bonus&&!state.tutorialMode?` Votre bonus de nation, ${bonus.title} : ${bonus.text}. Chaque IA a aussi le sien.`:''}`},...guideForMap(map)]; /* V18 : aides de la carte jouée */$('#helpBody').innerHTML=entries.map(x=>`<article class="help-item"><b>${x.title}</b><p>${x.text.replace('{nation}',nation(state.playerNationId).name).replace(`dure ${RULES.gameLength} tours`,`dure ${gameLengthOf(state)} tours`)}</p></article>`).join('');$('#helpDialog').showModal();}
+export function openHelp(){const bonus=nationBonusInfo(state.playerNationId,state.mapId),positionInfo=positionBonusInfo(state.playerNationId,state.mapId),entries=[{title:'Cette partie',text:`${levelSummary()}${bonus&&!state.tutorialMode?` Votre bonus de nation, ${bonus.title} : ${bonus.text}. Chaque IA a aussi le sien.`:''}${positionInfo&&!state.tutorialMode?` Bonus de position${positionInfo.reason?` (${positionInfo.reason})`:''} : ${positionInfo.text}.`:''}`},...guideForMap(map)]; /* V18 : aides de la carte jouée */$('#helpBody').innerHTML=entries.map(x=>`<article class="help-item"><b>${x.title}</b><p>${x.text.replace('{nation}',nation(state.playerNationId).name).replace(`dure ${RULES.gameLength} tours`,`dure ${gameLengthOf(state)} tours`)}</p></article>`).join('');$('#helpDialog').showModal();}
 /** V15.4 : palmarès et titres (profil du joueur), depuis l'accueil. */
 export function openPalmares(){$('#palmaresBody').innerHTML=palmaresHtml(profile.palmares,map.nations);$('#palmaresDialog').showModal();}
 export function openArmy(){const army=totalArmy(state,state.playerNationId);actionModal('Armée totale',state.mode==='realtime'?formatDate(state.day).toUpperCase():`TOUR ${state.turn}`,Object.entries(army.byType).filter(([key])=>key!=='warship'||!map.landOnly).map(([key,value])=>`<div class="unit-row"><span>${unitKeys[key]}</span><b>${value}</b></div>`).join(''));}

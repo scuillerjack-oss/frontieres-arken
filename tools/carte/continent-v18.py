@@ -1,181 +1,309 @@
 # V18 — Deuxième carte : le super-continent (docs/V18-cahier-des-charges.md).
+# V18.1 — Nouvelle forme (docs/V18.1-cahier-des-charges.md, demande de Jack du 09/12/2026) : « ça ressemble à une pizza ».
 #
-# Un continent terrestre unique, entouré de mer, partagé entre les 5 nations (joueur + 4 IA). AUCUN port, aucune route
-# maritime, pas d'île mystérieuse : toute la guerre se fait par la terre.
+# Le continent n'est plus un disque découpé en 5 parts : c'est la FUSION des deux grands continents décoratifs « Terres
+# inconnues » (tools/carte/continents-decor.py, relu jusqu'à son masque des terres : mêmes formes au pixel près), rapprochés
+# jusqu'à se souder puis mis à l'échelle du cadre de la carte. Plus de massif central (les Monts du Cœur sont retirés).
+# AUCUN port, aucune route maritime, pas d'île mystérieuse : toute la guerre se fait par la terre.
 #
-# Équilibre par construction : le continent est découpé en 5 parts IDENTIQUES autour d'un massif central infranchissable
-# (symétrie de rotation d'ordre 5 du graphe des frontières ET des repères des provinces, qui fixent les durées de marche).
-# Chaque nation : 4 provinces
-#   I = « intérieur » (au pied du massif, touche les intérieurs des 2 nations voisines),
-#   L, R = flancs (chacun touche UN flanc de la nation voisine), C = capitale (sur la côte, entourée de ses 3 provinces).
-# Seuls les tracés (côte, frontières sinueuses) varient d'une nation à l'autre, pour l'œil : ils ne changent aucune règle.
+# Découpage : 5 territoires d'aires proches, puis 4 provinces par territoire, par « régions de Voronoï géodésiques » (distance
+# mesurée en restant à terre, avec un bruit qui rend les frontières sinueuses ; poids réglés pour égaliser les aires). Chaque
+# territoire et chaque province sont d'un seul tenant. Les voisinages viennent de la géographie : une nation peut avoir 1, 2 ou
+# 3 voisines. L'équilibre n'est plus « par construction » : il est MESURÉ (batterie) et compensé par un bonus de position
+# (RULES.mapPositionBonus). Capitale = la province à l'abri des frontières étrangères (sinon la moins exposée), puis la moins côtière.
 #
-# Sorties (déterministes, graine fixe) :
+# Sorties (déterministes, graines fixes) :
 #   assets/carte-arken-v18-continent.jpg      (1826 × 1900, même cadre que la carte des îles V17.12)
 #   tools/carte/arken-v18-continent-carte.json
 #   src/map/arken-v18-continent-data.js        (module généré, ne pas modifier à la main)
-#   python3 tools/carte/continent-v18.py
+#   python3 tools/carte/continent-v18.py      (~1 min)
 import json
 import math
+import sys
 import numpy as np
+import cv2
 from PIL import Image, ImageDraw
-from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinates
+from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinates, label, binary_fill_holes, binary_closing, zoom
+from scipy.signal import fftconvolve
+from skimage.graph import MCP_Geometric
 
 W, H = 1826, 1900
-CX, CY = 913, 950
-R = 700            # rayon moyen de la côte
-R0 = 0.17 * R      # bord du massif central (infranchissable, décor)
-R1 = 0.55 * R      # limite intérieur / provinces côtières
-rng = np.random.default_rng(20261206)
+MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM = 70, 120, 120   # mer autour (barres d'interface en haut et en bas)
+rng = np.random.default_rng(20261209)
 
-# Ordre des nations autour du massif = ordre de la couronne des îles (V17.11) : mêmes voisines que sur la carte des îles.
-NATIONS = [
-    # id, angle du milieu de la part (degrés, y vers le bas), biome, noms : capitale C, flanc L, flanc R, intérieur I
-    ('valmorne', -126, 'forest', ['Valmorne', 'Boisclair', 'Chênemont', 'Haute-Futaie']),
-    ('oroel', -54, 'snow', ['Tréfond', 'Givrelande', 'Blanchecombe', 'Col-des-Loups']),
-    ('noireflamme', 18, 'volcanic', ['Cendrelac', 'Brasière', 'Fumerolles', 'Basalte']),
-    ('aurel', 90, 'plains', ['Clairazur', 'Blés-d’Or', 'Soleterre', 'Mirevent']),
-    ('roc-epine', 162, 'dry', ['Faucongris', 'Dunesèche', 'Ocrepierre', 'Pierre-Haute']),
-]
-# Identifiants : c01…c20 (nouvelle carte, nouvelles provinces ; p01…p20 restent ceux de la carte des îles).
-# Bloc de 4 par nation, dans l'ordre des nations de la carte des îles (valmorne, roc-epine, noireflamme, oroel, aurel),
-# la capitale en premier.
-ID_ORDER = ['valmorne', 'roc-epine', 'noireflamme', 'oroel', 'aurel']
 NATION_META = {
-    'valmorne': ('Royaume de Valmorne', 'Valmorne', '#65a85a', 'stag'),
-    'roc-epine': ('Confédération de Roc-Épine', 'Roc-Épine', '#d99a2b', 'lion'),
-    'noireflamme': ('Empire de Noireflamme', 'Noireflamme', '#c74737', 'serpent'),
-    'oroel': ("Ligue d'Oroël", 'Oroël', '#5595d9', 'wolf'),
-    'aurel': ('Alliance de Solmara', 'Solmara', '#2aa99b', 'sun'),
+    'valmorne': ('Royaume de Valmorne', 'Valmorne', '#65a85a', 'stag', 'forest', ['Valmorne', 'Boisclair', 'Chênemont', 'Haute-Futaie']),
+    'roc-epine': ('Confédération de Roc-Épine', 'Roc-Épine', '#d99a2b', 'lion', 'dry', ['Faucongris', 'Dunesèche', 'Ocrepierre', 'Pierre-Haute']),
+    'noireflamme': ('Empire de Noireflamme', 'Noireflamme', '#c74737', 'serpent', 'volcanic', ['Cendrelac', 'Brasière', 'Fumerolles', 'Basalte']),
+    'oroel': ("Ligue d'Oroël", 'Oroël', '#5595d9', 'wolf', 'snow', ['Tréfond', 'Givrelande', 'Blanchecombe', 'Col-des-Loups']),
+    'aurel': ('Alliance de Solmara', 'Solmara', '#2aa99b', 'sun', 'plains', ['Clairazur', 'Blés-d’Or', 'Soleterre', 'Mirevent']),
 }
-HALF, SPLIT = 36.0, 12.0   # demi-part (72° / 2) ; flancs / capitale séparés à ±12°
+# Identifiants c01…c20 : bloc de 4 par nation dans cet ordre (inchangé depuis la V18.0), capitale en premier.
+ID_ORDER = ['valmorne', 'roc-epine', 'noireflamme', 'oroel', 'aurel']
+# Bande décorative propre à cette carte (tools/carte/continents-decor.py --variante=continent) et ses étiquettes.
+DECOR = {'href': 'assets/continents-decor-continent.jpg', 'labels': [[.20, .47], [.56, .56], [.82, .40]]}
+
+# --- 1. Les deux grands continents décoratifs, au pixel près ----------------------------------------------------------
+src = open('tools/carte/continents-decor.py', encoding='utf-8').read()
+ns = {'__name__': 'decor'}
+saved_argv, sys.argv = sys.argv, ['continents-decor.py']
+exec(compile(src[:src.index('# Altitude')], 'continents-decor.py', 'exec'), ns)
+sys.argv = saved_argv
+decor_land, DSCALE = ns['land'], ns['SCALE']
+lab, n = label(decor_land)
+sizes = np.bincount(lab.ravel())[1:]
+big = np.argsort(sizes)[::-1][:2] + 1
+parts = []
+for k in sorted(big, key=lambda k: np.nonzero(lab == k)[1].mean()):   # gauche puis droite
+    m = binary_fill_holes(lab == k)
+    ys, xs = np.nonzero(m)
+    parts.append(m[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+A, B = parts
+
+# --- 2. Fusion : B glissé contre A (recouvrement de 1 à 2 % : deux lobes reconnaissables reliés par un large isthme), à la
+#     position qui donne le plus grand continent dans le cadre --------------------------------------------------------------
+corr = np.rint(fftconvolve(A.astype(float), B[::-1, ::-1].astype(float), mode='full'))
+# corr[i, j] = recouvrement quand B est posé avec son coin haut-gauche en (i - hB + 1, j - wB + 1) dans le repère de A.
+hA, wA = A.shape
+hB, wB = B.shape
+small = min(A.sum(), B.sum())
+best = None
+for i in range(0, corr.shape[0], 3):
+    for j in range(0, corr.shape[1], 3):
+        f = corr[i, j] / small
+        if not (.01 <= f <= .02):
+            continue
+        oy, ox = i - hB + 1, j - wB + 1
+        y0, y1 = min(0, oy), max(hA, oy + hB)
+        x0, x1 = min(0, ox), max(wA, ox + wB)
+        bw, bh = (x1 - x0) / DSCALE, (y1 - y0) / DSCALE
+        scale = min((W - 2 * MARGIN_X) / bw, (H - MARGIN_TOP - MARGIN_BOTTOM) / bh)
+        if best is None or scale > best[0] + 1e-9:
+            best = (scale, oy, ox, y0, y1, x0, x1)
+scale, oy, ox, y0, y1, x0, x1 = best
+fused = np.zeros((y1 - y0, x1 - x0), bool)
+fused[-y0:-y0 + hA, -x0:-x0 + wA] |= A
+fused[oy - y0:oy - y0 + hB, ox - x0:ox - x0 + wB] |= B
+# Soudure : l'isthme est épaissi (fermeture), sans toucher au reste des côtes.
+yy0, xx0 = np.mgrid[0:fused.shape[0], 0:fused.shape[1]]
+closed = binary_fill_holes(binary_closing(np.pad(fused, 30), iterations=22))[30:-30, 30:-30]
+fused = binary_fill_holes(fused | closed)
+k = scale / DSCALE   # pixels du masque décoratif → pixels de la carte
+print(f'fusion : décalage ({ox}, {oy}), échelle {scale:.3f} (continent jouable / continents décoratifs)', file=sys.stderr)
+
+# Mise à l'échelle lissée, centrée dans le cadre (marges de mer).
+smooth = zoom(gaussian_filter(fused.astype(float), 1.0), k, order=1)
+fh, fw = smooth.shape
+land = np.zeros((H, W), bool)
+oy_c = MARGIN_TOP + ((H - MARGIN_TOP - MARGIN_BOTTOM) - fh) // 2
+ox_c = (W - fw) // 2
+land[oy_c:oy_c + fh, ox_c:ox_c + fw] = smooth > .5
+lab, n = label(land)
+land = binary_fill_holes(lab == (np.argmax(np.bincount(lab.ravel())[1:]) + 1))
+
+# --- 3. Découpage : Voronoï géodésique pondéré (grille ½) ------------------------------------------------------------
+G = 2
+gl = land[::G, ::G]
+gh, gw = gl.shape
 
 
-def periodic_noise(n_terms, lo, hi, amp_decay=1.0):
-    ks = np.arange(lo, hi + 1)
-    amps = rng.normal(0, 1, len(ks)) / ks ** amp_decay
-    phases = rng.uniform(0, 2 * np.pi, len(ks))
-    norm = np.sqrt((amps ** 2).sum() / 2)
-
-    def f(theta):
-        t = np.asarray(theta, float)
-        return (amps[:, None] * np.sin(ks[:, None] * t[None, :] + phases[:, None])).sum(0) / norm
-    return f
-
-
-coast_n = periodic_noise(0, 2, 14, 1.2)
-coast_n2 = periodic_noise(0, 15, 40, 1.3)
-ring_n = periodic_noise(0, 5, 18, 1.1)
-massif_n = periodic_noise(0, 3, 9, 1.0)
+def gfbm(shape, octaves, base, seed):
+    r = np.random.default_rng(seed)
+    out = np.zeros(shape)
+    amp = 1.0
+    for o in range(octaves):
+        nn = base * 2 ** o
+        g = r.standard_normal((max(2, int(nn * shape[0] / shape[1])) + 3, nn + 3))
+        ys = np.linspace(1, g.shape[0] - 2, shape[0])
+        xs = np.linspace(1, g.shape[1] - 2, shape[1])
+        a, b = np.meshgrid(ys, xs, indexing='ij')
+        out += amp * map_coordinates(g, [a, b], order=1, mode='reflect')
+        amp *= .55
+    return (out - out.mean()) / out.std()
 
 
-def coast_r(theta):
-    t = np.asarray(theta, float)
-    return R * (1 + 0.085 * coast_n(t) + 0.02 * coast_n2(t))
+def geo_partition(mask, k, seed, iters=14, targets=None, noise_amp=1.6, fixed=None):
+    """Découpe `mask` (grille ½) en k régions d'un seul tenant, d'aires ≈ targets (parts). Renvoie (étiquettes, graines)."""
+    noise = gfbm(mask.shape, 5, 8, seed)
+    cost = np.where(mask, 1 + noise_amp * (np.clip(noise, -1.5, 1.5) + 1.5) / 3, np.inf)
+    ys, xs = np.nonzero(mask)
+    r = np.random.default_rng(seed)
+    # k-moyennes sur les coordonnées pour le départ
+    c = np.stack([ys, xs], 1).astype(float)
+    cent = c[r.choice(len(c), k, replace=False)]
+    for _ in range(25):
+        d = ((c[:, None, :] - cent[None]) ** 2).sum(-1)
+        a = d.argmin(1)
+        cent = np.stack([c[a == i].mean(0) if (a == i).any() else cent[i] for i in range(k)])
+    if fixed is not None:   # graine 0 imposée (capitale au cœur du territoire), les autres se répartissent autour
+        cent[0] = fixed
+    targets = np.ones(k) / k if targets is None else np.asarray(targets, float) / np.sum(targets)
+    w = np.zeros(k)
+    total = mask.sum()
+    for it in range(iters):
+        seeds = []
+        for i in range(k):   # graine = point à terre le plus proche du centre
+            j = ((c - cent[i]) ** 2).sum(1).argmin()
+            seeds.append((int(c[j, 0]), int(c[j, 1])))
+        dist = np.stack([MCP_Geometric(cost).find_costs([s])[0] for s in seeds])
+        dl = dist[:, ys, xs]   # distances, sur les seuls points à terre
+        for _ in range(60):   # poids additifs : aires égales
+            area = np.bincount((dl - w[:, None]).argmin(0), minlength=k) / total
+            w += 40 * (targets - area) / targets
+        labels = np.full(mask.shape, -1)
+        labels[ys, xs] = (dl - w[:, None]).argmin(0)
+        if it < iters - 1:   # Lloyd : graine au centre de sa région
+            cent = np.stack([c[labels[ys, xs] == i].mean(0) for i in range(k)])
+            if fixed is not None:
+                cent[0] = fixed
+    return labels, seeds
 
 
-def ring_r(theta):
-    return R1 * (1 + 0.06 * ring_n(np.asarray(theta, float)))
+def connected_fix(labels, mask, k):
+    """Chaque région d'un seul tenant : un morceau détaché rejoint la région voisine la plus présente autour de lui."""
+    for _ in range(3):
+        for i in range(k):
+            lab_i, n_i = label(labels == i)
+            if n_i <= 1:
+                continue
+            keep = np.argmax(np.bincount(lab_i.ravel())[1:]) + 1
+            for p in range(1, n_i + 1):
+                if p == keep:
+                    continue
+                piece = lab_i == p
+                ring = cv2.dilate(piece.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~piece & mask
+                vals = labels[ring]
+                vals = vals[vals != i]
+                if len(vals):
+                    labels[piece] = np.bincount(vals).argmax()
+    return labels
 
 
-def massif_r(theta):
-    return R0 * (1 + 0.10 * massif_n(np.asarray(theta, float)))
+def nation_graph(lb):
+    c = set()
+    for a, b in ((lb[:, :-1], lb[:, 1:]), (lb[:-1, :], lb[1:, :])):
+        mm = (a >= 0) & (b >= 0) & (a != b)
+        pairs, counts = np.unique(np.stack([a[mm], b[mm]], 1), axis=0, return_counts=True)
+        c |= {(int(x), int(y)) for (x, y), k in zip(pairs, counts) if k >= 15}
+    return [len({y for x, y in c if x == i} | {x for x, y in c if y == i}) for i in range(5)]
 
 
-def xy(r, theta):
-    return CX + r * np.cos(theta), CY + r * np.sin(theta)
+def build_provinces(nat_labels):
+    """Nations placées, puis 4 provinces chacune ; None si une nation ne peut pas avoir sa capitale au cœur."""
+    # Qui est où : Oroël (neiges) au nord, Roc-Épine (ocres) au sud, Valmorne (forêts) à l'ouest, Noireflamme à l'est.
+    cy = [np.nonzero(nat_labels == i)[0].mean() for i in range(5)]
+    cx = [np.nonzero(nat_labels == i)[1].mean() for i in range(5)]
+    left = list(range(5))
+    who = {}
+    who['oroel'] = min(left, key=lambda i: cy[i]); left.remove(who['oroel'])
+    who['roc-epine'] = max(left, key=lambda i: cy[i]); left.remove(who['roc-epine'])
+    who['valmorne'] = min(left, key=lambda i: cx[i]); left.remove(who['valmorne'])
+    who['noireflamme'] = max(left, key=lambda i: cx[i]); left.remove(who['noireflamme'])
+    who['aurel'] = left[0]
+
+    # Provinces : 4 par nation ; la capitale est la province la moins côtière.
+    sea_g = ~gl
+    coast_g = cv2.dilate(sea_g.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & gl
+    prov = np.full(gl.shape, -1)
+    caps = {}
+    order = {}
+    for nid in ID_ORDER:
+        m_all = nat_labels == who[nid]
+        ys_, xs_ = np.nonzero(m_all)
+        box = (slice(ys_.min(), ys_.max() + 1), slice(xs_.min(), xs_.max() + 1))   # calcul sur le seul rectangle de la nation
+        m = m_all[box]
+        # Capitale voulue au cœur du territoire, entourée des 3 autres provinces (ni côte ni frontière étrangère) : graine
+        # imposée au point le plus éloigné des bords du territoire, part plus petite. Si ce n'est pas possible, découpage libre.
+        dt_n = distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1]
+        core = np.unravel_index(np.argmax(dt_n), dt_n.shape)
+        best_pl = None
+        for share in (.5, .4, .3, .22):
+            trial, _ = geo_partition(m, 4, 100 + ID_ORDER.index(nid), iters=10, targets=[share, 1, 1, 1], fixed=np.array(core, float))
+            trial = connected_fix(trial, m, 4)
+            ring0 = cv2.dilate((trial == 0).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~(trial == 0)
+            if not (ring0 & ~m).any():   # la province 0 ne touche que des provinces de sa nation
+                best_pl = trial
+                print(f'{nid} : capitale au cœur (part {share})', file=sys.stderr)
+                break
+        if best_pl is None:
+            print(f'{nid} : pas de capitale au cœur possible', file=sys.stderr)
+            return None
+        pl_box = best_pl
+        pl = np.full(gl.shape, -1)
+        pl[box] = pl_box
+        pl[~m_all] = -1
+        coast_len = [int((coast_g & (pl == i)).sum()) for i in range(4)]
+        # Contact avec une autre nation (pixels de la grille ½ au bord d'un territoire étranger).
+        k3 = np.ones((3, 3), np.uint8)
+        front = [int((cv2.dilate((pl == i).astype(np.uint8), k3).astype(bool) & gl & ~m_all).sum()) for i in range(4)]
+        # Sur ce continent le danger vient de la terre : la capitale est d'abord à l'abri des frontières (aucune frontière
+        # étrangère si possible, sinon la plus courte), puis la moins côtière (« hors côte de préférence », comme sur les îles).
+        cap = min(range(4), key=lambda i: (front[i] > 0, front[i], coast_len[i]))
+        # ordre : capitale, puis les autres de la plus proche à la plus lointaine (centres)
+        cyx = [np.argwhere(pl == i).mean(0) for i in range(4)]
+        rest = sorted([i for i in range(4) if i != cap], key=lambda i: np.hypot(*(cyx[i] - cyx[cap])))
+        base = ID_ORDER.index(nid) * 4
+        for rank, i in enumerate([cap] + rest):
+            prov[pl == i] = base + rank
+        caps[nid] = coast_len[cap]
+    return prov, who
 
 
-def radial_edge(alpha_deg, r_from_fn, r_to_fn, steps=26, amp=0.028, seed=0):
-    """Arête « radiale » à l'angle alpha, de r_from à r_to ; ondulation en angle, nulle aux deux bouts. Points (x, y)."""
-    a = math.radians(alpha_deg)
-    ra, rb = float(r_from_fn(np.array([a]))[0]), float(r_to_fn(np.array([a]))[0])
-    t = np.linspace(0, 1, steps)
-    local = np.random.default_rng(seed)
-    wav = sum(local.normal(0, 1) * np.sin(np.pi * k * t + local.uniform(0, 6.28)) / k for k in range(2, 7))
-    wav = wav * np.sin(np.pi * t) / 1.2
-    theta = a + amp * wav
-    r = ra + (rb - ra) * t
-    return list(zip(*xy(r, theta)))
+# Graine du découpage en nations : la première qui donne à chaque nation 1 à 3 voisines (règle de Jack du 09/12/2026) ET une
+# capitale au cœur de chaque territoire, entourée de ses 3 autres provinces (un territoire en longue bande ne le permet pas :
+# mesuré, une capitale au bout d'une bande, loin du front, fait éliminer sa nation une partie sur deux).
+NAT_SEED_FROM = 110   # recherche faite une fois (graines 77 à 109 refusées) : on repart de la bonne pour aller vite
+for nat_seed in range(NAT_SEED_FROM, 400):
+    nat_labels, _ = geo_partition(gl, 5, nat_seed, iters=10)
+    nat_labels = connected_fix(nat_labels, gl, 5)
+    deg = nation_graph(nat_labels)
+    print(f'découpage en nations, graine {nat_seed} : voisines {deg}', file=sys.stderr)
+    if not (max(deg) <= 3 and min(deg) >= 1):
+        continue
+    built = build_provinces(nat_labels)
+    if built:
+        prov, who = built
+        break
 
+# Pleine résolution : chaque pixel de terre prend l'étiquette du point de grille le plus proche.
+full = np.repeat(np.repeat(prov, G, 0), G, 1)[:H, :W]
+holes = land & (full < 0)
+if holes.any():
+    _, (iy, ix) = distance_transform_edt(full < 0, return_indices=True)
+    full[holes] = full[iy[holes], ix[holes]]
+full[~land] = -1
+# Lissage des frontières (vote majoritaire), qui garde la côte.
+for _ in range(2):
+    votes = np.stack([cv2.blur((full == i).astype(np.float32), (7, 7)) for i in range(20)])
+    full = np.where(land, votes.argmax(0), -1)
+# Un seul tenant (encore une fois, après lissage).
+full_fixed = connected_fix(np.where(land, full, -1).copy(), land, 20)
+full = np.where(land, full_fixed, -1)
 
-def arc(fn, a_deg, b_deg, steps):
-    th = np.radians(np.linspace(a_deg, b_deg, steps))
-    return list(zip(*xy(fn(th), th)))
-
-
-provinces = []
-by_nation = {}
-for k, (nid, phi, biome, names) in enumerate(NATIONS):
-    A, B, C, D = phi - HALF, phi - SPLIT, phi + SPLIT, phi + HALF
-    seed_A = (k * 97 + 11)            # frontière avec la nation précédente (partagée : même graine de part et d'autre)
-    seed_D = (((k + 1) % 5) * 97 + 11)
-    # Arêtes radiales : à A et D (frontières entre nations), de massif → anneau → côte ; à B et C (internes), anneau → côte.
-    def rad(alpha, lo_fn, hi_fn, seed):
-        return radial_edge(alpha, lo_fn, hi_fn, seed=seed)
-    A_in = rad(A, massif_r, ring_r, seed_A)
-    A_out = rad(A, ring_r, coast_r, seed_A + 1)
-    D_in = rad(D, massif_r, ring_r, seed_D)
-    D_out = rad(D, ring_r, coast_r, seed_D + 1)
-    B_out = rad(B, ring_r, coast_r, k * 97 + 50)
-    C_out = rad(C, ring_r, coast_r, k * 97 + 60)
-    ring_AB, ring_BC, ring_CD = arc(ring_r, A, B, 30), arc(ring_r, B, C, 30), arc(ring_r, C, D, 30)
-    coast_AB, coast_BC, coast_CD = arc(coast_r, A, B, 60), arc(coast_r, B, C, 60), arc(coast_r, C, D, 60)
-    massif_AD = arc(massif_r, A, D, 50)
-    rev = lambda pts: list(reversed(pts))
-    inner = massif_AD + D_in[1:] + rev(ring_AB + ring_BC[1:] + ring_CD[1:])[1:] + rev(A_in)[1:-1]
-    left = ring_AB + B_out[1:] + rev(coast_AB)[1:] + rev(A_out)[1:-1]
-    cap = ring_BC + C_out[1:] + rev(coast_BC)[1:] + rev(B_out)[1:-1]
-    right = ring_CD + D_out[1:] + rev(coast_CD)[1:] + rev(C_out)[1:-1]
-    # Repères (villes) : positions NOMINALES, identiques à une rotation près pour chaque nation (durées de marche égales).
-    def anchor(r, ang):
-        x, y = xy(r, math.radians(ang))
-        return [int(round(float(x))), int(round(float(y)))]
-    centers = {'C': anchor(0.79 * R, phi), 'L': anchor(0.77 * R, phi - 24), 'R': anchor(0.77 * R, phi + 24), 'I': anchor(0.37 * R, phi)}
-    by_nation[nid] = {'k': k, 'biome': biome, 'names': names, 'polys': {'C': cap, 'L': left, 'R': right, 'I': inner}, 'centers': centers}
-
-# Identifiants et voisinages
-ids = {}
-n = 1
-for nid in ID_ORDER:
-    for part in ['C', 'L', 'R', 'I']:
-        ids[(nid, part)] = f'c{n:02d}'
-        n += 1
-ring_ids = [x[0] for x in NATIONS]
-neighbors = {v: set() for v in ids.values()}
-
-
-def link(a, b):
-    neighbors[a].add(b)
-    neighbors[b].add(a)
-
-
-for k, nid in enumerate(ring_ids):
-    nxt = ring_ids[(k + 1) % 5]
-    I, L, Cc, Rr = (ids[(nid, p)] for p in 'ILCR')
-    for x in (L, Cc, Rr):
-        link(I, x)
-    link(L, Cc)
-    link(Cc, Rr)
-    link(I, ids[(nxt, 'I')])        # intérieurs voisins (au pied du massif)
-    link(Rr, ids[(nxt, 'L')])       # flancs voisins
-
-BIOME_BY_PART = {'I': None}
+# --- 4. Voisinages, polygones, repères --------------------------------------------------------------------------------
+ids = [f'c{i + 1:02d}' for i in range(20)]
+contact = np.zeros((20, 20), int)
+for a, b in ((full[:, :-1], full[:, 1:]), (full[:-1, :], full[1:, :])):
+    mm = (a >= 0) & (b >= 0) & (a != b)
+    np.add.at(contact, (a[mm], b[mm]), 1)
+contact = contact + contact.T
+MIN_CONTACT = 30   # pixels de frontière commune (un simple coin ne fait pas un passage)
+neighbors = {ids[i]: sorted(ids[j] for j in range(20) if contact[i, j] >= MIN_CONTACT) for i in range(20)}
+dist_in = {}
 out_provinces = []
-for nid in ID_ORDER:
-    d = by_nation[nid]
-    for part, name in zip(['C', 'L', 'R', 'I'], [d['names'][0], d['names'][1], d['names'][2], d['names'][3]]):
-        pid = ids[(nid, part)]
-        poly = [[int(round(x)), int(round(y))] for x, y in d['polys'][part]]
-        # dédoublonnage des points consécutifs identiques après arrondi
-        clean = [poly[0]]
-        for p in poly[1:]:
-            if p != clean[-1]:
-                clean.append(p)
-        if clean[0] == clean[-1]:
-            clean.pop()
-        out_provinces.append({'id': pid, 'name': name, 'nation': nid, 'biome': d['biome'] if part != 'I' else ('mountain' if nid in ('oroel', 'noireflamme', 'roc-epine') else d['biome']),
-                              'part': part, 'center': d['centers'][part], 'landNeighbors': sorted(neighbors[pid]), 'polygon': clean})
+sea_full = ~land
+coast_full = cv2.dilate(sea_full.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & land
+for i in range(20):
+    nid = ID_ORDER[i // 4]
+    m = (full == i).astype(np.uint8)
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    c = max(cs, key=cv2.contourArea)
+    poly = cv2.approxPolyDP(c, 1.6, True)[:, 0, :].tolist()
+    dt = distance_transform_edt(m)
+    cyx = np.unravel_index(np.argmax(dt), dt.shape)
+    out_provinces.append({'id': ids[i], 'name': NATION_META[nid][5][i % 4], 'nation': nid, 'biome': NATION_META[nid][4],
+                          'center': [int(cyx[1]), int(cyx[0])], 'landNeighbors': neighbors[ids[i]], 'polygon': poly,
+                          'coastPixels': int((coast_full & (full == i)).sum()), 'area': int(m.sum())})
 
 
 def inside(pt, poly):
@@ -193,27 +321,40 @@ def inside(pt, poly):
 
 for p in out_provinces:
     assert inside(p['center'], p['polygon']), p['id']
+    for q in p['landNeighbors']:
+        assert p['id'] in neighbors[q]
 
-capitals = {nid: ids[(nid, 'C')] for nid in ID_ORDER}
+# Durées de marche : 20 jours × distance ÷ référence, bornées à 15-30 ; référence choisie pour une moyenne de 20 jours.
+pairs = [(a['center'], b['center']) for a in out_provinces for b in out_provinces if b['id'] in a['landNeighbors'] and a['id'] < b['id']]
+dists = np.array([math.dist(a, b) for a, b in pairs])
+ref = min(range(150, 400), key=lambda r: abs(np.clip(20 * dists / r, 15, 30).mean() - 20))
+nation_of = {p['id']: p['nation'] for p in out_provinces}
+nat_nb = {nid: sorted({nation_of[q] for p in out_provinces if p['nation'] == nid for q in p['landNeighbors'] if nation_of[q] != nid}) for nid in ID_ORDER}
+for nid in ID_ORDER:
+    own = [p for p in out_provinces if p['nation'] == nid]
+    print(f"{nid:12s} voisines {nat_nb[nid]} · aire {sum(p['area'] for p in own)} · côte de la capitale {own[0]['coastPixels']} · "
+          f"frontières {sum(1 for p in own for q in p['landNeighbors'] if nation_of[q] != nid)}", file=sys.stderr)
+print(f'référence des marches {ref} · moyenne {np.clip(20 * dists / ref, 15, 30).mean():.1f} j · {len(pairs)} frontières', file=sys.stderr)
+
+capitals = {nid: ids[ID_ORDER.index(nid) * 4] for nid in ID_ORDER}
 data = {
     'source': 'assets/carte-arken-v18-continent.jpg', 'imageSize': [W, H],
-    'center': [CX, CY], 'massif': {'name': 'Monts du Cœur', 'radius': round(R0)},
+    'landDistanceReference': ref,
+    'decor': DECOR,
     'nations': [{'id': nid, 'name': NATION_META[nid][0], 'short': NATION_META[nid][1], 'color': NATION_META[nid][2], 'crest': NATION_META[nid][3]} for nid in ID_ORDER],
     'capitals': capitals,
-    'regions': [{'id': f'terres-{nid}', 'nation': nid, 'provinces': [ids[(nid, p)] for p in 'CLRI']} for nid in ID_ORDER],
-    'ring': ring_ids,
-    'provinces': [{k: v for k, v in p.items() if k != 'part'} for p in out_provinces],
+    'regions': [{'id': f'terres-{nid}', 'nation': nid, 'provinces': ids[ID_ORDER.index(nid) * 4:ID_ORDER.index(nid) * 4 + 4]} for nid in ID_ORDER],
+    'provinces': [{k: v for k, v in p.items() if k not in ('area',)} for p in out_provinces],
 }
 with open('tools/carte/arken-v18-continent-carte.json', 'w', encoding='utf-8') as f:
     json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
 with open('src/map/arken-v18-continent-data.js', 'w', encoding='utf-8') as f:
-    f.write('// FICHIER GÉNÉRÉ par tools/carte/continent-v18.py (V18 : le super-continent). Ne pas modifier à la main :\n')
-    f.write('// modifier le script puis le relancer (python3 tools/carte/continent-v18.py).\n')
+    f.write('// FICHIER GÉNÉRÉ par tools/carte/continent-v18.py (V18.1 : le super-continent, fusion des « Terres inconnues »).\n')
+    f.write('// Ne pas modifier à la main : modifier le script puis le relancer (python3 tools/carte/continent-v18.py).\n')
     f.write('// Coordonnées dans le repère de assets/carte-arken-v18-continent.jpg (1826 × 1900, même cadre que la carte des îles).\n')
     f.write('export const ARKEN_V18_CONTINENT_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
 
-# ---------------------------------------------------------------------------------------------------------------------
-# Image : même famille de rendu que les continents décoratifs (V17.13), teintes des biomes des îles.
+# --- 5. Image : même famille de rendu que les continents décoratifs (V17.13), teintes des biomes des îles ---------------
 yy, xx = np.mgrid[0:H, 0:W].astype(float)
 
 
@@ -235,33 +376,13 @@ def mix(a, color, k):
     return a * (1 - k[..., None]) + np.array(color, float)[None, None, :] * k[..., None]
 
 
-# Masques : provinces (par nation) et massif.
-nation_masks = {}
-for nid in ID_ORDER:
-    im = Image.new('L', (W, H), 0)
-    dr = ImageDraw.Draw(im)
-    for p in out_provinces:
-        if p['nation'] == nid:
-            dr.polygon([tuple(pt) for pt in p['polygon']], fill=255)
-    nation_masks[nid] = np.asarray(im, float) / 255
-mim = Image.new('L', (W, H), 0)
-ImageDraw.Draw(mim).polygon([tuple(map(float, pt)) for pt in arc(massif_r, 0, 360, 240)], fill=255)
-massif = np.asarray(mim, float) / 255
-land = (sum(nation_masks.values()) + massif) > 0.5
-# Les polygones laissent parfois un pixel entre deux provinces : on bouche.
-from scipy.ndimage import binary_closing
-land = binary_closing(land, iterations=2)
-
-# Altitude
+nation_masks = {nid: np.isin(full, range(ID_ORDER.index(nid) * 4, ID_ORDER.index(nid) * 4 + 4)).astype(float) for nid in ID_ORDER}
 inland = 1 - np.exp(-distance_transform_edt(land) / 60)
-rr = np.hypot(xx - CX, yy - CY)
-peak = np.clip(1 - rr / (R0 * 1.9), 0, 1) ** 1.2
 ridge = gaussian_filter(np.clip((1 - np.abs(fbm(6, 5)) / 1.4 - .5) / .5, 0, 1) ** 1.7, 2.5)
 hills = fbm(6, 14) * .5 + .5
 fine = fbm(3, 120)
-alt = np.where(land, np.clip(inland * (.16 + .2 * hills + .3 * ridge * inland) + fine * .015 + peak * (.55 + .45 * ridge), 0, 1), 0)
+alt = np.where(land, np.clip(inland * (.17 + .22 * hills + .45 * ridge * inland) + fine * .015, 0, 1), 0)
 
-# Mer : bleu des bords, plus clair au milieu, haut-fond clair le long des côtes (comme la carte des îles).
 SEA_EDGE = np.array([17, 68, 100], float)
 SEA_MID = np.array([36, 104, 136], float)
 fx = np.minimum(xx, W - 1 - xx) / (W / 2)
@@ -273,42 +394,35 @@ dist = distance_transform_edt(~land)
 img = mix(img, (55, 140, 160), .55 * np.exp(-dist / 26))
 img = mix(img, (190, 220, 212), .45 * np.exp(-dist / 4))
 
-# Terre : rampe d'altitude, puis teinte du biome de chaque nation (fondue d'une nation à l'autre).
 ramp = [(0.00, (205, 188, 136)), (0.04, (170, 168, 108)), (0.10, (122, 150, 76)), (0.26, (98, 136, 64)),
         (0.40, (116, 126, 74)), (0.52, (146, 130, 92)), (0.66, (128, 118, 106)), (0.80, (170, 168, 164)), (0.90, (232, 236, 238)), (1.00, (248, 250, 252))]
 stops = np.array([s for s, _ in ramp])
 cols = np.array([c for _, c in ramp], float)
 t = np.clip(alt + fine * .02, 0, 1)
 col = np.stack([np.interp(t, stops, cols[:, k]) for k in range(3)], -1)
-lowland = np.clip(1 - np.abs(alt - .25) * 3.0, 0, 1) * (1 - peak)
+lowland = np.clip(1 - np.abs(alt - .25) * 3.0, 0, 1)
 blend = {nid: gaussian_filter(m, 18) for nid, m in nation_masks.items()}
 moist = fbm(5, 6)
 patch = np.clip(fbm(5, 30) * .5 + .5, 0, 1)
-# forêt (Valmorne) : vert profond, bosquets
 fo = blend['valmorne'] * lowland
 col = mix(col, (52, 98, 44), .7 * fo * np.clip(.55 + .6 * patch, 0, 1))
 col = mix(col, (36, 72, 34), .35 * fo * np.clip(fbm(3, 90) + .3, 0, 1))
-# neige (Oroël) : plaines blanches, rochers bleutés
-sn = blend['oroel'] * (1 - peak * .3)
+sn = blend['oroel']
 col = mix(col, (226, 233, 238), .7 * sn)
 col = mix(col, (170, 184, 198), .45 * sn * np.clip(ridge * 1.8 + patch * .4 - .2, 0, 1))
 col = mix(col, (96, 122, 104), .18 * sn * np.clip(-moist, 0, 1))
-# volcanique (Noireflamme) : gris sombre et rouille, quelques vallées vertes
-vo = blend['noireflamme'] * (1 - peak * .4)
+vo = blend['noireflamme']
 col = mix(col, (118, 114, 110), .8 * vo * np.clip(.55 + patch, 0, 1))
 col = mix(col, (122, 76, 58), .25 * vo * np.clip(moist, 0, 1))
 col = mix(col, (86, 128, 62), .35 * vo * np.clip(-moist - .2, 0, 1))
-# plaines (Solmara) : vert clair et blé
 pl = blend['aurel'] * lowland
 col = mix(col, (136, 164, 78), .55 * pl)
 col = mix(col, (196, 182, 108), .35 * pl * np.clip(patch - .3, 0, 1) * 1.6)
-# désert (Roc-Épine) : ocre et sable
-dr_ = blend['roc-epine'] * (1 - peak * .5)
+dr_ = blend['roc-epine']
 col = mix(col, (204, 160, 96), .7 * dr_)
 col = mix(col, (166, 112, 62), .35 * dr_ * np.clip(ridge * 1.6, 0, 1))
-# massif central : roche et neige
-col = mix(col, (138, 128, 118), .6 * np.clip(peak * 1.8, 0, 1))
-col = mix(col, (242, 245, 248), .85 * np.clip((peak * (.6 + .6 * ridge) - .35) * 2.5, 0, 1))
+# Sommets enneigés (chaînes de montagnes du relief, décor ; aucune n'est infranchissable).
+col = mix(col, (242, 245, 248), .55 * np.clip((alt - .72) * 4, 0, 1))
 relief = gaussian_filter(alt, 1.6) * 300
 gy, gx = np.gradient(relief)
 col *= np.clip(1 + (-gx - gy) * .22, .78, 1.18)[..., None]
@@ -316,7 +430,6 @@ col += rng.normal(0, 2.5, col.shape)
 coast = gaussian_filter(land.astype(float), .8)
 img = img * (1 - coast[..., None]) + col * coast[..., None]
 
-# Frontières des provinces : traits clairs fins (comme la carte des îles), un peu plus marqués entre nations.
 base = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).convert('RGBA')
 over = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 od = ImageDraw.Draw(over)
@@ -325,10 +438,8 @@ for p in out_provinces:
     od.line(pts, fill=(246, 242, 228, 120), width=2, joint='curve')
 base = Image.alpha_composite(base, over).convert('RGB')
 arr = np.asarray(base, float)
-# On efface les traits en mer (côtes : le liseré clair suffit)
 sea_px = ~binary_closing(land, iterations=1)
 arr[sea_px] = img[sea_px]
-# Bords : fondu exact vers le bleu des bords.
 fade = np.clip(np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy)) / 50, 0, 1)[..., None]
 arr = SEA_EDGE[None, None, :] * (1 - fade) + arr * fade
 Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save('assets/carte-arken-v18-continent.jpg', quality=84, optimize=True, progressive=True)

@@ -122,7 +122,8 @@ test('bonus : un par nation, modeste, écrit à partir de la vraie valeur', () =
     assert.equal(entries.length, 1, id); assert.ok(entries[0][1] > 0 && entries[0][1] <= 15, `${id} : modeste`);
     const info = nationBonusInfo(id); assert.ok(info.title.length > 3); assert.ok(info.text.includes(`${entries[0][1]} %`), id);
   }
-  assert.match(flatSource('src/presentation/ui/game-flow.js'), /data-nation-bonus>\$\{bonus\.title\} : \$\{bonus\.text\}/);
+  // V18.1 : le menu passe par nationChoiceText (bonus de nation, puis bonus de position de la carte).
+  assert.match(flatSource('src/presentation/ui/game-flow.js'), /data-nation-bonus>\$\{nationChoiceText\(n\.id,mapId\)\}/);
 });
 test('bonus : il sert aussi aux IA, pas dans le tutoriel', () => {
   const s = game();

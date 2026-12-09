@@ -21,8 +21,8 @@ export const INTRO_STORY = Object.freeze({
  */
 export function introParagraphs(landOnly = false) {
   if (!landOnly) return INTRO_STORY.paragraphs;
-  return Object.freeze(['Les cinq couronnes d’Arken se partagent un même continent, autour des Monts du Cœur. Vous portez l’une d’elles.',
-    'Ici, ni port ni navire : toute guerre se fait par la terre. Chaque nation a deux voisines.', ...INTRO_STORY.paragraphs.slice(1)]);
+  return Object.freeze(['Les cinq couronnes d’Arken se partagent un même grand continent. Vous portez l’une d’elles.',
+    'Ici, ni port ni navire : toute guerre se fait par la terre. Selon sa place, une nation a une, deux ou trois voisines.', ...INTRO_STORY.paragraphs.slice(1)]);
 }
 
 /**
