@@ -760,7 +760,8 @@ body.rt-on .live-line{font-size:.74rem;line-height:1.22;-webkit-line-clamp:2}
 .rt-alert.rt-note,.rt-alert.rt-grace{border-radius:9px;border-width:1px;border-left-width:4px;box-shadow:0 2px 8px #0009}
 .rt-note .rt-alert-main,.rt-grace .rt-alert-main{min-height:30px;padding:3px 7px;gap:6px;font-size:.74rem;line-height:1.2}
 .rt-note .rt-alert-main i,.rt-grace .rt-alert-main i{font-size:.9rem}
-.rt-note .rt-alert-main span,.rt-grace .rt-alert-main span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt-note .rt-alert-main span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Compte à rebours d'une rupture (V17.19) : reste sur 2 lignes (il dit quoi toucher, et il est rare). */
 .rt-note .rt-alert-x{min-width:32px;font-size:1.05rem}
 .rt-grace .rt-grace-sec{min-width:38px;font-size:.85rem}
 /* Message complet d'une notification : petite fenêtre, le temps continue. */

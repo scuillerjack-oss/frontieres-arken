@@ -188,7 +188,7 @@ test('V18.2 : messages en temps réel — notifications compactes (une ligne, 3 
   assert.match(ui, /function openNote\(a\)/); assert.match(ui, /data-alert[\s\S]*openNote\(a\)/, 'un appui ouvre le message complet');
   assert.match(ui, /class="rt-alert rt-note/);
   const pay = read('paysage.css'), v5 = read('v5.css');
-  assert.match(v5, /\.rt-note \.rt-alert-main span,\.rt-grace \.rt-alert-main span\{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/, 'une ligne, début du message coupé');
+  assert.match(v5, /\.rt-note \.rt-alert-main span\{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/, 'une ligne, début du message coupé');
   assert.match(pay, /body\.rt-on \.live-line\{-webkit-line-clamp:1;white-space:nowrap/, 'bandeau du haut sur une ligne en paysage');
   assert.match(pay, /\.rt-alerts\{top:calc\(max\(6px,var\(--st\)\) \+ 40px\);left:auto;right:calc\(var\(--side\) \+ 8px\);width:min\(330px/, 'coin en haut à droite');
   assert.match(v5, /#seaContactDialog\{width:min\(480px,94vw\)\}/, 'fenêtre de choix compacte');
