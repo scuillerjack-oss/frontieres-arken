@@ -26,7 +26,7 @@ export const TUTO_SEED = 'tutoriel-v17-9';
 // V17.17 : obligatoire au premier lancement, mis à jour (un port par nation relié à toutes, itinéraire, issue probable,
 // attaque commune et point de rassemblement ⚑, « Attention, troupes détectées », vitesse, capitales à l'intérieur des terres).
 // Règle (Jack, 30/11/2026) : CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR — et monte TUTO_VERSION.
-export const TUTO_VERSION = 195; // V18.1 : étape « Deux cartes » (deux ou trois voisines, bonus de position). V18 : étape « Deux cartes » (super-continent), après la fusion de la V17.20. V17.20 : parties de 20 ans (≈ 2 h), victoire en alliance ; V17.19 : étape « Rompre une alliance », niveaux
+export const TUTO_VERSION = 196; // V18.2 : étape « Alertes et journal » (notifications compactes, combat en chemin). V18.1 : étape « Deux cartes » (deux ou trois voisines, bonus de position). V18 : étape « Deux cartes » (super-continent), après la fusion de la V17.20. V17.20 : parties de 20 ans (≈ 2 h), victoire en alliance ; V17.19 : étape « Rompre une alliance », niveaux
 export const TUTO_NATION = 'valmorne';
 /** Seule nation dirigée par l'IA : le futur allié (il répond vraiment à la proposition, à sa prochaine décision). */
 export const TUTO_ALLY = 'roc-epine';
@@ -236,7 +236,7 @@ export const TUTORIAL_STEPS = Object.freeze([
       : { text: 'La défense a tenu : vos survivants rentrent par la route. Le Journal garde le récit de chaque assaut.' },
     text: '' },
   { id: 'journal', theme: 'bataille', title: 'Alertes et journal', on: 'journal-closed', targets: ['#journalDialog .primary', '#journalBtn'],
-    text: 'Les bandeaux en haut annoncent ce qui arrive (attaque, prise, proposition) : le temps ne s’arrête pas pour eux. Le Journal garde tout.',
+    text: 'De petites notifications en haut à droite annoncent ce qui arrive (attaque, prise, combat en chemin, proposition) sans arrêter le temps ; touchez-en une pour lire le message entier. Le Journal garde tout.',
     goal: 'Touchez « Journal », lisez, puis « Retour à la carte ».' },
   { id: 'famine', theme: 'vivres', title: 'La famine', on: 'ok', next: 'Suivant ›', targets: ['#foodStat'],
     text: `Vivres à 0 : famine. Vos troupes font ${100 - Math.round(R.food.famineFireFactor * 100)} % de dégâts en moins et ${R.food.famineDesertPct} % de l’armée déserte chaque jour. Un bandeau prévient ${R.food.alertDays} jours avant.` },

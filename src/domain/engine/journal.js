@@ -96,7 +96,9 @@ export function journalEntry(event, map, playerNationId = null) {
         : `Capitale prise : ${nationName(map,event.attacker)} s’empare de ${where} et pille ${safeNum(event.amount)} or du trésor ${deName(nationName(map,event.defender))} (${Math.round((event.rate ?? RULES.capitalPlunderRate)*100)} %).` };
     case 'elimination': return { priority:4, type:'ÉLIMINATION', category: event.nationId===playerNationId?'lost':'foreign-conflict', public:true, text:`${nationName(map,event.nationId)} n’a plus aucune province : la nation est éliminée.` };
     case 'field-battle': return { priority:3, type: involved && playerNationId !== null ? 'COMBAT' : 'AFFRONTEMENT', category: involved && playerNationId !== null ? 'combat' : 'foreign-conflict', public:true,
-      text:`Affrontement en rase campagne entre ${nationName(map,event.attacker)} et ${nationName(map,event.defender)}, entre ${provinceDef(map,event.fromId)?.name || '?'} et ${where} : les deux armées se sont croisées.${lossDetails()}` };
+      // V18.2 : combat automatique quand deux armées ennemies se croisent (même route, rattrapage, routes qui se coupent).
+      text: !event.crossing ? `Affrontement en rase campagne entre ${nationName(map,event.attacker)} et ${nationName(map,event.defender)}, entre ${provinceDef(map,event.fromId)?.name || '?'} et ${where} : les deux armées se sont croisées.${lossDetails()}`
+        : `⚔ Combat en chemin entre ${nationName(map,event.attacker)} et ${nationName(map,event.defender)}, entre ${provinceDef(map,event.fromId)?.name || '?'} et ${where} : ${event.crossing === 'chase' ? 'une armée a rattrapé l’autre sur la même route' : event.crossing === 'cross' && event.otherFromId ? `les deux armées se sont croisées (l’autre allait de ${provinceDef(map,event.otherFromId)?.name || '?'} à ${provinceDef(map,event.otherToId)?.name || '?'})` : 'les deux armées se sont croisées'}, combat automatique en rase campagne.${lossDetails()}` };
     case 'interception': {
       const mine = involved && playerNationId !== null;
       const route = `${provinceDef(map,event.fromId)?.name || '?'} → ${provinceDef(map,event.toId)?.name || '?'}`;

@@ -1,0 +1,81 @@
+// V18.2 — Joueur simulé « fonceur » : la stratégie de Jack sur sa bêta du 11/12/2026 (« gagné en Normal en un peu plus de
+// 2 ans sans construire un seul bâtiment »). Il ne construit RIEN ; tout son or part en infanterie ; il masse ses troupes sur
+// une seule province de front et fonce vers la capitale ennemie la plus proche, une province après l'autre, dès que sa masse
+// bat la garnison qu'il voit. Il passe par les mêmes ordres que le vrai joueur (aucune triche, aucune vision en plus).
+// Diplomatie : il accepte les alliances des nations qu'il ne vise pas (protection gratuite), refuse les trêves de sa cible
+// et accepte celles des autres. Variante « fonceur » (défaut, comme un humain) : tous les 30 jours, il propose aussi son
+// alliance aux nations qu'il ne vise pas et une trêve à celles qui l'attaquent ; « fonceur-pur » : jamais.
+import { RULES } from '../../src/domain/constants.js';
+import { aiAttackSlice } from '../../src/domain/engine/ai.js';
+
+const LAND = ['infantry', 'cavalry', 'armor', 'artillery'];
+const atWar = (s, a, b) => (s.diplomacy.wars || []).some(w => w.active !== false && w.participants.includes(a) && w.participants.includes(b));
+const allied = (s, a, b) => (s.diplomacy.treaties || []).some(t => t.active !== false && t.type === 'alliance' && t.parties.includes(a) && t.parties.includes(b));
+const count = units => LAND.reduce((n, k) => n + (units?.[k] || 0), 0);
+
+/** Distances (en provinces) depuis `fromIds` par la terre, en ne traversant que des provinces qui ne sont pas à moi. */
+function hops(map, s, me, fromIds) {
+  const d = new Map(fromIds.map(id => [id, 0])), q = [...fromIds];
+  while (q.length) {
+    const id = q.shift(), def = map.provinces.find(p => p.id === id);
+    for (const n of def?.landConnections || []) if (s.provinces[n] && !d.has(n) && s.provinces[n].ownerId !== me) { d.set(n, d.get(id) + 1); q.push(n); }
+  }
+  return d;
+}
+
+/** Une décision du fonceur (appelée tous les quelques jours par la batterie). */
+export function fonceur(s, map, E, { diplomate = true } = {}) {
+  const me = s.playerNationId, mine = map.provinces.filter(p => s.provinces[p.id]?.ownerId === me);
+  if (!mine.length) return;
+  const others = Object.keys(s.nations).filter(id => id !== me && !s.nations[id].eliminated);
+  // Cible : la capitale ennemie (non alliée) la plus proche par la terre ; déjà en guerre d'abord.
+  const border = mine.filter(p => (p.landConnections || []).some(n => s.provinces[n] && s.provinces[n].ownerId !== me));
+  const dist = hops(map, s, me, border.map(p => p.id));
+  const capitals = others.filter(id => !allied(s, me, id)).map(id => ({ id, cap: s.nations[id].capitalId })).filter(x => s.provinces[x.cap]?.ownerId === x.id && dist.has(x.cap));
+  capitals.sort((a, b) => Number(atWar(s, me, b.id)) - Number(atWar(s, me, a.id)) || dist.get(a.cap) - dist.get(b.cap) || a.id.localeCompare(b.id));
+  const prey = capitals[0]?.id || others.find(id => !allied(s, me, id) && mine.some(p => (p.landConnections || []).some(n => s.provinces[n]?.ownerId === id)));
+  for (const p of E.proposalsToAnswer(s, me)) E.respondToProposal(s, { nationId: me, from: p.from, accept: p.from !== prey });
+  if (!prey) return;
+  // Province ennemie à prendre : voisine de mes terres, sur le plus court chemin vers la capitale visée.
+  const capId = s.nations[prey].capitalId, toCap = s.provinces[capId]?.ownerId === prey ? hops(map, s, me, [capId]) : null;
+  const options = [];
+  for (const p of mine) for (const n of p.landConnections || []) {
+    const o = s.provinces[n]?.ownerId;
+    if (o === me || !o || allied(s, me, o) || (o !== prey && !atWar(s, me, o))) continue;
+    options.push({ from: p.id, to: n, score: (o === prey ? 0 : 50) + (toCap?.get(n) ?? 20) });
+  }
+  options.sort((a, b) => a.score - b.score || a.to.localeCompare(b.to) || a.from.localeCompare(b.from));
+  const front = options[0];
+  if (!front) return;
+  // Tout l'or en infanterie, sur la province de front (jamais de bâtiment).
+  const gold = Math.max(0, Math.floor(E.spendableTreasury(s, me)));
+  const lots = Math.floor(gold / RULES.units.infantry.cost);
+  if (lots > 0) E.queueRecruitment(s, { nationId: me, provinceId: front.from, type: 'infantry', lots });
+  // Attaque en masse : si la masse du front bat la garnison vue (marge 1,2), elle part presque entière.
+  const launched = new Set();
+  const slice = aiAttackSlice(s, map, me, front.from, front.to, 1.2, 'land');
+  if (slice) {
+    const av = E.availableForces(s, front.from, me), units = Object.fromEntries(LAND.map(k => [k, Math.floor((av[k] || 0) * .9)]));
+    if (count(units) && E.queueMoveOrder(s, map, { nationId: me, fromId: front.from, toId: front.to, units }).ok) launched.add(front.from);
+  }
+  // Opportuniste (un humain regarde toute la carte) : toute province ennemie voisine que l'on peut prendre (capitale d'abord).
+  for (const o of options.slice(1).sort((a, b) => Number(s.nations[s.provinces[b.to].ownerId]?.capitalId === b.to) - Number(s.nations[s.provinces[a.to].ownerId]?.capitalId === a.to))) {
+    if (launched.has(o.from)) continue;
+    const sl = aiAttackSlice(s, map, me, o.from, o.to, 1.2, 'land');
+    if (sl && E.queueMoveOrder(s, map, { nationId: me, fromId: o.from, toId: o.to, units: sl }).ok) launched.add(o.from);
+  }
+  // Diplomatie d'un humain : alliance proposée aux voisines qu'il ne vise pas, trêve proposée à ceux qui l'attaquent.
+  if (diplomate && s.day % 30 === 0) for (const id of others) {
+    if (id === prey || allied(s, me, id)) continue;
+    E.queueDiplomaticOrder(s, { nationId: me, target: id, action: atWar(s, me, id) ? 'ceasefire' : 'alliance' });
+  }
+  // Le reste rejoint le front : provinces de l'intérieur (90 %), autres frontières (60 %, le reste garde la porte).
+  for (const p of mine) {
+    if (p.id === front.from || launched.has(p.id)) continue;
+    if ((s.marches || []).some(m => m.nationId === me && m.fromId === p.id && m.startDay === s.day)) continue;
+    const av = E.availableForces(s, p.id, me), exposed = (p.landConnections || []).some(n => s.provinces[n] && s.provinces[n].ownerId !== me && !allied(s, me, s.provinces[n].ownerId));
+    const share = exposed ? .6 : .9, units = Object.fromEntries(LAND.map(k => [k, Math.floor((av[k] || 0) * share)]));
+    if (count(units) < 20) continue;
+    E.queueRouteOrder(s, map, { nationId: me, fromId: p.id, toId: front.from, units });
+  }
+}

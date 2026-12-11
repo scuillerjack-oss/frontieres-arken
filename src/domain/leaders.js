@@ -321,10 +321,32 @@ function againstThreat(state, target, from) {
   if (Object.values(victims).some(v => v.size >= R.heros.warVictims)) return true;
   return aliveNations(state).some(id => id !== from && id !== target && Object.values(state.provinces || {}).filter(p => p.ownerId === id).length >= R.batisseur.dangerProvinces);
 }
+/** V18.2 : partie sur le super-continent (seule carte sans mer : engine/orders.js LAND_ONLY_MAP_IDS). */
+const CONTINENT_IDS = ['arken-v18-continent'];
+const LEVELS = ['facile', 'normal', 'difficile'];
+export const continentTuning = state => {
+  if (state?.mode !== 'realtime' || !CONTINENT_IDS.includes(state.mapId) || state.tutorialMode) return null;
+  const C = RULES.realtime?.ai?.personality?.continent, lvl = LEVELS.includes(state.difficulty) ? state.difficulty : 'normal';
+  return C ? { maxAllies: C.humanMaxAllies[lvl], noCrowning: C.noCrowning[lvl], crownBreak: C.crownBreak[lvl], crownWarRatio: C.crownWarRatio } : null;
+};
+/**
+ * V18.2 (super-continent) : raison pour laquelle l'IA `aiId` refuse une alliance avec le joueur humain `humanId` (ou ne la lui
+ * propose pas), sinon null : il a déjà `maxAllies` alliés IA, ou cette alliance le laisserait allié de tous les survivants
+ * (la victoire en alliance lui serait offerte sans combattre). Ailleurs (îles, entre IA) : null.
+ */
+export function humanAllianceRefusal(state, aiId, humanId) {
+  const c = continentTuning(state);
+  if (!c || state.controllers?.[humanId] !== 'human' || state.controllers?.[aiId] !== 'ai') return null;
+  const others = aliveNations(state).filter(id => id !== humanId && id !== aiId);
+  if (others.filter(id => allied(state, humanId, id)).length >= c.maxAllies) return 'max-allies';
+  if (c.noCrowning && others.every(id => allied(state, humanId, id))) return 'crowning';
+  return null;
+}
 /** Une IA accepte-t-elle l'alliance proposée par `from` ? (le Traître accepte tout). */
 export function acceptsAlliance(state, target, from) {
   const arch = archetypeOf(state, target);
   if (!arch || state.controllers?.[target] !== 'ai') return true;
+  if (humanAllianceRefusal(state, target, from)) return false; // V18.2 : super-continent
   // V17.19 (temps réel ; Jack : le Traître « multiplie les fausses alliances ») : un Traître démasqué n'inspire la méfiance que
   // `distrustPeriods` périodes après sa dernière trahison (1 an) ; ensuite on l'oublie, et il peut de nouveau séduire.
   const distrust = RULES.realtime?.ai?.personality?.traitre?.distrustPeriods;

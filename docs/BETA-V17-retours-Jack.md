@@ -238,3 +238,15 @@ directe (arrivées à des moments différents, affichées). → **fait** (voir 8
 - « Une deuxième carte pour que le joueur ne se lasse pas » → **fait** : au menu, « Les îles » ou « Super-continent » (un seul
   continent, sans port ni navire, toute la guerre par la terre, chaque nation a deux voisines). Mêmes règles de victoire, y
   compris la victoire en alliance de la V17.20 (vérifiée sur le continent). Détails : `docs/V18-cahier-des-charges.md`.
+
+### 11/12/2026 — bêta du super-continent (traité en V18.2)
+1. « Des troupes ennemies se sont croisées en marche, aucun combat. » → **corrigé** : seules deux armées sur la même frontière
+   en sens opposés se rencontraient ; désormais toute paire d'armées ennemies dont les icônes se croisent (rattrapage, routes
+   qui se coupent ou se rejoignent, envahisseur contre renfort) se bat aussitôt ; ⚔ sur la carte, notification, Journal.
+2. « Gagné en Normal en un peu plus de 2 ans sans construire un seul bâtiment. » → **corrigé** (super-continent, Normal et
+   Difficile) : la victoire venait des alliances (3 IA alliées, une nation tombe → victoire en alliance). Une IA refuse d'être
+   la 3e alliée du joueur (2e en Difficile), aucune n'offre la victoire en alliance, Conquérant et Bâtisseur rompent pendant
+   les 15 jours. Joueur simulé « fonceur » : 43 % → 21 % de victoires, 2,7 → 7,1 ans en médiane. Détails :
+   `docs/V18.2-cahier-des-charges.md`.
+3. « Les messages en temps réel prennent presque la moitié de l'écran. » → **fait** : notifications d'une ligne dans le coin
+   en haut à droite (3 au plus, 7 s), message complet au toucher, Journal inchangé ; fenêtre « troupes détectées » compacte.

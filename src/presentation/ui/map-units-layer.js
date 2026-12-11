@@ -7,7 +7,7 @@
 
 import { visibleProvinces } from '../../domain/vision.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
-import { tokenTag, unitTokens } from '../realtime-view.js';
+import { clashMarks, tokenTag, unitTokens } from '../realtime-view.js';
 import { E, nation } from './base.js';
 import { state } from './session.js';
 
@@ -68,6 +68,16 @@ export function unitsLayer(tokens = currentTokens()) {
   const layer = E('g', { id: 'rtUnits', class: 'rt-units' }), routes = E('g', { class: 'unit-routes' }), icons = E('g', { class: 'unit-icons' });
   // V18.0.1 (décision de Jack du 07/12/2026) : aucun trait sur la mer — le convoi est une icône qui avance, sans tracé.
   for (const t of tokens) { if (t.kind !== 'convoy') routes.append(routeOf(t)); icons.append(tokenOf(t)); }
-  layer.append(routes, icons);
+  // V18.2 : combat en chemin (type 'field-battle' du moteur) : ⚔ au point où les deux armées se sont croisées, quelques jours.
+  const clashes = E('g', { class: 'unit-clashes' });
+  if (state?.mode === 'realtime') for (const c of clashMarks(state, map, state.playerNationId, visibleProvinces(state, map, state.playerNationId))) {
+    const g = E('g', { class: `unit-clash${c.mine ? ' mine' : ''}`, transform: `translate(${c.x} ${c.y})`, 'aria-label': 'Combat en chemin' });
+    // Au-dessus des icônes (qui restent touchables : aucun toucher sur la marque), un peu plus haut pour ne pas les cacher.
+    const inner = E('g', { class: 'ui-scale' }), lift = E('g', { transform: 'translate(0 -62)' }), mark = E('text', { y: 10, class: 'clash-mark' });
+    mark.textContent = '⚔';
+    lift.append(E('circle', { r: 28, class: 'clash-burst' }), E('circle', { r: 21, class: 'clash-body' }), mark);
+    inner.append(lift); g.append(inner); clashes.append(g);
+  }
+  layer.append(routes, icons, clashes);
   return layer;
 }

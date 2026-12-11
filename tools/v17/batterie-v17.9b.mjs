@@ -53,6 +53,7 @@ import { granaryOf } from '../../src/domain/realtime/food.js';
 import { aidCountAt } from '../../src/domain/realtime/help-missions.js';
 import { decodeRealtimeSave, encodeSave } from '../../src/persistence/save-codec.js';
 import { armyGoldByNation } from './partie-jours.mjs';
+import { fonceur } from '../v18/fonceur.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const NATIONS = map.nations.map(n => n.id);
@@ -111,7 +112,9 @@ function checkDay(s, ctx) {
   }
   for (const e of s.stationed || []) {
     const owner = s.provinces[e.provinceId]?.ownerId;
-    if (owner !== e.nationId && !(s.diplomacy.treaties || []).some(t => t.active !== false && t.type === 'alliance' && t.parties.includes(owner) && t.parties.includes(e.nationId))) bad.push(`troupes ${e.nationId} stationnées chez ${owner} sans alliance`);
+    // V18.2 : rupture SANS guerre (V17.19) : les troupes restent le délai de grâce (breakGrace) avant de rentrer — permis.
+    const grace = (s.stationGrace || []).some(g => g.nationId === e.nationId && g.host === owner && s.day <= g.until + 1);
+    if (owner !== e.nationId && !grace && !(s.diplomacy.treaties || []).some(t => t.active !== false && t.type === 'alliance' && t.parties.includes(owner) && t.parties.includes(e.nationId))) bad.push(`troupes ${e.nationId} stationnées chez ${owner} sans alliance`);
   }
   return bad;
 }
@@ -292,6 +295,13 @@ function advanceDayAs(s, day, { passive = false, playerLevel = null, style = nul
   // V17.16 : rencontre en mer avec une nation neutre — le joueur simulé laisse passer (comme l'IA), sinon le temps n'avance plus.
   for (const c of [...pendingSeaContacts(s)]) answerSeaContact(s, { contactId: c.id, engage: false });
   const me = s.playerNationId, human = s.controllers[me] === 'human' && !passive;
+  // V18.2 : joueur « fonceur » (stratégie de Jack : ne construit rien, tout en infanterie, attaque en masse) — script à part,
+  // jamais le planificateur de l'IA (qui construirait).
+  if (human && (style === 'fonceur' || style === 'fonceur-pur')) {
+    if (!s.nations[me].eliminated && day % (every || 5) === 0) fonceur(s, map, ENGINE, { diplomate: style === 'fonceur' });
+    advanceDay(s, map);
+    return;
+  }
   if (human) { s.controllers[me] = 'ai'; if (aiNationOfDay(s, day) !== me) s.controllers[me] = 'human'; }
   // V17.20 : joueur simulé plus réactif qu'une IA (un humain regarde la carte bien plus souvent que tous les 10 jours) :
   // `every` = il décide aussi tous les `every` jours entre ses jours d'IA (réactions comprises), avant que le jour passe.
@@ -385,7 +395,10 @@ export function summarizeBattery(games) {
     bilanJoueur: ok[0]?.player ? (() => { const p = k => round(100 * ok.filter(k).length / n); const total = x => (x.reason === 'capitals' || x.reason === 'last-nation');
       return { victoireTotale: p(x => total(x) && x.winnerId === x.player), victoireEnAlliance: p(x => x.reason === 'alliance'), defaite: p(x => x.reason === 'player-eliminated'),
         conqueteParUneIA: p(x => total(x) && x.winnerId !== x.player), chrono: p(x => x.reason === 'turn-limit'), chronoGagne: p(x => x.reason === 'turn-limit' && x.winnerId === x.player),
-        paix: p(x => x.reason === 'peace'), offresAlliance: ok.reduce((a, x) => a + (x.allianceOffers || 0), 0) }; })() : null,
+        paix: p(x => x.reason === 'peace'), offresAlliance: ok.reduce((a, x) => a + (x.allianceOffers || 0), 0),
+        // V18.2 : durée des victoires du joueur (totale ou en alliance), en jours de jeu (365 = 1 an).
+        victoiresJours: (() => { const w = ok.filter(x => x.reason === 'alliance' || (total(x) && x.winnerId === x.player)).map(x => x.endDay).sort((a, b) => a - b);
+          return { nombre: w.length, moyenne: Math.round(mean(w)), mediane: median(w), min: w[0] ?? null, avant3Ans: w.filter(d => d < 3 * 365).length }; })() }; })() : null,
     joueur: ok[0]?.player ? { rangMoyen: round(mean(ok.map(x => x.playerRank)), 2), rangs: count(ok, x => x.playerRank), offresDePaix: ok.reduce((a, x) => a + x.peaceOffers, 0), refus: ok.reduce((a, x) => a + x.peaceRefused, 0) } : null,
     invariants: { violations: ok.reduce((a, x) => a + x.violationCount, 0), partiesTouchees: ok.filter(x => x.violationCount).length, exemples: ok.flatMap(x => x.violations.map(v => `${x.seed} ${v}`)).slice(0, 15),
       joursAvecEcartDeTroupes: ok.reduce((a, x) => a + x.troopDriftDays, 0), ecartDeTroupesTotal: ok.reduce((a, x) => a + x.troopDrift, 0),
@@ -400,7 +413,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // V17.20 : joueur + 4 IA par défaut ; `--ia-seules` pour 5 IA. Joueur simulé offensif par défaut.
   const player = !args.includes('--ia-seules') || args.includes('--joueur') || passive, style = player && !passive ? (opt('joueur-style') || 'offensif') : null;
   // V17.20 : le joueur offensif décide tous les 5 jours (un humain réagit plus vite qu'une IA) ; `--joueur-rythme=10` = comme une IA.
-  const rythme = style ? Number(opt('joueur-rythme')) || (style === 'offensif' ? 5 : null) : null;
+  const rythme = style ? Number(opt('joueur-rythme')) || (style === 'offensif' ? 5 : style?.startsWith('fonceur') ? 3 : null) : null;
   const raw = opt('brut');
   if (raw) {
     const [from, to] = raw.split(':').map(Number), out = [];

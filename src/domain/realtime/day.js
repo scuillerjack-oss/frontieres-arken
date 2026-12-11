@@ -244,7 +244,7 @@ export function advanceDay(state, map, { random = () => seededRandom(state) } = 
   state.nextAiDay = nextAiDays(state, day + 1);
   // 2) et 3) Marches : avancée, rencontres, arrivées ; convois : un jour de mer, rencontres, débarquements.
   const fought = new Set(), arrivalsFrom = state.events.length;
-  marchEncounters(state, day);
+  marchEncounters(state, day, map); // V18.2 : avec la carte, toute armée ennemie croisée (icônes qui se croisent)
   marchArrivals(state, map, fought, day);
   settleStationed(state, map);
   const before = new Set((state.transports || []).map(t => t.id));

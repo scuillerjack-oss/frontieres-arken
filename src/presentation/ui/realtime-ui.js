@@ -24,7 +24,7 @@ import {
 } from '../realtime-clock.js';
 import {
   arrivalText, compositionText, dateText, durationText, eventBanners, famineReminder, incomingBanners, monthlyIncomeText, proposalBanners, seaBanners,
-  redirectSummary, refreshAllowed, tickerText, tokenSheet, visibleBanners, graceRows
+  noteActionLabel, redirectSummary, refreshAllowed, tickerText, tokenSheet, visibleBanners, graceRows
 } from '../realtime-view.js';
 import { $, nation, province, toast } from './base.js';
 import { openBalloon } from './balloon-ui.js';
@@ -314,7 +314,7 @@ function collectBanners(events) {
 }
 /** Fenêtre de décision d'un bandeau (le temps continue de tourner). */
 function openAlert(a) {
-  a.dismissed = true; lastAlerts = ''; drawAlerts();
+  a.dismissed = true; lastAlerts = null; drawAlerts();
   const act = a.action || {};
   if (act.type === 'province') { focusProvince(act.provinceId); selectProvince(act.provinceId); }
   else if (act.type === 'capital') showCapitalPopups([act.event]);
@@ -326,6 +326,24 @@ function openAlert(a) {
   else if (act.type === 'unit') { const t = currentTokens().find(x => x.kind === act.kind && x.id === act.id); if (t) { focusProvince(t.toId); openUnit(t); } else toast('Ces troupes sont arrivées'); }
   else renderJournal(false);
 }
+/**
+ * V18.2 (bêta de Jack du 11/12/2026) : une notification compacte touchée ouvre son MESSAGE COMPLET (petite fenêtre, le temps
+ * continue), avec le bouton de sa décision (« Voir la bataille », « Répondre »…) ou le Journal. Le message reste aussi dans
+ * le Journal (« Alertes »).
+ */
+function openNote(a) {
+  const d = $('#noteDialog');
+  if (!d) { openAlert(a); return; }
+  a.dismissed = true; lastAlerts = null; drawAlerts();
+  const label = noteActionLabel(a.action);
+  $('#noteKicker').textContent = `${a.icon || ''} ALERTE · ${formatDate(a.day ?? state.day).toUpperCase()}`;
+  $('#noteText').textContent = a.text;
+  const go = $('#noteGo');
+  go.textContent = label || 'Journal';
+  go.onclick = () => { d.close(); if (label) openAlert(a); else renderJournal(false); };
+  $('#noteClose').onclick = () => d.close();
+  if (!d.open) d.showModal();
+}
 function drawAlerts() {
   const box = $('#rtAlerts');
   if (!box) return;
@@ -333,14 +351,14 @@ function drawAlerts() {
   // V17.19 : compte à rebours du renvoi des troupes après une rupture d'alliance (toujours en tête, jamais fermé).
   const graces = graceRows(stationGraces(state, state.playerNationId), id => nation(id).short, id => province(id).name, clock?.speed);
   const key = [...graces.map(g => `${g.key}:${g.seconds}`), ...list.map(a => a.key)].join('|');
-  if (key === lastAlerts) return;
+  if (key === lastAlerts) return; // V18.2 : lastAlerts = null force le redessin (avant : '' = « aucune alerte », la dernière fermée restait affichée)
   lastAlerts = key;
   box.hidden = !list.length && !graces.length;
-  box.innerHTML = graces.map(g => `<div class="rt-alert warn rt-grace" data-kind="grace"><button class="rt-alert-main" data-grace="${g.other}"><i aria-hidden="true">⏳</i><span>${g.text}</span></button><b class="rt-grace-sec" aria-hidden="true">${g.seconds} s</b></div>`).join('') + list.map(a => `<div class="rt-alert ${a.tone}" data-kind="${a.kind}"><button class="rt-alert-main" data-alert="${a.key}"><i aria-hidden="true">${a.icon}</i><span>${a.text}</span></button>\
+  box.innerHTML = graces.map(g => `<div class="rt-alert warn rt-grace" data-kind="grace"><button class="rt-alert-main" data-grace="${g.other}"><i aria-hidden="true">⏳</i><span>${g.text}</span></button><b class="rt-grace-sec" aria-hidden="true">${g.seconds} s</b></div>`).join('') + list.map(a => `<div class="rt-alert rt-note ${a.tone}" data-kind="${a.kind}"><button class="rt-alert-main" data-alert="${a.key}" aria-label="${a.text.replace(/"/g, '&quot;')} — toucher pour lire le message complet"><i aria-hidden="true">${a.icon}</i><span>${a.text}</span></button>\
 <button class="rt-alert-x" data-dismiss="${a.key}" aria-label="Fermer l’alerte">×</button></div>`).join('');
   box.querySelectorAll('[data-grace]').forEach(b => b.onclick = () => openDiplomacy(b.dataset.grace));
-  box.querySelectorAll('[data-alert]').forEach(b => b.onclick = () => { const a = alerts.find(x => x.key === b.dataset.alert); if (a) openAlert(a); });
-  box.querySelectorAll('[data-dismiss]').forEach(b => b.onclick = () => { const a = alerts.find(x => x.key === b.dataset.dismiss); if (a) a.dismissed = true; lastAlerts = ''; drawAlerts(); });
+  box.querySelectorAll('[data-alert]').forEach(b => b.onclick = () => { const a = alerts.find(x => x.key === b.dataset.alert); if (a) openNote(a); });
+  box.querySelectorAll('[data-dismiss]').forEach(b => b.onclick = () => { const a = alerts.find(x => x.key === b.dataset.dismiss); if (a) a.dismissed = true; lastAlerts = null; drawAlerts(); });
 }
 /** Journal en temps réel : « À décider » (propositions en attente) et les dernières alertes, chacune rouvrable. */
 export function realtimeJournalHtml() {
@@ -421,7 +439,7 @@ export function syncRealtime() {
   document.body.classList.add('rt-on', 'live-on');
   if (!clock || clockGame !== state) {
     clock = createDayClock({ now: t, paused: true }); setClockSpeed(clock, savedSpeed(), t); clockGame = state;
-    gate = createSaveGate({ day: state.day, now: t }); alerts = []; seen = new Set(); lastAlerts = ''; famineDay = state.nations[state.playerNationId]?.food?.famine ? state.day : null;
+    gate = createSaveGate({ day: state.day, now: t }); alerts = []; seen = new Set(); lastAlerts = null; famineDay = state.nations[state.playerNationId]?.food?.famine ? state.day : null;
     refresh(); collectBanners([]);
     if (!isNewGame(state)) calmMoment('return'); // V17.7 : partie reprise = retour dans le jeu (moment calme), jamais une nouvelle partie
   }

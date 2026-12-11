@@ -229,7 +229,7 @@ test('V17.20 : tutoriel et aide à jour (20 ans, victoire en alliance), version 
   assert.doesNotMatch(fin, /2041|15 ans/);
   const guide = TUTORIAL_GUIDE.find(x => x.id === 'endgame').text;
   assert.match(guide, /20 ans/); assert.match(guide, /victoire en alliance/);
-  assert.equal(JSON.parse(read('package.json')).version, '18.1.0');
+  assert.equal(JSON.parse(read('package.json')).version, '18.2.0');
 });
 
 // --- 5. Batterie : joueur + 4 IA, joueur offensif -----------------------------------------------------------------------
@@ -243,6 +243,6 @@ test('V17.20 §5 : batterie — joueur + 4 IA par défaut, joueur simulé offens
   assert.equal(g.error, null); assert.equal(g.violationCount, 0); assert.deepEqual(g.saveMismatch, []);
   assert.equal(g.leaders[ME] ?? null, null, 'le dirigeant du joueur simulé est remis tel quel');
   const b = summarizeBattery([g]).bilanJoueur;
-  assert.deepEqual(Object.keys(b).sort(), ['chrono', 'chronoGagne', 'conqueteParUneIA', 'defaite', 'offresAlliance', 'paix', 'victoireEnAlliance', 'victoireTotale'].sort());
+  assert.deepEqual(Object.keys(b).sort(), ['chrono', 'chronoGagne', 'conqueteParUneIA', 'defaite', 'offresAlliance', 'paix', 'victoireEnAlliance', 'victoireTotale', 'victoiresJours'].sort()); // V18.2 : durée des victoires
   assert.equal(b.victoireTotale + b.victoireEnAlliance + b.defaite + b.conqueteParUneIA + b.chrono + b.paix, 100);
 });

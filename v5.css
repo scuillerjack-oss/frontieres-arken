@@ -753,3 +753,32 @@ body.rt-on .live-line{font-size:.74rem;line-height:1.22;-webkit-line-clamp:2}
 #toast.in-dialog{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;transform:translateX(-50%)!important;max-width:calc(100vw - 28px)!important;z-index:50!important}
 /* V17.18.1 : bulle d'aide sous le bandeau de déplacement / redirection / groupe (ne le cache plus). */
 #tutorialBubble.below-banner{top:var(--below)!important;bottom:auto!important;max-height:calc(100dvh - var(--below) - 12px)!important;overflow:auto}
+/* === V18.2 — notifications compactes (bêta de Jack du 11/12/2026 : « les messages en temps réel prennent presque la moitié
+   de l'écran ») : une ligne chacune (début du message, coupé « … »), 3 au plus, disparition seule (7 s) ; un appui ouvre le
+   message complet (#noteDialog) ; tout reste dans le Journal. Portrait ici ; le paysage (coin en haut à droite) dans paysage.css. */
+.rt-alerts{gap:4px}
+.rt-alert.rt-note,.rt-alert.rt-grace{border-radius:9px;border-width:1px;border-left-width:4px;box-shadow:0 2px 8px #0009}
+.rt-note .rt-alert-main,.rt-grace .rt-alert-main{min-height:30px;padding:3px 7px;gap:6px;font-size:.74rem;line-height:1.2}
+.rt-note .rt-alert-main i,.rt-grace .rt-alert-main i{font-size:.9rem}
+.rt-note .rt-alert-main span,.rt-grace .rt-alert-main span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt-note .rt-alert-x{min-width:32px;font-size:1.05rem}
+.rt-grace .rt-grace-sec{min-width:38px;font-size:.85rem}
+/* Message complet d'une notification : petite fenêtre, le temps continue. */
+#noteDialog{width:min(440px,94vw)}
+#noteDialog section{padding:12px 14px}
+#noteDialog .confirm-actions{display:flex;gap:8px;align-items:stretch}#noteDialog .confirm-actions button{flex:1;margin-top:0}
+#noteDialog .kicker{margin:0 0 4px;font-size:.66rem}
+#noteDialog .note-text{margin:0 0 10px;font-size:.88rem;line-height:1.35;color:#fff}
+#noteDialog .confirm-actions button{min-height:40px}
+/* V18.2 : fenêtre de choix « troupes détectées » compacte (elle seule arrête le temps). */
+#seaContactDialog{width:min(480px,94vw)}
+#seaContactDialog section{padding:12px 14px}
+#seaContactDialog h2{font-size:1.02rem;margin:2px 0 6px}
+#seaContactDialog #seaContactBody p{font-size:.8rem;line-height:1.3;margin:0 0 6px}
+/* V18.2 : combat en chemin (deux armées ennemies qui se croisent) : ⚔ au point de rencontre pendant quelques jours. */
+.unit-clash{pointer-events:none}
+.unit-clash .clash-burst{fill:#ff6a5f33;stroke:#ff6a5f;stroke-width:3;stroke-dasharray:6 5;animation:clash-pulse 1s ease-in-out infinite alternate}
+.unit-clash .clash-body{fill:#2a1212;stroke:#ffb35c;stroke-width:3}
+.unit-clash .clash-mark{fill:#ffe9b8;font-size:24px;text-anchor:middle;font-weight:700}
+@keyframes clash-pulse{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.unit-clash .clash-burst{animation:none}}

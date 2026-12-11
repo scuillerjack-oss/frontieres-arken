@@ -2,7 +2,7 @@
 
 import {
   acceptsAlliance, addTension, archetypeOf, ceasefireBias, getTension, recordAggression, reputation, reveal,
-  setTension, strengthOf
+  setTension, strengthOf, humanAllianceRefusal
 } from '../leaders.js';
 import { RULES } from '../constants.js';
 import { humanPeaceBonus } from '../difficulty.js';
@@ -207,6 +207,7 @@ export function resolveDiplomacy(state, orders, random, map = null) {
     // amical = accepte, hostile = refuse ; ou action diplomatique du joueur).
     if (state.controllers?.[o.nationId] === 'ai' && state.controllers?.[o.target] === 'human' && (o.action === 'alliance' || o.action === 'ceasefire')) {
       if ((o.action === 'ceasefire') !== atWar || pairTreaty(state, o.nationId, o.target, 'alliance')) continue;
+      if (o.action === 'alliance' && humanAllianceRefusal(state, o.nationId, o.target)) continue; // V18.2 : super-continent
       dropProposals(state, o.nationId, o.target);
       // V13.2 : une trêve reproposée après un refus le dit ; une IA qui perd ou qui a été repoussée offre de l'or.
       const refused = refusalsOf(state, o.nationId, o.target, o.action);
@@ -258,7 +259,8 @@ export function resolveDiplomacy(state, orders, random, map = null) {
     if (o.action === 'war' && !atWar) openWar(state, o.nationId, o.target, 'declaration');
     else if (o.action === 'alliance' && !atWar) {
       // V11 (B9) : l'IA accepte ou refuse selon sa personnalité et la tension (le Traître accepte tout).
-      accepted = Boolean(activeProposal(state, o.target, o.nationId, 'alliance')) || acceptsAlliance(state, o.target, o.nationId);
+      // V18.2 (super-continent) : même avec sa propre offre en cours, l'IA ne devient pas la 3e alliée du joueur (humanAllianceRefusal).
+      accepted = (Boolean(activeProposal(state, o.target, o.nationId, 'alliance')) || acceptsAlliance(state, o.target, o.nationId)) && !humanAllianceRefusal(state, o.target, o.nationId);
       if (accepted) makeAlliance(state, o.nationId, o.target);
       else addTension(state, o.nationId, o.target, 5, 'refusal');
     } else accepted = false;
@@ -275,6 +277,7 @@ export function proposalsToAnswer(state, nationId = state.playerNationId, { fres
   return (state.diplomacy?.proposals || []).filter(p => p.to === nationId && proposalAlive(state, p) && (!fresh || p.turn === state.turn - 1)
     && !state.nations[p.from]?.eliminated
     && !(p.action === 'alliance' && state.coalition?.target === nationId && state.coalition.members?.includes(p.from)) // V15.2
+    && !(p.action === 'alliance' && humanAllianceRefusal(state, p.from, nationId)) // V18.2 : super-continent, offre devenue caduque
     && (p.action === 'alliance' ? !pairTreaty(state, p.from, nationId, 'alliance') && !pairWar(state, p.from, nationId) : pairWar(state, p.from, nationId)));
 }
 /** V13.2 : refus mémorisés d'une proposition (de `from` vers `to`), pour qu'une nouvelle offre en tienne compte. */
