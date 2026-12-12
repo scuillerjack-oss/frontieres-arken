@@ -84,8 +84,11 @@ test('V18.3 : chaque chapitre se rejoue seul (partie réglée pour lui)', () => 
 });
 
 test('V18.3 : les étapes de lecture sont devenues des bulles contextuelles de la vraie partie, une fois chacune', () => {
-  for (const id of ['construire', 'armee-en-route', 'famine', 'commune', 'aide-bloquee', 'rupture', 'ile', 'classement', 'fin', 'continent', 'cadeau'])
+  for (const id of ['construire', 'armee-en-route', 'famine', 'commune', 'aide-bloquee', 'rupture', 'ile', 'classement', 'fin', 'cadeau'])
     assert.ok(TUTORIAL_TIPS[id]?.title && TUTORIAL_TIPS[id]?.text, id);
+  assert.equal(TUTORIAL_TIPS.continent, undefined, 'relecture : « Deux cartes » = bulle « continent » existante (game-flow.js)');
+  assert.match(readSource('app.js'), /if\(rtOn\(\)\)\{if\(!state\.tutorial\?\.seen\?\.includes\('build'\)\)tip\('construire'\);\}/, 'ancienne bulle « build » déjà vue : pas remontrée');
+  assert.match(readSource('app.js'), /if\(!r\.ok\)return toast\(r\.error\);tip\('aide-bloquee'\);/, 'au 1er envoi d’une demande d’aide, pas à l’ouverture');
   const ids = TUTORIAL_STEPS.map(s => s.id);
   for (const id of ['forteresse', 'usine', 'rappel', 'rediriger', 'itineraire', 'famine', 'detecte', 'commune', 'aide-bloquee', 'rupture', 'ile', 'classement', 'fin', 'continent', 'cadeau'])
     assert.ok(!ids.includes(id), `${id} n’est plus une étape du tutoriel`);
@@ -103,11 +106,30 @@ test('V18.3 : interface — écran de fin de chapitre (Continuer / Plus tard), f
   assert.match(tu, /if\(startsNewChapter\(i\)&&!fromResume\)return chapterDone\(i\);/);
   assert.match(tu, /label:'Plus tard'/); assert.match(tu, /label:'Continuer ›'/);
   assert.match(tu, /label:'Jouer une vraie partie'/); assert.match(tu, /label:'Chapitre 4 ›'/);
-  assert.match(tu, /done===TUTO_LAST_REQUIRED\)\{markTutorialOffered\(undefined,'termine'\);markTutorialDoneVersion\(\);/);
+  assert.match(tu, /done===TUTO_LAST_REQUIRED\)markDoneIfEarned\(\);/); // relecture : seulement si commencé au chapitre 1
   assert.match(tu, /export async function openTutorialMenu\(\)/);
   assert.match(app, /\$\('#replayTutorial'\)\.onclick=\(\)=>\{\$\('#settingsDialog'\)\.close\(\);openTutorialMenu\(\);\}/);
   assert.match(app, /\$\('#welcomeTutorial'\)\.onclick=\(\)=>openTutorialMenu\(\)/);
   assert.match(html, /id="miniTutoMission"/);
   assert.match(tu, /classList\.add\('tuto-success'\)/, '✓ à chaque geste réussi');
   assert.match(read('v5.css'), /#miniTuto\.tuto-success #miniTutoTitle::after/, 'dans la ligne du titre, jamais sur les boutons');
+});
+
+test('V18.3 relecture : un chapitre joué seul ne lève jamais l’obligation ; menu limité tant que le tutoriel est obligatoire', async () => {
+  const tu = flatSource('src/presentation/ui/tutorials.js');
+  // Pure : terminé seulement si la partie d'entraînement a commencé au chapitre 1, ou si c'était déjà terminé.
+  const earns = new Function('run', 'offerState', `return (${tu.match(/export const earnsCompletion=(\(run,offerState\)=>[^;]+);/)[1]})(run, offerState);`);
+  assert.equal(earns({ chapter: 0 }, 'obligatoire'), true);
+  assert.equal(earns({ chapter: 2 }, 'obligatoire'), false, 'chapitre 3 seul : reste obligatoire');
+  assert.equal(earns({ chapter: 3 }, 'obligatoire'), false, 'chapitre 4 seul : reste obligatoire');
+  assert.equal(earns({ chapter: 3 }, 'termine'), true, 'déjà terminé : rien ne change');
+  assert.equal(earns({}, 'propose'), true, 'ancienne partie sans chapitre = partie complète');
+  for (const s of [createTutorialState({ map: (await import('../src/map/arken-v9-map.js')).arkenV9Map, chapter: 2 })]) assert.equal(s.tutorialRun.chapter, 2);
+  // Les deux endroits qui écrivent « termine » passent par cette règle.
+  assert.match(tu, /if\(done===TUTO_LAST_REQUIRED\)markDoneIfEarned\(\);/);
+  assert.match(tu, /function finishTutorial\(\)\{markDoneIfEarned\(\);/);
+  assert.equal((tu.match(/markTutorialOffered\(undefined,'termine'\)/g) || []).length, 1, 'un seul endroit écrit « termine »');
+  // Menu : pendant l'obligation, seulement « Reprendre » et le chapitre 1.
+  assert.match(tu, /required=tutorialOfferState\(\)===TUTO_REQUIRED;/);
+  assert.match(tu, /TUTORIAL_CHAPTERS\.slice\(0,required\?1:undefined\)/);
 });

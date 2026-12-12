@@ -120,7 +120,7 @@ async function chapterDone(i){
   pauseRealtime();tutoStep=i;lastShown=null;chapterScreen=true;state.tutorialRun={...(state.tutorialRun||{}),step:i};save();
   const box=$('#miniTuto');try{if(box.matches?.(':popover-open'))box.hidePopover();}catch{}box.classList.remove('tuto-full');box.hidden=true; // tuto-full impose display:grid en paysage : sans lui, [hidden] cache bien la bulle
   tutoTargetEl?.classList.remove('tuto-target');tutoTargetEl=null;
-  if(done===TUTO_LAST_REQUIRED){markTutorialOffered(undefined,'termine');markTutorialDoneVersion();}
+  if(done===TUTO_LAST_REQUIRED)markDoneIfEarned();
   const steps=`${chapterLength(done+1)} étapes`;
   const answer=await eventPopup({kicker:`CHAPITRE ${done+1}/${TUTORIAL_CHAPTERS.length} TERMINÉ`,title:`✓ ${TUTORIAL_CHAPTERS[done].title}`,cls:'proposal tuto-chapter',
     html:last?`<p>Vous connaissez les bases : à vous de jouer une vraie partie ! Les stratégies, c’est à vous de les trouver.</p><p class="help-intro">Facultatif : chapitre 4 « ${next.title} » (${steps}). Rejouable à tout moment depuis l’accueil.</p>`
@@ -153,7 +153,13 @@ function closeAllDialogs(){for(const d of document.querySelectorAll('dialog[open
 /** « Quitter » : la partie de tutoriel est gardée (on la reprend depuis l'accueil) ; retour à l'accueil. */
 export function quitTutorial(){if(tutoStep===null)return;pauseRealtime();save();stopTuto();closeAllDialogs();showWelcome();toast('Tutoriel en pause : « Reprendre le tutoriel » sur l’accueil.');}
 /** Fin du tutoriel : sa sauvegarde est effacée (jamais celle de la vraie partie). */
-function finishTutorial(){stopTuto();closeAllDialogs();clearTutorial();markTutorialOffered(undefined,'termine');markTutorialDoneVersion();setState(null);showWelcome();toast(hasRealSave()?'Tutoriel terminé ! Votre partie vous attend.':'Tutoriel terminé ! À vous de jouer : « Nouvelle partie ».');}
+/**
+ * Relecture V18.3 : le tutoriel ne compte comme TERMINÉ que si cette partie d'entraînement a commencé au chapitre 1 (ou s'il
+ * l'était déjà) — un chapitre 3 ou 4 joué seul depuis le menu ne lève jamais l'obligation du premier lancement.
+ */
+export const earnsCompletion=(run,offerState)=>offerState==='termine'||Number(run?.chapter??0)===0;
+function markDoneIfEarned(){if(!earnsCompletion(state?.tutorialRun,tutorialOfferState()))return false;markTutorialOffered(undefined,'termine');markTutorialDoneVersion();return true;}
+function finishTutorial(){markDoneIfEarned();stopTuto();closeAllDialogs();clearTutorial();setState(null);showWelcome();toast(hasRealSave()?'Tutoriel terminé ! Votre partie vous attend.':'Tutoriel terminé ! À vous de jouer : « Nouvelle partie ».');}
 const hasRealSave=()=>{try{return Boolean(localStorage.getItem(SAVE_KEY));}catch{return false;}};
 /** « Suivant › » de la bulle : bouton de l'étape (ok) ou « Passer l'étape ». */
 export function tutoNext(){if(tutoStep===null)return;if(tutoStep>=TUTORIAL_STEPS.length-1)return finishTutorial();setTutoStep(tutoStep+1);}
@@ -177,9 +183,9 @@ export async function offerTutorial(){if(tutorialOffered())return;markTutorialOf
  * d'entraînement réglée pour lui).
  */
 export async function openTutorialMenu(){
-  const saved=Boolean(loadTutorial(decodeTuto));
+  const saved=Boolean(loadTutorial(decodeTuto)),required=tutorialOfferState()===TUTO_REQUIRED; // obligatoire : reprendre ou chapitre 1 seulement
   const buttons=[...(saved?[{label:'▶ Reprendre où j’en étais',value:'resume',primary:true}]:[]),
-    ...TUTORIAL_CHAPTERS.map((c,k)=>({label:`${k+1}. ${c.title}${c.required?'':' (facultatif)'}`,value:k,primary:!saved&&k===0}))];
+    ...TUTORIAL_CHAPTERS.slice(0,required?1:undefined).map((c,k)=>({label:`${k+1}. ${c.title}${c.required?'':' (facultatif)'}`,value:k,primary:!saved&&k===0}))];
   const v=await eventPopup({kicker:'TUTORIEL',title:'🎓 Apprendre en jouant',cls:'proposal tuto-menu',
     html:'<p>4 courts chapitres, chacun avec une mission. Votre vraie partie n’est pas touchée.</p>',buttons});
   if(v==='resume')return startTutorial({resume:true});

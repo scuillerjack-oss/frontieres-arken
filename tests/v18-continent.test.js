@@ -304,10 +304,11 @@ test('V18 : image, modules et cache hors ligne', () => {
 });
 
 test('V18 : tutoriel — une étape « Deux cartes » présente le super-continent (le tutoriel se joue sur les îles)', async () => {
-  const { TUTORIAL_TIPS, TUTO_VERSION, createTutorialState } = await import('../src/presentation/tutorial.js');
-  const step = TUTORIAL_TIPS.continent; // V18.3 : bulle contextuelle (le choix est au menu « Nouvelle partie »)
+  const { TUTO_VERSION, createTutorialState } = await import('../src/presentation/tutorial.js');
+  const { CONTINENT_GUIDE } = await import('../src/presentation/guide-input.js');
+  const step = CONTINENT_GUIDE; // V18.3 : la bulle « continent » de la 1re partie sur le super-continent
   assert.ok(step);
-  assert.match(step.text, /super-continent/);
+  assert.match(step.title, /super-continent/);
   assert.match(step.text, /par la terre/);
   assert.ok(TUTO_VERSION >= 193);
   assert.equal(createTutorialState({ map: arkenV9Map }).mapId, ISLANDS_MAP_ID);
@@ -418,7 +419,7 @@ test('V18 + V17.20 : super-continent — avec un vrai allié IA (Héros) qui jou
 test('V18 + V17.20 : aide « Fin de partie » et tutoriel à jour sur les deux cartes ; étape « Deux cartes » après « La fin de la partie »', async () => {
   const { TUTORIAL_TIPS, TUTO_VERSION } = await import('../src/presentation/tutorial.js');
   assert.ok(TUTO_VERSION >= 195, 'TUTO_VERSION montée (V18.1 : étape « Deux cartes » réécrite)');
-  assert.ok(TUTORIAL_TIPS.fin && TUTORIAL_TIPS.continent, 'V18.3 : bulles contextuelles « fin » et « Deux cartes »');
+  assert.ok(TUTORIAL_TIPS.fin, 'V18.3 : bulle contextuelle « fin »');
   assert.match(TUTORIAL_TIPS.fin.text, /20 ans.*victoire en alliance|victoire en alliance.*20 ans/s);
   for (const m of [arkenV9Map, continentMap]) {
     const end = guideForMap(m).find(x => x.id === 'endgame');

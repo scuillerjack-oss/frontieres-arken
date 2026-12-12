@@ -64,7 +64,7 @@ test('tutoriel : quitter à tout moment, retrouver sa partie ; sauvegarde par la
   assert.doesNotMatch(app, /localStorage\.setItem\(SAVE_KEY/, 'plus aucune écriture directe sur la clé de la vraie partie');
   assert.match(app, /\$\('#miniTutoSkip'\)\.onclick=quitTutorial;/, 'le bouton « Quitter » de la bulle');
   assert.match(app, /function quitTutorial\(\)\{if\(tutoStep===null\)return;pauseRealtime\(\);save\(\);stopTuto\(\);closeAllDialogs\(\);showWelcome\(\);/, 'relecture : plus aucune fenêtre ouverte sur l\'accueil');
-  assert.match(app, /function finishTutorial\(\)\{stopTuto\(\);closeAllDialogs\(\);/);
+  assert.match(app, /function finishTutorial\(\)\{markDoneIfEarned\(\);stopTuto\(\);closeAllDialogs\(\);/);
   assert.match(app, /dataset\.permanent!=='true'\)tuto\('journal-closed'\)/, 'relecture : l\'historique ne valide pas l\'étape du journal');
   assert.doesNotMatch(app, /replayMiniTuto|startMiniTuto/, 'V17.9 : plus de mini tuto');
   assert.match(app, /host=\[\.\.\.document\.querySelectorAll\('dialog\[open\]'\)\]\.at\(-1\)\|\|document\.body/, 'relecture : la bulle va dans la fenêtre ouverte (sinon « Quitter » serait inerte)');
