@@ -83,7 +83,11 @@ export const REALTIME_RULES = freezeDeep({
   battle: {
     assaults: 3, assaultEveryDays: 3, maxDays: 6, noHealDays: 10,
     retreatLandDays: 20,     // repli par la terre : même durée que l'aller (durations.land × distance ; cavalerie seule : cavalryLand)
-    meetSameDirectionDays: 1 // deux convois ennemis dans le même sens à moins d'un jour l'un de l'autre se rencontrent
+    meetSameDirectionDays: 1, // deux convois ennemis dans le même sens à moins d'un jour l'un de l'autre se rencontrent
+    // V18.2 (bêta de Jack du 11/12/2026) : deux armées ennemies en marche se rencontrent quand leurs icônes se croisent sur la
+    // carte : à moins de `radius` unités de carte (une icône fait ~66 × 50), le long du même tracé que l'interface (droite
+    // entre les repères des deux provinces, extrémités raccourcies de `trim`, au plus 30 % du trajet).
+    meet: { radius: 40, trim: 70 }
   },
   // §2.2 Guérison, réparations, bombardement (V17.2)
   recovery: { healEveryDays: 10, healPctPer30: 10, shipRepairDays: [90, 120, 150], fieldRepairPctPer30: 5 },
@@ -151,7 +155,17 @@ export const REALTIME_RULES = freezeDeep({
       // V17.17 (Jack : face à une nation extrêmement dangereuse, il peut s'allier, par exemple avec le Héros, pour la contrer) :
       // dangerProvinces : provinces tenues qui font une nation « extrêmement dangereuse » ; dangerChance : chance par période de
       // proposer son alliance à chaque nation qui peut la contrer (le Héros et ceux qu'elle combat d'abord), jusqu'à dangerMaxAllies.
-      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85, dangerProvinces: 10, dangerChance: .5, dangerMaxAllies: 3, dangerFight: false }
+      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85, dangerProvinces: 10, dangerChance: .5, dangerMaxAllies: 3, dangerFight: false },
+      // V18.2 (bêta de Jack du 11/12/2026 : gagné en Normal sur le super-continent en un peu plus de 2 ans sans construire) :
+      // réglages propres au SUPER-CONTINENT (la carte des îles n'en lit aucun). Mesuré (batterie, joueur « fonceur ») : 43 % de
+      // victoires en alliance, médiane 2,7 ans — le joueur s'alliait à 3 IA sur 4 et attendait qu'une nation tombe.
+      // humanMaxAllies : alliés IA au plus du joueur (par niveau) ; au-delà, une IA refuse son alliance (et ne la lui propose pas).
+      // noCrowning : une IA refuse l'alliance qui laisserait le joueur allié de TOUS les survivants (victoire en alliance offerte).
+      // crownBreak : pendant les 15 jours de la victoire en alliance, ces caractères alliés du joueur rompent (le Conquérant
+      // déclare aussi la guerre s'il pèse au moins crownWarRatio × le joueur perçu) ; le Héros reste fidèle, le Traître a son
+      // dernier coup (traitre.lastStrikeRatio).
+      continent: { humanMaxAllies: { facile: 9, normal: 2, difficile: 1 }, noCrowning: { facile: false, normal: true, difficile: true },
+        crownBreak: { facile: [], normal: ['conquerant', 'batisseur'], difficile: ['conquerant', 'batisseur'] }, crownWarRatio: 1 }
     }
   },
   // §7 Rythmes du monde

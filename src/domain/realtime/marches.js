@@ -95,30 +95,77 @@ export function departMoves(state, map, orders) {
 /** Jours déjà parcourus par une marche à la fin du jour `day`. */
 const progressed = (m, day) => Math.max(0, day + 1 - m.startDay);
 const duration = m => Math.max(1, m.arriveDay - m.startDay);
+const MEET = () => RULES.realtime.battle.meet;
 /**
- * Rencontre en chemin (§5.6) : deux armées ennemies sur la même frontière en sens opposés se battent en rase campagne le jour
- * où la somme de leurs avancées atteint le trajet entier (3 passes, sans forteresse, sans prise) ; une seule fois.
+ * V18.2 — Où se trouve l'icône d'une marche (même tracé que l'interface : droite entre les repères des deux provinces,
+ * extrémités raccourcies de `trim`, au plus 30 % du trajet) à l'avancement `f` (0 au départ, 1 à l'arrivée). null sans carte.
+ */
+export function marchPoint(map, m, f) {
+  const a = map?.provinces?.find(p => p.id === m.fromId)?.markerAnchor, b = map?.provinces?.find(p => p.id === m.toId)?.markerAnchor;
+  if (!a || !b) return null;
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  if (!len) return { x: a.x, y: a.y };
+  const t = Math.min(MEET().trim, len * .3) / len, g = t + (1 - 2 * t) * Math.max(0, Math.min(1, f));
+  return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g };
+}
+/**
+ * V18.2 — Contact de deux marches pendant le jour `day` : leurs icônes avancent en ligne droite du début à la fin du jour ;
+ * contact si elles passent à moins de RULES.realtime.battle.meet.radius l'une de l'autre. Renvoie le point de contact
+ * (milieu des deux icônes au plus près) ou null. Sans carte : null (seule la règle des sens opposés s'applique).
+ */
+export function marchContact(map, a, b, day) {
+  const fa0 = Math.max(0, day - a.startDay) / duration(a), fa1 = progressed(a, day) / duration(a);
+  const fb0 = Math.max(0, day - b.startDay) / duration(b), fb1 = progressed(b, day) / duration(b);
+  if (fa0 >= 1 || fb0 >= 1) return null; // déjà arrivée la veille
+  const a0 = marchPoint(map, a, fa0), a1 = marchPoint(map, a, fa1), b0 = marchPoint(map, b, fb0), b1 = marchPoint(map, b, fb1);
+  if (!a0 || !a1 || !b0 || !b1) return null;
+  // Écart relatif d(t) = (a0 − b0) + t × ((a1 − a0) − (b1 − b0)), t dans [0, 1] : plus petit écart en t*.
+  const rx = a0.x - b0.x, ry = a0.y - b0.y, vx = (a1.x - a0.x) - (b1.x - b0.x), vy = (a1.y - a0.y) - (b1.y - b0.y);
+  const vv = vx * vx + vy * vy, t = vv ? Math.max(0, Math.min(1, -(rx * vx + ry * vy) / vv)) : 0;
+  if (Math.hypot(rx + t * vx, ry + t * vy) > MEET().radius) return null;
+  const pa = { x: a0.x + (a1.x - a0.x) * t, y: a0.y + (a1.y - a0.y) * t }, pb = { x: b0.x + (b1.x - b0.x) * t, y: b0.y + (b1.y - b0.y) * t };
+  return { x: Math.round((pa.x + pb.x) / 2), y: Math.round((pa.y + pb.y) / 2) };
+}
+/** V18.2 : `a` part envahir une province de la nation de `b` (marche hostile, pas un retour) : entrer chez quelqu'un = guerre. */
+const invades = (a, b) => a.hostile && !a.returning && a.targetOwner === b.nationId;
+/**
+ * Rencontre en chemin (§5.6) : deux armées ennemies qui se croisent se battent en rase campagne (3 passes, sans forteresse,
+ * sans prise), une seule fois par paire.
  * V17.16 (Jack : « des troupes ennemies qui se croisent entrent en guerre automatiquement ») : deux nations DÉJÀ en guerre
  * se battent aussi quand l'une des armées rentre chez elle ou n'est pas en route pour attaquer ; deux armées qui partent
  * chacune envahir l'autre se battent (entrer chez quelqu'un = guerre). Alliés : jamais. Neutres en transit (droit de
  * passage chez un tiers) : rien.
+ * V18.2 (bêta de Jack du 11/12/2026 : « des troupes ennemies se sont croisées et il n'y a eu aucun combat », règle du
+ * 30/11 : troupes ennemies qui se croisent sur terre → combat automatique) : avant, seules deux armées sur la MÊME frontière
+ * en sens opposés pouvaient se rencontrer. Désormais, avec la carte, toute paire d'armées dont les icônes se croisent sur
+ * la carte (même route en sens opposés, armée rattrapée sur la même route — rappel, cavalerie plus rapide —, routes qui se
+ * coupent ou qui se rejoignent devant une ville, armée redirigée ou rappelée en chemin, étape d'un long itinéraire) : même
+ * calcul que l'affichage (marchPoint). Et une armée qui part envahir une nation se bat contre toute armée de cette nation
+ * qu'elle croise, même quand celle-ci ne va pas attaquer (avant : seulement si les deux attaquaient).
  */
-export function marchEncounters(state, day = state.day) {
+export function marchEncounters(state, day = state.day, map = null) {
   const list = [...(state.marches || [])].sort((a, b) => String(a.id).localeCompare(String(b.id)));
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i], b = list[j];
-    if (a.fromId !== b.toId || a.toId !== b.fromId || a.nationId === b.nationId) continue;
-    if (!pairWar(state, a.nationId, b.nationId) && (!a.hostile || !b.hostile || a.returning || b.returning)) continue;
+    if (a.nationId === b.nationId) continue;
+    if (!pairWar(state, a.nationId, b.nationId) && !invades(a, b) && !invades(b, a)) continue;
     if ((a.met || []).includes(b.id) || pairTreaty(state, a.nationId, b.nationId, 'alliance')) continue;
     if (!hasUnits(marchForce(a)) || !hasUnits(marchForce(b))) continue;
-    const da = duration(a), db = duration(b);
-    if (progressed(a, day) * db + progressed(b, day) * da < da * db) continue;
+    const opposite = a.fromId === b.toId && a.toId === b.fromId, da = duration(a), db = duration(b);
+    const crossedOpposite = opposite && progressed(a, day) * db + progressed(b, day) * da >= da * db;
+    // Même route en sens opposés : la règle exacte d'avant (rencontre quand les avancées couvrent tout le trajet) ; sinon le
+    // contact des icônes sur la carte.
+    const at = map && !opposite ? marchContact(map, a, b, day) : null;
+    if (!crossedOpposite && !at) continue;
     (a.met ||= []).push(b.id); (b.met ||= []).push(a.id);
-    const [first, second] = [a, b].sort((x, y) => x.fromId.localeCompare(y.fromId));
+    const [first, second] = [a, b].sort((x, y) => x.fromId.localeCompare(y.fromId) || String(x.id).localeCompare(String(y.id)));
     ensureWar(state, first.nationId, second.nationId);
     const r = resolveCombat({ attacker: marchForce(first), defender: marchForce(second), mode: 'land', fireFactor: fireFactorFor(state, first.nationId), defenderFireFactor: fireFactorFor(state, second.nationId) });
     Object.assign(first, toLegacy(r.attacker)); Object.assign(second, toLegacy(r.defender));
+    const how = opposite ? 'opposite' : a.fromId === b.fromId && a.toId === b.toId ? 'chase' : 'cross';
+    const point = at || (map ? marchPoint(map, first, Math.min(1, progressed(first, day) / duration(first))) : null);
     state.events.push({ turn: state.turn, type: 'field-battle', attacker: first.nationId, defender: second.nationId, provinceId: first.toId, fromId: first.fromId,
+      otherFromId: second.fromId, otherToId: second.toId, crossing: how, ...(point ? { at: { x: Math.round(point.x), y: Math.round(point.y) } } : {}),
       originIds: [first.fromId, second.fromId], attackerLosses: lossCount(r.attackerLossesByType), defenderLosses: lossCount(r.defenderLossesByType),
       lossesByNation: { [first.nationId]: r.attackerLossesByType, [second.nationId]: r.defenderLossesByType } });
   }

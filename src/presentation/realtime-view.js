@@ -18,6 +18,7 @@ import { MYSTERY_ISLAND_ID } from '../domain/mystery-island.js';
 const R = RULES.realtime;
 const clamp01 = x => Math.max(0, Math.min(1, x));
 const num = x => Number(x) || 0;
+const deOf = name => /^[AEIOUYÉÈÊÎÏÔÖÛÜÀÂ]/i.test(String(name)) ? `d’${name}` : `de ${name}`; // « d’Oroël », « de Valmorne »
 
 // --- Dates et durées -----------------------------------------------------------------------------------------------
 /** « 12 mars 2027 » (date affichée en bas à droite). */
@@ -182,6 +183,22 @@ export function awaitingOrder(state, nationId, target, kind = 'diplomacy') {
 }
 /** « En attente de réponse — au plus tard le 14 mars 2027 » (la réponse se lit le lendemain du jour où l'IA décide). */
 export const awaitingText = o => `En attente de réponse — au plus tard le ${formatDate(num(o.answerDay) + 1)}`;
+/**
+ * V18.2 (bêta de Jack du 11/12/2026) : combats en chemin (deux armées ennemies qui se sont croisées) des CLASH_DAYS derniers
+ * jours, à leur point de rencontre sur la carte : un ⚔ y reste affiché quelques jours. Vus si le joueur (ou un allié qui
+ * partage sa vision) y était, ou si l'une des provinces de la route est visible.
+ */
+export const CLASH_DAYS = 3;
+export function clashMarks(state, map, me, visible) {
+  const share = visionSharers(state, me), out = [];
+  for (const e of state.events || []) {
+    if (e.type !== 'field-battle' || !e.at || !Number.isFinite(e.day) || state.day - e.day > CLASH_DAYS) continue;
+    const mine = [e.attacker, e.defender].some(id => id === me || share.has(id));
+    if (!mine && ![e.fromId, e.provinceId, e.otherFromId, e.otherToId].some(id => id && visible.has(id))) continue;
+    out.push({ x: e.at.x, y: e.at.y, mine, day: e.day, attacker: e.attacker, defender: e.defender });
+  }
+  return out;
+}
 /** Toutes les icônes du jour (marches puis convois). */
 export const unitTokens = (state, map, me, visible) => [...marchTokens(state, map, me, visible), ...convoyTokens(state, map, me, visible)];
 /** Petite étiquette sous l'icône : jours restants (« 18 j »), « ↩ 6 j » au retour. */
@@ -259,6 +276,12 @@ export function eventBanners(events, me, names) {
       // V17.17 : laissé passer, l'autre convoi attaque quand même.
       out.push({ key: `ambush:${e.contactId}`, kind: 'sea', tone: 'bad', icon: '⚔',
         text: `Le convoi de ${names.nation(e.nationId)} attaque quand même : c’est la guerre`, action: { type: 'journal' } });
+    } else if (e.type === 'field-battle' && (e.attacker === me || e.defender === me)) {
+      // V18.2 (bêta de Jack du 11/12/2026) : troupes ennemies qui se croisent en marche = combat automatique, annoncé.
+      const other = e.attacker === me ? e.defender : e.attacker, lost = num(e.lossesByNation?.[me] ? Object.values(e.lossesByNation[me]).reduce((n, x) => n + num(x), 0) : 0);
+      out.push({ key: `field:${e.day ?? e.turn}:${e.provinceId}:${e.fromId}:${other}`, kind: 'battle', tone: 'warn', icon: '⚔',
+        text: `Combat en chemin : vos troupes ont croisé l’armée ${deOf(names.nation(other))} entre ${names.province(e.fromId)} et ${names.province(e.provinceId)}${lost ? ` · ${lost} pertes` : ''}`,
+        action: { type: 'province', provinceId: e.provinceId } });
     } else if (e.type === 'final-days') {
       const text = e.alert === 'year' ? 'Il reste 1 an avant la fin de la partie' : e.alert === 'half-year' ? 'Il reste 6 mois avant la fin de la partie' : 'Dernier mois de la partie';
       out.push({ key: `final:${e.alert}`, kind: 'final', tone: 'warn', icon: '⏳', text, action: { type: 'journal' } });
@@ -301,10 +324,29 @@ export function proposalBanners(proposals, names, seen = new Set()) {
     action: { type: 'proposal', from: p.from }
   }));
 }
-/** Durée d'affichage d'un bandeau (ms de temps réel) : ensuite il se range dans le Journal (« À décider » s'il faut répondre). */
-export const BANNER_MS = 9000;
-/** Au plus 2 bandeaux à l'écran : les plus récents. */
-export const visibleBanners = (list, now, max = 2) => (list || []).filter(b => !b.dismissed && now - b.at < BANNER_MS).slice(-max);
+/**
+ * Durée d'affichage d'une notification (ms de temps réel) : ensuite elle se range dans le Journal (« À décider » s'il faut répondre).
+ * V18.2 (bêta de Jack du 11/12/2026 : « les messages en temps réel prennent presque la moitié de l'écran ») : petites
+ * notifications d'une ligne dans le coin, qui disparaissent seules (7 s au lieu de 9) ; un appui ouvre le message complet.
+ */
+export const BANNER_MS = 7000;
+/** V18.2 : au plus NOTE_MAX notifications empilées à l'écran (les plus récentes). */
+export const NOTE_MAX = 3;
+export const visibleBanners = (list, now, max = NOTE_MAX) => (list || []).filter(b => !b.dismissed && now - b.at < BANNER_MS).slice(-max);
+/** V18.2 : bouton de la fenêtre « message complet » d'une notification (null : aucun, le message se suffit). */
+export function noteActionLabel(action) {
+  switch (action?.type) {
+    case 'province': return 'Voir sur la carte';
+    case 'battle': return 'Voir la bataille';
+    case 'capital': return 'Voir le butin';
+    case 'balloon': return 'Décider';
+    case 'proposal': return 'Répondre';
+    case 'food': return 'Voir les vivres';
+    case 'unit': return 'Voir les troupes';
+    case 'sea': return 'Voir le détail';
+    default: return null;
+  }
+}
 
 /**
  * Textes du journal écrits pour le tour par tour (moteur, journal.js) relus en temps réel : les durées de convoi sont déjà en

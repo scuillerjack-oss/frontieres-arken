@@ -196,3 +196,14 @@ body.rt-on nav.bottom-bar #rankBtn i{font-size:1.2rem}
   .hud .icon-btn{background:#071722}
   .zoom button,.whole-map-btn{background:#071722}
 }
+/* === V18.2 — notifications compactes, téléphone couché (bêta de Jack du 11/12/2026) : bandeau du haut sur UNE ligne ;
+   notifications d'une ligne empilées (3 au plus) dans le coin en haut à droite de la carte, contre la colonne de boutons :
+   elles ne couvrent plus la carte. Fiche ouverte : à gauche de la fiche, sous les boutons. */
+@media (orientation:landscape) and (max-height:560px){
+  body.rt-on .live-bar{max-height:32px;padding:3px 10px 3px 9px}
+  body.rt-on .live-line{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}
+  .rt-alerts{top:calc(max(6px,var(--st)) + 40px);left:auto;right:calc(var(--side) + 8px);width:min(330px,calc(100vw - var(--side) - var(--hud-w) - 40px));bottom:auto}
+  body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{top:calc(max(6px,var(--st)) + 104px);left:calc(120px + var(--sl));right:auto;width:min(300px,calc(100vw - var(--side) - var(--sheet-w) - 150px))}
+  #noteDialog{width:min(440px,calc(100vw - 24px))}#seaContactDialog{width:min(480px,calc(100vw - 24px))}
+  #noteDialog section,#seaContactDialog section{max-height:calc(100dvh - 24px);overflow:auto;max-width:none}
+}

@@ -10,7 +10,7 @@ import { scaleTurn } from '../game-length.js';
 import { humanSpared, levelOf } from '../difficulty.js';
 import {
   HOSTILITY_WARNING, addTension, aliveNations, archetypeOf, chance, charmOf, ensureLeaders, getTension, pickFrom, provokers,
-  recentAggressions, reputation, strengthOf
+  recentAggressions, reputation, strengthOf, continentTuning
 } from '../leaders.js';
 import { neighbors } from '../talk.js';
 import { perceivedForce, perceivedStrength, visibleProvinces } from '../vision.js';
@@ -399,6 +399,7 @@ function aiPlan(state, map, nationId) {
   aiDiplomacy(state, map, nationId, arch, targets, helpTargets);
   graceStrike(state, map, nationId, arch); // V17.19 : rupture sans guerre, compte à rebours en cours
   const lastStrike = arch === 'traitre' && traitorLastStrike(state, map, nationId); // V17.20 : avant la victoire en alliance
+  if (!lastStrike) noCrowning(state, map, nationId, arch); // V18.2 : super-continent, pas de victoire offerte au joueur
   // V17.19 : l'aide piégée du Traître (troupes envoyées chez sa marque, puis guerre de l'intérieur).
   // V18.0.1 : jamais le même jour que le dernier coup (sinon deux ordres « rupture + guerre », ou une aide envoyée chez celui
   // qu'il vient de trahir).
@@ -681,6 +682,24 @@ function traitorLastStrike(state, map, id) {
   state.orders.find(x => x.id === r.orderId).war = true;
   const mem = aiMemory(state, id); mem.mark = me; mem.strikeTurn = state.turn; mem.plantedDay = null;
   state.ai.rtStats ||= {}; state.ai.rtStats.traitorLastStrikes = (state.ai.rtStats.traitorLastStrikes || 0) + 1;
+  return true;
+}
+/**
+ * V18.2 (super-continent, bêta de Jack du 11/12/2026) — « personne ne couronne le joueur » : pendant les 15 jours de la victoire
+ * en alliance (il ne reste que le joueur et ses alliés), un allié IA dont le caractère est dans `crownBreak` (Normal et
+ * Difficile : Conquérant et Bâtisseur) rompt l'alliance ; le Conquérant déclare aussi la guerre s'il pèse au moins
+ * `crownWarRatio` fois le joueur (perçu). Le Héros reste fidèle ; le Traître a son dernier coup. Renvoie true s'il rompt.
+ */
+function noCrowning(state, map, id, arch) {
+  const c = continentTuning(state), me = state.playerNationId, o = state.endOffer;
+  if (!c?.crownBreak?.includes(arch) || !me || me === id || state.controllers?.[me] !== 'human' || state.nations[me]?.eliminated) return false;
+  if (!(Number.isFinite(o?.allianceSince) || Number.isFinite(o?.allianceOfferDay)) || !pairTreaty(state, id, me, 'alliance')) return false;
+  if ((state.orders || []).some(x => x.kind === 'diplomacy' && openOrder(x) && x.nationId === id && x.target === me && x.action === 'break')) return false;
+  state.orders = state.orders.filter(x => !(x.kind === 'diplomacy' && openOrder(x) && x.nationId === id && x.target === me));
+  const r = queueDiplomaticOrder(state, { nationId: id, target: me, action: 'break' });
+  if (!r.ok) return false;
+  if (arch === 'conquerant' && perceivedStrength(state, map, id, me) <= c.crownWarRatio * strengthOf(state, id)) state.orders.find(x => x.id === r.orderId).war = true;
+  state.ai.rtStats ||= {}; state.ai.rtStats.crownBreaks = (state.ai.rtStats.crownBreaks || 0) + 1;
   return true;
 }
 /** Sans invasion lancée contre son allié (et avant la limite), le Traître garde son masque : rupture annulée. */
