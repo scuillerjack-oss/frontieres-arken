@@ -109,5 +109,5 @@ test('V18.3 : interface — écran de fin de chapitre (Continuer / Plus tard), f
   assert.match(app, /\$\('#welcomeTutorial'\)\.onclick=\(\)=>openTutorialMenu\(\)/);
   assert.match(html, /id="miniTutoMission"/);
   assert.match(tu, /classList\.add\('tuto-success'\)/, '✓ à chaque geste réussi');
-  assert.match(read('v5.css'), /#miniTuto\.tuto-success/);
+  assert.match(read('v5.css'), /#miniTuto\.tuto-success #miniTutoTitle::after/, 'dans la ligne du titre, jamais sur les boutons');
 });

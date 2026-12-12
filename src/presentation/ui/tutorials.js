@@ -118,7 +118,7 @@ function flashSuccess(){const box=$('#miniTuto');box.classList.remove('tuto-succ
 async function chapterDone(i){
   const done=TUTORIAL_STEPS[i-1].chapter,next=TUTORIAL_CHAPTERS[done+1],last=done===TUTO_LAST_REQUIRED;
   pauseRealtime();tutoStep=i;lastShown=null;chapterScreen=true;state.tutorialRun={...(state.tutorialRun||{}),step:i};save();
-  const box=$('#miniTuto');try{if(box.matches?.(':popover-open'))box.hidePopover();}catch{}box.hidden=true;
+  const box=$('#miniTuto');try{if(box.matches?.(':popover-open'))box.hidePopover();}catch{}box.classList.remove('tuto-full');box.hidden=true; // tuto-full impose display:grid en paysage : sans lui, [hidden] cache bien la bulle
   tutoTargetEl?.classList.remove('tuto-target');tutoTargetEl=null;
   if(done===TUTO_LAST_REQUIRED){markTutorialOffered(undefined,'termine');markTutorialDoneVersion();}
   const steps=`${chapterLength(done+1)} étapes`;
