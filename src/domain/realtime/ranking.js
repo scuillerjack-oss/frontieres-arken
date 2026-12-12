@@ -13,7 +13,7 @@
 // recalcule le classement du jour même. Le détail des cinq lignes n'est montré que pour soi et ses alliés (interface).
 
 import { RULES } from '../constants.js';
-import { foodConsumption } from './food.js';
+import { troopGoldOf } from './food.js';
 import { gameDaysOf } from './clock.js';
 
 const K = () => RULES.realtime.ranking;
@@ -26,9 +26,9 @@ const famineBag = state => {
 
 /**
  * Valeur en or des troupes d'une nation : toutes ses piles (provinces, stationnées chez un allié, en marche, en mer, à
- * l'assaut), blessés compris. Calculée comme la nourriture : 1 vivre par jour = 20 or de troupes (food.js, mêmes piles).
+ * l’assaut), blessés compris (food.js, mêmes piles).
  */
-export const troopGold = (state, nationId) => Math.floor(foodConsumption(state, nationId) * F().goldPerRation / F().hundredths);
+export const troopGold = (state, nationId) => troopGoldOf(state, nationId); // V18.5 : calculée directement (la ration n'est plus de 20 or)
 /** Jours de famine cumulés d'une nation depuis le début de la partie (compteur tenu par end.js, chaque jour). */
 export const famineTotal = (state, nationId) => Math.max(0, Math.floor(Number(famineBag(state)[nationId]) || 0));
 /** Jours écoulés sans famine (jour en cours compris), au plus la durée de la partie. */

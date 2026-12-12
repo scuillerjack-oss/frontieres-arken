@@ -57,6 +57,12 @@ function piles(state, nationId) {
   for (const b of state.battles || []) for (const e of b.attackers || []) if (e.nationId === nationId) out.push({ kind: 'battle', rank: 4, provinceId: b.provinceId, ref: e, force: legacyForce(e) });
   return out;
 }
+/** V18.5 : valeur en or des troupes de la nation (toutes ses piles, blessés compris) — coût de recrutement de chaque unité. */
+export function troopGoldOf(state, nationId) {
+  let v = 0;
+  for (const x of piles(state, nationId)) for (const k of COMBAT_TYPES) { const r = RULES.units[k], n = x.force.units[k] || 0; if (r && n) v += n * r.cost / r.amount; }
+  return Math.floor(v + 1e-9);
+}
 /** Consommation de la nation, en centièmes / jour. */
 export function foodConsumption(state, nationId) {
   return piles(state, nationId).reduce((n, x) => n + forceRation(x.force), 0);
