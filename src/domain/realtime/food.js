@@ -178,17 +178,19 @@ export function plannedConsumption(state, nationId) {
     ...(state.orders || []).filter(o => o.kind === 'recruitment' && o.nationId === nationId && o.status === 'pending')];
   return foodConsumption(state, nationId) + coming.reduce((n, q) => n + (q.amount || 0) * rationOf(q.type), 0);
 }
-const farmInProgress = (state, nationId) => (state.productionQueue || []).some(q => q.kind === 'building' && q.type === 'farm' && q.nationId === nationId)
-  || (state.orders || []).some(o => o.kind === 'construction' && o.type === 'farm' && o.nationId === nationId && o.status === 'pending');
+/** V18.5 : nombre de niveaux de ferme en chantier ou commandés (l'IA peut en mener `aiFarmParallel` à la fois). */
+const farmsInProgress = (state, nationId) => (state.productionQueue || []).filter(q => q.kind === 'building' && q.type === 'farm' && q.nationId === nationId).length
+  + (state.orders || []).filter(o => o.kind === 'construction' && o.type === 'farm' && o.nationId === nationId && o.status === 'pending').length;
 /**
  * L'IA garde de quoi manger (§4.5) : si la production prévue est sous 110 % de la consommation prévue, ou si la réserve
  * tient moins de 15 jours de consommation alors que la production ne suffit pas, elle lance UN niveau de ferme dans sa
- * province qui en a le moins (égalité : identifiant), en gardant 10 or. Une ferme en chantier à la fois.
+ * province qui en a le moins (égalité : identifiant), en gardant 10 or. V18.5 : jusqu'à `aiFarmParallel` (2) niveaux en chantier
+ * à la fois (la production prévue compte ceux en chantier : un 2e n'est lancé que si le 1er ne suffit pas).
  * Renvoie null si aucune ferme n'est nécessaire, sinon { needed: true, ok } (ok : niveau commandé). Sans or pour la
  * ferme, l'IA épargne (ai.js : ni recrutement ni banque à cette décision).
  */
 export function aiFarmOrders(state, nationId) {
-  if (!isRealtime(state) || farmInProgress(state, nationId)) return null;
+  if (!isRealtime(state) || farmsInProgress(state, nationId) >= F().aiFarmParallel) return null;
   const production = plannedProduction(state, nationId), consumption = plannedConsumption(state, nationId), f = foodOf(state, nationId);
   const short = production * 100 < consumption * Math.round(F().aiTargetMargin * 100);
   const lowReserve = production < consumption && f.reserve < consumption * F().aiReserveDays;
