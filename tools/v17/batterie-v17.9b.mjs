@@ -151,7 +151,7 @@ function dangerousNations(s, elimBy) {
 }
 // V17.20 : victoire en alliance (absente des versions d'avant : la batterie mesure aussi l'« avant »).
 const allianceOfferPending = s => typeof ENGINE.allianceVictoryPending === 'function' && ENGINE.allianceVictoryPending(s);
-export function playBattery(seed, { short = false, nation = NATIONS[0], player = false, passive = false, saveChecks = 2, invariants = true, difficulty, betray = false, playerLevel = null, playerStyle = null, playerEvery = null } = {}) {
+export function playBattery(seed, { short = false, nation = NATIONS[0], player = false, passive = false, saveChecks = 2, invariants = true, difficulty, betray = false, playerLevel = null, playerStyle = null, playerEvery = null, onDay = null } = {}) {
   if (passive) player = true;
   const sim = { passive, playerLevel, style: player && !passive ? playerStyle : null, every: player && !passive ? playerEvery : null };
   const s = createRealtimeGame({ map, playerNationId: nation, seed, gameLength: short ? 40 : undefined, difficulty });
@@ -199,6 +199,7 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
       }
       const locks = (s.helpMissions || []).map(m => ({ ...m, lockedBefore: aidCountAt(s, m.nationId, m.host) }));
       advanceDayAs(s, day, sim);
+      if (onDay) onDay(s, g, day); // équilibrage V18 : mesures supplémentaires (coalitions…), sans effet sur la partie
       if (invariants) for (const v of earlyAidDepartures(s, locks, s.events.slice(ev), day, before)) note(v);
       // V17.16.1 (relecture) : une armée en escale n'est jamais de l'aide — aucune étape ne doit être refusée par le verrou.
       if (invariants) for (const e of s.events.slice(ev)) if (e.type === 'route-stopped' && /Aide bloquée/.test(String(e.reason))) note(`armée de passage ${e.nationId} retenue à ${e.provinceId} par le verrou d'aide`);
@@ -284,10 +285,17 @@ export function playBattery(seed, { short = false, nation = NATIONS[0], player =
 // « offensif » (défaut, proche d'un humain qui gagne) : il se défend et s'allie comme un Héros tant qu'il n'est pas le plus
 // fort, puis conquiert comme un Conquérant dès qu'il pèse `OFFENSIVE_LEAD` fois la plus forte des autres nations en jeu.
 const OFFENSIVE_LEAD = 1.2;
-const STYLE_ARCH = { offensif: s => offensiveArch(s), conquerant: 'conquerant', traitre: 'traitre', heros: 'heros', batisseur: 'batisseur' };
+const STYLE_ARCH = { offensif: s => offensiveArch(s), opportuniste: s => opportunistArch(s), conquerant: 'conquerant', traitre: 'traitre', heros: 'heros', batisseur: 'batisseur' };
 function offensiveArch(s) {
   const me = s.playerNationId, others = NATIONS.filter(id => id !== me && !s.nations[id].eliminated);
   return strengthOf(s, me) >= OFFENSIVE_LEAD * Math.max(0, ...others.map(id => strengthOf(s, id))) ? 'conquerant' : 'heros';
+}
+// Équilibrage V18 : « opportuniste » — se défend et s'allie (Héros), mais attaque (Conquérant) dès que deux autres nations
+// sont en guerre entre elles, ou dès qu'il est nettement le plus fort.
+function opportunistArch(s) {
+  const me = s.playerNationId, alive = new Set(NATIONS.filter(id => id !== me && !s.nations[id].eliminated));
+  const othersAtWar = (s.diplomacy.wars || []).some(w => w.active !== false && w.participants.every(id => alive.has(id)));
+  return othersAtWar || offensiveArch(s) === 'conquerant' ? 'conquerant' : 'heros';
 }
 const archOfStyle = (s, style) => typeof STYLE_ARCH[style] === 'function' ? STYLE_ARCH[style](s) : STYLE_ARCH[style];
 /** Un jour, la nation du joueur simulé décidant comme une IA Normale les jours où elle déciderait. */

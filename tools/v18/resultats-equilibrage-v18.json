@@ -1,0 +1,2223 @@
+{
+ "date": "2026-12-12",
+ "version": "18.4.0",
+ "secondes": 4241,
+ "resultats": {
+  "iles normal passif": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 3.71,
+   "joueur": {
+    "gagne": 0,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 0,
+    "elimine": 78,
+    "conqueteParUneIA": 0.5,
+    "chronoPasPremier": 21.5,
+    "rangMoyen": 4.46
+   },
+   "dureeAns": {
+    "mediane": 5.1,
+    "victoiresMediane": 0,
+    "finiesAvantChronoPct": 78.5
+   },
+   "quandLeJoueurPerdGagnant": {
+    "conquerant": 39,
+    "heros": 11,
+    "batisseur": 12,
+    "traitre": 38
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 80
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 72.5
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 82.5
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 80
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 75
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 0,
+    "jourMedian": 0,
+    "coalitionContreLuiPct": 0,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 0,
+    "coalitionTailleMax": 0,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 0,
+    "gagneQuandDomine": 0,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 13,
+   "fins": {
+    "player-eliminated": 156,
+    "turn-limit": 43,
+    "capitals": 1
+   }
+  },
+  "iles normal batisseur": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 7.87,
+   "joueur": {
+    "gagne": 41,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 41,
+    "elimine": 10.5,
+    "conqueteParUneIA": 0.5,
+    "chronoPasPremier": 48,
+    "rangMoyen": 2.03
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 11
+   },
+   "quandLeJoueurPerdGagnant": {
+    "batisseur": 19.5,
+    "heros": 24,
+    "conquerant": 7,
+    "traitre": 8.5
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 32.5,
+     "elimine": 12.5
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 42.5,
+     "elimine": 5
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 50,
+     "elimine": 5
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 32.5,
+     "elimine": 22.5
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 47.5,
+     "elimine": 7.5
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 50,
+    "jourMedian": 3410,
+    "coalitionContreLuiPct": 3,
+    "coalitionDelaiJoursMedian": 30,
+    "coalitionDureeJoursMediane": 155,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 33.3,
+    "eclatementApresJoursMedian": -2305,
+    "repousseApresDominationPct": 2,
+    "gagneQuandDomine": 81,
+    "gagneQuandCoalitionEclatee": 100,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 29,
+   "fins": {
+    "turn-limit": 178,
+    "player-eliminated": 21,
+    "capitals": 1
+   }
+  },
+  "iles normal fonceur": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 2.99,
+   "joueur": {
+    "gagne": 45,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 45,
+    "chronoPremier": 0,
+    "elimine": 48.5,
+    "conqueteParUneIA": 1,
+    "chronoPasPremier": 5.5,
+    "rangMoyen": 3.77
+   },
+   "dureeAns": {
+    "mediane": 8.8,
+    "victoiresMediane": 10.8,
+    "finiesAvantChronoPct": 94.5
+   },
+   "quandLeJoueurPerdGagnant": {
+    "traitre": 28,
+    "conquerant": 19.5,
+    "batisseur": 4.5,
+    "heros": 3
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 50,
+     "elimine": 37.5
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 60,
+     "elimine": 35
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 47.5,
+     "elimine": 50
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 30,
+     "elimine": 65
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 37.5,
+     "elimine": 55
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 0.5,
+    "jourMedian": 410,
+    "coalitionContreLuiPct": 0,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 0,
+    "coalitionTailleMax": 0,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 0,
+    "gagneQuandDomine": 100,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 37.5,
+   "fins": {
+    "alliance": 90,
+    "player-eliminated": 97,
+    "turn-limit": 11,
+    "capitals": 2
+   }
+  },
+  "iles normal diplomate": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 7.19,
+   "joueur": {
+    "gagne": 41.5,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 41.5,
+    "elimine": 12.5,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 46,
+    "rangMoyen": 2.06
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 12.5
+   },
+   "quandLeJoueurPerdGagnant": {
+    "batisseur": 18.5,
+    "heros": 25.5,
+    "traitre": 9.5,
+    "conquerant": 5
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 35,
+     "elimine": 20
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 45,
+     "elimine": 5
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 50,
+     "elimine": 12.5
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 32.5,
+     "elimine": 10
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 45,
+     "elimine": 15
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 47,
+    "jourMedian": 3250,
+    "coalitionContreLuiPct": 6.4,
+    "coalitionDelaiJoursMedian": 10,
+    "coalitionDureeJoursMediane": 80,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 33.3,
+    "eclatementApresJoursMedian": -1150,
+    "repousseApresDominationPct": 3.2,
+    "gagneQuandDomine": 85.1,
+    "gagneQuandCoalitionEclatee": 100,
+    "gagneQuandCoalitionTient": 100,
+    "revenuApresAvoirEteRepousse": 66.7
+   },
+   "coalitionContreLeJoueurPct": 29,
+   "fins": {
+    "turn-limit": 175,
+    "player-eliminated": 25
+   }
+  },
+  "iles normal opportuniste": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 6.24,
+   "joueur": {
+    "gagne": 56,
+    "victoireTotale": 0.5,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 55.5,
+    "elimine": 9.5,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 34.5,
+    "rangMoyen": 1.87
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 10
+   },
+   "quandLeJoueurPerdGagnant": {
+    "batisseur": 15,
+    "heros": 19.5,
+    "traitre": 4.5,
+    "conquerant": 5
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 57.5,
+     "elimine": 12.5
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 52.5,
+     "elimine": 12.5
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 50,
+     "elimine": 2.5
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 50,
+     "elimine": 15
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 70,
+     "elimine": 5
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 67.5,
+    "jourMedian": 3220,
+    "coalitionContreLuiPct": 17,
+    "coalitionDelaiJoursMedian": 10,
+    "coalitionDureeJoursMediane": 290,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 43.5,
+    "eclatementApresJoursMedian": 275,
+    "repousseApresDominationPct": 7.4,
+    "gagneQuandDomine": 80.7,
+    "gagneQuandCoalitionEclatee": 30,
+    "gagneQuandCoalitionTient": 61.5,
+    "revenuApresAvoirEteRepousse": 20
+   },
+   "coalitionContreLeJoueurPct": 47.5,
+   "fins": {
+    "turn-limit": 180,
+    "player-eliminated": 19,
+    "capitals": 1
+   }
+  },
+  "iles facile passif": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 3.1,
+   "joueur": {
+    "gagne": 0,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 0,
+    "elimine": 74,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 26,
+    "rangMoyen": 4.44
+   },
+   "dureeAns": {
+    "mediane": 8,
+    "victoiresMediane": 0,
+    "finiesAvantChronoPct": 74
+   },
+   "quandLeJoueurPerdGagnant": {
+    "traitre": 26,
+    "heros": 19,
+    "conquerant": 43,
+    "batisseur": 12
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 70
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 55
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 60
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 90
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 95
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 0,
+    "jourMedian": 0,
+    "coalitionContreLuiPct": 0,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 0,
+    "coalitionTailleMax": 0,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 0,
+    "gagneQuandDomine": 0,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 13,
+   "fins": {
+    "turn-limit": 26,
+    "player-eliminated": 74
+   }
+  },
+  "iles facile batisseur": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 5.93,
+   "joueur": {
+    "gagne": 48,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 48,
+    "elimine": 5,
+    "conqueteParUneIA": 1,
+    "chronoPasPremier": 46,
+    "rangMoyen": 1.83
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 6
+   },
+   "quandLeJoueurPerdGagnant": {
+    "heros": 17,
+    "batisseur": 20,
+    "conquerant": 11,
+    "traitre": 4
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 5
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 55,
+     "elimine": 0
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 55,
+     "elimine": 10
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 50,
+     "elimine": 10
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 0
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 50,
+    "jourMedian": 3445,
+    "coalitionContreLuiPct": 20,
+    "coalitionDelaiJoursMedian": 15,
+    "coalitionDureeJoursMediane": 275,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 6,
+    "gagneQuandDomine": 88,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 70,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 56,
+   "fins": {
+    "turn-limit": 94,
+    "capitals": 1,
+    "player-eliminated": 5
+   }
+  },
+  "iles facile fonceur": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 3.72,
+   "joueur": {
+    "gagne": 29,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 29,
+    "chronoPremier": 0,
+    "elimine": 46,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 25,
+    "rangMoyen": 3.93
+   },
+   "dureeAns": {
+    "mediane": 12.8,
+    "victoiresMediane": 13.7,
+    "finiesAvantChronoPct": 75
+   },
+   "quandLeJoueurPerdGagnant": {
+    "conquerant": 24,
+    "traitre": 21,
+    "heros": 18,
+    "batisseur": 8
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 40,
+     "elimine": 25
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 20,
+     "elimine": 50
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 55,
+     "elimine": 30
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 20,
+     "elimine": 60
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 10,
+     "elimine": 65
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 1,
+    "jourMedian": 500,
+    "coalitionContreLuiPct": 0,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 0,
+    "coalitionTailleMax": 0,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 0,
+    "gagneQuandDomine": 100,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 24,
+   "fins": {
+    "turn-limit": 25,
+    "player-eliminated": 46,
+    "alliance": 29
+   }
+  },
+  "iles facile diplomate": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 4.91,
+   "joueur": {
+    "gagne": 47,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 47,
+    "elimine": 7,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 46,
+    "rangMoyen": 1.96
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 7
+   },
+   "quandLeJoueurPerdGagnant": {
+    "heros": 19,
+    "batisseur": 18,
+    "conquerant": 15,
+    "traitre": 1
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 5
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 60,
+     "elimine": 5
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 60,
+     "elimine": 5
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 10
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 10
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 41,
+    "jourMedian": 3560,
+    "coalitionContreLuiPct": 29.3,
+    "coalitionDelaiJoursMedian": 15,
+    "coalitionDureeJoursMediane": 265,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 14.6,
+    "gagneQuandDomine": 80.5,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 58.3,
+    "revenuApresAvoirEteRepousse": 33.3
+   },
+   "coalitionContreLeJoueurPct": 51,
+   "fins": {
+    "turn-limit": 93,
+    "player-eliminated": 7
+   }
+  },
+  "iles facile opportuniste": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 5.01,
+   "joueur": {
+    "gagne": 43,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 43,
+    "elimine": 7,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 50,
+    "rangMoyen": 2.1
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 7
+   },
+   "quandLeJoueurPerdGagnant": {
+    "conquerant": 11,
+    "heros": 25,
+    "traitre": 2,
+    "batisseur": 19
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 5
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 15
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 5
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 5
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 55,
+     "elimine": 5
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 45,
+    "jourMedian": 4105,
+    "coalitionContreLuiPct": 20,
+    "coalitionDelaiJoursMedian": 15,
+    "coalitionDureeJoursMediane": 280,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 44.4,
+    "eclatementApresJoursMedian": 5,
+    "repousseApresDominationPct": 8.9,
+    "gagneQuandDomine": 84.4,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 80,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 57,
+   "fins": {
+    "player-eliminated": 7,
+    "turn-limit": 93
+   }
+  },
+  "iles difficile passif": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 2.17,
+   "joueur": {
+    "gagne": 0,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 0,
+    "elimine": 87,
+    "conqueteParUneIA": 1,
+    "chronoPasPremier": 12,
+    "rangMoyen": 4.48
+   },
+   "dureeAns": {
+    "mediane": 4.9,
+    "victoiresMediane": 0,
+    "finiesAvantChronoPct": 88
+   },
+   "quandLeJoueurPerdGagnant": {
+    "traitre": 42,
+    "heros": 8,
+    "conquerant": 42,
+    "batisseur": 8
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 85
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 75
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 95
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 85
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 95
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 0,
+    "jourMedian": 0,
+    "coalitionContreLuiPct": 0,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 0,
+    "coalitionTailleMax": 0,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 0,
+    "gagneQuandDomine": 0,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 11,
+   "fins": {
+    "player-eliminated": 87,
+    "turn-limit": 12,
+    "capitals": 1
+   }
+  },
+  "iles difficile batisseur": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 5.56,
+   "joueur": {
+    "gagne": 27,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 27,
+    "elimine": 18,
+    "conqueteParUneIA": 1,
+    "chronoPasPremier": 54,
+    "rangMoyen": 2.45
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 19
+   },
+   "quandLeJoueurPerdGagnant": {
+    "batisseur": 33,
+    "traitre": 12,
+    "heros": 23,
+    "conquerant": 5
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 30,
+     "elimine": 30
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 15,
+     "elimine": 5
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 20
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 25
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 40,
+     "elimine": 10
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 38,
+    "jourMedian": 2840,
+    "coalitionContreLuiPct": 7.9,
+    "coalitionDelaiJoursMedian": 105,
+    "coalitionDureeJoursMediane": 380,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 33.3,
+    "eclatementApresJoursMedian": -1705,
+    "repousseApresDominationPct": 7.9,
+    "gagneQuandDomine": 65.8,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 50,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 28,
+   "fins": {
+    "turn-limit": 81,
+    "player-eliminated": 18,
+    "capitals": 1
+   }
+  },
+  "iles difficile fonceur": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 2.51,
+   "joueur": {
+    "gagne": 35,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 35,
+    "chronoPremier": 0,
+    "elimine": 60,
+    "conqueteParUneIA": 1,
+    "chronoPasPremier": 4,
+    "rangMoyen": 3.97
+   },
+   "dureeAns": {
+    "mediane": 8,
+    "victoiresMediane": 9.4,
+    "finiesAvantChronoPct": 96
+   },
+   "quandLeJoueurPerdGagnant": {
+    "conquerant": 17,
+    "traitre": 33,
+    "heros": 6,
+    "batisseur": 9
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 50
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 40,
+     "elimine": 55
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 20,
+     "elimine": 75
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 55
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 65
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 0,
+    "jourMedian": 0,
+    "coalitionContreLuiPct": 0,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 0,
+    "coalitionTailleMax": 0,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 0,
+    "gagneQuandDomine": 0,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 30,
+   "fins": {
+    "alliance": 35,
+    "player-eliminated": 60,
+    "turn-limit": 4,
+    "capitals": 1
+   }
+  },
+  "iles difficile diplomate": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 4.55,
+   "joueur": {
+    "gagne": 26,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 26,
+    "elimine": 12,
+    "conqueteParUneIA": 3,
+    "chronoPasPremier": 59,
+    "rangMoyen": 2.28
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 15
+   },
+   "quandLeJoueurPerdGagnant": {
+    "conquerant": 8,
+    "heros": 24,
+    "batisseur": 32,
+    "traitre": 10
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 30,
+     "elimine": 15
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 10
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 20
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 5
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 15,
+     "elimine": 10
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 32,
+    "jourMedian": 3150,
+    "coalitionContreLuiPct": 6.3,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 25,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 3.1,
+    "gagneQuandDomine": 68.8,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 100,
+    "revenuApresAvoirEteRepousse": 100
+   },
+   "coalitionContreLeJoueurPct": 35,
+   "fins": {
+    "turn-limit": 85,
+    "player-eliminated": 12,
+    "capitals": 3
+   }
+  },
+  "iles difficile opportuniste": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 4.86,
+   "joueur": {
+    "gagne": 26,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 26,
+    "elimine": 23,
+    "conqueteParUneIA": 4,
+    "chronoPasPremier": 47,
+    "rangMoyen": 2.51
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 27
+   },
+   "quandLeJoueurPerdGagnant": {
+    "heros": 24,
+    "batisseur": 33,
+    "conquerant": 3,
+    "traitre": 14
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 15,
+     "elimine": 25
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 15
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 15,
+     "elimine": 15
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 30
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 30,
+     "elimine": 30
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 35,
+    "jourMedian": 3100,
+    "coalitionContreLuiPct": 5.7,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 190,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 50,
+    "eclatementApresJoursMedian": 5,
+    "repousseApresDominationPct": 14.3,
+    "gagneQuandDomine": 74.3,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 20
+   },
+   "coalitionContreLeJoueurPct": 49,
+   "fins": {
+    "turn-limit": 73,
+    "player-eliminated": 23,
+    "capitals": 4
+   }
+  },
+  "continent normal passif": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 1.65,
+   "joueur": {
+    "gagne": 0,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 0,
+    "elimine": 89.5,
+    "conqueteParUneIA": 0.5,
+    "chronoPasPremier": 10,
+    "rangMoyen": 4.5
+   },
+   "dureeAns": {
+    "mediane": 4.8,
+    "victoiresMediane": 0,
+    "finiesAvantChronoPct": 90
+   },
+   "quandLeJoueurPerdGagnant": {
+    "batisseur": 11,
+    "traitre": 46.5,
+    "heros": 8.5,
+    "conquerant": 34
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 87.5
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 92.5
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 92.5
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 82.5
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 0,
+     "elimine": 92.5
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 0.5,
+    "jourMedian": 510,
+    "coalitionContreLuiPct": 0,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 0,
+    "coalitionTailleMax": 0,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 0,
+    "gagneQuandDomine": 0,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 36.5,
+   "fins": {
+    "player-eliminated": 179,
+    "turn-limit": 20,
+    "capitals": 1
+   }
+  },
+  "continent normal batisseur": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 6.48,
+   "joueur": {
+    "gagne": 48,
+    "victoireTotale": 2,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 46,
+    "elimine": 21,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 31,
+    "rangMoyen": 2.24
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 23
+   },
+   "quandLeJoueurPerdGagnant": {
+    "conquerant": 10,
+    "traitre": 11,
+    "batisseur": 11,
+    "heros": 20
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 55,
+     "elimine": 10
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 57.5,
+     "elimine": 5
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 32.5,
+     "elimine": 42.5
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 57.5,
+     "elimine": 10
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 37.5,
+     "elimine": 37.5
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 61,
+    "jourMedian": 3110,
+    "coalitionContreLuiPct": 12.3,
+    "coalitionDelaiJoursMedian": 45,
+    "coalitionDureeJoursMediane": 170,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 20,
+    "eclatementApresJoursMedian": 95,
+    "repousseApresDominationPct": 13.9,
+    "gagneQuandDomine": 77,
+    "gagneQuandCoalitionEclatee": 33.3,
+    "gagneQuandCoalitionTient": 91.7,
+    "revenuApresAvoirEteRepousse": 41.2
+   },
+   "coalitionContreLeJoueurPct": 21.5,
+   "fins": {
+    "turn-limit": 154,
+    "player-eliminated": 42,
+    "capitals": 4
+   }
+  },
+  "continent normal fonceur": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 2.31,
+   "joueur": {
+    "gagne": 29,
+    "victoireTotale": 10.5,
+    "victoireEnAlliance": 18,
+    "chronoPremier": 0.5,
+    "elimine": 59.5,
+    "conqueteParUneIA": 2.5,
+    "chronoPasPremier": 9,
+    "rangMoyen": 3.18
+   },
+   "dureeAns": {
+    "mediane": 6.8,
+    "victoiresMediane": 8.2,
+    "finiesAvantChronoPct": 90.5
+   },
+   "quandLeJoueurPerdGagnant": {
+    "traitre": 32,
+    "batisseur": 9,
+    "conquerant": 23,
+    "heros": 7
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 10,
+     "elimine": 90
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 35,
+     "elimine": 50
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 10,
+     "elimine": 75
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 80,
+     "elimine": 12.5
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 10,
+     "elimine": 70
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 40,
+    "jourMedian": 690,
+    "coalitionContreLuiPct": 12.5,
+    "coalitionDelaiJoursMedian": 160,
+    "coalitionDureeJoursMediane": 240,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 80,
+    "eclatementApresJoursMedian": 205,
+    "repousseApresDominationPct": 47.5,
+    "gagneQuandDomine": 70,
+    "gagneQuandCoalitionEclatee": 50,
+    "gagneQuandCoalitionTient": 50,
+    "revenuApresAvoirEteRepousse": 36.8
+   },
+   "coalitionContreLeJoueurPct": 43,
+   "fins": {
+    "player-eliminated": 119,
+    "alliance": 36,
+    "capitals": 26,
+    "turn-limit": 19
+   }
+  },
+  "continent normal diplomate": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 3.46,
+   "joueur": {
+    "gagne": 33.5,
+    "victoireTotale": 1,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 32.5,
+    "elimine": 22.5,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 44,
+    "rangMoyen": 2.37
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 23.5
+   },
+   "quandLeJoueurPerdGagnant": {
+    "heros": 27,
+    "traitre": 9.5,
+    "conquerant": 12.5,
+    "batisseur": 17.5
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 30,
+     "elimine": 15
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 35,
+     "elimine": 17.5
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 37.5,
+     "elimine": 37.5
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 27.5,
+     "elimine": 12.5
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 37.5,
+     "elimine": 30
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 57,
+    "jourMedian": 3215,
+    "coalitionContreLuiPct": 11.4,
+    "coalitionDelaiJoursMedian": 55,
+    "coalitionDureeJoursMediane": 130,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 30.8,
+    "eclatementApresJoursMedian": 150,
+    "repousseApresDominationPct": 11.4,
+    "gagneQuandDomine": 56.1,
+    "gagneQuandCoalitionEclatee": 50,
+    "gagneQuandCoalitionTient": 66.7,
+    "revenuApresAvoirEteRepousse": 46.2
+   },
+   "coalitionContreLeJoueurPct": 23,
+   "fins": {
+    "turn-limit": 153,
+    "player-eliminated": 45,
+    "capitals": 2
+   }
+  },
+  "continent normal opportuniste": {
+   "parties": 200,
+   "erreurs": 0,
+   "secondesParPartie": 4.53,
+   "joueur": {
+    "gagne": 35,
+    "victoireTotale": 4.5,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 30.5,
+    "elimine": 40,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 25,
+    "rangMoyen": 2.78
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 44.5
+   },
+   "quandLeJoueurPerdGagnant": {
+    "heros": 21,
+    "conquerant": 15.5,
+    "traitre": 18.5,
+    "batisseur": 10
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 40,
+     "gagne": 37.5,
+     "elimine": 45
+    },
+    "roc-epine": {
+     "parties": 40,
+     "gagne": 42.5,
+     "elimine": 30
+    },
+    "noireflamme": {
+     "parties": 40,
+     "gagne": 27.5,
+     "elimine": 62.5
+    },
+    "oroel": {
+     "parties": 40,
+     "gagne": 50,
+     "elimine": 22.5
+    },
+    "aurel": {
+     "parties": 40,
+     "gagne": 17.5,
+     "elimine": 40
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 53.5,
+    "jourMedian": 2605,
+    "coalitionContreLuiPct": 37.4,
+    "coalitionDelaiJoursMedian": 40,
+    "coalitionDureeJoursMediane": 355,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 52.5,
+    "eclatementApresJoursMedian": 105,
+    "repousseApresDominationPct": 26.2,
+    "gagneQuandDomine": 65.4,
+    "gagneQuandCoalitionEclatee": 66.7,
+    "gagneQuandCoalitionTient": 63.2,
+    "revenuApresAvoirEteRepousse": 35.7
+   },
+   "coalitionContreLeJoueurPct": 56,
+   "fins": {
+    "turn-limit": 111,
+    "player-eliminated": 80,
+    "capitals": 9
+   }
+  },
+  "continent facile passif": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 2.01,
+   "joueur": {
+    "gagne": 0,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 0,
+    "elimine": 82,
+    "conqueteParUneIA": 1,
+    "chronoPasPremier": 17,
+    "rangMoyen": 4.57
+   },
+   "dureeAns": {
+    "mediane": 8.7,
+    "victoiresMediane": 0,
+    "finiesAvantChronoPct": 83
+   },
+   "quandLeJoueurPerdGagnant": {
+    "conquerant": 29,
+    "batisseur": 19,
+    "traitre": 40,
+    "heros": 12
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 90
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 65
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 100
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 85
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 70
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 0,
+    "jourMedian": 0,
+    "coalitionContreLuiPct": 0,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 0,
+    "coalitionTailleMax": 0,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 0,
+    "gagneQuandDomine": 0,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 30,
+   "fins": {
+    "capitals": 1,
+    "turn-limit": 17,
+    "player-eliminated": 82
+   }
+  },
+  "continent facile batisseur": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 3.5,
+   "joueur": {
+    "gagne": 46,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 46,
+    "elimine": 1,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 53,
+    "rangMoyen": 1.88
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 1
+   },
+   "quandLeJoueurPerdGagnant": {
+    "conquerant": 19,
+    "heros": 25,
+    "traitre": 3,
+    "batisseur": 7
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 0
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 5
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 50,
+     "elimine": 0
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 40,
+     "elimine": 0
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 60,
+     "elimine": 0
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 48,
+    "jourMedian": 3310,
+    "coalitionContreLuiPct": 6.3,
+    "coalitionDelaiJoursMedian": 335,
+    "coalitionDureeJoursMediane": 1445,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 4.2,
+    "gagneQuandDomine": 85.4,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 100,
+    "revenuApresAvoirEteRepousse": 100
+   },
+   "coalitionContreLeJoueurPct": 10,
+   "fins": {
+    "turn-limit": 99,
+    "player-eliminated": 1
+   }
+  },
+  "continent facile fonceur": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 1.92,
+   "joueur": {
+    "gagne": 62,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 60,
+    "chronoPremier": 2,
+    "elimine": 31,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 7,
+    "rangMoyen": 2.39
+   },
+   "dureeAns": {
+    "mediane": 4.9,
+    "victoiresMediane": 2.9,
+    "finiesAvantChronoPct": 91
+   },
+   "quandLeJoueurPerdGagnant": {
+    "traitre": 20,
+    "heros": 7,
+    "conquerant": 10,
+    "batisseur": 1
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 60,
+     "elimine": 35
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 65,
+     "elimine": 25
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 60
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 100,
+     "elimine": 0
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 50,
+     "elimine": 35
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 54,
+    "jourMedian": 765,
+    "coalitionContreLuiPct": 5.6,
+    "coalitionDelaiJoursMedian": 95,
+    "coalitionDureeJoursMediane": 190,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 33.3,
+    "eclatementApresJoursMedian": 335,
+    "repousseApresDominationPct": 14.8,
+    "gagneQuandDomine": 90.7,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 50,
+    "revenuApresAvoirEteRepousse": 37.5
+   },
+   "coalitionContreLeJoueurPct": 21,
+   "fins": {
+    "player-eliminated": 31,
+    "turn-limit": 9,
+    "alliance": 60
+   }
+  },
+  "continent facile diplomate": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 3.13,
+   "joueur": {
+    "gagne": 39,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 39,
+    "elimine": 1,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 60,
+    "rangMoyen": 2.06
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 1
+   },
+   "quandLeJoueurPerdGagnant": {
+    "heros": 31,
+    "conquerant": 21,
+    "batisseur": 6,
+    "traitre": 3
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 0
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 0
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 40,
+     "elimine": 5
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 45,
+     "elimine": 0
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 30,
+     "elimine": 0
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 49,
+    "jourMedian": 3120,
+    "coalitionContreLuiPct": 14.3,
+    "coalitionDelaiJoursMedian": 150,
+    "coalitionDureeJoursMediane": 90,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 28.6,
+    "eclatementApresJoursMedian": 110,
+    "repousseApresDominationPct": 2,
+    "gagneQuandDomine": 57.1,
+    "gagneQuandCoalitionEclatee": 50,
+    "gagneQuandCoalitionTient": 40,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 9,
+   "fins": {
+    "turn-limit": 99,
+    "player-eliminated": 1
+   }
+  },
+  "continent facile opportuniste": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 3.42,
+   "joueur": {
+    "gagne": 52,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 52,
+    "elimine": 4,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 44,
+    "rangMoyen": 1.81
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 4
+   },
+   "quandLeJoueurPerdGagnant": {
+    "heros": 24,
+    "conquerant": 12,
+    "batisseur": 8,
+    "traitre": 4
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 40,
+     "elimine": 10
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 60,
+     "elimine": 0
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 10
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 70,
+     "elimine": 0
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 55,
+     "elimine": 0
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 51,
+    "jourMedian": 2875,
+    "coalitionContreLuiPct": 25.5,
+    "coalitionDelaiJoursMedian": 265,
+    "coalitionDureeJoursMediane": 350,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 61.5,
+    "eclatementApresJoursMedian": 40,
+    "repousseApresDominationPct": 5.9,
+    "gagneQuandDomine": 82.4,
+    "gagneQuandCoalitionEclatee": 62.5,
+    "gagneQuandCoalitionTient": 80,
+    "revenuApresAvoirEteRepousse": 33.3
+   },
+   "coalitionContreLeJoueurPct": 25,
+   "fins": {
+    "turn-limit": 96,
+    "player-eliminated": 4
+   }
+  },
+  "continent difficile passif": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 1.36,
+   "joueur": {
+    "gagne": 0,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 0,
+    "elimine": 93,
+    "conqueteParUneIA": 0,
+    "chronoPasPremier": 7,
+    "rangMoyen": 4.56
+   },
+   "dureeAns": {
+    "mediane": 5.8,
+    "victoiresMediane": 0,
+    "finiesAvantChronoPct": 93
+   },
+   "quandLeJoueurPerdGagnant": {
+    "traitre": 45,
+    "conquerant": 33,
+    "batisseur": 14,
+    "heros": 8
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 90
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 90
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 100
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 90
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 95
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 0,
+    "jourMedian": 0,
+    "coalitionContreLuiPct": 0,
+    "coalitionDelaiJoursMedian": 0,
+    "coalitionDureeJoursMediane": 0,
+    "coalitionTailleMax": 0,
+    "coalitionEclateeParGuerreInternePct": 0,
+    "eclatementApresJoursMedian": 0,
+    "repousseApresDominationPct": 0,
+    "gagneQuandDomine": 0,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 0
+   },
+   "coalitionContreLeJoueurPct": 44,
+   "fins": {
+    "player-eliminated": 93,
+    "turn-limit": 7
+   }
+  },
+  "continent difficile batisseur": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 3.15,
+   "joueur": {
+    "gagne": 19,
+    "victoireTotale": 3,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 16,
+    "elimine": 34,
+    "conqueteParUneIA": 1,
+    "chronoPasPremier": 46,
+    "rangMoyen": 2.83
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 38
+   },
+   "quandLeJoueurPerdGagnant": {
+    "batisseur": 29,
+    "heros": 24,
+    "traitre": 19,
+    "conquerant": 9
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 30
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 15,
+     "elimine": 40
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 5,
+     "elimine": 45
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 20
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 35
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 42,
+    "jourMedian": 3195,
+    "coalitionContreLuiPct": 40.5,
+    "coalitionDelaiJoursMedian": 140,
+    "coalitionDureeJoursMediane": 210,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 35.3,
+    "eclatementApresJoursMedian": 180,
+    "repousseApresDominationPct": 33.3,
+    "gagneQuandDomine": 42.9,
+    "gagneQuandCoalitionEclatee": 66.7,
+    "gagneQuandCoalitionTient": 45.5,
+    "revenuApresAvoirEteRepousse": 14.3
+   },
+   "coalitionContreLeJoueurPct": 44,
+   "fins": {
+    "turn-limit": 62,
+    "player-eliminated": 34,
+    "capitals": 4
+   }
+  },
+  "continent difficile fonceur": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 1.88,
+   "joueur": {
+    "gagne": 14,
+    "victoireTotale": 10,
+    "victoireEnAlliance": 4,
+    "chronoPremier": 0,
+    "elimine": 73,
+    "conqueteParUneIA": 5,
+    "chronoPasPremier": 8,
+    "rangMoyen": 3.74
+   },
+   "dureeAns": {
+    "mediane": 5.5,
+    "victoiresMediane": 8.5,
+    "finiesAvantChronoPct": 92
+   },
+   "quandLeJoueurPerdGagnant": {
+    "traitre": 40,
+    "heros": 13,
+    "conquerant": 22,
+    "batisseur": 11
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 80
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 90
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 5,
+     "elimine": 95
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 65,
+     "elimine": 15
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 85
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 26,
+    "jourMedian": 985,
+    "coalitionContreLuiPct": 26.9,
+    "coalitionDelaiJoursMedian": 195,
+    "coalitionDureeJoursMediane": 160,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 71.4,
+    "eclatementApresJoursMedian": 185,
+    "repousseApresDominationPct": 46.2,
+    "gagneQuandDomine": 53.8,
+    "gagneQuandCoalitionEclatee": 60,
+    "gagneQuandCoalitionTient": 0,
+    "revenuApresAvoirEteRepousse": 8.3
+   },
+   "coalitionContreLeJoueurPct": 68,
+   "fins": {
+    "player-eliminated": 73,
+    "capitals": 15,
+    "turn-limit": 8,
+    "alliance": 4
+   }
+  },
+  "continent difficile diplomate": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 2.67,
+   "joueur": {
+    "gagne": 12,
+    "victoireTotale": 0,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 12,
+    "elimine": 44,
+    "conqueteParUneIA": 2,
+    "chronoPasPremier": 42,
+    "rangMoyen": 3.21
+   },
+   "dureeAns": {
+    "mediane": 20,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 46
+   },
+   "quandLeJoueurPerdGagnant": {
+    "traitre": 23,
+    "heros": 24,
+    "conquerant": 14,
+    "batisseur": 27
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 20,
+     "elimine": 35
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 15,
+     "elimine": 20
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 20,
+     "elimine": 45
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 0,
+     "elimine": 50
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 5,
+     "elimine": 70
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 31,
+    "jourMedian": 3155,
+    "coalitionContreLuiPct": 25.8,
+    "coalitionDelaiJoursMedian": 115,
+    "coalitionDureeJoursMediane": 120,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 25,
+    "eclatementApresJoursMedian": 210,
+    "repousseApresDominationPct": 29,
+    "gagneQuandDomine": 32.3,
+    "gagneQuandCoalitionEclatee": 0,
+    "gagneQuandCoalitionTient": 83.3,
+    "revenuApresAvoirEteRepousse": 11.1
+   },
+   "coalitionContreLeJoueurPct": 37,
+   "fins": {
+    "player-eliminated": 44,
+    "turn-limit": 54,
+    "capitals": 2
+   }
+  },
+  "continent difficile opportuniste": {
+   "parties": 100,
+   "erreurs": 0,
+   "secondesParPartie": 3.25,
+   "joueur": {
+    "gagne": 14,
+    "victoireTotale": 6,
+    "victoireEnAlliance": 0,
+    "chronoPremier": 8,
+    "elimine": 55,
+    "conqueteParUneIA": 7,
+    "chronoPasPremier": 24,
+    "rangMoyen": 3.24
+   },
+   "dureeAns": {
+    "mediane": 12.7,
+    "victoiresMediane": 20,
+    "finiesAvantChronoPct": 68
+   },
+   "quandLeJoueurPerdGagnant": {
+    "heros": 24,
+    "traitre": 20,
+    "conquerant": 19,
+    "batisseur": 23
+   },
+   "parNationDeDepart": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 15,
+     "elimine": 50
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 10,
+     "elimine": 55
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 5,
+     "elimine": 70
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 15,
+     "elimine": 35
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 65
+    }
+   },
+   "domination": {
+    "partiesOuLeJoueurDomine": 39,
+    "jourMedian": 2780,
+    "coalitionContreLuiPct": 46.2,
+    "coalitionDelaiJoursMedian": 10,
+    "coalitionDureeJoursMediane": 645,
+    "coalitionTailleMax": 2,
+    "coalitionEclateeParGuerreInternePct": 44.4,
+    "eclatementApresJoursMedian": 180,
+    "repousseApresDominationPct": 48.7,
+    "gagneQuandDomine": 35.9,
+    "gagneQuandCoalitionEclatee": 37.5,
+    "gagneQuandCoalitionTient": 40,
+    "revenuApresAvoirEteRepousse": 5.3
+   },
+   "coalitionContreLeJoueurPct": 65,
+   "fins": {
+    "player-eliminated": 55,
+    "capitals": 13,
+    "turn-limit": 32
+   }
+  }
+ }
+}
