@@ -783,3 +783,11 @@ body.rt-on .live-line{font-size:.74rem;line-height:1.22;-webkit-line-clamp:2}
 .unit-clash .clash-mark{fill:#ffe9b8;font-size:24px;text-anchor:middle;font-weight:700}
 @keyframes clash-pulse{from{opacity:.55}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.unit-clash .clash-burst{animation:none}}
+/* V18.3 — tutoriel en chapitres : mission du chapitre toujours visible, « ✓ » à chaque geste réussi, menu des chapitres. */
+#miniTuto #miniTutoMission{font-size:.78rem;font-weight:700;color:#7a5410;margin:1px 0 4px;line-height:1.25}
+/* Dans la ligne du titre (jamais par-dessus « Quitter » / « Passer », parcours Chrome paysage). */
+#miniTuto.tuto-success #miniTutoTitle::after{content:'✓ Bien joué !';display:inline-block;margin-left:8px;vertical-align:1px;background:#3fcf74;color:#08240f;font-weight:800;font-size:.75rem;border-radius:999px;padding:1px 9px;pointer-events:none;animation:tutoOk 1.1s ease-out forwards}
+@keyframes tutoOk{0%{transform:scale(.6);opacity:0}18%{transform:scale(1.08);opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-4px)}}
+#eventDialog.tuto-menu #eventActions{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+#eventDialog.tuto-menu #eventActions button{width:100%;text-align:left}
+#eventDialog.tuto-chapter #eventTitle{color:#2f9d58}

@@ -45,7 +45,7 @@ import { renderJournal, showEndScreen } from './turn-flow.js';
 import { openTalk } from './talk-screen.js';
 import { syncRanking } from './ranking-ui.js';
 import { TUTO_SPEED, isTutorial, tutorialAllowsPlay } from '../tutorial.js';
-import { tuto, tutoStep } from './tutorials.js';
+import { tip, tuto, tutoStep } from './tutorials.js';
 import { trackMissions } from './boosts-ui.js';
 import { offerSeaContactIfDue } from './sea-contact-ui.js';
 
@@ -119,6 +119,7 @@ export function openUnit(token) {
   if (groupSel && groupSel.phase === 'pick') { if (token.own) toggleMember({ type: token.kind, id: token.id }); else toast('Seules vos troupes peuvent rejoindre le groupe'); return; } // V17.18
   const s = tokenSheet(token, state.day, names);
   tuto('unit-open'); // V17.9 : tutoriel
+  if (token.own) tip('armee-en-route'); // V18.3 : rappel, rediriger, itinéraire (anciennes étapes du tutoriel)
   unitShown = { kind: token.kind, id: token.id };
   actionModal(s.title, s.kicker.toUpperCase(), `<div class="order-detail unit-sheet"><b>${s.route}</b><span id="rtUnitEta" class="move-eta">${etaLine(etaOf(token.kind, token.id))}</span><span>📅 ${s.arrival}</span><span>${token.known ? '👁' : '❔'} ${s.composition}</span></div>\
 <div class="confirm-actions rt-unit-actions"><button class="cancel" id="rtUnitSee">Voir l’arrivée</button>${token.redirectable ? '<button class="primary" id="rtRedirect">🧭 Rediriger</button>' : ''}${token.recallable ? '<button class="primary" id="rtRecall">Rappeler</button>' : ''}${token.own && !isTutorial(state) ? '<button class="cancel" id="rtGroup">＋ Grouper</button>' : ''}</div>\
@@ -311,6 +312,7 @@ function collectBanners(events) {
   const reminder = famineReminder(events, me, famineDay);
   if (reminder) { famineDay = reminder.day; fresh.push(reminder); }
   pushBanners(fresh);
+  if (fresh.some(b => b.kind === 'famine')) tip('famine'); // V18.3 : bulle contextuelle (ancienne étape du tutoriel)
 }
 /** Fenêtre de décision d'un bandeau (le temps continue de tourner). */
 function openAlert(a) {
@@ -354,6 +356,7 @@ function drawAlerts() {
   if (key === lastAlerts) return; // V18.2 : lastAlerts = null force le redessin (avant : '' = « aucune alerte », la dernière fermée restait affichée)
   lastAlerts = key;
   box.hidden = !list.length && !graces.length;
+  if (graces.length) tip('rupture'); // V18.3
   box.innerHTML = graces.map(g => `<div class="rt-alert warn rt-grace" data-kind="grace"><button class="rt-alert-main" data-grace="${g.other}"><i aria-hidden="true">⏳</i><span>${g.text}</span></button><b class="rt-grace-sec" aria-hidden="true">${g.seconds} s</b></div>`).join('') + list.map(a => `<div class="rt-alert rt-note ${a.tone}" data-kind="${a.kind}"><button class="rt-alert-main" data-alert="${a.key}" aria-label="${a.text.replace(/"/g, '&quot;')} — toucher pour lire le message complet"><i aria-hidden="true">${a.icon}</i><span>${a.text}</span></button>\
 <button class="rt-alert-x" data-dismiss="${a.key}" aria-label="Fermer l’alerte">×</button></div>`).join('');
   box.querySelectorAll('[data-grace]').forEach(b => b.onclick = () => openDiplomacy(b.dataset.grace));

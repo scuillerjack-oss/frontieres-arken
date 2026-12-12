@@ -19,7 +19,7 @@ import { render } from './map-view.js';
 import { actionModal as actionModal0, cancelMove, confirmationModal as confirmationModal0 } from './province-sheet.js';
 import { state } from './session.js';
 import { escapeHtml, nationPanel, openTalkCompose, safeEngine } from './talk-screen.js';
-import { tuto, tutorial } from './tutorials.js';
+import { tip, tuto, tutorial } from './tutorials.js';
 import { realtimeText } from '../realtime-view.js';
 
 // V17.3 : en temps réel, les ordres diplomatiques partent tout de suite : les textes écrits pour l'inter-tour sont relus.
@@ -90,6 +90,7 @@ export function openDiplomacy(target=null){
   $('#askHelp')?.addEventListener('click',()=>openHelpRequest(target));tuto(`diplomacy:${target}`);
   document.querySelectorAll('[data-diplo]').forEach(b=>b.onclick=()=>{const id=b.dataset.diplo;if(id==='ultimatum')return chooseCeasefireOffer(target);$('#actionDialog').close();confirmDiplomacy(id,target);});
   $('#nationTalk')?.addEventListener('click',()=>{$('#actionDialog').close();openTalkCompose(target);});
+  (relationWithPlayer(state,target)==='alliance'&&tip('commune'))|| // V18.3 : attaques groupées ⚑ avec un allié
   tutorial('diplomacy','Diplomatie en deux étapes',rtx('Choisissez une action : vous verrez ses conséquences avant de confirmer. Elle s’applique à la fin du tour.'));
 }
 // --- V13 : demandes d'aide à un allié (« Défends-moi », « Attaque X avec moi ») ------------------------------------
@@ -108,6 +109,6 @@ Attaquer ${n.name}${n.allyOfAlly?' <small>(son allié)</small>':''}</button>`).j
    ${c.island?`<h3 class="help-h">🏝 Île mystérieuse</h3><div class="help-grid">${c.island.available?`<button data-help="island">Prends l’île avec moi${c.island.ownerId?` <small>(tenue par ${nation(c.island.ownerId).short})</small>`:''}</button>`:`<p class="help-none">${c.island.reason}</p>`}</div><small class="help-sub">Accord obtenu : quand vos troupes embarquent pour l’île, les siennes partent le même tour ; débarquées ensemble, vous la prenez à deux (super banque partagée, base commune).</small>`:''}`);
   $('#nationTalk')?.addEventListener('click',()=>{$('#actionDialog').close();openTalkCompose(ally);});
   document.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>{const req={from:state.playerNationId,to:ally,kind:b.dataset.help,target:b.dataset.target||null,provinceId:b.dataset.province||null};
-    const r=safeEngine(()=>queueHelpRequest(state,req),{ok:false,error:'Demande impossible pour le moment'});if(!r.ok)return toast(r.error);
+    const r=safeEngine(()=>queueHelpRequest(state,req),{ok:false,error:'Demande impossible pour le moment'});if(!r.ok)return toast(r.error);tip('aide-bloquee'); // V18.3 : au 1er envoi d'aide
     $('#actionDialog').close();render();tuto('help');toast(rtx(`Demande envoyée à ${nation(ally).short} : ${helpText({help:req.kind,target:req.target,provinceId:req.provinceId})}. Réponse à la fin du tour.`));}); // V18.0.1 : message traduit pour le temps réel (rtx)
 }

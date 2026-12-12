@@ -12,7 +12,7 @@ import { seaAmbushReason } from '../src/domain/engine/convoys.js';
 import { journalEntry } from '../src/domain/engine/journal.js';
 import { eventBanners } from '../src/presentation/realtime-view.js';
 import {
-  TUTORIAL_STEPS, TUTO_VERSION, TUTO_REQUIRED, TUTO_OFFER_KEY, tutorialRequired, markTutorialOffered, markTutorialDoneVersion, tutorialUpdatedSinceDone
+  TUTORIAL_STEPS, TUTO_VERSION, TUTO_REQUIRED, tutorialText, TUTO_OFFER_KEY, tutorialRequired, markTutorialOffered, markTutorialDoneVersion, tutorialUpdatedSinceDone
 } from '../src/presentation/tutorial.js';
 import { readSource } from './helpers/sources.js';
 import { readFileSync } from 'node:fs';
@@ -261,16 +261,14 @@ test('V17.17 tutoriel : OBLIGATOIRE au premier lancement (jamais proposé, aucun
 
 test('V17.17 tutoriel : à jour — un port relié à toutes les nations, itinéraire, issue probable, attaque commune ⚑, troupes détectées, vitesse, capitales', () => {
   assert.ok(TUTO_VERSION >= 190);
-  const text = id => TUTORIAL_STEPS.find(s => s.id === id)?.text || '';
-  assert.match(text('port'), /chaque nation en a un seul/); assert.match(text('port'), /TOUTES les nations/);
-  assert.match(text('itineraire'), /Un seul ordre suffit/);
-  assert.match(text('attaquer'), /issue probable/);
-  assert.match(text('aide-bloquee'), /90 jours/); assert.match(text('aide-bloquee'), /Trahir/);
-  assert.match(text('commune'), /point de rassemblement ⚑/); assert.match(text('commune'), /le même jour/);
-  assert.match(text('detecte'), /Attention, troupes détectées/); assert.match(text('detecte'), /Laisser passer/);
-  assert.match(text('date'), /1 jour par seconde/); assert.match(text('date'), /2 jours par seconde/);
-  assert.match(text('capitale'), /à l’intérieur des terres/);
-  assert.match(text('mer'), new RegExp(`${RULES.realtime.durations.farSea} vers une nation éloignée`));
+  // V18.3 : bulles courtes ; les détails (durées, vitesse, issue probable) sont dans les fenêtres du jeu, et les étapes de
+  // lecture sont devenues des bulles contextuelles (TUTORIAL_TIPS). « Troupes détectées » : la fenêtre s'explique d'elle-même.
+  assert.ok(TUTORIAL_STEPS.length < 41);
+  assert.match(tutorialText('port'), /le seul de Valmorne/); assert.match(tutorialText('port'), /toutes les nations/);
+  assert.match(tutorialText('armee-en-route'), /Un seul ordre suffit/);
+  assert.match(tutorialText('aide-bloquee'), /90 jours/); assert.match(tutorialText('aide-bloquee'), /Trahir/);
+  assert.match(tutorialText('commune'), /point de rassemblement ⚑/); assert.match(tutorialText('commune'), /le même jour/);
+  assert.match(tutorialText('date'), /▶/);
   // Règle écrite dans le cahier et dans le code.
   assert.match(readFileSync(new URL('../docs/V17-cahier-des-charges.md', import.meta.url), 'utf8'), /chaque nouvelle version met le tutoriel à jour/i);
   assert.match(readSource('src/presentation/tutorial.js'), /CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR/);

@@ -368,14 +368,13 @@ test('V17.19 Conquérant : épuisé, il souffle (pas de nouvelle proie, trêve p
 
 // --- 5 et 6. Durée de partie, tutoriel ---------------------------------------------------------------------------------
 test('V17.19 tutoriel : étape « Rompre une alliance », durée de partie juste (1 h 30), version montée', async () => {
-  const { TUTORIAL_STEPS, TUTO_VERSION } = await import('../src/presentation/tutorial.js');
+  const { TUTORIAL_TIPS, TUTO_VERSION } = await import('../src/presentation/tutorial.js');
   assert.ok(TUTO_VERSION >= 192);
-  const ids = TUTORIAL_STEPS.map(x => x.id), step = TUTORIAL_STEPS.find(x => x.id === 'rupture');
-  assert.ok(step && ids.indexOf('rupture') === ids.indexOf('aide-bloquee') + 1);
+  const step = TUTORIAL_TIPS.rupture; // V18.3 : bulle contextuelle à la 1re rupture (compte à rebours ⏳)
   assert.match(step.text, new RegExp(`${RULES.realtime.breakGrace.seconds} secondes`));
   assert.match(step.text, /Traître/);
-  assert.match(TUTORIAL_STEPS.find(x => x.id === 'fin').text, /environ 2 h/); // V17.20 : 20 ans (≈ 2 h ; 1 h 30 en 15 ans)
-  assert.doesNotMatch(TUTORIAL_STEPS.find(x => x.id === 'fin').text, /3 h/);
+  assert.match(TUTORIAL_TIPS.fin.text, /environ 2 h/); // V17.20 : 20 ans (≈ 2 h ; 1 h 30 en 15 ans)
+  assert.doesNotMatch(TUTORIAL_TIPS.fin.text, /3 h/);
 });
 
 // Relecture PR #64 (bloquant) : en Facile, le Traître ne trahit pas le joueur pendant l'année de répit, par aucun chemin
