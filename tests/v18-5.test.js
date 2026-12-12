@@ -1,0 +1,88 @@
+// V18.5 — Vivres et fermes (bêta de Jack du 12/12/2026 : « 1 ou 2 fermes suffisent pour 1 000 soldats ») : les troupes
+// mangent plus, la province produit plus mais la ferme devient indispensable pour grossir l'armée ; grenier de 60 jours ;
+// l'IA mène 2 fermes de front ; anciennes sauvegardes sans famine au chargement ; classement inchangé (or des troupes).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { arkenV9Map as map } from '../src/map/arken-v9-map.js';
+import { RULES } from '../src/domain/constants.js';
+import * as E from '../src/domain/game-engine.js';
+import { troopGold } from '../src/domain/realtime/ranking.js';
+import { aiFarmOrders } from '../src/domain/realtime/food.js';
+import { decodeRealtimeSave, encodeSave } from '../src/persistence/save-codec.js';
+import { createTutorialState, TUTO_NATION } from '../src/presentation/tutorial.js';
+import { mapById, ISLANDS_MAP_ID } from '../src/map/maps.js';
+import { root } from './helpers/sources.js';
+
+const F = RULES.realtime.food, ME = 'valmorne';
+const read = f => readFileSync(join(root, f), 'utf8');
+
+test('V18.5 : réglages — province 22, ferme +12, 1 vivre pour 6 or de troupes, grenier 60 jours, réserve 1 500, IA 2 fermes de front', () => {
+  assert.deepEqual([F.provinceDaily, F.farmDaily, F.goldPerRation, F.granaryDays, F.startReserve, F.aiFarmParallel], [22, 12, 6, 60, 1500, 2]);
+  assert.deepEqual(F.farmCosts, [20, 25, 30, 35, 40]); assert.equal(F.farmMax, 5); assert.equal(F.farmDays, 60);
+});
+
+test('V18.5 : 1 000 fantassins demandent des fermes — sans ferme une nation de 4 provinces en nourrit ~500, 1 000 en exigent ~7 niveaux', () => {
+  const ration = E.rationOf('infantry');                          // centièmes / jour
+  const base = 4 * F.provinceDaily * F.hundredths;               // 4 provinces, sans ferme
+  assert.ok(Math.floor(base / ration) < 600, `${Math.floor(base / ration)} fantassins nourris sans ferme`);
+  const levels = Math.ceil((1000 * ration - base) / (F.farmDaily * F.hundredths));
+  assert.ok(levels >= 6 && levels <= 9, `${levels} niveaux de ferme pour 1 000 fantassins (V18.4 : ${Math.ceil((1000 * 5 - 3200) / 1000)})`);
+});
+
+test('V18.5 : ancienne sauvegarde à grosse réserve — ramenée au grenier de 60 jours, jamais de famine au chargement', () => {
+  const s = E.createRealtimeGame({ map, playerNationId: ME, seed: 'v185-save' });
+  for (const id of Object.keys(s.nations)) s.controllers[id] = 'human';
+  E.foodOf(s, ME).reserve = 1654000;                              // 16 540 vivres (capture de Jack, V18.4)
+  const back = decodeRealtimeSave(encodeSave(s)).state;
+  E.advanceDays(back, map, 1);
+  const f = E.foodStatus(back, ME);
+  assert.equal(f.famine, false);
+  assert.ok(f.reserve <= f.granary && f.reserve > 0, `réserve ${f.reserve} / grenier ${f.granary}`);
+  assert.ok(f.reserve / Math.max(1, f.consumption - f.production) > 30, 'au moins un mois de marge pour bâtir des fermes');
+  assert.equal(back.events.filter(e => e.type === 'famine-start').length, 0);
+});
+
+test('V18.5 : l’IA lance jusqu’à 2 niveaux de ferme en même temps, jamais 3', () => {
+  const s = E.createRealtimeGame({ map, playerNationId: ME, seed: 'v185-ia' }), id = 'roc-epine';
+  s.nations[id].treasury = 500;
+  s.provinces[s.nations[id].capitalId].units.infantry += 400;     // grosse armée : il manque beaucoup de vivres
+  assert.ok(aiFarmOrders(s, id)?.ok); assert.ok(aiFarmOrders(s, id)?.ok);
+  assert.equal(aiFarmOrders(s, id), null);
+  assert.equal(s.orders.filter(o => o.kind === 'construction' && o.type === 'farm' && o.nationId === id).length, 2);
+});
+
+test('V18.5 : classement — l’or des troupes est compté sur leur coût de recrutement, plus sur la ration', () => {
+  const s = E.createRealtimeGame({ map, playerNationId: ME, seed: 'v185-rang' });
+  let v = 0;
+  for (const p of Object.values(s.provinces)) if (p.ownerId === ME) for (const k of ['infantry', 'cavalry', 'armor', 'artillery', 'warship']) {
+    const n = k === 'warship' ? p.warships || 0 : p.units[k] || 0; v += n * RULES.units[k].cost / RULES.units[k].amount;
+  }
+  assert.equal(troopGold(s, ME), Math.floor(v));
+});
+
+test('V18.5 : tutoriel — l’entraînement reste sans famine (fermes niveau 3), l’étape « ferme » dit pourquoi en bâtir', () => {
+  const s = createTutorialState({ map: mapById(ISLANDS_MAP_ID) }), f = E.foodStatus(s, TUTO_NATION);
+  assert.ok(f.production >= f.consumption, `production ${f.production} / consommation ${f.consumption}`);
+  assert.match(read('src/presentation/tutorial.js'), /plus l’armée grandit, plus il faut de fermes/);
+});
+
+test('V18.5 : partie IA de 3 ans — fermes nombreuses, famine rare', () => {
+  const s = E.createRealtimeGame({ map, playerNationId: ME, seed: 'v185-3ans' });
+  for (const id of Object.keys(s.nations)) s.controllers[id] = 'ai';
+  E.advanceDays(s, map, 1095);
+  for (const id of Object.keys(s.nations)) {
+    if (s.nations[id].eliminated) continue;
+    const farms = Object.values(s.provinces).filter(p => p.ownerId === id).reduce((n, p) => n + (p.buildings.farm || 0), 0);
+    assert.ok(farms >= 3, `${id} : ${farms} niveaux de ferme en 3 ans`);
+  }
+  const famineDays = Object.keys(s.nations).reduce((n, id) => n + (s.nations[id].food?.famineDays || 0), 0);
+  assert.ok(famineDays < 30, `${famineDays} jours de famine en cours`);
+});
+
+test('V18.5 : version 18.5.0, cahier, outil de mesure', () => {
+  assert.equal(JSON.parse(read('package.json')).version, '18.5.0');
+  assert.match(read('docs/V18.5-cahier-des-charges.md'), /## Réalisé/);
+  assert.match(read('tools/v18/nourriture-v18.mjs'), /partFermes/);
+});

@@ -326,7 +326,9 @@ test('V17.5 : Facile — une seule attaque terrestre lancée par 30 jours et par
     let ev = s.events.length;
     for (let i = 0; i < 1500 && !s.gameOver; i++) {
       E.advanceDay(s, map);
-      for (const e of s.events.slice(ev)) if (e.type === 'march-departed' && e.hostile) days[e.nationId].push(e.day);
+      // V18.5 : une étape d'itinéraire (armée redirigée qui repart d'une escale, V17.18) n'est pas une nouvelle attaque.
+      const fresh = s.events.slice(ev);
+      for (const e of fresh) if (e.type === 'march-departed' && e.hostile && !s.events.some(x => x.type === 'route-stopover' && x.nationId === e.nationId && x.provinceId === e.fromId && x.day >= e.day - 1 && x.day <= e.day)) days[e.nationId].push(e.day);
       ev = s.events.length;
     }
     for (const [id, d] of Object.entries(days)) {
