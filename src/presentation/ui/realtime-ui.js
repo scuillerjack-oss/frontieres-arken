@@ -46,6 +46,7 @@ import { openTalk } from './talk-screen.js';
 import { syncRanking } from './ranking-ui.js';
 import { TUTO_SPEED, isTutorial, tutorialAllowsPlay } from '../tutorial.js';
 import { tuto, tutoStep } from './tutorials.js';
+import { GROUP_SHARES, groupBannerText, groupSummary, halfPossible, shareLabel, shareUnits, skipReasonText, unitTotal } from '../group-view.js';
 import { trackMissions } from './boosts-ui.js';
 import { offerSeaContactIfDue } from './sea-contact-ui.js';
 
@@ -116,7 +117,8 @@ function liveEtas() {
   }
 }
 export function openUnit(token) {
-  if (groupSel && groupSel.phase === 'pick') { if (token.own) toggleMember({ type: token.kind, id: token.id }); else toast('Seules vos troupes peuvent rejoindre le groupe'); return; } // V17.18
+  if (groupSel && groupSel.phase === 'pick') { if (token.own) toggleArmy({ type: token.kind, id: token.id }); else toast('Seules vos troupes peuvent rejoindre le groupe'); return; } // V17.18
+  if (groupSel && groupSel.phase === 'dest') { openGroupDialog(token.toId); return; } // V18.4 : en choisissant la destination, toucher des troupes = leur province d'arrivée
   const s = tokenSheet(token, state.day, names);
   tuto('unit-open'); // V17.9 : tutoriel
   unitShown = { kind: token.kind, id: token.id };
@@ -131,106 +133,129 @@ ${token.redirectable ? `<p class="help-intro">${token.recallable ? 'Rappelées, 
   const g = $('#rtGroup');
   if (g) g.onclick = () => { $('#actionDialog').close(); startGroup({ type: token.kind, id: token.id }); };
 }
-// --- V17.18 (Jack, 01/12/2026, 8 h 30) : SÉLECTION MULTIPLE ----------------------------------------------------------
-// « ＋ Grouper » (fiche d'une province à soi, ou d'une armée à soi en route) → toucher d'autres troupes : elles s'ajoutent
-// (toucher à nouveau : retirée ; compteur dans le bandeau ; « Annuler ») → « Destination › » → toucher la destination →
-// fenêtre : « ⚑ Rassembler ici » (toutes arrivent le même jour) ou « ⚔ Chacune de son côté » (arrivées différentes, affichées).
+// --- V17.18 : SÉLECTION MULTIPLE — V18.4 : refaite (bêta de Jack du 12/12/2026, voir src/presentation/group-view.js) ------
+// « ＋ Grouper » → toucher ses provinces : pour chacune, « Tout » ou « 50 % » (ou « Retirer ») ; une armée en route touchée
+// rejoint le groupe en entier → « Destination › » → toucher N'IMPORTE QUELLE province → « Envoyer le groupe d'armées ici ? »
+// Oui / Non. Par défaut, toutes arrivent le même jour (⚑). Une armée qui ne peut pas y aller est mise de côté (affichée),
+// les autres partent. « Annuler » à tout moment (bandeau).
 const sameMember = (a, b) => a.type === b.type && (a.type === 'province' ? a.fromId === b.fromId : a.id === b.id);
 const memberLabel = m => {
-  if (m.type === 'province') return `🏰 ${province(m.fromId).name}`;
+  if (m.type === 'province') return `🏰 ${province(m.fromId).name}${m.share && m.share < 100 ? ` · ${shareLabel(m.share)}` : ''}`;
   const a = movingArmy(state, state.playerNationId, m.type, m.id);
   return a ? `${m.type === 'convoy' ? '⛵ Convoi' : '⚔ Armée'} → ${province(a.finalId || a.toId).name}` : '(arrivée)';
 };
-const provinceTroops = id => { const a = availableForces(state, id, state.playerNationId); return LAND_UNIT_TYPES.reduce((n, k) => n + (a[k] || 0), 0); };
+const availableAt = id => availableForces(state, id, state.playerNationId);
+const provinceTroops = id => unitTotal(availableAt(id));
+/** Troupes qu'un membre envoie (province : selon sa part ; armée en route : toute l'armée). */
+const memberTroops = m => {
+  if (m.type === 'province') return unitTotal(shareUnits(availableAt(m.fromId), m.share || 100));
+  const a = movingArmy(state, state.playerNationId, m.type, m.id);
+  return a ? unitTotal(a.units || a) : 0;
+};
+/** Membres tels que le moteur les attend (unités d'une province calculées selon la part, au moment de l'envoi). */
+const engineMembers = () => groupSel.members.map(m => m.type === 'province' ? { type: 'province', fromId: m.fromId, units: shareUnits(availableAt(m.fromId), m.share || 100) } : { type: m.type, id: m.id });
 function groupBanner() {
-  const n = groupSel.members.length, next = groupNextButton();
-  $('#moveBanner').hidden = false;
-  if (groupSel.phase === 'pick') {
-    $('#movePrompt').textContent = `⚑ Groupe : ${n} armée${n > 1 ? 's' : ''} — touchez d’autres troupes`;
-    next.textContent = 'Destination ›'; next.hidden = false; next.disabled = n < 2;
-  } else {
-    $('#movePrompt').textContent = `⚑ Destination du groupe (${n} armées) : touchez une province verte`;
-    next.textContent = '‹ Troupes'; next.hidden = false; next.disabled = false;
-  }
+  const summary = groupSummary(groupSel.members, memberTroops), next = groupNextButton();
+  $('#moveBanner').hidden = false; $('#moveBanner').classList.add('grouping'); // V18.4 : une ligne, boutons à droite
+  $('#movePrompt').textContent = groupBannerText(groupSel.phase, summary);
+  if (groupSel.phase === 'pick') { next.textContent = 'Destination ›'; next.hidden = false; next.disabled = !summary.count || !summary.troops; }
+  else { next.textContent = '‹ Troupes'; next.hidden = false; next.disabled = false; }
 }
 function groupNextButton() {
   let b = $('#groupNext');
   if (!b) { b = document.createElement('button'); b.id = 'groupNext'; b.type = 'button'; $('#moveBanner').insertBefore(b, $('#cancelMove')); }
-  b.onclick = () => { if (!groupSel) return; if (groupSel.phase === 'pick') { if (groupSel.members.length < 2) return toast('Ajoutez au moins une autre armée'); groupSel.phase = 'dest'; } else groupSel.phase = 'pick'; groupBanner(); render(); };
+  b.onclick = () => {
+    if (!groupSel) return;
+    if (groupSel.phase === 'pick') { if (!groupSel.members.length) return toast('Touchez d’abord une de vos provinces qui a des troupes'); groupSel.phase = 'dest'; toast('⚑ Touchez maintenant la province où envoyer le groupe'); }
+    else groupSel.phase = 'pick';
+    groupBanner(); render();
+  };
   return b;
 }
+/** Début du groupe : depuis une province (sa part est demandée tout de suite) ou depuis une armée en route. */
 export function startGroup(member) {
   setMoveSource(null); setRedirecting(null); setSelected(null);
-  setGroupSel({ phase: 'pick', members: [member] });
+  setGroupSel({ phase: 'pick', members: [] });
   $('#provinceSheet').hidden = true;
+  if (member?.type === 'province') askShare(member.fromId);
+  else if (member) { groupSel.members.push({ type: member.type, id: member.id }); toast(`Ajoutée au groupe : ${memberLabel(member)}`); }
   groupBanner(); render();
-  toast('＋ Touchez d’autres troupes à vous (province ou armée en route) ; touchées à nouveau, elles sont retirées');
 }
-function toggleMember(m) {
+/** Part d'une province : « Tout », « 50 % », et « Retirer » si elle est déjà dans le groupe. */
+function askShare(id) {
+  const avail = availableAt(id), total = unitTotal(avail), i = groupSel.members.findIndex(m => m.type === 'province' && m.fromId === id);
+  const current = i >= 0 ? groupSel.members[i].share || 100 : null;
+  actionModal(`⚑ Troupes de ${province(id).name}`, 'GROUPER', `<p class="help-intro">Combien de troupes de ${province(id).name} rejoignent le groupe ? (${total} disponibles)</p>\
+<div class="force-presets group-share">${GROUP_SHARES.map(sh => `<button data-gshare="${sh}" class="${current === sh ? 'chosen' : ''}" ${sh < 100 && !halfPossible(avail) ? 'disabled' : ''}>${shareLabel(sh)} · ${unitTotal(shareUnits(avail, sh))}</button>`).join('')}</div>\
+<div class="confirm-actions">${i >= 0 ? '<button class="cancel" id="gshareRemove">Retirer du groupe</button>' : '<button class="cancel" id="gshareCancel">Annuler</button>'}</div>`);
+  document.querySelectorAll('[data-gshare]').forEach(b => b.onclick = () => {
+    const share = Number(b.dataset.gshare), j = groupSel?.members.findIndex(m => m.type === 'province' && m.fromId === id) ?? -1;
+    if (!groupSel) return;
+    if (j >= 0) groupSel.members[j].share = share; else groupSel.members.push({ type: 'province', fromId: id, share });
+    $('#actionDialog').close(); groupBanner(); render();
+  });
+  const rm = $('#gshareRemove');
+  if (rm) rm.onclick = () => { groupSel.members = groupSel.members.filter(m => !(m.type === 'province' && m.fromId === id)); $('#actionDialog').close(); toast(`Retirée du groupe : ${province(id).name}`); groupBanner(); render(); };
+  const c = $('#gshareCancel');
+  if (c) c.onclick = () => $('#actionDialog').close();
+}
+function toggleArmy(m) {
   const i = groupSel.members.findIndex(x => sameMember(x, m));
   if (i >= 0) { groupSel.members.splice(i, 1); toast(`Retirée du groupe : ${memberLabel(m)}`); }
-  else { groupSel.members.push(m); toast(`Ajoutée au groupe : ${memberLabel(m)}`); }
-  if (!groupSel.members.length) { cancelMove(); return; }
+  else { groupSel.members.push({ type: m.type, id: m.id }); toast(`Ajoutée au groupe : ${memberLabel(m)}`); }
   groupBanner(); render();
 }
-/** Destinations communes à toutes les armées du groupe (provinces atteignables par chacune). */
+/** Provinces que l'on peut choisir comme destination : atteignables par AU MOINS une armée du groupe (avant : par toutes). */
 function groupDestinations() {
-  let common = null;
+  const all = new Set();
   for (const m of groupSel.members) {
-    let set;
-    if (m.type === 'province') set = new Set([...legalDestinations(map, state, m.fromId).map(x => x.id), ...reachableProvinces(map, state, state.playerNationId, m.fromId)]);
-    else { const a = movingArmy(state, state.playerNationId, m.type, m.id); set = a ? new Set([...redirectDestinations(state, map, state.playerNationId, m.type, m.id).keys(), currentGoal(a)]) : new Set(); }
-    common = common ? new Set([...common].filter(id => set.has(id))) : set;
+    if (m.type === 'province') for (const id of [...legalDestinations(map, state, m.fromId).map(x => x.id), ...reachableProvinces(map, state, state.playerNationId, m.fromId)]) all.add(id);
+    else { const a = movingArmy(state, state.playerNationId, m.type, m.id); if (a) { for (const id of redirectDestinations(state, map, state.playerNationId, m.type, m.id).keys()) all.add(id); all.add(currentGoal(a)); } }
   }
-  return common || new Set();
+  return all;
 }
+/** Provinces qu'on peut ajouter au groupe (à soi ou troupes stationnées chez un allié, avec des troupes). */
+const groupCandidates = () => new Set(Object.keys(state.provinces).filter(id => (state.provinces[id].ownerId === state.playerNationId || stationedAt(state, id, state.playerNationId)) && provinceTroops(id) > 0));
 setGroupHooks({
   start: startGroup,
-  highlight: () => groupSel.phase === 'pick' ? new Set(groupSel.members.filter(m => m.type === 'province').map(m => m.fromId)) : groupDestinations(),
+  highlight: () => groupSel.phase === 'pick' ? groupCandidates() : groupDestinations(),
+  member: id => Boolean(groupSel?.phase === 'pick' && groupSel.members.some(m => m.type === 'province' && m.fromId === id)),
   pickProvince: id => {
     if (groupSel.phase === 'pick') {
-      const mine = state.provinces[id]?.ownerId === state.playerNationId || stationedAt(state, id, state.playerNationId);
-      if (!mine || !provinceTroops(id)) { toast('Touchez une de vos provinces qui a des troupes, ou une de vos armées en route'); return; }
-      toggleMember({ type: 'province', fromId: id }); return;
+      if (!groupCandidates().has(id)) { toast('Touchez une de vos provinces qui a des troupes (ou une de vos armées en route)'); return; }
+      askShare(id); return;
     }
-    if (!groupDestinations().has(id)) { toast('Pas une destination possible pour toutes les armées du groupe'); return; }
     openGroupDialog(id);
   }
 });
+/** « Envoyer le groupe d'armées ici ? » Oui / Non (+ « toutes en même temps » coché par défaut). */
 function openGroupDialog(toId) {
-  const me = state.playerNationId, owner = state.provinces[toId].ownerId, friendly = owner === me || hasPassage(state, me, owner);
+  const me = state.playerNationId, owner = state.provinces[toId].ownerId, friendly = !owner ? false : owner === me || hasPassage(state, me, owner);
   let mode = 'rally';
-  const shares = new Map(groupSel.members.filter(m => m.type === 'province').map(m => [m.fromId, 100]));
-  const members = () => groupSel.members.map(m => m.type === 'province'
-    ? { ...m, units: Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, Math.floor((availableForces(state, m.fromId, me)[k] || 0) * shares.get(m.fromId) / 100)])) } : m);
-  const count = u => LAND_UNIT_TYPES.reduce((n, k) => n + (u?.[k] || 0), 0);
   const draw = () => {
-    const list = members(), plan = planGroup(state, map, { nationId: me, toId, members: list, mode });
-    const rows = list.map(m => {
-      const leg = plan.ok ? plan.legs.find(l => sameMember(l.member, m)) : null, a = m.type === 'province' ? null : movingArmy(state, me, m.type, m.id);
-      const units = m.type === 'province' ? count(m.units) : count(a);
-      const share = m.type === 'province' ? `<button class="share-btn" data-share="${m.fromId}">${shares.get(m.fromId)} %</button>` : '';
-      const when = leg ? `trajet ${durationText(leg.days)} · ${leg.departDay > state.day ? `départ le ${dateText(leg.departDay)} · ` : ''}arrivée le ${dateText(leg.arriveDay)}` : '—';
-      const early = leg && mode === 'rally' && !friendly && leg.arriveDay < plan.arriveDay ? ' <b class="sea-warn">⚠ déjà en route : arrivera avant les autres</b>' : '';
-      return `<div class="unit-row group-row"><span>${memberLabel(m)}<small>${units} unités · ${when}${early}</small></span>${share}</div>`;
-    }).join('');
-    const total = plan.ok ? plan.legs.reduce((n, l) => n + (l.member.units ? count(l.member.units) : count(movingArmy(state, me, l.member.type, l.member.id))), 0) : 0;
-    const summary = !plan.ok ? plan.error : mode === 'rally'
-      ? `⏱ ${arrivalText(plan.days, state.day)} · ${total} unités ensemble${friendly ? ' — puis lancez l’attaque depuis là' : ''}`
-      : `⏱ Arrivées échelonnées : de ${durationText(Math.min(...plan.legs.map(l => l.days)))} à ${durationText(plan.days)} — elles n’attaqueront pas ensemble`;
-    actionModal(mode === 'rally' ? `⚑ Rassembler à ${province(toId).name}` : `⚔ Chacune de son côté vers ${province(toId).name}`, `GROUPE DE ${groupSel.members.length} ARMÉES`,
-      `<div class="force-presets group-modes"><button data-gmode="rally" class="${mode === 'rally' ? 'chosen' : ''}">⚑ Rassembler (même jour)</button><button data-gmode="direct" class="${mode === 'direct' ? 'chosen' : ''}">⚔ Chacune de son côté</button></div>\
-<p class="help-intro">${mode === 'rally' ? `Toutes arrivent le même jour à ${province(toId).name}. Les armées dans leur province partent plus tard et la défendent en attendant.${friendly ? '' : ' Elles attaquent ensemble.'}` : 'Chaque armée part tout de suite : elles arrivent à des jours différents (et se battent séparément).'}${friendly ? '' : ' Entrer chez une nation, c’est lui déclarer la guerre.'} Touchez « % » pour la part envoyée.</p>${rows}\
-<p id="groupEta" class="move-eta">${summary}</p><div class="confirm-actions"><button class="cancel" id="groupBack">‹ Retour</button><button class="primary" id="confirmGroup" ${plan.ok ? '' : 'disabled'}>${mode === 'rally' ? '⚑ Lancer' : '⚔ Envoyer'}</button></div>`);
-    document.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { mode = b.dataset.gmode; draw(); });
-    document.querySelectorAll('[data-share]').forEach(b => b.onclick = () => { const id = b.dataset.share, next = { 100: 75, 75: 50, 50: 25, 25: 100 }[shares.get(id)]; shares.set(id, next); draw(); });
-    $('#groupBack').onclick = () => $('#actionDialog').close();
+    const plan = planGroup(state, map, { nationId: me, toId, members: engineMembers(), mode, partial: true });
+    if (!plan.ok) { if ($('#actionDialog').open) $('#actionDialog').close(); toast(plan.error); return; }
+    const sent = plan.legs.reduce((n, l) => n + (l.member.type === 'province' ? unitTotal(l.member.units) : memberTroops(l.member)), 0);
+    const rows = plan.legs.map(l => {
+      const m = groupSel.members.find(x => sameMember(x, l.member)) || l.member;
+      const when = `${l.departDay > state.day ? `départ le ${dateText(l.departDay)} · ` : ''}arrivée le ${dateText(l.arriveDay)}`;
+      const early = mode === 'rally' && !friendly && l.arriveDay < plan.arriveDay ? ' <b class="sea-warn">⚠ déjà en route : arrivera avant</b>' : '';
+      return `<div class="unit-row group-row"><span>${memberLabel(m)}<small>${l.member.type === 'province' ? unitTotal(l.member.units) : memberTroops(l.member)} troupes · ${when}${early}</small></span></div>`;
+    }).join('') + (plan.skipped || []).map(x => `<div class="unit-row group-row skipped"><span>${memberLabel(groupSel.members.find(y => sameMember(y, x.member)) || x.member)}<small>${skipReasonText(x.reason)} : reste où elle est</small></span></div>`).join('');
+    const when = mode === 'rally' ? `⏱ Toutes ensemble : ${arrivalText(plan.days, state.day)}` : `⏱ Arrivées de ${durationText(Math.min(...plan.legs.map(l => l.days)))} à ${durationText(plan.days)}`;
+    actionModal(`Envoyer le groupe d’armées à ${province(toId).name} ?`, `GROUPE · ${plan.legs.length} ARMÉE${plan.legs.length > 1 ? 'S' : ''} · ${sent} TROUPES`,
+      `<p id="groupEta" class="move-eta">${when}</p>${friendly ? '' : '<p class="help-intro group-war">⚔ Entrer chez une nation, c’est lui déclarer la guerre.</p>'}\
+<div class="confirm-actions"><button class="cancel" id="groupNo">Non</button><button class="primary" id="confirmGroup">Oui, envoyer</button></div>\
+<label class="group-rally"><input type="checkbox" id="groupRally" ${mode === 'rally' ? 'checked' : ''}> Toutes arrivent le même jour (les plus proches partent plus tard)</label>${rows}`);
+    // V18.4 : la question et « Oui / Non » d'abord (visibles sans faire défiler, téléphone couché), le détail ensuite.
+    $('#groupRally').onchange = e => { mode = e.target.checked ? 'rally' : 'direct'; draw(); };
+    $('#groupNo').onclick = () => $('#actionDialog').close();
     $('#confirmGroup').onclick = () => {
-      const r = queueGroup(state, map, { nationId: me, toId, members: members(), mode });
+      const r = queueGroup(state, map, { nationId: me, toId, members: engineMembers(), mode, partial: true });
       if (!r.ok) { toast(r.error); return; }
       executePendingOrders(state, map);
       $('#actionDialog').close(); cancelMove();
-      toast(mode === 'rally' ? `⚑ ${r.legs.length} armées : toutes à ${province(toId).name} le ${formatDate(r.arriveDay)}` : `⚔ ${r.legs.length} armées en route vers ${province(toId).name} (arrivées échelonnées)`);
+      toast(mode === 'rally' ? `⚑ ${r.legs.length} armée${r.legs.length > 1 ? 's' : ''} : toutes à ${province(toId).name} le ${formatDate(r.arriveDay)}` : `⚔ ${r.legs.length} armée${r.legs.length > 1 ? 's' : ''} en route vers ${province(toId).name}`);
       saveFor('order'); refresh();
     };
   };
@@ -354,7 +379,7 @@ function drawAlerts() {
   if (key === lastAlerts) return; // V18.2 : lastAlerts = null force le redessin (avant : '' = « aucune alerte », la dernière fermée restait affichée)
   lastAlerts = key;
   box.hidden = !list.length && !graces.length;
-  box.innerHTML = graces.map(g => `<div class="rt-alert warn rt-grace" data-kind="grace"><button class="rt-alert-main" data-grace="${g.other}"><i aria-hidden="true">⏳</i><span>${g.text}</span></button><b class="rt-grace-sec" aria-hidden="true">${g.seconds} s</b></div>`).join('') + list.map(a => `<div class="rt-alert rt-note ${a.tone}" data-kind="${a.kind}"><button class="rt-alert-main" data-alert="${a.key}" aria-label="${a.text.replace(/"/g, '&quot;')} — toucher pour lire le message complet"><i aria-hidden="true">${a.icon}</i><span>${a.text}</span></button>\
+  box.innerHTML = graces.map(g => `<div class="rt-alert warn rt-grace" data-kind="grace"><button class="rt-alert-main" data-grace="${g.other}"><i aria-hidden="true">⏳</i><span>${g.text}</span></button><b class="rt-grace-sec" aria-hidden="true">${g.seconds} s</b></div>`).join('') + list.map(a => `<div class="rt-alert rt-note ${a.tone}" data-kind="${a.kind}"><button class="rt-alert-main" data-alert="${a.key}" aria-label="${a.text.replace(/"/g, '&quot;')} — toucher pour lire le message complet"><i aria-hidden="true">${a.icon}</i><span>${a.short || a.text}</span></button>\
 <button class="rt-alert-x" data-dismiss="${a.key}" aria-label="Fermer l’alerte">×</button></div>`).join('');
   box.querySelectorAll('[data-grace]').forEach(b => b.onclick = () => openDiplomacy(b.dataset.grace));
   box.querySelectorAll('[data-alert]').forEach(b => b.onclick = () => { const a = alerts.find(x => x.key === b.dataset.alert); if (a) openNote(a); });
@@ -391,9 +416,15 @@ function drawDock() {
   $('#rtFast').setAttribute('aria-pressed', String(!paused && fast)); $('#rtFast').classList.toggle('locked', !isPremium());
   $('#rtDate').setAttribute('aria-label', `${dateText(state.day)} : voir les troupes en route`);
 }
+// V18.4 (bêta de Jack du 12/12/2026, captures à l'appui) : le bandeau du haut (#liveBar) ne s'affiche plus en temps réel.
+// Il restait TOUJOURS à l'écran, en plein milieu-droit (« ⏸ En pause — touchez ▶ » en double avec « EN PAUSE » de l'horloge,
+// « ⚠ 2 armées étrangères en route » tant qu'elles marchent, la dernière ligne du journal — une proposition d'alliance y
+// restait des jours, en double avec sa notification) : c'étaient les « messages qui restent affichés ». Chaque fait garde
+// sa petite notification à droite (armée en route, bataille, proposition…) et tout reste dans le Journal.
 function drawTicker() {
   const bar = $('#liveBar');
   if (!bar) return;
+  if (realtimeOn()) { if (!bar.hidden) bar.hidden = true; lastTicker = ''; return; }
   bar.hidden = false;
   const tokens = currentTokens(), me = state.playerNationId;
   const t = tickerText(state, me, { paused: clock.paused, mine: tokens.filter(x => x.own).length, coming: tokens.filter(x => x.relation === 'foreign' && !x.returning && state.provinces[x.toId]?.ownerId === me).length, battle: battleNews() }), key = t.icon + t.text;
@@ -477,6 +508,22 @@ export function syncRealtime() {
   syncRanking(); // V17.8 : écran 🏆 ouvert suivi tous les 10 jours ; offre de paix générale (arrête le temps)
   saveFor('day');
   drawHud(); drawDock(); drawTicker(); drawAlerts();
+  hintTimeout(t);
+}
+/**
+ * V18.4 (bêta de Jack : « des messages restent affichés ») : une bulle d'aide des premières parties (#tutorialBubble) restait
+ * à l'écran tant qu'on ne touchait pas « Compris », même le temps qui tourne (≈ 540 px de large sur la carte). Elle se
+ * range seule après HINT_MS de temps qui tourne (elle est déjà marquée « vue » ; l'aide ? la garde). Jamais pendant le tutoriel.
+ */
+export const HINT_MS = 15000;
+let hintShown = 0, hintBeat = 0;
+function hintTimeout(t) {
+  const b = $('#tutorialBubble'), last = hintBeat;
+  hintBeat = t;
+  if (!b || b.hidden || inTutorial()) { hintShown = 0; return; }
+  if (!isClockRunning(clock) || !last) return; // en pause : le joueur a le temps de lire
+  hintShown += Math.min(1000, Math.max(0, t - last));
+  if (hintShown >= HINT_MS) { b.hidden = true; hintShown = 0; }
 }
 /** V17.16 : rencontre en mer avec une nation neutre — jeu en PAUSE et fenêtre « Engager le combat ? » ; après la réponse,
  *  bandeaux et journal à jour, sauvegarde, et le temps repart s'il tournait. */

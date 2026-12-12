@@ -312,6 +312,7 @@ export function incomingBanners(state, tokens, me, names, seen = new Set()) {
     if (seen.has(key)) continue;
     out.push({ key, kind: 'attack', tone: 'bad', icon: t.kind === 'convoy' ? '⛵' : '⚔',
       text: `${t.kind === 'convoy' ? 'Flotte' : 'Armée'} de ${names.nation(t.nationId)} en route vers ${names.province(t.toId)} · arrivée le ${dateText(t.arriveDay)}`,
+      short: `${names.nation(t.nationId)} → ${names.province(t.toId)}`, // V18.4 : notification d'une ligne (le message entier : appui ou Journal)
       action: { type: 'unit', kind: t.kind, id: t.id } });
   }
   return out;
@@ -321,6 +322,7 @@ export function proposalBanners(proposals, names, seen = new Set()) {
   return (proposals || []).map(p => ({ p, key: `proposal:${p.from}:${p.action}:${p.turn}` })).filter(x => !seen.has(x.key)).map(({ p, key }) => ({
     key, kind: 'proposal', tone: 'info', icon: p.action === 'alliance' ? '🤝' : '🕊',
     text: `${names.nation(p.from)} vous propose ${p.action === 'alliance' ? 'une alliance' : 'un cessez-le-feu'} · touchez pour répondre`,
+    short: `${names.nation(p.from)} propose ${p.action === 'alliance' ? 'une alliance' : 'un cessez-le-feu'}`,
     action: { type: 'proposal', from: p.from }
   }));
 }
@@ -330,8 +332,9 @@ export function proposalBanners(proposals, names, seen = new Set()) {
  * notifications d'une ligne dans le coin, qui disparaissent seules (7 s au lieu de 9) ; un appui ouvre le message complet.
  */
 export const BANNER_MS = 7000;
-/** V18.2 : au plus NOTE_MAX notifications empilées à l'écran (les plus récentes). */
-export const NOTE_MAX = 3;
+/** V18.2 : au plus NOTE_MAX notifications empilées à l'écran (les plus récentes). V18.4 (bêta de Jack du 12/12/2026 :
+ *  « on ne voit plus la carte ») : 2 au lieu de 3, plus étroites, contre le bord droit. */
+export const NOTE_MAX = 2;
 export const visibleBanners = (list, now, max = NOTE_MAX) => (list || []).filter(b => !b.dismissed && now - b.at < BANNER_MS).slice(-max);
 /** V18.2 : bouton de la fenêtre « message complet » d'une notification (null : aucun, le message se suffit). */
 export function noteActionLabel(action) {

@@ -37,6 +37,7 @@ const ASSETS=[
   './src/presentation/ui/realtime-battles-ui.js',
   './src/presentation/realtime-clock.js',
   './src/presentation/realtime-view.js',
+  './src/presentation/group-view.js', // V18.4 : Grouper refait
   './src/presentation/ad-timer.js',
   './src/presentation/premium-view.js',
   './src/presentation/ui/ad-ui.js',

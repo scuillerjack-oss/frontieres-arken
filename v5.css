@@ -783,3 +783,29 @@ body.rt-on .live-line{font-size:.74rem;line-height:1.22;-webkit-line-clamp:2}
 .unit-clash .clash-mark{fill:#ffe9b8;font-size:24px;text-anchor:middle;font-weight:700}
 @keyframes clash-pulse{from{opacity:.55}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.unit-clash .clash-burst{animation:none}}
+/* === V18.4 — notifications encore plus discrètes (bêta de Jack du 12/12/2026 : « on ne voit plus la carte ; réduire leur
+   largeur, en plus petit sur le côté droit ; si on n'a pas eu le temps de lire, on va dans le journal ou on met pause ») :
+   2 au plus, une ligne, 240 px de large au plus, police plus petite, collées à droite. Le bandeau du haut ne s'affiche plus
+   en temps réel (realtime-ui.js drawTicker). Le message entier : appui sur la notification, ou le Journal. */
+body.rt-on .live-bar{display:none!important}
+.rt-alerts{left:auto;right:6px;width:min(240px,64vw)}
+.rt-alert.rt-note,.rt-alert.rt-grace{border-left-width:3px;border-radius:8px;opacity:.94}
+.rt-note .rt-alert-main,.rt-grace .rt-alert-main{min-height:26px;padding:2px 6px;gap:5px;font-size:.68rem;line-height:1.15}
+.rt-note .rt-alert-main i,.rt-grace .rt-alert-main i{font-size:.8rem}
+.rt-note .rt-alert-x{min-width:26px;font-size:.95rem}
+.rt-grace .rt-alert-main span{-webkit-line-clamp:2}
+.rt-grace .rt-grace-sec{min-width:30px;font-size:.74rem}
+body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{left:auto;right:6px;width:min(240px,64vw)}
+/* V18.4 — Grouper : provinces déjà dans le groupe (dorées, touchables pour changer la part ou les retirer), parts Tout / 50 %. */
+.province.group-member .area{fill:#e2bf73;fill-opacity:.55}
+.group-share{display:flex;gap:8px;margin:8px 0}.group-share button{flex:1;min-height:44px;font-weight:700}
+.group-share button:disabled{opacity:.45}
+.group-rally{display:flex;gap:8px;align-items:center;font-size:.8rem;color:#d6e4ea;margin:4px 0 8px}
+.group-rally input{width:20px;height:20px;flex:none}
+.group-row.skipped{opacity:.6}
+/* Bandeau du groupe : une ligne (texte coupé si besoin), « Destination › » et « Annuler » à droite. */
+#moveBanner.grouping{display:flex;align-items:center;gap:6px;white-space:nowrap;max-width:min(560px,calc(100vw - 24px))}
+#moveBanner.grouping #movePrompt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#moveBanner.grouping button{flex:none;margin-left:0;min-height:34px;width:auto;margin-top:0}
+#actionDialog .group-row{padding:5px 0}#actionDialog .group-row small{font-size:.72rem}
+#actionDialog .group-war{margin:2px 0 4px}
