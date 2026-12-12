@@ -272,7 +272,7 @@ export function queueGroup(state, map, { nationId, toId, members, mode = 'rally'
       made.push(r.orderId);
     }
   }
-  if (mode === 'rally') (state.rallies ||= []).push({ group, nationId, provinceId: toId, arriveDay: plan.arriveDay });
+  if (mode === 'rally') (state.rallies ||= []).push({ group, nationId, provinceId: toId, arriveDay: plan.arriveDay, armies: plan.legs.length }); // V18.4 : nombre d'armées (journal au singulier)
   state.events.push({ turn: state.turn, day: state.day, type: 'group-planned', nationId, provinceId: toId, group, mode, arriveDay: plan.arriveDay, armies: plan.legs.length });
   return { ok: true, arriveDay: plan.arriveDay, days: plan.days, group, legs: plan.legs, orders: made, skipped: plan.skipped };
 }
@@ -289,7 +289,7 @@ export function groupRallyCheck(state) {
     if (state.day < r.arriveDay - 1) { keep.push(r); continue; }
     const owner = state.provinces[r.provinceId]?.ownerId;
     const friendly = owner === r.nationId || (owner && pairTreaty(state, r.nationId, owner, 'alliance'));
-    state.events.push({ turn: state.turn, day: state.day, type: 'group-gathered', nationId: r.nationId, provinceId: r.provinceId, group: r.group, friendly: Boolean(friendly) });
+    state.events.push({ turn: state.turn, day: state.day, type: 'group-gathered', nationId: r.nationId, provinceId: r.provinceId, group: r.group, friendly: Boolean(friendly), ...(Number.isFinite(r.armies) ? { armies: r.armies } : {}) });
   }
   state.rallies = keep;
 }

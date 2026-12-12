@@ -29,7 +29,7 @@ test('V18.4 bug : une bulle d’aide des premières parties ne reste plus sur la
   assert.match(ui, /if \(!isClockRunning\(clock\) \|\| !last\) return; \/\/ en pause/, 'en pause, elle attend');
   assert.match(ui, /if \(hintShown >= HINT_MS\) \{ b\.hidden = true; hintShown = 0; \}/);
   assert.match(ui, /drawHud\(\); drawDock\(\); drawTicker\(\); drawAlerts\(\);\n  hintTimeout\(t\);/, 'vérifié à chaque battement');
-  assert.match(ui, /if \(!b \|\| b\.hidden \|\| inTutorial\(\)\) \{ hintShown = 0; return; \}/, 'jamais pendant le tutoriel');
+  assert.match(ui, /if \(!b \|\| b\.hidden \|\| inTutorial\(\)\) \{ hintShown = 0; hintKey = ''; return; \}/, 'jamais pendant le tutoriel');
 });
 
 // --- 2. Notifications plus petites, à droite -----------------------------------------------------------------------------
@@ -131,4 +131,27 @@ test('V18.4 : module pur group-view.js (sans DOM, en cache hors ligne), version 
   }
   assert.equal(JSON.parse(read('package.json')).version, '18.4.0');
   assert.match(read('docs/V18.4-cahier-des-charges.md'), /## Réalisé/);
+});
+
+// --- Relecture indépendante (PR #70) --------------------------------------------------------------------------------------
+import { journalEntry } from '../src/domain/engine/journal.js';
+test('V18.4 relecture : une nouvelle bulle d’aide repart de 0 s (titre ou texte changé)', () => {
+  const ui = readSource('src/presentation/ui/realtime-ui.js');
+  assert.match(ui, /const key = `\$\{\$\('#tutorialTitle'\)\?\.textContent \|\| ''\}\|\$\{\$\('#tutorialText'\)\?\.textContent \|\| ''\}`;\n  if \(key !== hintKey\) \{ hintKey = key; hintShown = 0; \}/);
+});
+test('V18.4 relecture : groupe d’une seule armée → journal au singulier (« Votre armée… »), plusieurs → « Vos armées… »', () => {
+  const s = game('singulier');
+  s.provinces.p02.units.infantry = 200;
+  const r = queueGroup(s, map, { nationId: ME, toId: 'p03', members: [{ type: 'province', fromId: 'p02', units: { infantry: 100 } }], mode: 'rally' });
+  assert.equal(r.ok, true, r.error); executePendingOrders(s, map);
+  assert.equal(s.rallies.at(-1).armies, 1);
+  const planned = s.events.find(e => e.type === 'group-planned');
+  assert.match(journalEntry(planned, map, ME).text, /^⚑ Votre armée est en route vers/);
+  while (s.day < r.arriveDay + 1) advanceDay(s, map);
+  const g = s.events.find(e => e.type === 'group-gathered');
+  assert.equal(g.armies, 1);
+  assert.match(journalEntry(g, map, ME).text, /^⚑ Votre armée est arrivée à .* lancez l’attaque/);
+  assert.doesNotMatch(journalEntry(g, map, ME).text, /Vos armées/);
+  assert.match(journalEntry({ ...g, armies: 3 }, map, ME).text, /^⚑ Vos armées sont réunies/);
+  assert.match(journalEntry({ ...g, armies: undefined }, map, ME).text, /^⚑ Vos armées sont réunies/, 'ancienne sauvegarde : comme avant');
 });
