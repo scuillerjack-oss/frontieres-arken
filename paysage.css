@@ -174,14 +174,14 @@ body.rt-on nav.bottom-bar #rankBtn i{font-size:1.2rem}
 @media (orientation:landscape) and (max-height:560px){
   #miniTuto.tuto-full{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:start;max-height:34dvh;padding:7px 10px}
   #miniTuto.tuto-full > b,#miniTuto.tuto-full > p{grid-column:1}
-  #miniTuto.tuto-full > .mini-tuto-actions{grid-column:2;grid-row:1 / span 3;flex-direction:column;align-self:center;gap:6px}
+  #miniTuto.tuto-full > .mini-tuto-actions{grid-column:2;grid-row:1 / span 4;flex-direction:column;align-self:center;gap:6px}
   #miniTuto.tuto-full b{font-size:.84rem}
   #miniTuto.tuto-full p{font-size:.78rem;line-height:1.28;margin:2px 0 4px}
   #miniTuto.tuto-full #miniTutoGoal{padding:3px 7px;margin-bottom:0}
   #miniTuto.tuto-full .mini-tuto-actions button{min-height:34px;padding:6px 11px;font-size:.8rem}
   /* Fiche ouverte ou fenêtre ouverte : la bulle est étroite. L'explication a déjà été lue (chaque étape commence fiche fermée,
      bulle large) : seuls le titre, l'objectif et les boutons restent, pour ne pas dépasser ~1/3 de la hauteur. */
-  body:has(#provinceSheet:not([hidden])) > #miniTuto.tuto-full #miniTutoText,dialog[open] > #miniTuto.tuto-full #miniTutoText{display:none}
+  body:has(#provinceSheet:not([hidden])) > #miniTuto.tuto-full #miniTutoText,dialog[open] > #miniTuto.tuto-full #miniTutoText,body:has(#provinceSheet:not([hidden])) > #miniTuto.tuto-full #miniTutoMission,dialog[open] > #miniTuto.tuto-full #miniTutoMission{display:none}
   body:has(#provinceSheet:not([hidden])) > #miniTuto.tuto-full{max-height:34dvh}
   /* Dans une fenêtre ouverte (bulle étroite à droite) : de nouveau en colonne. */
   dialog[open] > #miniTuto.tuto-full{display:block;max-height:34dvh}

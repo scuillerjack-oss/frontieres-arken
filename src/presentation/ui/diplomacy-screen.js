@@ -19,7 +19,7 @@ import { render } from './map-view.js';
 import { actionModal as actionModal0, cancelMove, confirmationModal as confirmationModal0 } from './province-sheet.js';
 import { state } from './session.js';
 import { escapeHtml, nationPanel, openTalkCompose, safeEngine } from './talk-screen.js';
-import { tuto, tutorial } from './tutorials.js';
+import { tip, tuto, tutorial } from './tutorials.js';
 import { realtimeText } from '../realtime-view.js';
 
 // V17.3 : en temps réel, les ordres diplomatiques partent tout de suite : les textes écrits pour l'inter-tour sont relus.
@@ -90,11 +90,13 @@ export function openDiplomacy(target=null){
   $('#askHelp')?.addEventListener('click',()=>openHelpRequest(target));tuto(`diplomacy:${target}`);
   document.querySelectorAll('[data-diplo]').forEach(b=>b.onclick=()=>{const id=b.dataset.diplo;if(id==='ultimatum')return chooseCeasefireOffer(target);$('#actionDialog').close();confirmDiplomacy(id,target);});
   $('#nationTalk')?.addEventListener('click',()=>{$('#actionDialog').close();openTalkCompose(target);});
+  (relationWithPlayer(state,target)==='alliance'&&tip('commune'))|| // V18.3 : attaques groupées ⚑ avec un allié
   tutorial('diplomacy','Diplomatie en deux étapes',rtx('Choisissez une action : vous verrez ses conséquences avant de confirmer. Elle s’applique à la fin du tour.'));
 }
 // --- V13 : demandes d'aide à un allié (« Défends-moi », « Attaque X avec moi ») ------------------------------------
 function helpText(o){const x=o.target?nation(o.target).short:null;return o.help==='island'?'prendre l’île mystérieuse avec vous':o.help==='attack'?`attaquer ${x} avec vous`:x?`vous défendre contre ${x}`:o.provinceId?`défendre ${province(o.provinceId).name}`:'vous défendre contre quiconque vous attaque';}
-function openHelpRequest(ally){
+function openHelpRequest(ally){tip('aide-bloquee'); // V18.3
+
   const c=helpChoices(state,map,ally),pacts=helpPactsFor(state,ally),pending=state.orders.find(o=>o.kind==='help'&&o.status==='pending'&&o.nationId===state.playerNationId&&o.to===ally),waitingHelp=awaitingOrder(state,state.playerNationId,ally,'help');
   const pactLine=p=>`<div class="help-pact">✔ ${nation(ally).short} s’est engagé à ${helpText({help:p.kind,target:p.against,provinceId:p.provinceId})} · ${helpPactStatus(p)}</div>`;
   actionModal(`Aide de ${nation(ally).short}`,'ALLIÉ · DEMANDE GRATUITE',

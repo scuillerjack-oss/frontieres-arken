@@ -26,7 +26,7 @@ import { installSeaContact } from './src/presentation/ui/sea-contact-ui.js';
 import { installAds } from './src/presentation/ui/ad-ui.js';
 import { openArmy, openHelp, openPalmares, renderJournal, resolveTurn } from './src/presentation/ui/turn-flow.js';
 import {
-  placeTutorial, quitTutorial, raiseMiniTuto, refreshTuto, startTutorial, tuto, tutoNext, tutoStep, tutorial, tutorialShown
+  openTutorialMenu, placeTutorial, quitTutorial, raiseMiniTuto, refreshTuto, startTutorial, tuto, tutoNext, tutoStep, tutorial, tutorialShown
 } from './src/presentation/ui/tutorials.js';
 
 new MutationObserver(()=>{if(tutoStep!==null)raiseMiniTuto();if(tutoStep!==null)queueMicrotask(refreshTuto);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
@@ -61,8 +61,8 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 $('#tutorialOk').onclick=()=>$('#tutorialBubble').hidden=true;
 $('#miniTutoSkip').onclick=quitTutorial; // V17.9 : « Quitter » le tutoriel (le mini tuto de la V13.4 est remplacé par le tutoriel)
 $('#miniTutoNext').onclick=tutoNext;
-$('#welcomeTutorial').onclick=()=>startTutorial({resume:true});
-$('#replayTutorial').onclick=()=>{$('#settingsDialog').close();startTutorial();};
+$('#welcomeTutorial').onclick=()=>openTutorialMenu(); // V18.3 : reprendre, ou choisir un chapitre
+$('#replayTutorial').onclick=()=>{$('#settingsDialog').close();openTutorialMenu();};
 $('#journalDialog').addEventListener('close',()=>{if($('#journalDialog').dataset.permanent!=='true')tuto('journal-closed');}); // l'historique ne valide pas l'étape
 // V14.3 : un bouton surligné déjà touché est marqué (.tuto-done) : la bulle passe au geste suivant de l'étape.
 document.addEventListener('click',e=>{const t=e.target.closest?.('.tuto-target');if(t&&!t.closest('svg'))t.classList.add('tuto-done');if(tutoStep!==null)setTimeout(refreshTuto,30);},true);

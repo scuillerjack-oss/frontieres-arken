@@ -19,7 +19,7 @@ import { $, toast } from './base.js';
 import { render } from './map-view.js';
 import { actionModal } from './province-sheet.js';
 import { groupSel, moveSource, profile, redirecting, save, state } from './session.js';
-import { tutoStep } from './tutorials.js';
+import { tip, tutoStep } from './tutorials.js';
 import { PLAY_CONFIG } from '../play-config.js';
 
 const KEY = 'frontieres-arken-pub';
@@ -79,6 +79,7 @@ export function drawGift() {
   if (key === lastGift) return;
   lastGift = key;
   btn.hidden = !on;
+  if (on) tip('cadeau'); // V18.3 : bulle contextuelle à la 1re 🎁
   if (on) { $('#giftGold').textContent = `+${gold}`; btn.setAttribute('aria-label', `Pub récompensée : +${gold} or`); }
 }
 /** 🎁 touchée : courte confirmation (le temps continue), puis la pub ; récompense seulement si elle est vue en entier. */

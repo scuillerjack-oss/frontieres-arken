@@ -322,14 +322,13 @@ test('V17.18 journal : « 🧭 Changement de cap » pour le joueur seulement', (
   assert.equal(journalEntry({ ...e, nationId: 'oroel' }, map, ME), null);
 });
 
-test('V17.18 tutoriel : étape « Changer de destination » après le rappel (geste réel, ou explication si l’armée est arrivée)', async () => {
-  const { TUTORIAL_STEPS, TUTO_VERSION } = await import('../src/presentation/tutorial.js');
-  const ids = TUTORIAL_STEPS.map(x => x.id);
+// V18.3 : rappel, rediriger et itinéraire ne sont plus des étapes du tutoriel : une bulle contextuelle, à la 1re armée touchée en route.
+test('V17.18 tutoriel : « Changer de destination » expliqué (V18.3 : bulle contextuelle « Une armée en route »)', async () => {
+  const { TUTORIAL_TIPS, TUTO_VERSION } = await import('../src/presentation/tutorial.js');
   assert.ok(TUTO_VERSION >= 191);
-  assert.equal(ids.indexOf('rediriger'), ids.indexOf('rappel') + 1);
-  const st = TUTORIAL_STEPS.find(x => x.id === 'rediriger');
-  assert.equal(st.on, 'redirect'); assert.match(st.text, /change de cap/); assert.match(st.goal, /Rediriger/);
-  assert.ok(st.text.length <= 250 && st.goal.length <= 140);
+  const t = TUTORIAL_TIPS['armee-en-route'].text;
+  assert.match(t, /rappelée/); assert.match(t, /redirigée \(🧭\)/);
+  assert.match(read('src/presentation/ui/realtime-ui.js'), /if \(token\.own\) tip\('armee-en-route'\);/);
 });
 
 // --- Ajout de Jack (8 h 02) : durées avant chaque déplacement, jours restants d'une armée en route ------------------------
@@ -467,8 +466,8 @@ test('V17.18 relecture (bug) : un ordre ⚑ qui attend son jour de départ ne re
   assert.equal(E.hasDueOrders(s), true, 'le jour venu, l’ordre part');
 });
 
-test('V17.18 : version 17.18.0 (V17.18.1 : 17.18.1, V17.19 : 17.19.0, V17.20 : 17.20.0, V18 : 18.0.0, V18.0.1 : 18.0.1, V18.1 : 18.1.0, V18.2 : 18.2.0)', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '18.2.0');
+test('V17.18 : version 17.18.0 (V17.18.1 : 17.18.1, V17.19 : 17.19.0, V17.20 : 17.20.0, V18 : 18.0.0, V18.0.1 : 18.0.1, V18.1 : 18.1.0, V18.2 : 18.2.0, V18.3 : 18.3.0)', () => {
+  assert.equal(JSON.parse(read('package.json')).version, '18.3.0');
   assert.match(read('docs/V17-cahier-des-charges.md'), /## V17\.18 — rediriger les troupes en déplacement/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 7 h 44 — rediriger les troupes \(traité en V17\.18\)/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 8 h 02/);

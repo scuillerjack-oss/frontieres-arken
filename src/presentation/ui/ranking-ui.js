@@ -12,7 +12,7 @@ import { allianceVictoryHtml, allianceVictoryTitle, peaceOfferHtml, peaceRanking
 import { playSfx } from './audio.js';
 import { $, toast } from './base.js';
 import { save, state } from './session.js';
-import { tuto } from './tutorials.js';
+import { tip, tuto } from './tutorials.js';
 import { showEndScreen } from './turn-flow.js';
 
 let shownDay = null;
@@ -31,6 +31,7 @@ export function openRanking() {
   drawRanking();
   $('#rankDialog').showModal();
   tuto('ranking'); // V17.9 : tutoriel
+  tip('classement') || tip('fin'); // V18.3 : classement à la 1re ouverture, fin de partie à la suivante
 }
 /** Fenêtre de paix générale (s'ouvre d'elle-même quand l'offre arrive ; le temps s'arrête tant qu'elle est ouverte). */
 export function offerPeaceIfDue() {

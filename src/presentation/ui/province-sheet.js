@@ -27,7 +27,7 @@ import { openDiplomacy } from './diplomacy-screen.js';
 import { moveDestinations, render } from './map-view.js';
 import { groupHooks, groupSel, moveSource, redirectPick, redirecting, selected, setGroupSel, setMoveSource, setRedirecting, setSelected, state } from './session.js';
 import { nationChips, openTalkCompose, safeEngine } from './talk-screen.js';
-import { placeTutorial, tuto, tutorial } from './tutorials.js';
+import { placeTutorial, tip, tuto, tutorial } from './tutorials.js';
 import { arrivalText, dateText, durationText, landMarchText, monthlyIncomeText, productionDays, realtimeText, seaDays } from '../realtime-view.js';
 
 // V17.3 : en temps réel, les ordres partent tout de suite et les durées se lisent en jours, les revenus par mois.
@@ -46,7 +46,7 @@ export function selectProvince(id){
   if(redirecting&&redirectPick){redirectPick(id);return;} // V17.18 : choix de la nouvelle destination d'une armée en route
   if(groupSel&&groupHooks){groupHooks.pickProvince(id);return;} // V17.18 : sélection multiple (ajouter / retirer, destination)
   if(moveSource){if(moveDestinations(moveSource).has(id))openForceSelection(moveSource,id);else if(id!==moveSource)toast(province(id).landmassId!==province(moveSource).landmassId&&seaMoveRefusal(map,state,moveSource,id)||'Pas de trajet jusque-là : une armée ne traverse que vos provinces et celles de vos alliés');return;}
-  setSelected(id);render();showProvinceSheet();tuto(`select:${id}`);
+  setSelected(id);render();showProvinceSheet();tuto(`select:${id}`);if(id===MYSTERY_ISLAND_ID)tip('ile'); // V18.3
   tutorial('province-sheet','Inspecter une province','Propriétaire, bâtiments, troupes connues et actions possibles : tout est sur cette fiche.');
 }
 export function showProvinceSheet(){
@@ -260,5 +260,5 @@ class="prereq">⚠ ${x.reason}</small>`:''}</span><button data-build="${x.type}"
 Coût : ${item.cost} or</span><span>Trésor après commande : ${state.nations[state.playerNationId].treasury-item.cost} or</span><span>Disponible après réserves et commande : ${spendableTreasury(state,
     state.playerNationId)-item.cost} or</span></div>`,()=>{const result=queueConstruction(state,{nationId:state.playerNationId,provinceId:where,type});if(!result.ok)return toast(result.error);
     $('#actionDialog').close();render();showProvinceSheet();toast(rtOn()?'Chantier lancé : il démarre tout de suite':'Ordre de construction ajouté à l’inter-tour');tuto(`build:${type}`);});});
-  tutorial('build','Financer une construction',rtOn()?`Payé tout de suite, livré après sa durée. Banque : ${monthlyIncomeText(RULES.bankIncome)}, usine : ${monthlyIncomeText(RULES.factoryIncome)}, ferme : +10 vivres par jour.`:`Payé tout de suite, livré après sa durée. Banque : +${RULES.bankIncome} or par tour, usine : +${RULES.factoryIncome}.`);
+  if(rtOn())tip('construire');else tutorial('build','Financer une construction',rtOn()?`Payé tout de suite, livré après sa durée. Banque : ${monthlyIncomeText(RULES.bankIncome)}, usine : ${monthlyIncomeText(RULES.factoryIncome)}, ferme : +10 vivres par jour.`:`Payé tout de suite, livré après sa durée. Banque : +${RULES.bankIncome} or par tour, usine : +${RULES.factoryIncome}.`);
 }

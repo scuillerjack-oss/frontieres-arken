@@ -4,7 +4,7 @@ import { hintsActive } from '../../domain/profile.js';
 import { ISLANDS_MAP_ID, map, setActiveMap } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { decodeRealtimeSave } from '../../persistence/save-codec.js';
 import {
-  TUTORIAL_STEPS, TUTO_REQUIRED, bubblePlacement, clearTutorial, createTutorialState, firstVisibleTarget, isTutorial, loadTutorial, markTutorialDoneVersion,
+  TUTORIAL_CHAPTERS, TUTORIAL_STEPS, TUTORIAL_TIPS, TUTO_LAST_REQUIRED, TUTO_REQUIRED, bubblePlacement, chapterLength, startsNewChapter, clearTutorial, createTutorialState, firstVisibleTarget, isTutorial, loadTutorial, markTutorialDoneVersion,
   markTutorialOffered, tutorialAdvance, tutorialHint, tutorialOffered, tutorialPausesAt, tutorialRequired, tutorialStepView, tutorialUpdatedSinceDone, tutorialWaitDone
 } from '../tutorial.js';
 import { SAVE_KEY } from '../guide-input.js';
@@ -28,7 +28,11 @@ export function tutorial(id,title,text) {
   state.tutorial.shown||=[];if(state.tutorial.shown.length>=2)return;
   state.tutorial.shown.push(id);tutorialShown.add(id);state.tutorial.seen.push(id);state.tutorial.stage=(state.tutorial.stage||0)+1;save();
   $('#tutorialTitle').textContent=title; $('#tutorialText').textContent=text; $('#tutorialBubble').hidden=false;placeTutorial();
+  return true;
 }
+// V18.3 : les étapes de lecture retirées du tutoriel sont des bulles contextuelles, montrées UNE fois, quand la situation arrive
+// (tutorial() retient les bulles vues et respecte les 2 premières parties / 2 bulles par mois). true = bulle affichée.
+export function tip(id){const t=TUTORIAL_TIPS[id];if(t)return tutorial(`tip-${id}`,t.title,t.text)===true;return false;}
 // V11 (testeur V10) : la bulle du tutoriel ne doit jamais couvrir les boutons de la fiche de province.
 // Fiche ouverte → la bulle passe en haut de l'écran, sous la barre d'état du jeu ; sinon elle reste en bas.
 // V17.18.1 (équipe V17.18) : bandeau de déplacement / « Rediriger » / sélection multiple affiché → la bulle passe JUSTE SOUS le
@@ -41,7 +45,7 @@ export function placeTutorial(){const bubble=$('#tutorialBubble');if(!bubble)ret
 // La bulle du tutoriel (#miniTuto) passe dans la « couche du dessus » (popover) et y est remise à chaque fenêtre ouverte :
 // une fenêtre modale rend inerte tout ce qui est hors d'elle — la bulle est donc DÉPLACÉE dans la fenêtre du dessus (puis
 // remise dans la page) : « Quitter » et « Suivant » restent toujours touchables.
-export function raiseMiniTuto(){const box=$('#miniTuto');if(tutoStep===null||!box.showPopover)return;const host=[...document.querySelectorAll('dialog[open]')].at(-1)||document.body;
+export function raiseMiniTuto(){const box=$('#miniTuto');if(tutoStep===null||chapterScreen||!box.showPopover)return;const host=[...document.querySelectorAll('dialog[open]')].at(-1)||document.body;
   try{if(box.matches(':popover-open'))box.hidePopover();if(box.parentElement!==host)host.append(box);box.showPopover();}catch{}}
 // --- V17.9 : tutoriel du temps réel, rejouable (V17.17 : obligatoire au premier lancement) ---------------------------
 // Une partie d'entraînement à part (scénario fixe, vrai moteur, src/presentation/tutorial.js). La bulle #miniTuto :
@@ -50,9 +54,10 @@ export function raiseMiniTuto(){const box=$('#miniTuto');if(tutoStep===null||!bo
 // Le temps est en pause pendant les explications ; les étapes « regarder » le laissent tourner jusqu'à ce que ce qu'on
 // attend soit arrivé dans la partie (armée qui avance, bataille finie, réponse), puis il s'arrête de lui-même.
 export let tutoStep=null,tutoTimer=0,tutoTargetEl=null,tutoFocused=null,tutoDestFocused=null;
+let chapterScreen=false; // V18.3 : écran « Chapitre terminé » ouvert (la bulle est cachée, rien n'est surligné)
 function tutoVisible(sel){const el=document.querySelector(sel);if(!el||!el.getClientRects().length)return false;const top=[...document.querySelectorAll('dialog[open]')].at(-1);return top?top.contains(el):!el.closest('dialog');}
 export function refreshTuto(){
-  if(tutoStep===null||!state)return;
+  if(tutoStep===null||!state||chapterScreen)return;
   if(tutorialWaitDone(tutoStep,state))return setTutoStep(tutoStep+1); // étape « regarder » finie : la suite, en pause
   const v=tutorialStepView(tutoStep,state),box=$('#miniTuto');
   const sel=firstVisibleTarget(v.targets,tutoVisible);
@@ -80,14 +85,16 @@ export function refreshTuto(){
 function showTuto(){
   const box=$('#miniTuto');if(tutoStep===null)return;const v=tutorialStepView(tutoStep,state);
   $('#miniTutoTitle').textContent=`${v.progress} · ${v.title}`;$('#miniTutoText').textContent=v.text;
+  $('#miniTutoMission').textContent=`🎯 ${v.mission}`; // V18.3 : la mission du chapitre reste sous les yeux
   const goal=$('#miniTutoGoal');goal.hidden=!v.goal;goal.textContent=v.goal?`👉 ${v.goal}`:'';
   $('#miniTutoSkip').textContent='Quitter';$('#miniTutoNext').textContent=v.next||'Passer l’étape ›';$('#miniTutoNext').classList.toggle('secondary',!v.next);
   box.classList.add('tuto-full');box.hidden=false;$('#tutorialBubble').hidden=true;raiseMiniTuto();
   refreshTuto();
 }
 let lastShown=null;
-function setTutoStep(i){
+function setTutoStep(i,{fromResume=false}={}){
   if(i>=TUTORIAL_STEPS.length)return finishTutorial();
+  if(startsNewChapter(i)&&!fromResume)return chapterDone(i); // V18.3 : un chapitre fini → écran « Chapitre terminé »
   document.querySelectorAll('.tuto-done').forEach(x=>x.classList.remove('tuto-done'));tutoStep=i;tutoFocused=null;
   if(tutorialPausesAt(i))pauseRealtime(); // en pause pendant les explications
   // Chaque étape commence fiche fermée : la bulle est alors large et montre toute l'explication (la fiche se rouvre en touchant la province).
@@ -97,23 +104,47 @@ function setTutoStep(i){
 }
 /** Geste réel du joueur (émis par l'interface) : fait avancer l'étape s'il est celui qu'elle attend. */
 export function tuto(event){
-  if(tutoStep===null||!state)return;const hint=tutorialHint(tutoStep,event);if(hint)toast(hint);
-  const next=tutorialAdvance(tutoStep,event,state);if(next===tutoStep)return;if(next===null)return finishTutorial();setTutoStep(next);
+  if(tutoStep===null||!state||chapterScreen)return;const hint=tutorialHint(tutoStep,event);if(hint)toast(hint);
+  const next=tutorialAdvance(tutoStep,event,state);if(next===tutoStep)return;if(event!=='ok')flashSuccess();if(next===null)return finishTutorial();setTutoStep(next);
+}
+/** V18.3 : petit « ✓ » quand le joueur a réussi le geste demandé (rythme, envie de continuer). */
+let successTimer=0;
+function flashSuccess(){const box=$('#miniTuto');box.classList.remove('tuto-success');void box.offsetWidth;box.classList.add('tuto-success');clearTimeout(successTimer);successTimer=setTimeout(()=>box.classList.remove('tuto-success'),1100);}
+/**
+ * V18.3 : fin d'un chapitre (avant la première étape du suivant `i`). Le temps s'arrête, la progression est gardée.
+ * Chapitres 1-2 : « Continuer › » ou « Plus tard » (retour à l'accueil, reprise au chapitre suivant). Fin du chapitre 3 (dernier
+ * obligatoire) : le tutoriel compte comme TERMINÉ ; « Jouer une vraie partie » ou « Chapitre 4 › » (facultatif).
+ */
+async function chapterDone(i){
+  const done=TUTORIAL_STEPS[i-1].chapter,next=TUTORIAL_CHAPTERS[done+1],last=done===TUTO_LAST_REQUIRED;
+  pauseRealtime();tutoStep=i;lastShown=null;chapterScreen=true;state.tutorialRun={...(state.tutorialRun||{}),step:i};save();
+  const box=$('#miniTuto');try{if(box.matches?.(':popover-open'))box.hidePopover();}catch{}box.hidden=true;
+  tutoTargetEl?.classList.remove('tuto-target');tutoTargetEl=null;
+  if(done===TUTO_LAST_REQUIRED){markTutorialOffered(undefined,'termine');markTutorialDoneVersion();}
+  const steps=`${chapterLength(done+1)} étapes`;
+  const answer=await eventPopup({kicker:`CHAPITRE ${done+1}/${TUTORIAL_CHAPTERS.length} TERMINÉ`,title:`✓ ${TUTORIAL_CHAPTERS[done].title}`,cls:'proposal tuto-chapter',
+    html:last?`<p>Vous connaissez les bases : à vous de jouer une vraie partie ! Les stratégies, c’est à vous de les trouver.</p><p class="help-intro">Facultatif : chapitre 4 « ${next.title} » (${steps}). Rejouable à tout moment depuis l’accueil.</p>`
+      :`<p>Prochain chapitre : <b>${next.title}</b> (${steps}).</p><p>🎯 Mission : ${next.mission}.</p><p class="help-intro">« Plus tard » : vous reprendrez ici depuis l’accueil.</p>`,
+    buttons:last?[{label:'Jouer une vraie partie',value:'play'},{label:'Chapitre 4 ›',value:'next',primary:true}]:[{label:'Plus tard',value:'later'},{label:'Continuer ›',value:'next',primary:true}]});
+  chapterScreen=false;if(tutoStep!==i||!state)return; // tutoriel quitté entre-temps
+  if(answer==='next'){setTutoStep(i,{fromResume:true});return;}
+  if(last)return finishTutorial();
+  quitTutorial();
 }
 function tutoRunning(){document.body.classList.add('tutorial-on');clearInterval(tutoTimer);tutoTimer=setInterval(refreshTuto,350);lastShown=tutoStep;showTuto();}
-export function stopTuto(){tutoStep=null;lastShown=null;if($('#miniTuto').parentElement!==document.body)document.body.append($('#miniTuto'));clearInterval(tutoTimer);tutoTimer=0;
+export function stopTuto(){tutoStep=null;lastShown=null;chapterScreen=false;if($('#miniTuto').parentElement!==document.body)document.body.append($('#miniTuto'));clearInterval(tutoTimer);tutoTimer=0;
   tutoTargetEl?.classList.remove('tuto-target');tutoTargetEl=null;document.body.classList.remove('tutorial-on');const box=$('#miniTuto');box.classList.remove('tuto-full','bottom');
   $('#miniTutoGoal').hidden=true;$('#miniTutoNext').classList.remove('secondary');try{if(box.matches?.(':popover-open'))box.hidePopover();
   }catch{}box.hidden=true;}
 const decodeTuto=text=>decodeRealtimeSave(text).state;
 /** Démarre (ou reprend) le tutoriel. La vraie partie n'est ni lue ni écrite : elle reste sous SAVE_KEY. */
-export async function startTutorial({resume=false}={}){
+export async function startTutorial({resume=false,chapter=0}={}){
   const was=tutorialOfferState();markTutorialOffered(undefined,was==='termine'||was===TUTO_REQUIRED?was:'propose'); // V17.17 : l'obligation reste jusqu'à la fin
   stopTuto();closeAllDialogs();
   if(state&&!isTutorial(state))save(); // relecture V17.9 : la vraie partie en cours (⚙ → Jouer le tutoriel) est écrite AVANT d'être remplacée en mémoire
   const saved=resume?loadTutorial(decodeTuto):null;
   setActiveMap(ISLANDS_MAP_ID); // V18 : le tutoriel se joue sur la carte des îles
-  setState(saved?hydrateState(saved):createTutorialState({map}));if(!state)setState(createTutorialState({map}));
+  setState(saved?hydrateState(saved):createTutorialState({map,chapter}));if(!state)setState(createTutorialState({map,chapter}));
   setSelected(null);setMoveSource(null);setScale(1);setTx(0);setTy(0);updateLabelScale();$('#moveBanner').hidden=true;$('#provinceSheet').hidden=true;save();showGame();
   tutoStep=Math.max(0,Math.min(TUTORIAL_STEPS.length-1,Number(state.tutorialRun?.step)||0));tutoFocused=null;tutoRunning();
 }
@@ -141,4 +172,17 @@ export async function offerTutorial(){if(tutorialOffered())return;markTutorialOf
     html:'<p>Une petite partie d’entraînement en temps réel : la carte, le temps, construire, recruter, une bataille, la mer, la diplomatie… en jouant, pas à pas.</p><p class="help-intro">Facultatif. Vous pourrez le rejouer quand vous voulez depuis l’accueil ou ⚙ Paramètres, sans toucher à votre partie.</p>',
     buttons:[{label:'Passer',value:false},{label:'Jouer le tutoriel',value:true,primary:true}]});
   if(answer)startTutorial();}
+/**
+ * V18.3 : « 🎓 Tutoriel » (accueil, ⚙) : reprendre où on en était, ou rejouer un chapitre précis (chacun sur une partie
+ * d'entraînement réglée pour lui).
+ */
+export async function openTutorialMenu(){
+  const saved=Boolean(loadTutorial(decodeTuto));
+  const buttons=[...(saved?[{label:'▶ Reprendre où j’en étais',value:'resume',primary:true}]:[]),
+    ...TUTORIAL_CHAPTERS.map((c,k)=>({label:`${k+1}. ${c.title}${c.required?'':' (facultatif)'}`,value:k,primary:!saved&&k===0}))];
+  const v=await eventPopup({kicker:'TUTORIEL',title:'🎓 Apprendre en jouant',cls:'proposal tuto-menu',
+    html:'<p>4 courts chapitres, chacun avec une mission. Votre vraie partie n’est pas touchée.</p>',buttons});
+  if(v==='resume')return startTutorial({resume:true});
+  if(Number.isInteger(v))return startTutorial({chapter:v});
+}
 export function updateTutoEntry(){const b=$('#welcomeTutorial');if(b)b.innerHTML=loadTutorial(decodeTuto)?'<span aria-hidden="true">🎓</span> Reprendre le tutoriel':tutorialUpdatedSinceDone()?'<span aria-hidden="true">🎓</span> Tutoriel (mis à jour)':'<span aria-hidden="true">🎓</span> Tutoriel';}

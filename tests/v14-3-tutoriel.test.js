@@ -52,8 +52,10 @@ test('tutoriel : proposé une seule fois au premier lancement, jamais imposé ; 
   assert.match(html, /id="replayTutorial">🎓 Jouer le tutoriel</, 'entrée dans les Paramètres');
   assert.match(app, /label:'Passer',value:false\},\{label:'Jouer le tutoriel',value:true,primary:true\}/, 'Jouer le tutoriel / Passer');
   assert.match(app, /async function offerTutorial\(\)\{if\(tutorialOffered\(\)\)return;markTutorialOffered\(\);/, 'proposé une seule fois');
-  assert.match(app, /\$\('#replayTutorial'\)\.onclick=\(\)=>\{\$\('#settingsDialog'\)\.close\(\);startTutorial\(\);\}/, 'rejouer = repartir du début');
-  assert.match(app, /\$\('#welcomeTutorial'\)\.onclick=\(\)=>startTutorial\(\{resume:true\}\)/, 'accueil = reprendre');
+  // V18.3 : ⚙ et l'accueil ouvrent le choix : reprendre, ou rejouer un chapitre précis.
+  assert.match(app, /\$\('#replayTutorial'\)\.onclick=\(\)=>\{\$\('#settingsDialog'\)\.close\(\);openTutorialMenu\(\);\}/, 'rejouer = choisir un chapitre');
+  assert.match(app, /\$\('#welcomeTutorial'\)\.onclick=\(\)=>openTutorialMenu\(\)/, 'accueil = reprendre ou choisir');
+  assert.match(app, /if\(v==='resume'\)return startTutorial\(\{resume:true\}\);/);
 });
 
 test('tutoriel : quitter à tout moment, retrouver sa partie ; sauvegarde par la bonne clé', () => {
@@ -85,5 +87,5 @@ test('tutoriel : surlignage et bulle — la cible visible la plus précise, la b
 });
 
 test('version 14.3.0 ou suivante (V17.10 : 17.10.0)', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '18.2.0');
+  assert.equal(JSON.parse(read('package.json')).version, '18.3.0');
 });

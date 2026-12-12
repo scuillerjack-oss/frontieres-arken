@@ -304,15 +304,15 @@ test('V18 : image, modules et cache hors ligne', () => {
 });
 
 test('V18 : tutoriel — une étape « Deux cartes » présente le super-continent (le tutoriel se joue sur les îles)', async () => {
-  const { TUTORIAL_STEPS, TUTO_VERSION, createTutorialState } = await import('../src/presentation/tutorial.js');
-  const step = TUTORIAL_STEPS.find(x => x.id === 'continent');
+  const { TUTORIAL_TIPS, TUTO_VERSION, createTutorialState } = await import('../src/presentation/tutorial.js');
+  const step = TUTORIAL_TIPS.continent; // V18.3 : bulle contextuelle (le choix est au menu « Nouvelle partie »)
   assert.ok(step);
   assert.match(step.text, /super-continent/);
   assert.match(step.text, /par la terre/);
   assert.ok(TUTO_VERSION >= 193);
   assert.equal(createTutorialState({ map: arkenV9Map }).mapId, ISLANDS_MAP_ID);
   const src = readFileSync(join(root, 'src/presentation/ui/tutorials.js'), 'utf8');
-  assert.match(src, /setActiveMap\(ISLANDS_MAP_ID\);[^\n]*\n\s*setState\(saved\?hydrateState\(saved\):createTutorialState\(\{map\}\)\)/);
+  assert.match(src, /setActiveMap\(ISLANDS_MAP_ID\);[^\n]*\n\s*setState\(saved\?hydrateState\(saved\):createTutorialState\(\{map,chapter\}\)\)/);
 });
 
 // --- V18 après la fusion de la V17.20 : parties de 20 ans, victoire en alliance et bilan de fin sur le super-continent ---
@@ -416,11 +416,10 @@ test('V18 + V17.20 : super-continent — avec un vrai allié IA (Héros) qui jou
 });
 
 test('V18 + V17.20 : aide « Fin de partie » et tutoriel à jour sur les deux cartes ; étape « Deux cartes » après « La fin de la partie »', async () => {
-  const { TUTORIAL_STEPS, TUTO_VERSION } = await import('../src/presentation/tutorial.js');
+  const { TUTORIAL_TIPS, TUTO_VERSION } = await import('../src/presentation/tutorial.js');
   assert.ok(TUTO_VERSION >= 195, 'TUTO_VERSION montée (V18.1 : étape « Deux cartes » réécrite)');
-  const ids = TUTORIAL_STEPS.map(x => x.id);
-  assert.equal(ids.indexOf('continent'), ids.indexOf('fin') + 1);
-  assert.match(TUTORIAL_STEPS.find(x => x.id === 'fin').text, /20 ans.*victoire en alliance|victoire en alliance.*20 ans/s);
+  assert.ok(TUTORIAL_TIPS.fin && TUTORIAL_TIPS.continent, 'V18.3 : bulles contextuelles « fin » et « Deux cartes »');
+  assert.match(TUTORIAL_TIPS.fin.text, /20 ans.*victoire en alliance|victoire en alliance.*20 ans/s);
   for (const m of [arkenV9Map, continentMap]) {
     const end = guideForMap(m).find(x => x.id === 'endgame');
     assert.ok(end, m.id); assert.match(end.text, /20 ans/); assert.match(end.text, /victoire en alliance/);
