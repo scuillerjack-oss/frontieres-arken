@@ -207,3 +207,9 @@ body.rt-on nav.bottom-bar #rankBtn i{font-size:1.2rem}
   #noteDialog{width:min(440px,calc(100vw - 24px))}#seaContactDialog{width:min(480px,calc(100vw - 24px))}
   #noteDialog section,#seaContactDialog section{max-height:calc(100dvh - 24px);overflow:auto;max-width:none}
 }
+/* === V18.4 — téléphone couché : notifications (2 au plus, 240 px, une ligne) tout en haut, contre la colonne ? / ⚙ ;
+   plus de bandeau du haut en temps réel. Fiche de province ouverte : à gauche de la fiche, même taille. */
+@media (orientation:landscape) and (max-height:560px){
+  .rt-alerts{top:max(8px,var(--st));left:auto;right:calc(var(--side) + 6px);width:240px;bottom:auto}
+  body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{top:calc(max(6px,var(--st)) + 58px);left:auto;right:calc(var(--side) + var(--sheet-w) + 14px);width:240px}
+}

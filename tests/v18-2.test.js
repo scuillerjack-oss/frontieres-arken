@@ -178,9 +178,9 @@ test('V18.2 : notification du combat en chemin (bandeau compact) et point affich
 });
 
 test('V18.2 : messages en temps réel — notifications compactes (une ligne, 3 au plus, coin, disparition seule, message complet)', () => {
-  assert.equal(NOTE_MAX, 3); assert.equal(BANNER_MS, 7000);
+  assert.equal(NOTE_MAX, 2, 'V18.4 : 2 au plus (V18.2 : 3)'); assert.equal(BANNER_MS, 7000);
   const list = [{ key: 'a', at: 0 }, { key: 'b', at: 1000 }, { key: 'c', at: 2000 }, { key: 'd', at: 3000 }, { key: 'e', at: 3100, dismissed: true }];
-  assert.deepEqual(visibleBanners(list, 3500).map(x => x.key), ['b', 'c', 'd'], 'au plus 3, les plus récentes');
+  assert.deepEqual(visibleBanners(list, 3500).map(x => x.key), ['c', 'd'], 'au plus 2, les plus récentes');
   assert.deepEqual(visibleBanners(list, BANNER_MS + 2500).map(x => x.key), ['d'], 'disparaissent seules');
   const html = read('index.html');
   assert.match(html, /<dialog id="noteDialog"[^>]*>.*id="noteText".*id="noteClose".*id="noteGo"/, 'fenêtre du message complet');
@@ -190,7 +190,8 @@ test('V18.2 : messages en temps réel — notifications compactes (une ligne, 3 
   const pay = read('paysage.css'), v5 = read('v5.css');
   assert.match(v5, /\.rt-note \.rt-alert-main span\{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/, 'une ligne, début du message coupé');
   assert.match(pay, /body\.rt-on \.live-line\{-webkit-line-clamp:1;white-space:nowrap/, 'bandeau du haut sur une ligne en paysage');
-  assert.match(pay, /\.rt-alerts\{top:calc\(max\(6px,var\(--st\)\) \+ 40px\);left:auto;right:calc\(var\(--side\) \+ 8px\);width:min\(330px/, 'coin en haut à droite');
+  // V18.4 : plus étroites (240 px), tout en haut contre la colonne ? / ⚙ (tests/v18-4.test.js).
+  assert.match(pay, /\.rt-alerts\{top:max\(8px,var\(--st\)\);left:auto;right:calc\(var\(--side\) \+ 6px\);width:240px/, 'coin en haut à droite');
   assert.match(v5, /#seaContactDialog\{width:min\(480px,94vw\)\}/, 'fenêtre de choix compacte');
   // Le message entier reste dans le Journal (« Alerte »).
   assert.match(ui, /Alerte · \$\{formatDate\(a\.day\)\}<\/small>\s*\\?\s*<div>\$\{a\.icon\} \$\{a\.text\}<\/div>/);

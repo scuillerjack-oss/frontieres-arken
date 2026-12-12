@@ -187,9 +187,9 @@ test('V17.3 : bandeaux d’alerte — attaque en approche, conquête, capitale, 
   const props = proposalBanners([{ from: 'oroel', to: me, action: 'alliance', turn: 3 }], names);
   assert.equal(props[0].kind, 'proposal'); assert.match(props[0].text, /Oroël vous propose une alliance/);
   assert.equal(proposalBanners([{ from: 'oroel', to: me, action: 'alliance', turn: 3 }], names, new Set([props[0].key])).length, 0);
-  // Affichage : au plus 3 (V18.2 : notifications compactes d'une ligne ; avant 2), les plus récents, rangés après BANNER_MS ou fermés.
+  // Affichage : au plus 2 (V18.4 ; V18.2 : 3 ; avant 2), les plus récents, rangés après BANNER_MS ou fermés.
   const list = [{ key: 'a', at: 0 }, { key: 'b', at: 1000 }, { key: 'c', at: 2000, dismissed: true }, { key: 'd', at: 3000 }];
-  assert.deepEqual(visibleBanners(list, 3500).map(b => b.key), ['a', 'b', 'd']);
+  assert.deepEqual(visibleBanners(list, 3500).map(b => b.key), ['b', 'd']);
   assert.deepEqual(visibleBanners(list, BANNER_MS + 1500).map(b => b.key), ['d']);
 });
 test('V17.3 + V17.2 : bandeaux d’assaut (n/3) sans pause, prise = bandeau de conquête, rien pour les batailles des autres', () => {

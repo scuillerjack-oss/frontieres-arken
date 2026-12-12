@@ -342,8 +342,9 @@ test('V17.18 durées : « Arrivée dans N jours — le … » avant de valider c
   assert.match(sheet, /const eta=\$\('#moveEta'\);if\(eta\)eta\.textContent=`⏱ \$\{arrivalText\(etaDays\(units,ships\),state\.day\)\}`/);
   assert.match(sheet, /<span class="move-eta">⏱ \$\{arrivalText\(etaDays\(units,warships\),state\.day\)\}<\/span>/);
   const ui = read('src/presentation/ui/realtime-ui.js');
-  assert.match(ui, /`⏱ \$\{arrivalText\(plan\.days, state\.day\)\} · \$\{total\} unités ensemble/, 'groupe ⚑ : arrivée commune');
-  assert.match(ui, /trajet \$\{durationText\(leg\.days\)\} · .*arrivée le \$\{dateText\(leg\.arriveDay\)\}/, 'groupe : trajet et arrivée de chaque armée');
+  // V18.4 : fenêtre « Envoyer le groupe d'armées ici ? » (Grouper refait) — arrivée commune et arrivée de chaque armée.
+  assert.match(ui, /`⏱ Toutes ensemble : \$\{arrivalText\(plan\.days, state\.day\)\}`/, 'groupe ⚑ : arrivée commune');
+  assert.match(ui, /arrivée le \$\{dateText\(l\.arriveDay\)\}/, 'groupe : arrivée de chaque armée');
   assert.match(ui, /<span>Aujourd’hui : \$\{etaLine\(etaOf\(army\.kind, army\.id\)\)\}<\/span>/, 'redirection : jours restants actuels');
   assert.match(read('src/presentation/realtime-view.js'), /arrival: arrivalText\(plan\.days, day\)/, 'redirection : durée vers la nouvelle cible');
   // La durée affichée = la vraie (l'armée repart le jour même de son arrivée à une étape).
@@ -388,7 +389,9 @@ test('V17.18 ⚑ seul : attaque groupée — toutes les armées arrivent le mêm
   const arrivals = s.events.filter(e => e.day >= d0 && e.nationId === ME && e.type === 'movement' && e.toId === 'p03');
   assert.equal(new Set(arrivals.map(e => e.day)).size <= 1, true, 'escale au port le même jour pour toutes');
   assert.equal((s.orders || []).filter(o => o.group === r.group).length, 0, 'tous partis');
-  assert.equal(planGroupedAttack(s, map, { nationId: ME, toId: 'p13', sources: sources.slice(0, 1) }).ok, false, 'au moins deux armées');
+  // V18.4 (Grouper refait) : un groupe d'UNE armée est accepté (ex. 50 % d'une seule province) ; un groupe vide, non.
+  assert.equal(planGroupedAttack(s, map, { nationId: ME, toId: 'p13', sources: sources.slice(0, 1) }).ok, true, 'une armée suffit');
+  assert.equal(planGroupedAttack(s, map, { nationId: ME, toId: 'p13', sources: [] }).ok, false, 'groupe vide refusé');
 });
 
 test('V17.18 sélection multiple : 3 armées de provinces différentes → ⚑ rassemblement chez l’adversaire : même jour d’arrivée, une seule bataille', () => {
@@ -432,7 +435,7 @@ test('V17.18 sélection multiple : variante « chacune de son côté » — arri
   const g = t.events.find(e => e.type === 'group-gathered');
   assert.equal(g.friendly, true);
   assert.match(journalEntry(g, map, ME).text, /réunies à .* lancez l’attaque/);
-  assert.equal(planGroup(t, map, { nationId: ME, toId: 'p13', members: members.slice(0, 1) }).ok, false, 'au moins deux armées');
+  assert.equal(planGroup(t, map, { nationId: ME, toId: 'p13', members: [] }).ok, false, 'groupe vide refusé (V18.4 : une armée suffit)');
 });
 
 test('V17.18 sélection multiple : interface — « ＋ Grouper » (province et armée en route), ajouter / retirer, compteur, destination, deux variantes', () => {
@@ -440,10 +443,11 @@ test('V17.18 sélection multiple : interface — « ＋ Grouper » (province et 
   assert.match(sheet, /actions\.push\(\['group','＋ Grouper'\]\)/);
   assert.match(sheet, /if\(groupSel&&groupHooks\)\{groupHooks\.pickProvince\(id\);return;\}/);
   assert.match(ui, /id="rtGroup">＋ Grouper/);
-  assert.match(ui, /if \(groupSel && groupSel\.phase === 'pick'\) \{ if \(token\.own\) toggleMember/, 'toucher une armée en route l’ajoute');
-  assert.match(ui, /⚑ Groupe : \$\{n\} armée/, 'compteur');
-  assert.match(ui, /data-gmode="rally"/); assert.match(ui, /data-gmode="direct"/);
-  assert.match(ui, /queueGroup\(state, map, \{ nationId: me, toId, members: members\(\), mode \}\)/);
+  // V18.4 : Grouper refait (tests détaillés : tests/v18-4.test.js).
+  assert.match(ui, /if \(groupSel && groupSel\.phase === 'pick'\) \{ if \(token\.own\) toggleArmy/, 'toucher une armée en route l’ajoute');
+  assert.match(ui, /groupBannerText\(groupSel\.phase, summary\)/, 'compteur');
+  assert.match(ui, /id="groupRally"/, 'toutes le même jour (coché) ou chacune de son côté');
+  assert.match(ui, /queueGroup\(state, map, \{ nationId: me, toId, members: engineMembers\(\), mode, partial: true \}\)/);
   assert.match(read('src/presentation/ui/map-view.js'), /groupedAttacksOf\(state,state\.playerNationId\)/);
   assert.match(read('src/domain/realtime/day.js'), /filter\(o => o\.status === 'pending' && !waitingDeparture\(state, o\)\)/);
 });
@@ -466,8 +470,8 @@ test('V17.18 relecture (bug) : un ordre ⚑ qui attend son jour de départ ne re
   assert.equal(E.hasDueOrders(s), true, 'le jour venu, l’ordre part');
 });
 
-test('V17.18 : version 17.18.0 (V17.18.1 : 17.18.1, V17.19 : 17.19.0, V17.20 : 17.20.0, V18 : 18.0.0, V18.0.1 : 18.0.1, V18.1 : 18.1.0, V18.2 : 18.2.0, V18.3 : 18.3.0)', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '18.3.0');
+test('V17.18 : version 17.18.0 (V17.18.1 : 17.18.1, V17.19 : 17.19.0, V17.20 : 17.20.0, V18 : 18.0.0, V18.0.1 : 18.0.1, V18.1 : 18.1.0, V18.2 : 18.2.0, V18.3 : 18.3.0, V18.4 : 18.4.0)', () => {
+  assert.equal(JSON.parse(read('package.json')).version, '18.4.0');
   assert.match(read('docs/V17-cahier-des-charges.md'), /## V17\.18 — rediriger les troupes en déplacement/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 7 h 44 — rediriger les troupes \(traité en V17\.18\)/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 8 h 02/);
