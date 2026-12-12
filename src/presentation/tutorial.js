@@ -25,7 +25,7 @@ export const TUTO_SEED = 'tutoriel-v17-9';
 // V17.17 : obligatoire au premier lancement, mis à jour (un port par nation relié à toutes, itinéraire, issue probable,
 // attaque commune et point de rassemblement ⚑, « Attention, troupes détectées », vitesse, capitales à l'intérieur des terres).
 // Règle (Jack, 30/11/2026) : CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR — et monte TUTO_VERSION.
-export const TUTO_VERSION = 197; // V18.3 : tutoriel jouable en 4 chapitres (missions, bulles courtes « quoi + pourquoi », lecture → bulles contextuelles). V18.2 : « Alertes et journal ». V18.1 / V18 : « Deux cartes ». V17.20 : 20 ans, victoire en alliance ; V17.19 : « Rompre une alliance »
+export const TUTO_VERSION = 198; // V18.5 : étape « ferme » (chaque soldat mange, fermes indispensables). // V18.3 : tutoriel jouable en 4 chapitres (missions, bulles courtes « quoi + pourquoi », lecture → bulles contextuelles). V18.2 : « Alertes et journal ». V18.1 / V18 : « Deux cartes ». V17.20 : 20 ans, victoire en alliance ; V17.19 : « Rompre une alliance »
 export const TUTO_NATION = 'valmorne';
 /** Seule nation dirigée par l'IA : le futur allié (il répond vraiment à la proposition, à sa prochaine décision). */
 export const TUTO_ALLY = 'roc-epine';
@@ -184,7 +184,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: 'Une banque rapporte de l’or chaque mois : de quoi payer plus de troupes et de bâtiments.',
     goal: 'Valmorne → « Construire » → Banque → « Confirmer ».' },
   { id: 'ferme', chapter: 1, theme: 'construire', title: 'Une ferme', on: 'build:farm', targets: BUILD('p01', 'farm'),
-    text: 'Une ferme produit des vivres. Sans vivres, c’est la famine : vos troupes se battent moins bien et désertent.',
+    text: 'Chaque soldat mange : plus l’armée grandit, plus il faut de fermes. Sans vivres, c’est la famine : vos troupes se battent moins bien et désertent.',
     goal: 'Valmorne → « Construire » → Ferme → « Confirmer ».' },
   { id: 'recruter', chapter: 1, theme: 'construire', title: 'Recruter', on: 'recruit', targets: [CONFIRM, ONCE('[data-lot-plus="infantry"]'), '#confirmRecruit', SHEET('p01', 'recruit'), P('p01')],
     text: 'Des troupes : pour défendre vos provinces et prendre celles des autres. Elles sont prêtes en quelques jours.',

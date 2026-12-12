@@ -29,7 +29,7 @@ test('V18.3 : 4 chapitres courts avec une mission ; obligatoires = chapitres 1 �
   // Étapes groupées par chapitre, dans l'ordre, sans trou.
   let last = 0; for (const st of TUTORIAL_STEPS) { assert.ok(st.chapter === last || st.chapter === last + 1, st.id); last = st.chapter; }
   assert.ok(TUTORIAL_STEPS.length <= 26, `${TUTORIAL_STEPS.length} étapes en tout (41 avant)`);
-  assert.equal(TUTO_VERSION, 197);
+  assert.ok(TUTO_VERSION >= 197);
   assert.deepEqual([1, 5, 9, 16].map(startsNewChapter), [false, true, true, true]);
   assert.equal(startsNewChapter(0), false);
 });

@@ -74,8 +74,8 @@ export const REALTIME_RULES = freezeDeep({
   income: { perMonth: { province: 2.4, bank: 3, factory: 1.8, port: 1.2, islandBank: 6 }, recapEveryDays: 30 },
   // §4 Nourriture (V17.4) — tout en centièmes de vivre dans le moteur
   food: {
-    hundredths: 100, provinceDaily: 18, islandDaily: 0, farmDaily: 12, farmMax: 5, farmCosts: [20, 25, 30, 35, 40], farmDays: 60,
-    goldPerRation: 8, startReserve: 900, granaryDays: 60, alertDays: 10, alertRepeatDays: 30,
+    hundredths: 100, provinceDaily: 22, islandDaily: 0, farmDaily: 12, farmMax: 5, farmCosts: [20, 25, 30, 35, 40], farmDays: 60,
+    goldPerRation: 6, startReserve: 900, granaryDays: 60, alertDays: 10, alertRepeatDays: 30,
     famineFireFactor: .7, famineDesertPct: 1, noFaminePointDays: 50,
     aiTargetMargin: 1.1, aiGoldReserve: 10, aiReserveDays: 15, aiFarmParallel: 2
   },
