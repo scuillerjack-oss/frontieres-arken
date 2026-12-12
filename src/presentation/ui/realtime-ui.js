@@ -516,11 +516,14 @@ export function syncRealtime() {
  * range seule après HINT_MS de temps qui tourne (elle est déjà marquée « vue » ; l'aide ? la garde). Jamais pendant le tutoriel.
  */
 export const HINT_MS = 15000;
-let hintShown = 0, hintBeat = 0;
+let hintShown = 0, hintBeat = 0, hintKey = '';
 function hintTimeout(t) {
   const b = $('#tutorialBubble'), last = hintBeat;
   hintBeat = t;
-  if (!b || b.hidden || inTutorial()) { hintShown = 0; return; }
+  if (!b || b.hidden || inTutorial()) { hintShown = 0; hintKey = ''; return; }
+  // Relecture V18.4 : une NOUVELLE bulle (autre titre ou texte) repart de 0 (sinon elle pouvait disparaître tout de suite).
+  const key = `${$('#tutorialTitle')?.textContent || ''}|${$('#tutorialText')?.textContent || ''}`;
+  if (key !== hintKey) { hintKey = key; hintShown = 0; }
   if (!isClockRunning(clock) || !last) return; // en pause : le joueur a le temps de lire
   hintShown += Math.min(1000, Math.max(0, t - last));
   if (hintShown >= HINT_MS) { b.hidden = true; hintShown = 0; }

@@ -341,10 +341,12 @@ export function journalEntry(event, map, playerNationId = null) {
       return { priority:2, type:'ITINÉRAIRE', category:'neutral', text:`🧭 Changement de cap : ${event.armyKind === 'convoy' ? 'votre convoi' : 'votre armée'} (${safeNum(event.amount)} unités) ne va plus à ${provinceDef(map,event.fromId)?.name || '?'} : nouvelle destination ${where}${event.via && event.via !== event.toId ? ` (par ${provinceDef(map,event.via)?.name || '?'})` : ''}, arrivée dans ${safeNum(event.days)} jours environ.` };
     case 'group-planned': if (event.nationId !== playerNationId || playerNationId === null) return null;
       return { priority:2, type:'RASSEMBLEMENT', category:'neutral', text: event.mode === 'rally'
-        ? `⚑ ${safeNum(event.armies)} armées en route vers ${where} : toutes sur place le ${formatDate(safeNum(event.arriveDay))}.`
-        : `⚔ ${safeNum(event.armies)} armées envoyées vers ${where}, chacune de son côté (elles n’arriveront pas ensemble).` };
+        ? (safeNum(event.armies) === 1 ? `⚑ Votre armée est en route vers ${where} : sur place le ${formatDate(safeNum(event.arriveDay))}.` : `⚑ ${safeNum(event.armies)} armées en route vers ${where} : toutes sur place le ${formatDate(safeNum(event.arriveDay))}.`)
+        : (safeNum(event.armies) === 1 ? `⚔ Votre armée est envoyée vers ${where}.` : `⚔ ${safeNum(event.armies)} armées envoyées vers ${where}, chacune de son côté (elles n’arriveront pas ensemble).`) }; // V18.4 : une seule armée = singulier
     case 'group-gathered': if (event.nationId !== playerNationId || playerNationId === null) return null;
-      return { priority:3, type:'RASSEMBLEMENT', category:'neutral', text: event.friendly
+      return { priority:3, type:'RASSEMBLEMENT', category:'neutral', text: event.armies === 1 // V18.4 : groupe d'une seule armée
+        ? (event.friendly ? `⚑ Votre armée est arrivée à ${where} : lancez l’attaque depuis là (« Déplacer / Attaquer »).` : `⚑ Votre armée arrive à ${where}.`)
+        : event.friendly
         ? `⚑ Vos armées sont réunies à ${where} : lancez l’attaque depuis là (« Déplacer / Attaquer »).`
         : `⚑ Vos armées arrivent ensemble à ${where}.` };
     case 'redirect-failed': if (event.nationId !== playerNationId || playerNationId === null) return null;
