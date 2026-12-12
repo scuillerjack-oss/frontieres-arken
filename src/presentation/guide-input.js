@@ -20,7 +20,9 @@ export const TUTORIAL_GUIDE = Object.freeze([
   { id:'battle', title:'Batailles', text:`Une bataille commence à l’arrivée : ${RT.battle.assaults} assauts, un tous les ${RT.battle.assaultEveryDays} jours. Les renforts rejoignent le prochain assaut. « Retraite » sur la fiche ⚔. Sans prise au dernier assaut, l’attaquant se replie.` },
   { id:'diplomacy', title:'Diplomatie', text:`Une IA répond à une proposition en quelques jours (${RT.diplomacy.aiAnswerMaxDays} au plus). En guerre, proposez un cessez-le-feu : payez pour l’obtenir, ou exigez de l’or si vous dominez. S’il refuse, aucun or ne bouge.` },
   // V18.2 : petites notifications d'une ligne (coin en haut à droite), message complet au toucher.
-  { id:'history', title:'Alertes et journal', text:'De petites notifications d’une ligne, en haut à droite, annoncent les faits sans arrêter le temps (sauf un convoi neutre croisé en mer : pause et question). Touchez-en une pour lire le message entier et agir. Le Journal garde les alertes et tout l’historique.' },
+  { id:'history', title:'Alertes et journal', text:'Deux petites notifications d’une ligne au plus, en haut à droite, annoncent les faits sans arrêter le temps (sauf un convoi neutre croisé en mer : pause et question). Touchez-en une pour lire le message entier et agir. Le Journal garde les alertes et tout l’historique.' },
+  // V18.4 : Grouper refait (bêta de Jack du 12/12/2026).
+  { id:'group', title:'Grouper ses armées ⚑', text:'« ＋ Grouper » : touchez vos provinces et choisissez « Tout » ou « 50 % » pour chacune (une armée en route peut aussi venir). Puis « Destination » : touchez n’importe quelle province, et « Oui, envoyer ». Toutes arrivent le même jour.' },
   { id:'orders', title:'Troupes en route', text:'Touchez une armée ou un navire sur la carte : arrivée prévue, composition, « Rappeler ». Toucher la date en bas à droite les liste toutes.' },
   { id:'maritime', title:'Routes maritimes',
     text:`Un port ⚓ par nation, relié à toutes les autres et à l’île : environ ${DUR.sea} jours de mer vers une voisine, ${DUR.farSea} vers une nation opposée, ${DUR.islandSea} vers l’île. Sans navires de guerre (port + usine) pour escorter, un convoi intercepté ne se défend pas. Débarquement : combat à ${Math.round(RULES.combat.landingPenalty * 100)} %.` }
@@ -75,7 +77,7 @@ export const CONTINENT_GUIDE = Object.freeze({ id:'continent', title:'Le super-c
 const LAND_ONLY_DROP = new Set(['maritime', MYSTERY_HELP.id]);
 const LAND_ONLY_TEXT = Object.freeze({
   build: `Banque : +${or(MONTH.bank)}. Usine : +${or(MONTH.factory)}. Ferme : +${RT.food.farmDaily} vivres / jour par niveau. Forteresse : −${fortReductionPct(1)} / −${fortReductionPct(2)} / −${fortReductionPct(3)} % de dégâts reçus en défense (niveaux 1 à 3). Pas de port sur le super-continent.`,
-  history: 'De petites notifications d’une ligne, en haut à droite, annoncent les faits sans arrêter le temps ; elles disparaissent seules. Touchez-en une pour lire le message entier et agir. Le Journal garde les alertes, les propositions et tout l’historique.',
+  history: 'Deux petites notifications d’une ligne au plus, en haut à droite, annoncent les faits sans arrêter le temps ; elles disparaissent seules. Touchez-en une pour lire le message entier et agir. Le Journal garde les alertes, les propositions et tout l’historique.',
   orders: 'Touchez une armée sur la carte : arrivée prévue, composition, « Rappeler ». Toucher la date en bas à droite les liste toutes.',
   balloon: `Construit dans une province avec usine (${RULES.balloon.cost} or, ${DUR.balloon} jours), un seul à la fois. Touchez 🎈 pour l’envoyer : ${DUR.balloonHop} jours par nation voisine, il montre tout des terres survolées. La nation survolée le voit et peut l’abattre, sans guerre.`
 });

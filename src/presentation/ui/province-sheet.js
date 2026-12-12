@@ -125,7 +125,7 @@ function startMove(){setMoveSource(selected);$('#provinceSheet').hidden=true;pla
   const st=embarkStatus(map,state,moveSource),noPort=seaRoutesFrom(map,moveSource).length&&!st.ok;
   $('#movePrompt').textContent=`Depuis ${province(moveSource).name} : touchez une destination verte${state.diplomacy.treaties.some(t=>t.active!==false&&t.type==='alliance'&&t.parties.includes(state.playerNationId))?' (liseré vert = allié : passage libre)':''}`;
   if(noPort)toast(st.reason);render();tutorial('move','Ordres de déplacement','Touchez une province verte. Liseré vert autour d’une nation : votre allié, qu’on ne peut pas attaquer.');}
-export function cancelMove(){setMoveSource(null);setRedirecting(null);setGroupSel(null);const gn=document.getElementById('groupNext');if(gn)gn.hidden=true;$('#moveBanner').hidden=true;render();if(selected)showProvinceSheet();}
+export function cancelMove(){setMoveSource(null);setRedirecting(null);setGroupSel(null);const gn=document.getElementById('groupNext');if(gn)gn.hidden=true;$('#moveBanner').hidden=true;$('#moveBanner').classList.remove('grouping');render();if(selected)showProvinceSheet();}
 export function actionModal(title,kicker,html){const dialog=$('#actionDialog');if(dialog.open)dialog.close();$('#actionTitle').textContent=title;$('#actionKicker').textContent=kicker;$('#actionBody').innerHTML=html;dialog.showModal();}
 export function confirmationModal(title,details,onConfirm){actionModal(title,'VÉRIFIE TON ORDRE',
   `${details}<div class="confirm-actions"><button class="cancel" id="cancelConfirmation">Annuler</button><button class="primary" id="acceptConfirmation">Confirmer</button></div>`);

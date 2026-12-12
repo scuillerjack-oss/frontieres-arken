@@ -216,37 +216,43 @@ export const hasDueOrders = state => (state?.orders || []).some(o => o.status ==
 //  - mode 'direct' : chaque armée part tout de suite de son côté ; elles arrivent à des moments différents (affichés).
 //  members : [{ type:'province', fromId, units } | { type:'march'|'convoy', id }].
 const memberKey = m => m.type === 'province' ? `p:${m.fromId}` : `${m.type}:${m.id}`;
-export function planGroup(state, map, { nationId, toId, members = [], mode = 'rally' }) {
+// V18.4 (bêta de Jack du 12/12/2026 : « grouper, c'est pas intuitif, ça marche pas super bien ») : `partial: true` = une armée
+// qui ne peut pas aller jusque-là (ou déjà sur place, ou vide) ne bloque plus tout le groupe : elle est mise de côté
+// (`skipped`, avec la raison) et les autres partent. Un groupe d'UNE armée est accepté (ex. 50 % d'une seule province).
+export const GROUP_MIN = 1;
+export function planGroup(state, map, { nationId, toId, members = [], mode = 'rally', partial = false }) {
   if (state.mode !== 'realtime') return { ok: false, error: 'Seulement dans une partie en temps réel' };
   if (!state.provinces?.[toId]) return { ok: false, error: 'Province inconnue' };
-  const legs = [], seen = new Set();
+  const legs = [], seen = new Set(), skipped = [];
+  const skip = (m, reason, error) => { if (partial) { skipped.push({ member: m, reason }); return null; } return { ok: false, error, member: m }; };
   for (const m of members) {
     if (!m || seen.has(memberKey(m))) continue; seen.add(memberKey(m));
     if (m.type === 'province') {
-      if (m.fromId === toId || !(anyUnits(m.units) || m.warships > 0)) continue;
+      if (m.fromId === toId) { skipped.push({ member: m, reason: 'here' }); continue; }
+      if (!(anyUnits(m.units) || m.warships > 0)) { skipped.push({ member: m, reason: 'empty' }); continue; }
       const t = exactTravelDays(map, state, nationId, m.fromId, toId, m.units, m.warships || 0);
-      if (!t) return { ok: false, error: `Aucun trajet depuis ${map.provinces.find(d => d.id === m.fromId)?.name || m.fromId}`, member: m };
+      if (!t) { const r = skip(m, 'route', `Aucun trajet depuis ${map.provinces.find(d => d.id === m.fromId)?.name || m.fromId}`); if (r) return r; continue; }
       legs.push({ member: m, days: t.days });
     } else {
       const a = movingArmy(state, nationId, m.type, m.id);
-      if (!a) continue;
+      if (!a) { skipped.push({ member: m, reason: 'arrived' }); continue; }
       if (currentGoal(a) === toId) { legs.push({ member: m, days: Math.max(0, (a.arriveDay ?? state.day) - state.day) + (a.finalId && a.finalId !== a.toId ? exactTravelDays(map, state, nationId, a.toId, a.finalId, a.units, a.warships || 0)?.days || 0 : 0), already: true }); continue; }
       const p = planRedirect(state, map, nationId, m.type, a, toId);
-      if (!p) return { ok: false, error: 'Une armée en route ne peut pas aller jusque-là', member: m };
+      if (!p) { const r = skip(m, 'route', 'Une armée en route ne peut pas aller jusque-là'); if (r) return r; continue; }
       legs.push({ member: m, days: p.days });
     }
   }
-  if (legs.length < 2) return { ok: false, error: 'Ajoutez au moins deux armées au groupe' };
+  if (legs.length < GROUP_MIN) return { ok: false, error: partial && skipped.length ? 'Aucune armée du groupe ne peut aller jusque-là' : 'Le groupe est vide : ajoutez des troupes', skipped };
   const arriveDay = state.day + Math.max(...legs.map(l => l.days));
   for (const l of legs) {
     l.departDay = mode === 'rally' && l.member.type === 'province' ? arriveDay - l.days : state.day;
     l.arriveDay = l.departDay + l.days;
   }
-  return { ok: true, mode, toId, arriveDay, days: arriveDay - state.day, legs };
+  return { ok: true, mode, toId, arriveDay, days: arriveDay - state.day, legs, skipped };
 }
 /** Met le groupe en route (ordres de déplacement, départs différés, redirections). { ok, arriveDay, group, legs, error? }. */
-export function queueGroup(state, map, { nationId, toId, members, mode = 'rally' }) {
-  const plan = planGroup(state, map, { nationId, toId, members, mode });
+export function queueGroup(state, map, { nationId, toId, members, mode = 'rally', partial = false }) {
+  const plan = planGroup(state, map, { nationId, toId, members, mode, partial });
   if (!plan.ok) return plan;
   state.groupSequence = Math.max(1, Number(state.groupSequence) || 1);
   const group = `g${state.groupSequence++}`, made = [];
@@ -268,7 +274,7 @@ export function queueGroup(state, map, { nationId, toId, members, mode = 'rally'
   }
   if (mode === 'rally') (state.rallies ||= []).push({ group, nationId, provinceId: toId, arriveDay: plan.arriveDay });
   state.events.push({ turn: state.turn, day: state.day, type: 'group-planned', nationId, provinceId: toId, group, mode, arriveDay: plan.arriveDay, armies: plan.legs.length });
-  return { ok: true, arriveDay: plan.arriveDay, days: plan.days, group, legs: plan.legs, orders: made };
+  return { ok: true, arriveDay: plan.arriveDay, days: plan.days, group, legs: plan.legs, orders: made, skipped: plan.skipped };
 }
 /** Points de rassemblement ⚑ en cours de `nationId` (drapeau sur la carte) : [{ group, provinceId, arriveDay }]. */
 export const groupedAttacksOf = (state, nationId) => (Array.isArray(state.rallies) ? state.rallies : []).filter(r => r.nationId === nationId);
