@@ -1,0 +1,54 @@
+// V19 — Textes des Barbares (journal du moteur et notifications de l'interface) : fonctions pures, sans DOM.
+// Format V18.4 : une petite notification d'une ligne (`short`), le message entier au Journal (`text`).
+import { RULES } from './constants.js';
+import { formatDate } from './realtime/clock.js';
+
+const num = x => Math.max(0, Math.round(Number(x) || 0));
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+/**
+ * Texte d'un événement barbare pour `me`. `nation(id)` = nom court, `province(id)` = nom de province.
+ * { title, text, short, tone, icon, mine } ; null pour un autre événement.
+ */
+export function barbarianEventText(e, me, nation, province) {
+  const mine = e.nationId === me && me != null, who = mine ? 'vous' : nation(e.nationId), at = province(e.provinceId);
+  const de = name => /^[aeiouyéèêàâîôûœ]/i.test(name) ? `d’${name}` : `de ${name}`;
+  switch (e.type) {
+    case 'barbarian-notice': return { title: 'BARBARES', tone: mine ? 'bad' : 'warn', icon: '🪓', mine,
+      short: mine ? 'Les Barbares se rassemblent contre vous' : `Les Barbares se rassemblent contre ${who}`,
+      text: `🪓 Les Barbares se rassemblent contre ${who} : la nation qui domine attire leur colère. Environ ${num(e.amount)} guerriers partiront le ${formatDate(e.launchDay)} et frapperont d’abord ${at} vers le ${formatDate(e.arriveDay)}. ${mine ? 'Renforcez cette province, ou faites-vous aider par un allié.' : 'Chacun est libre d’aider la nation visée… ou d’en profiter.'}` };
+    case 'barbarian-invasion': return { title: 'INVASION BARBARE', tone: mine ? 'bad' : 'warn', icon: '🪓', mine,
+      short: mine ? `Invasion barbare : ${at} visée` : `Invasion barbare contre ${who}`,
+      text: `🪓 Invasion barbare : ${num(e.amount)} guerriers quittent ${province(e.fromId)} et marchent sur ${at} (${mine ? 'chez vous' : `chez ${who}`}), arrivée vers le ${formatDate(e.arriveDay)}. Ils prendront province après province jusqu’à être repoussés ou au bout d’un an.` };
+    case 'barbarian-siege': return { title: 'INVASION BARBARE', tone: mine ? 'bad' : 'info', icon: '🪓', mine,
+      short: `Les Barbares assiègent ${at}`, text: `🪓 La horde barbare (${num(e.amount)} guerriers) assiège ${at} ${mine ? '(chez vous)' : `(${who})`} : trois assauts, tous les trois jours.` };
+    case 'barbarian-assault': return { title: 'INVASION BARBARE', tone: mine ? 'warn' : 'info', icon: '🪓', mine,
+      short: `${at} ${e.assault >= e.assaults ? 'repousse les Barbares' : `résiste (assaut ${e.assault})`}`,
+      text: `🪓 Assaut barbare ${num(e.assault)} / ${num(e.assaults)} sur ${at} : ${num(e.attackerLosses)} Barbares tombent, ${num(e.defenderLosses)} défenseurs ${mine ? 'chez vous' : de(who)}. Il reste ${num(e.left)} guerriers dans la horde.` };
+    case 'barbarian-capture': return { title: mine ? '⚠ TERRITOIRE PERDU' : 'INVASION BARBARE', tone: mine ? 'bad' : 'info', icon: '🪓', mine,
+      short: mine ? `Les Barbares prennent ${at}` : `Les Barbares prennent ${at} (${who})`,
+      text: `🪓 Les Barbares prennent ${at} ${mine ? 'chez vous' : `à ${who}`} : la province devient barbare (garnison réduite de moitié, à reprendre). La horde, ${num(e.left)} guerriers, ${e.left ? 'poursuit sa campagne' : 's’épuise'}.` };
+    case 'barbarian-capital': return { title: 'BARBARES', tone: mine ? 'bad' : 'warn', icon: '🪓', mine,
+      short: mine ? 'Votre capitale est tombée aux mains des Barbares' : `La capitale ${de(nation(e.nationId))} tombe aux mains des Barbares`,
+      text: `🪓 ${at}, capitale ${de(nation(e.nationId))}, tombe aux mains des Barbares. Pour gagner, il faudra la leur reprendre.` };
+    case 'barbarian-retreat': {
+      const why = e.reason === 'repelled' ? `repoussée à ${at}` : e.reason === 'destroyed' ? `anéantie à ${at}` : e.reason === 'campaign-end' ? 'au bout d’un an de campagne' : e.reason === 'target-gone' ? 'faute de cible' : 'épuisée';
+      return { title: 'BARBARES', tone: mine ? 'good' : 'info', icon: '🪓', mine,
+        short: `Fin de l’invasion barbare (${plural(num(e.taken), 'province prise', 'provinces prises')})`,
+        text: `🪓 Fin de l’invasion barbare contre ${who} : la horde, ${why}, ${e.amount ? `rentre aux Terres sauvages avec ${num(e.amount)} guerriers` : 'n’a plus de guerriers'}. ${plural(num(e.taken), 'province prise', 'provinces prises')}.` };
+    }
+    case 'barbarian-growth': return { title: 'BARBARES', tone: 'info', icon: '🪓', mine: false, short: 'Les garnisons barbares grossissent',
+      text: `🪓 Nouvelle année : les garnisons barbares grossissent de ${num(e.pct)} % (au plus le double de leur garnison de départ).` };
+    case 'barbarian-postponed': return null;
+    default: return null;
+  }
+}
+/** Texte d'aide « Les Barbares » (aide ?). */
+export function barbarianHelpText() {
+  const B = RULES.realtime.barbarians, I = B.invasion, F = RULES.realtime.food, n = k => (B.garrison[k] || 0);
+  const g = n('infantry') + n('cavalry'), s = (B.stronghold.infantry || 0) + (B.stronghold.cavalry || 0);
+  return `Super-continent : à l’est et au sud, les Terres sauvages (12 provinces). Les Barbares ne sont pas une nation : pas de diplomatie, pas de classement, pas besoin de les vaincre pour gagner. `
+    + `Garnisons toujours visibles : environ ${g} guerriers (${s} dans les 3 places fortes), +${B.growthPct} % par an. Prenez-les par la force, seul ou à plusieurs (⚑ Grouper) : `
+    + `une terre sauvage nourrit ${F.provinceDaily * B.foodFactor} vivres par jour (3 fois une province) et accepte des fermes, mais rapporte moitié moins d’or. `
+    + `Invasions : à partir de la 3e année, tous les 2 à 3 ans, les Barbares frappent la nation qui domine nettement le classement (${Math.round(I.dominance * 100)} % des points de la 2e), avec un préavis de ${I.noticeDays} jours. `
+    + `Ils prennent province après province jusqu’à être repoussés ou au bout d’un an ; une province prise devient barbare.`;
+}

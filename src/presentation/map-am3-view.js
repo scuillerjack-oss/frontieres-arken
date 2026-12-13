@@ -6,6 +6,8 @@
 //  3. Pastille du nombre de troupes : texte et couleur selon la vision du joueur (src/domain/vision.js, lu sans modification).
 //  4. Grands noms de nations en travers de leur île (position, angle, taille dans le repère de la carte).
 import { mapFrameTransform } from './map-orders-view.js';
+import { WILD_NAME, isBarbarianProvince, troopCount } from '../domain/barbarians.js';
+import { barbarianBadgeText } from './barbarians-view.js';
 import { provinceIntel, perceivedForce, visibleProvinces } from '../domain/vision.js';
 
 // --- 1. Bouclage horizontal --------------------------------------------------------------------------------------------
@@ -166,6 +168,8 @@ export function badgeTone(state, ownerId, viewer = state.playerNationId) {
 export function troopBadge(state, map, provinceId, seen = null, viewer = state.playerNationId) {
   const visible = seen || visibleProvinces(state, map, viewer);
   const intel = provinceIntel(state, map, viewer, provinceId, visible);
+  // V19 : garnison barbare, toujours connue, montrée arrondie (« ≈600 »), pastille brune.
+  if (isBarbarianProvince(state, provinceId)) { const count = troopCount(state.provinces[provinceId].units); return { text: barbarianBadgeText(state.provinces[provinceId].units), tone: 'barbarian', known: true, count }; }
   const tone = badgeTone(state, intel?.ownerId ?? null, viewer);
   if (!intel || !intel.troopsKnown) return { text: '?', tone, known: false, count: null };
   const force = perceivedForce(state, map, viewer, provinceId, visible);
@@ -201,7 +205,8 @@ function polygonStats(points) {
 export function nationLabels(map, state, shortName = id => map.nations.find(n => n.id === id)?.short || id) {
   const groups = new Map();
   for (const d of map.provinces) {
-    const owner = state.provinces[d.id]?.ownerId;
+    // V19 : les provinces des Barbares ont leur grand nom (« TERRES SAUVAGES »), comme une nation.
+    const owner = map.wild && isBarbarianProvince(state, d.id) ? 'barbares' : state.provinces[d.id]?.ownerId;
     if (owner === null || owner === undefined) continue;
     const key = `${owner}|${d.landmassId}`;
     if (!groups.has(key)) groups.set(key, { nationId: owner, provinceIds: [] });
@@ -243,7 +248,7 @@ export function nationLabels(map, state, shortName = id => map.nations.find(n =>
     const r = angle * Math.PI / 180, ux = Math.cos(r), uy = Math.sin(r);
     let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
     for (const [px, py] of pts) { const a = (px - x) * ux + (py - y) * uy, b = -(px - x) * uy + (py - y) * ux; minA = Math.min(minA, a); maxA = Math.max(maxA, a); minB = Math.min(minB, b); maxB = Math.max(maxB, b); }
-    const text = String(shortName(g.nationId)).toLocaleUpperCase('fr');
+    const text = (g.nationId === 'barbares' ? WILD_NAME : String(shortName(g.nationId))).toLocaleUpperCase('fr');
     const chars = Math.max(3, [...text].length);
     // Lettres espacées de 0,22 em : largeur ≈ chars × 0,9 em. Le nom occupe ~85 % de la longueur de l'île.
     const size = Math.round(Math.max(56, Math.min(120, (maxA - minA) * .85 / (chars * .9), (maxB - minB) * .36)));

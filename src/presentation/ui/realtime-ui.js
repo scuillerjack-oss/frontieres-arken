@@ -13,6 +13,7 @@
 // à chaque ordre et à la mise en arrière-plan (§11), au plus une fois par seconde (realtime-clock.js, pur).
 
 import { LAND_UNIT_TYPES, RULES } from '../../domain/constants.js';
+import { barbarianEventText } from '../../domain/barbarian-texts.js';
 import {
   advanceDay, allianceVictoryPending, currentGoal, executePendingOrders, formatDate, incomeFor, peaceOfferPending, planRedirect, movingArmy, proposalsToAnswer, queueRedirectOrder, recallConvoy, recallMarch,
   redirectDestinations, seaContactPending, exactTravelDays, hasDueOrders
@@ -508,6 +509,7 @@ export function syncRealtime() {
   if ((days || changed) && !isTutorial(state)) { const fresh = state.events.slice(eventStart); for (let k = 0; k < months; k++) fresh.push({ type: 'month-played' }); if (fresh.length) trackMissions(fresh); }
   if (state.gameOver) { save(); setClockPaused(clock, true, t); drawDock(); showEndScreen(); return; }
   if (!state.gameOver && seaContactPending(state)) askSeaContact(t);
+  if (days && !state.gameOver && !inTutorial()) barbarianWarning(state.events.slice(eventStart), t); // V19
   syncRanking(); // V17.8 : écran 🏆 ouvert suivi tous les 10 jours ; offre de paix générale (arrête le temps)
   saveFor('day');
   drawHud(); drawDock(); drawTicker(); drawAlerts();
@@ -530,6 +532,30 @@ function hintTimeout(t) {
   if (!isClockRunning(clock) || !last) return; // en pause : le joueur a le temps de lire
   hintShown += Math.min(1000, Math.max(0, t - last));
   if (hintShown >= HINT_MS) { b.hidden = true; hintShown = 0; }
+}
+/**
+ * V19 : préavis d'une invasion barbare contre le joueur — courte pause automatique avec le message (comme « troupes
+ * détectées ») ; le temps repart à la fermeture s'il tournait. Bulle d'aide « Invasion barbare » (premières parties).
+ */
+function barbarianWarning(events, t) {
+  const me = state.playerNationId;
+  const e = events.find(x => x.type === 'barbarian-notice');
+  if (!e) return;
+  tip('invasion');
+  if (e.nationId !== me) return;
+  const d = $('#noteDialog');
+  if (!d) return;
+  const resume = isClockRunning(clock);
+  if (resume) { setClockPaused(clock, true, t); lastDock = ''; lastTicker = ''; drawDock(); drawTicker(); }
+  const msg = barbarianEventText(e, me, id => nation(id).short, id => province(id).name);
+  $('#noteKicker').textContent = `🪓 BARBARES · ${formatDate(state.day).toUpperCase()}`;
+  $('#noteText').textContent = msg.text.replace(/^🪓 /, '');
+  const go = $('#noteGo');
+  go.textContent = 'Voir la province';
+  const close = () => { d.close(); if (resume) { setClockPaused(clock, false, now()); lastDock = ''; lastTicker = ''; drawDock(); drawTicker(); } };
+  go.onclick = () => { close(); focusProvince(e.provinceId); selectProvince(e.provinceId); };
+  $('#noteClose').onclick = close;
+  if (!d.open) d.showModal();
 }
 /** V17.16 : rencontre en mer avec une nation neutre — jeu en PAUSE et fenêtre « Engager le combat ? » ; après la réponse,
  *  bandeaux et journal à jour, sauvegarde, et le temps repart s'il tournait. */
