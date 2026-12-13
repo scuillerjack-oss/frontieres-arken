@@ -213,3 +213,10 @@ body.rt-on nav.bottom-bar #rankBtn i{font-size:1.2rem}
   .rt-alerts{top:max(8px,var(--st));left:auto;right:calc(var(--side) + 6px);width:240px;bottom:auto}
   body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{top:calc(max(6px,var(--st)) + 58px);left:auto;right:calc(var(--side) + var(--sheet-w) + 14px);width:240px}
 }
+/* V18.5 : écran de fin couché — les trois boutons sur une seule ligne (plus de place pour le classement qui défile). */
+@media (orientation:landscape) and (max-height:560px){
+  #endDialog>section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:8px}
+  #endDialog>section>#endKicker,#endDialog>section>h2,#endDialog>section>#endBody{grid-column:1/-1}
+  #endDialog>section>.confirm-actions{display:contents}
+  #endDialog .confirm-actions button,#endDialog .end-map{margin:8px 0 0;min-height:44px}
+}

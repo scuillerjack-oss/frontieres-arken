@@ -83,7 +83,7 @@ function showRealtimeEnd(go,record,{me,mine,won,title}){
   $('#endBody').innerHTML=`${endVerdictHtml(go,{me})}<p class="end-why">${realtimeEndWhy(go,{me,name})} ${place} ${levelSummary()}</p>${endDurationHtml(go,state.rt?.playMs)}\
 ${endTokensHtml(record.tokens)}${endTitlesHtml(record.titles)}${finalRankingHtml(go,{me,nations:map.nations})}${revealedCharactersHtml(story?.nations)}${endStoryHtml(story,{when:periodLabel,realtime:true,rule:`Classement à points : ${RANKING_RULE}`})}`;
   // Remise en haut APRÈS l'ouverture (une fenêtre fermée ne garde pas un scrollTop posé avant) : sinon l'écran rouvert part d'en bas.
-  $('#endDialog').showModal();$('#endDialog').scrollTop=0;const sec=$('#endDialog section');if(sec)sec.scrollTop=0;return true;
+  $('#endDialog').showModal();$('#endDialog').scrollTop=0;const sec=$('#endDialog section');if(sec)sec.scrollTop=0;$('#endBody').scrollTop=0;return true; // V18.5 : c'est #endBody qui défile
 }
 /** V16.4 : le déroulé en direct s'applique-t-il à cette partie ? (jamais en tutoriel ni pendant le mini tuto) */
 export const liveOn=()=>Boolean(state)&&state.mode!=='realtime'&&liveApplies(liveSettings,{tutorial:isTutorial(state)||tutoStep!==null});

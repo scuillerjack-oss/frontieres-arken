@@ -25,7 +25,7 @@ export const TUTO_SEED = 'tutoriel-v17-9';
 // V17.17 : obligatoire au premier lancement, mis à jour (un port par nation relié à toutes, itinéraire, issue probable,
 // attaque commune et point de rassemblement ⚑, « Attention, troupes détectées », vitesse, capitales à l'intérieur des terres).
 // Règle (Jack, 30/11/2026) : CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR — et monte TUTO_VERSION.
-export const TUTO_VERSION = 197; // V18.3 : tutoriel jouable en 4 chapitres (missions, bulles courtes « quoi + pourquoi », lecture → bulles contextuelles). V18.2 : « Alertes et journal ». V18.1 / V18 : « Deux cartes ». V17.20 : 20 ans, victoire en alliance ; V17.19 : « Rompre une alliance »
+export const TUTO_VERSION = 198; // V18.5 : étape « ferme » (chaque soldat mange, fermes indispensables). // V18.3 : tutoriel jouable en 4 chapitres (missions, bulles courtes « quoi + pourquoi », lecture → bulles contextuelles). V18.2 : « Alertes et journal ». V18.1 / V18 : « Deux cartes ». V17.20 : 20 ans, victoire en alliance ; V17.19 : « Rompre une alliance »
 export const TUTO_NATION = 'valmorne';
 /** Seule nation dirigée par l'IA : le futur allié (il répond vraiment à la proposition, à sa prochaine décision). */
 export const TUTO_ALLY = 'roc-epine';
@@ -38,6 +38,8 @@ export const TUTO_SEA = Object.freeze({ from: 'p03', to: 'p13' });
 export const TUTO_TREASURY = 220;
 /** Provinces du joueur qui ont déjà une ferme (niveau 1) : production ≥ consommation au départ. */
 export const TUTO_FARMS = Object.freeze(['p01', 'p02', 'p03']);
+/** V18.5 : niveau de ces fermes (les troupes mangent plus depuis la V18.5 : niveau 3 pour rester sans famine pendant l'entraînement). */
+export const TUTO_FARM_LEVEL = 3;
 /** Pendant les étapes « regarder », le temps du tutoriel va à 1 jour par seconde (V17.15 : c'est aussi la vitesse normale). */
 export const TUTO_SPEED = 1;
 
@@ -59,9 +61,9 @@ export function createTutorialState({ map, chapter = 0 }) {
   hb.ownerId = TUTO_RIVAL; hb.units = { infantry: TUTO_BATTLE.garrison, cavalry: 0, armor: 0, artillery: 0 }; hb.buildings.fort = TUTO_BATTLE.fort;
   s.provinces.p02.units.infantry = 120;
   const br = s.provinces.p03; br.buildings.port = 1; br.warships = 3; br.units.infantry = 160; br.units.cavalry = 10;
-  // Une ferme (niveau 1) à Valmorne, Sylvaren et Branvale : vivres légèrement positifs au départ (+4,75 / jour), pas de famine
+  // Une ferme (niveau 3 depuis la V18.5) à Valmorne, Sylvaren et Branvale : vivres positifs au départ, pas de famine
   // pendant l'entraînement (l'étape « famine » l'explique sans la provoquer). Réserve de départ normale.
-  for (const id of TUTO_FARMS) s.provinces[id].buildings.farm = 1;
+  for (const id of TUTO_FARMS) s.provinces[id].buildings.farm = TUTO_FARM_LEVEL;
   foodOf(s, TUTO_NATION);
   s.balloons = [{ id: 'b-valmorne-tuto', nationId: TUTO_NATION, over: TUTO_NATION, to: null, legTurns: 0, legDays: 0 }];
   s.events = []; s.chronicle = []; // l'installation du scénario n'apparaît pas au journal
@@ -184,7 +186,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     text: 'Une banque rapporte de l’or chaque mois : de quoi payer plus de troupes et de bâtiments.',
     goal: 'Valmorne → « Construire » → Banque → « Confirmer ».' },
   { id: 'ferme', chapter: 1, theme: 'construire', title: 'Une ferme', on: 'build:farm', targets: BUILD('p01', 'farm'),
-    text: 'Une ferme produit des vivres. Sans vivres, c’est la famine : vos troupes se battent moins bien et désertent.',
+    text: 'Chaque soldat mange : plus l’armée grandit, plus il faut de fermes. Sans vivres, vos troupes faiblissent et désertent.',
     goal: 'Valmorne → « Construire » → Ferme → « Confirmer ».' },
   { id: 'recruter', chapter: 1, theme: 'construire', title: 'Recruter', on: 'recruit', targets: [CONFIRM, ONCE('[data-lot-plus="infantry"]'), '#confirmRecruit', SHEET('p01', 'recruit'), P('p01')],
     text: 'Des troupes : pour défendre vos provinces et prendre celles des autres. Elles sont prêtes en quelques jours.',

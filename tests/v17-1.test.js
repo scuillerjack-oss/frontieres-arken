@@ -41,7 +41,7 @@ test('V17.1 : RULES.realtime porte les valeurs du cahier (lecture seule)', () =>
   assert.equal(R.durations.land, 20); assert.equal(R.durations.cavalryLand, 13); assert.equal(R.durations.sea, 40); assert.equal(R.durations.islandSea, 80);
   assert.equal(R.durations.sea, 2 * R.durations.landPerSeaTurn); assert.equal(R.durations.islandSea, RULES.mysteryIsland.routeTurns * R.durations.landPerSeaTurn);
   assert.equal(R.durations.interceptDaysLeft, 20); assert.equal(R.durations.balloon, 60); assert.equal(R.durations.balloonHop, 60);
-  assert.equal(R.food.provinceDaily, 8); assert.equal(R.food.farmDaily, 10); assert.deepEqual(R.food.farmCosts, [20, 25, 30, 35, 40]); assert.equal(R.food.startReserve, 900);
+  assert.equal(R.food.provinceDaily, 22); assert.equal(R.food.farmDaily, 12); assert.deepEqual(R.food.farmCosts, [20, 25, 30, 35, 40]); assert.equal(R.food.startReserve, 1500); // V18.5
   assert.equal(R.battle.assaults, 3); assert.equal(R.battle.assaultEveryDays, 3);
   assert.equal(R.ai.decisionEveryDays, 10); assert.equal(R.ai.offsetDays, 2);
   assert.deepEqual(R.ranking, { province: 100, capital: 150, troopGoldPerPoint: 20, treasuryGoldPerPoint: 20, noFamineDaysPerPoint: 50, refreshEveryDays: 10 });

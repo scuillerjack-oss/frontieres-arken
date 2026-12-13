@@ -1,10 +1,11 @@
 // V17.4 — Nourriture, fermes, famine (docs/V17-cahier-des-charges.md §4). Module pur, déterministe, sans DOM ni hasard.
 // Tout est compté en CENTIÈMES de vivre (entiers) : aucun arrondi flottant, même résultat sur tous les téléphones.
 //
-// - Production / jour : 8 vivres par province possédée (île mystérieuse : 0) + 10 par niveau de ferme (5 niveaux au plus).
-// - Consommation / jour : 1 vivre pour 20 or de troupes (valeur = coût de recrutement), navires compris, où qu'elles soient
+// Valeurs lues dans RULES.realtime.food (realtime/rules.js) ; chiffres ci-dessous = réglages V18.5.
+// - Production / jour : 22 vivres par province possédée (île mystérieuse : 0) + 12 par niveau de ferme (5 niveaux au plus).
+// - Consommation / jour : 1 vivre pour 6 or de troupes (valeur = coût de recrutement), navires compris, où qu'elles soient
 //   (provinces, stationnées chez un allié, en marche, en mer). Blessés compris.
-// - Réserve nationale (nation.food.reserve) : départ 900 vivres, bornée entre 0 et le grenier (180 jours de production).
+// - Réserve nationale (nation.food.reserve) : départ 1 500 vivres, bornée entre 0 et le grenier (60 jours de production).
 // - Alerte quand la réserve tiendra moins de 10 jours (une fois, puis tous les 30 jours) ; famine = réserve à 0 et
 //   consommation > production : dégâts × 0,7 (fireFactorFor) et 1 % de l'armée déserte chaque jour.
 // - IA (minimum V17.4, la vraie refonte est la V17.5) : aiFarmOrders, appelée avant ses recrutements.
@@ -19,7 +20,7 @@ import { isRealtime } from './clock.js';
 const F = () => RULES.realtime.food;
 const H = () => F().hundredths;
 
-/** Consommation d'UNE unité, en centièmes de vivre par jour : valeur en or × 100 ÷ 20 (fantassin 5, cavalier 20, blindé 150…). */
+/** Consommation d'UNE unité, en centièmes de vivre par jour : valeur en or × 100 ÷ 6 (goldPerRation) (fantassin 17, cavalier 67, blindé 500…). */
 export function rationOf(type) {
   const r = RULES.units[type];
   if (!r) return 0;
@@ -57,14 +58,20 @@ function piles(state, nationId) {
   for (const b of state.battles || []) for (const e of b.attackers || []) if (e.nationId === nationId) out.push({ kind: 'battle', rank: 4, provinceId: b.provinceId, ref: e, force: legacyForce(e) });
   return out;
 }
+/** V18.5 : valeur en or des troupes de la nation (toutes ses piles, blessés compris) — coût de recrutement de chaque unité. */
+export function troopGoldOf(state, nationId) {
+  let v = 0;
+  for (const x of piles(state, nationId)) for (const k of COMBAT_TYPES) { const r = RULES.units[k], n = x.force.units[k] || 0; if (r && n) v += n * r.cost / r.amount; }
+  return Math.floor(v + 1e-9);
+}
 /** Consommation de la nation, en centièmes / jour. */
 export function foodConsumption(state, nationId) {
   return piles(state, nationId).reduce((n, x) => n + forceRation(x.force), 0);
 }
-/** Grenier : 180 jours de production (centièmes). */
+/** Grenier : 60 jours de production (granaryDays, centièmes). */
 export const granaryOf = (state, nationId, production = foodProduction(state, nationId)) => production * F().granaryDays;
 
-/** Réserve et mémoire de la nation (créées à la volée : une sauvegarde V17.1 sans nourriture part avec 900 vivres). */
+/** Réserve et mémoire de la nation (créées à la volée : une sauvegarde V17.1 sans nourriture part avec startReserve, 1 500 vivres). */
 export function foodOf(state, nationId) {
   const n = state.nations[nationId];
   if (!n) return null;
@@ -178,17 +185,19 @@ export function plannedConsumption(state, nationId) {
     ...(state.orders || []).filter(o => o.kind === 'recruitment' && o.nationId === nationId && o.status === 'pending')];
   return foodConsumption(state, nationId) + coming.reduce((n, q) => n + (q.amount || 0) * rationOf(q.type), 0);
 }
-const farmInProgress = (state, nationId) => (state.productionQueue || []).some(q => q.kind === 'building' && q.type === 'farm' && q.nationId === nationId)
-  || (state.orders || []).some(o => o.kind === 'construction' && o.type === 'farm' && o.nationId === nationId && o.status === 'pending');
+/** V18.5 : nombre de niveaux de ferme en chantier ou commandés (l'IA peut en mener `aiFarmParallel` à la fois). */
+const farmsInProgress = (state, nationId) => (state.productionQueue || []).filter(q => q.kind === 'building' && q.type === 'farm' && q.nationId === nationId).length
+  + (state.orders || []).filter(o => o.kind === 'construction' && o.type === 'farm' && o.nationId === nationId && o.status === 'pending').length;
 /**
  * L'IA garde de quoi manger (§4.5) : si la production prévue est sous 110 % de la consommation prévue, ou si la réserve
  * tient moins de 15 jours de consommation alors que la production ne suffit pas, elle lance UN niveau de ferme dans sa
- * province qui en a le moins (égalité : identifiant), en gardant 10 or. Une ferme en chantier à la fois.
+ * province qui en a le moins (égalité : identifiant), en gardant 10 or. V18.5 : jusqu'à `aiFarmParallel` (2) niveaux en chantier
+ * à la fois (la production prévue compte ceux en chantier : un 2e n'est lancé que si le 1er ne suffit pas).
  * Renvoie null si aucune ferme n'est nécessaire, sinon { needed: true, ok } (ok : niveau commandé). Sans or pour la
  * ferme, l'IA épargne (ai.js : ni recrutement ni banque à cette décision).
  */
 export function aiFarmOrders(state, nationId) {
-  if (!isRealtime(state) || farmInProgress(state, nationId)) return null;
+  if (!isRealtime(state) || farmsInProgress(state, nationId) >= F().aiFarmParallel) return null;
   const production = plannedProduction(state, nationId), consumption = plannedConsumption(state, nationId), f = foodOf(state, nationId);
   const short = production * 100 < consumption * Math.round(F().aiTargetMargin * 100);
   const lowReserve = production < consumption && f.reserve < consumption * F().aiReserveDays;

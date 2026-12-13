@@ -230,7 +230,9 @@ test('V17.5b : le Conquérant attaque le plus, le Bâtisseur le moins et a le pl
 
 test('V17.5b : le Traître trahit parfois, et pas toujours la même cible ; le Héros s\'allie contre le Conquérant plus que les autres', () => {
   const t = BY.traitre;
-  assert.ok(t.trahisons > 0 && t.trahisons < 4, `trahisons par Traître : ${t.trahisons}`);
+  // V18.5 : 4,33 sur 8 parties (vivres plus exigeants : armées plus petites, guerres plus courtes) — Jack veut un Traître qui multiplie
+  // les fausses alliances (01/12/2026) : borne portée à 5.
+  assert.ok(t.trahisons > 0 && t.trahisons < 5, `trahisons par Traître : ${t.trahisons}`);
   assert.ok(Object.keys(t.ciblesDesTrahisons).length >= 2, JSON.stringify(t.ciblesDesTrahisons));
   const targets = new Set(GAMES.flatMap(g => g.byNation.filter(n => n.arch === 'traitre').flatMap(n => n.betrayals.map(b => b.target))));
   assert.ok(targets.size >= 3, 'cibles différentes d\'une partie à l\'autre');
