@@ -205,7 +205,9 @@ export function marchArrivals(state, map, fought, day = state.day) {
         continue;
       }
       if (m.passage) { state.events.push({ turn: state.turn, type: 'attack-cancelled', nationId: m.nationId, fromId: m.fromId, provinceId: toId, reason: 'passage-lost' }); sendBack(state, m, force, day); continue; }
-      if (owner !== m.targetOwner && owner && !pairWar(state, m.nationId, owner)) {
+      // V19 : la province visée est passée aux Barbares pendant la marche (renfort chez soi, aide, ou attaque contre une
+      // nation) : demi-tour, l'armée ne se jette pas sur une garnison barbare qu'elle n'a pas choisie.
+      if (owner !== m.targetOwner && (owner ? !pairWar(state, m.nationId, owner) : !m.hostile || m.targetOwner != null)) {
         state.events.push({ turn: state.turn, type: 'attack-cancelled', nationId: m.nationId, fromId: m.fromId, provinceId: toId, reason: 'target-changed' }); sendBack(state, m, force, day); continue;
       }
       const truce = owner && (state.diplomacy.treaties || []).find(t => t.active !== false && t.type === 'ceasefire' && t.parties.includes(m.nationId) && t.parties.includes(owner));

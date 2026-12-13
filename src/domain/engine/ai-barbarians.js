@@ -1,0 +1,102 @@
+// V19 — Les IA face aux Barbares (docs/V19-barbares-cahier-des-charges.md §5). Mêmes ordres que le joueur.
+//  - Attaque d'une province barbare voisine seulement avec une armée qui la prend contre margin × sa garnison (1,5 ; la
+//    simulation du vrai combat, aiAttackSlice), et sans guerre dangereuse en cours (ennemi voisin qui pèse au moins
+//    dangerRatio × sa force). Le Bâtisseur y pense avant ses autres attaques (terres fertiles) ; le Conquérant préfère les
+//    nations : seulement une province « facile » (conquerorMargin × la garnison) et s'il n'a rien lancé d'autre.
+//  - Rassemblement : une IA sans cible de guerre amène ses troupes de l'intérieur vers sa frontière barbare.
+//  - Invasion : la cible se défend comme contre une armée (ai-schedule.js, aiDefend : la horde est une menace) ; le Héros
+//    allié de la cible envoie une part de ses troupes voisines défendre la province visée ; le Traître voisin en profite.
+import { combatValue, provinceForce } from '../combat.js';
+import { LAND_UNIT_TYPES, RULES } from '../constants.js';
+import { aliveNations, allied, strengthOf } from '../leaders.js';
+import { barbarianProvinces, hasBarbarians } from '../barbarians.js';
+import { invasionFrontOf, invasionTargetOf } from '../realtime/invasions.js';
+import { noteAttack } from '../realtime/ai-schedule.js';
+import { aiAttackSlice } from './ai.js';
+import { landThreat } from './ai-naval.js';
+import { availableForces, queueMoveOrder } from './orders.js';
+import { pairWar } from './shared.js';
+
+const A = () => RULES.realtime.barbarians.ai;
+const defOf = (map, id) => map.provinces.find(p => p.id === id);
+const pendingTo = (state, nationId, toId) => (state.orders || []).some(o => o.kind === 'move' && o.status === 'pending' && o.nationId === nationId && o.toId === toId);
+const marchingTo = (state, nationId, toId) => (state.marches || []).some(m => m.nationId === nationId && m.toId === toId && !m.returning);
+
+/** Guerre dangereuse : en guerre avec une nation voisine qui pèse au moins dangerRatio × sa force. */
+export function dangerousWar(state, map, nationId) {
+  const me = strengthOf(state, nationId) || 1;
+  const mine = new Set(map.provinces.filter(p => state.provinces[p.id]?.ownerId === nationId).map(p => p.id));
+  const borders = n => map.provinces.some(p => state.provinces[p.id]?.ownerId === n && (p.landConnections || []).some(x => mine.has(x)));
+  return aliveNations(state).some(n => n !== nationId && pairWar(state, nationId, n) && strengthOf(state, n) >= A().dangerRatio * me && borders(n));
+}
+/**
+ * Attaques contre les Barbares de la décision du jour. `launched` / `quota` : attaques déjà lancées et quota de la fenêtre.
+ * Renvoie le nombre d'attaques lancées.
+ */
+export function aiBarbarianAttacks(state, map, nationId, { nature, arch, launched = 0, quota = 1, oneAttack = false } = {}) {
+  if (!hasBarbarians(state) || state.tutorialMode) return 0;
+  const wild = new Set(barbarianProvinces(state));
+  if (!wild.size || launched >= quota || (oneAttack && launched)) return 0;
+  const conqueror = arch === 'conquerant';
+  if (conqueror && launched) return 0;
+  if (dangerousWar(state, map, nationId)) return 0;
+  const margin = conqueror ? A().conquerorMargin : A().margin;
+  const owned = map.provinces.filter(p => state.provinces[p.id]?.ownerId === nationId);
+  const options = owned.flatMap(p => (p.landConnections || []).filter(id => wild.has(id)).map(to => ({ from: p.id, to })))
+    .filter(x => !pendingTo(state, nationId, x.to) && !marchingTo(state, nationId, x.to))
+    .sort((a, b) => troops(state, a.to) - troops(state, b.to) || a.to.localeCompare(b.to) || a.from.localeCompare(b.from));
+  if (state.nations[nationId]?.food?.famine) return 0; // affamée, son armée frappe moins fort : pas d'aventure
+  for (const x of options) {
+    const units = aiAttackSlice(state, map, nationId, x.from, x.to, margin, 'land');
+    // La simulation du combat ET la règle écrite : une armée qui vaut au moins `margin` × la garnison (valeur de combat).
+    if (!units || combatValue({ units }) < margin * combatValue(provinceForce(state.provinces[x.to]))) continue;
+    if (queueMoveOrder(state, map, { nationId, fromId: x.from, toId: x.to, units }).ok) { noteAttack(state, nationId); return 1; }
+  }
+  return 0;
+}
+const troops = (state, id) => LAND_UNIT_TYPES.reduce((n, k) => n + (state.provinces[id]?.units?.[k] || 0), 0);
+
+/**
+ * Sans cible de guerre : les troupes d'une province de l'intérieur (qui ne touche pas les Barbares, sans menace) marchent vers
+ * la province voisine à soi qui touche les Barbares (une marche par décision). La capitale garde sa garde (`keepShare`).
+ */
+export function stageToWild(state, map, nationId, marchShare) {
+  if (!hasBarbarians(state)) return false;
+  const wild = new Set(barbarianProvinces(state));
+  if (!wild.size) return false;
+  const front = d => (d?.landConnections || []).some(id => wild.has(id));
+  for (const p of map.provinces.filter(d => state.provinces[d.id]?.ownerId === nationId)) {
+    if (front(p) || landThreat(map, state, nationId, p.id) > 0) continue;
+    const available = availableForces(state, p.id);
+    if (combatValue({ units: available }) < combatValue({ units: { infantry: 60 } })) continue;
+    const to = (p.landConnections || []).filter(id => state.provinces[id]?.ownerId === nationId && front(defOf(map, id))).sort()[0];
+    if (!to) continue;
+    const share = marchShare(state, nationId, p.id, available);
+    const units = Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, Math.floor((available[k] || 0) * share)]));
+    if (LAND_UNIT_TYPES.some(k => units[k]) && queueMoveOrder(state, map, { nationId, fromId: p.id, toId: to, units }).ok) return true;
+  }
+  return false;
+}
+/** Le Héros allié de la nation envahie envoie une part de ses troupes voisines défendre la province visée (passage). */
+export function heroHelpsInvaded(state, map, nationId) {
+  const target = invasionTargetOf(state), front = invasionFrontOf(state);
+  if (!target || !front || target === nationId || !allied(state, nationId, target) || state.provinces[front]?.ownerId !== target) return false;
+  if (pendingTo(state, nationId, front) || marchingTo(state, nationId, front)) return false;
+  for (const id of (defOf(map, front)?.landConnections || []).filter(x => state.provinces[x]?.ownerId === nationId).sort()) {
+    if (landThreat(map, state, nationId, id) > 0) continue;
+    const available = availableForces(state, id);
+    const units = Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, Math.floor((available[k] || 0) * A().heroShare)]));
+    if (LAND_UNIT_TYPES.some(k => units[k]) && queueMoveOrder(state, map, { nationId, fromId: id, toId: front, units }).ok) return true;
+  }
+  return false;
+}
+/** Le Traître voisin de la nation envahie (non alliée) en profite : elle devient une cible de guerre. */
+export function traitorPreyOfInvasion(state, map, nationId) {
+  const target = invasionTargetOf(state);
+  if (!target || target === nationId || allied(state, nationId, target) || state.nations[target]?.eliminated) return null;
+  const inv = state.barbarians?.invasion;
+  if (!inv || inv.phase === 'return') return null; // pendant la campagne seulement (pas au préavis)
+  const mine = new Set(map.provinces.filter(p => state.provinces[p.id]?.ownerId === nationId).map(p => p.id));
+  const borders = map.provinces.some(p => state.provinces[p.id]?.ownerId === target && (p.landConnections || []).some(x => mine.has(x)));
+  return borders ? target : null;
+}

@@ -31,6 +31,7 @@ import { isPortPoint, legalDestinations, seaDestinations } from './sea-routes.js
 import { pairTreaty, pairWar, spendableTreasury } from './shared.js';
 import { garrisonForce, stationGraces, stationedForce } from '../passage.js';
 import { homeDanger, stationedCountAt } from '../realtime/help-missions.js';
+import { aiBarbarianAttacks, heroHelpsInvaded, stageToWild, traitorPreyOfInvasion } from './ai-barbarians.js';
 
 // --- V11 : personnalités (docs/V11-contrat.md, src/domain/leaders.js) ----------------------------------------
 // Marge de sécurité exigée avant d'attaquer (garnison simulée × marge), par archétype.
@@ -383,6 +384,12 @@ function aiPlan(state, map, nationId) {
     targets.add(x);
     if (!pairWar(state, nationId, x) && !pendingDiplo(state, nationId, x)) queueDiplomaticOrder(state, { nationId, target: x, action: 'war' });
   }
+  // V19 : le Traître voisin d'une nation envahie par les Barbares en profite (guerre ouverte, attaques à sa marge habituelle).
+  const prey = arch === 'traitre' && state.barbarians ? traitorPreyOfInvasion(state, map, nationId) : null;
+  if (prey && !spared(prey) && !recentTruce(state, nationId, prey)) {
+    targets.add(prey);
+    if (!pairWar(state, nationId, prey) && !pendingDiplo(state, nationId, prey)) queueDiplomaticOrder(state, { nationId, target: prey, action: 'war' });
+  }
   // V15.1 : membre de la coalition à portée : la nation dominante passe avant tout, et pas de nouvelle guerre entre membres.
   const foe = coalitionTargetFor(state, map, nationId);
   if (foe && !recentTruce(state, nationId, foe) && !spared(foe)) {
@@ -492,6 +499,9 @@ function aiPlan(state, map, nationId) {
   let launched = attacksInPace(state, nationId, level.oneAttack ? RULES.realtime.diplomacy.easyAttackEveryDays : RULES.realtime.ai.pace.attack);
   const tired = isRealtime(state) && nature === 'conquerant' && arch === 'conquerant' && aiMemory(state, nationId).tired; // V17.19 : épuisé, une attaque à la fois
   const quota = attackQuota(state, isRealtime(state) && nature === 'conquerant' ? (tired ? 1 : PERS().conquerant.attacks) : ARCH_ATTACKS[arch] || 1); // V17.5b : 3 pour le Conquérant
+  // V19 : les terres fertiles des Barbares intéressent d'abord le Bâtisseur (avant toute autre attaque).
+  const barb = { nature, arch, quota, oneAttack: level.oneAttack };
+  if (state.barbarians && nature === 'batisseur') launched += aiBarbarianAttacks(state, map, nationId, { ...barb, launched });
   for (const x of attacks) {
     // V15.1 : pour le Conquérant et le Traître, achever une nation ou prendre une capitale ne compte pas dans le quota du tour.
     // V15.2 : le Héros et le Bâtisseur restent dans leur quota, comme le dit le cahier (mesuré : pas d'effet sur les cibles).
@@ -505,10 +515,15 @@ function aiPlan(state, map, nationId) {
     if (queueMoveOrder(state, map, { nationId, fromId:x.from.id, toId:x.to, units }).ok) { launched++; noteAttack(state, nationId); }
     else if (arch !== 'conquerant') break; // comportement V14.1 conservé pour les autres personnalités
   }
+  // V19 : les autres caractères attaquent les Barbares après leurs cibles (le Conquérant : seulement s'il n'a rien lancé).
+  if (state.barbarians && nature !== 'batisseur') launched += aiBarbarianAttacks(state, map, nationId, { ...barb, launched });
   recallStationed(state, map, nationId, owned); // V14.0 : rappel des troupes stationnées chez un allié
   if (activeHelpPacts(state, nationId).some(p => p.kind === 'defend')) helpReinforce(state, map, nationId, owned, base);
   helpStation(state, map, nationId, owned); // V13.4 : droit de passage — stationner chez un allié menacé
+  if (state.barbarians && arch === 'heros') heroHelpsInvaded(state, map, nationId); // V19 : défendre l'allié envahi
   redeployInterior(state, map, nationId, owned, base); // après l'aide aux alliés : on ne marche qu'avec ce qui reste libre
+  // V19 : sans cible de guerre, l'armée se rassemble face aux Barbares (terres à prendre).
+  if (state.barbarians && isRealtime(state) && nature === 'batisseur' && !awake && !targets.size) stageToWild(state, map, nationId, marchShare); // le Bâtisseur seul (terres fertiles d'abord)
   if (isRealtime(state) && (nature === 'conquerant' || ((arch === 'traitre' || arch === 'heros' || awake) && targets.size))) stageToFront(state, map, nationId, owned, base, targets);
   if (arch === 'traitre') traitorStrike(state, nationId);
 }

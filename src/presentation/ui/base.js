@@ -8,7 +8,9 @@ export const buildingNames = { bank:'Banque', factory:'Usine', fort:'Forteresse'
 export const icons = { bank:'▦', factory:'⚒', fort:'▣', port:'⚓', farm:'🌾' }; // V17.4 : ferme (temps réel)
 // V16.2 : la garnison neutre de l'île mystérieuse (propriétaire null) a un nom et une couleur.
 const NEUTRAL = Object.freeze({ id:null, short:'Neutre', name:'Garnison neutre', color:'#a39d92' });
-export const nation = id => id === null ? NEUTRAL : map.nations.find(n => n.id === id) || { short:'Nation inconnue', name:'Nation inconnue' };
+// V19 : sur la carte des Terres sauvages, une province sans propriétaire est aux Barbares (ce n'est pas une nation).
+const BARBARIANS = Object.freeze({ id:null, short:'Barbares', name:'Les Barbares', color:'#6b5643', crest:'axe' });
+export const nation = id => id === 'barbares' || (id === null && map.wild) ? BARBARIANS : id === null ? NEUTRAL : map.nations.find(n => n.id === id) || { short:'Nation inconnue', name:'Nation inconnue' };
 export const province = id => map.provinces.find(p => p.id === id) || { name:'Province inconnue', markerAnchor:{x:0,y:0}, geometry:{points:[]} };
 let toastTimer;
 export const E = (tag, attrs={}) => { const node=document.createElementNS(SVG,tag); for(const [k,v] of Object.entries(attrs)) node.setAttribute(k,v); return node; };

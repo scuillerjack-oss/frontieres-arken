@@ -1,0 +1,141 @@
+{
+ "date": "2026-12-13",
+ "version": "19.0.0",
+ "secondes": 280,
+ "resultats": {
+  "sauvage facile batisseur": {
+   "parties": 30,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 23.3,
+    "elimine": 0,
+    "rangMoyen": 2.4
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 20.01,
+    "victoiresMedianeAns": 20
+   },
+   "invasions": {
+    "total": 47,
+    "parPartie": 1.57,
+    "reportsParPartie": 14.3,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 44.7,
+    "provincesPerduesMoyenne": 1.15,
+    "plusDe4Pct": 0,
+    "zeroPct": 53.2,
+    "issues": {
+     "repelled": 8,
+     "destroyed": 38,
+     "spent": 1
+    }
+   },
+   "barbares": {
+    "iaAttaques": 32,
+    "iaPrises": 32,
+    "iaAttaquesPerduesPct": 0,
+    "joueurPrises": 7,
+    "joueurEchecs": 0,
+    "partiesPlusDe6Ans": 30,
+    "priseSiPlusDe6AnsPct": 63.3,
+    "premierePriseMedianeAns": 12,
+    "terresTenuesFinMoyenne": 0.6
+   },
+   "fins": {
+    "turn-limit": 30
+   }
+  },
+  "sauvage normal batisseur": {
+   "parties": 30,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 40,
+    "elimine": 20,
+    "rangMoyen": 2.3
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 19.54,
+    "victoiresMedianeAns": 20
+   },
+   "invasions": {
+    "total": 64,
+    "parPartie": 2.13,
+    "reportsParPartie": 10.2,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 51.6,
+    "provincesPerduesMoyenne": 1.75,
+    "plusDe4Pct": 3.1,
+    "zeroPct": 15.6,
+    "issues": {
+     "destroyed": 47,
+     "repelled": 16,
+     "spent": 1
+    }
+   },
+   "barbares": {
+    "iaAttaques": 15,
+    "iaPrises": 14,
+    "iaAttaquesPerduesPct": 6.7,
+    "joueurPrises": 11,
+    "joueurEchecs": 0,
+    "partiesPlusDe6Ans": 27,
+    "priseSiPlusDe6AnsPct": 48.1,
+    "premierePriseMedianeAns": 10.4,
+    "terresTenuesFinMoyenne": 0
+   },
+   "fins": {
+    "turn-limit": 23,
+    "player-eliminated": 6,
+    "last-nation": 1
+   }
+  },
+  "sauvage difficile batisseur": {
+   "parties": 30,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 16.7,
+    "elimine": 63.3,
+    "rangMoyen": 3.3
+   },
+   "duree": {
+    "medianeAns": 12.1,
+    "victoiresMoyenneAns": 19.46,
+    "victoiresMedianeAns": 20
+   },
+   "invasions": {
+    "total": 46,
+    "parPartie": 1.53,
+    "reportsParPartie": 8.43,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 39.1,
+    "provincesPerduesMoyenne": 1.93,
+    "plusDe4Pct": 0,
+    "zeroPct": 13,
+    "issues": {
+     "destroyed": 30,
+     "repelled": 10,
+     "spent": 6
+    }
+   },
+   "barbares": {
+    "iaAttaques": 14,
+    "iaPrises": 14,
+    "iaAttaquesPerduesPct": 0,
+    "joueurPrises": 12,
+    "joueurEchecs": 0,
+    "partiesPlusDe6Ans": 29,
+    "priseSiPlusDe6AnsPct": 44.8,
+    "premierePriseMedianeAns": 12.6,
+    "terresTenuesFinMoyenne": 0
+   },
+   "fins": {
+    "player-eliminated": 19,
+    "turn-limit": 9,
+    "last-nation": 1,
+    "capitals": 1
+   }
+  }
+ }
+}

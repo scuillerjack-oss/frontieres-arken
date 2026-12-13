@@ -19,6 +19,7 @@ import { provinceForce, normalizeForce, combatValue, regimentStats, mergeForce, 
 import { navalBonusFactor } from './boosts.js';
 import { balloonSeenProvinces } from './engine/balloons.js';
 import { MYSTERY_ISLAND_ID, holdsIsland } from './mystery-island.js';
+import { barbarianProvinces } from './barbarians.js';
 
 const allied = (state, a, b) => (state.diplomacy?.treaties || []).some(t => t.active !== false && t.type === 'alliance' && t.parties?.includes(a) && t.parties?.includes(b));
 const hasLandTroops = p => LAND_UNIT_TYPES.some(k => (p?.units?.[k] || 0) > 0);
@@ -43,6 +44,7 @@ export function visibleProvinces(state, map, nationId) {
   }
   for (const id of balloonSeenProvinces(state, map, nationId)) out.add(id); // V16.1
   if (state.provinces?.[MYSTERY_ISLAND_ID]) out.add(MYSTERY_ISLAND_ID); // V16.2 : toujours visible
+  for (const id of barbarianProvinces(state)) out.add(id); // V19 : garnisons barbares connues de tous, sans ballon
   return out;
 }
 

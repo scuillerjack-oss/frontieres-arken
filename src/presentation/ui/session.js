@@ -3,7 +3,7 @@
 
 import { setPlayerBonuses } from '../../domain/boosts.js';
 import { eventKnownToPlayer, journalEntry } from '../../domain/game-engine.js';
-import { isKnownMapId, map, setActiveMap } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
+import { isKnownMapId, map, mapOfState, setActiveMap } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { decodeRealtimeSave, encodeSave } from '../../persistence/save-codec.js';
 import { SAVE_KEY } from '../guide-input.js';
 import { loadProfile, saveProfile } from '../profile-storage.js';
@@ -45,7 +45,7 @@ export function showSaveNotice(raw){const notice=$('#saveNotice');noticeHtml??=n
 export const resumableSave = value => Boolean(value && value.nations && value.provinces && isKnownMapId(value.mapId));
 export function hydrateState(value){
   if(!value||!isKnownMapId(value.mapId))return null;
-  setActiveMap(value.mapId); // V18 : l'interface passe sur la carte de la sauvegarde (les anciennes sauvegardes : les îles)
+  setActiveMap(mapOfState(value)); // V18 : l'interface passe sur la carte de la sauvegarde (les anciennes sauvegardes : les îles) ; V19 : Terres sauvages selon `mapVersion`
   value.turnJournal||=value.journal||[];value.chronicle||=[];value.orders||=[];value.tutorial||={seen:[],stage:0,turn:value.turn,shown:[]};value.tutorial.shown||=[];value.tutorial.turn??=value.turn;
   value.orderSequence=Math.max(Number(value.orderSequence)||1,1+value.orders.length);value.transports||=[];value.transportSequence=Math.max(1,Number(value.transportSequence)||1);value.randomCounter=Math.max(0,Number(value.randomCounter)||0);value.warChestsClaimed||={};
   for(const n of map.nations)if(value.nations[n.id])value.nations[n.id].capitalId||=map.provinces.find(p=>p.initialOwner===n.id)?.id; // très vieilles sauvegardes : capitale d'alors (1re province)

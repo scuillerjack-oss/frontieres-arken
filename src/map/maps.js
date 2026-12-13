@@ -5,6 +5,7 @@
 // `map` est une liaison vivante (ES) : les écrans l'importent et lisent toujours la carte de la partie en cours.
 import { arkenV9Map, ARKEN_V9_MAP_ID } from './arken-v9-map.js';
 import { continentMap, CONTINENT_MAP_ID } from './arken-v18-continent.js';
+import { continentMapV19 } from './arken-v19-continent.js';
 
 export const ISLANDS_MAP_ID = ARKEN_V9_MAP_ID;
 export { CONTINENT_MAP_ID };
@@ -12,14 +13,20 @@ export const DEFAULT_MAP_ID = ISLANDS_MAP_ID;
 /** Cartes proposées au menu, dans l'ordre d'affichage. */
 export const MAP_CHOICES = Object.freeze([
   Object.freeze({ id: ISLANDS_MAP_ID, label: 'Les îles', text: '5 îles et l’île mystérieuse au centre : ports, navires de guerre, convois et débarquements.' }),
-  Object.freeze({ id: CONTINENT_MAP_ID, label: 'Super-continent', text: 'Un seul grand continent, sans port ni navire : toute la guerre se fait par la terre. Une, deux ou trois voisines selon la place de chaque nation.' })
+  Object.freeze({ id: CONTINENT_MAP_ID, label: 'Super-continent', text: 'Un seul grand continent, sans port ni navire : toute la guerre se fait par la terre. Deux ou trois voisines selon la place de chaque nation, et les Terres sauvages des Barbares à l’est et au sud.' })
 ]);
 const MAPS = Object.freeze({ [ISLANDS_MAP_ID]: arkenV9Map, [CONTINENT_MAP_ID]: continentMap });
 /** Carte d'un identifiant ; null si inconnu. */
 export const mapById = id => MAPS[id] || null;
 export const isKnownMapId = id => Boolean(MAPS[id]);
 /** Carte d'une partie (sauvegarde) : sa carte, sinon la carte des îles (anciennes parties). */
-export const mapOfState = state => mapById(state?.mapId) || arkenV9Map;
+export const mapOfState = state => state?.mapId === CONTINENT_MAP_ID && Number(state?.mapVersion) >= 19 ? continentMapV19 : mapById(state?.mapId) || arkenV9Map;
+/**
+ * V19 : carte d'une NOUVELLE partie. Le super-continent a ses Terres sauvages (continentMapV19, marqueur `mapVersion` 19 écrit
+ * dans la sauvegarde) ; une partie commencée avant la V19 (sans marqueur) reste sur la carte de la V18.1 (`mapById`).
+ */
+export const newGameMap = id => id === CONTINENT_MAP_ID ? continentMapV19 : mapById(id);
+export { continentMapV19 };
 /** La carte n'a pas de mer jouable (ni port, ni route, ni île mystérieuse). */
 export const isLandOnlyMap = m => Boolean(m?.landOnly);
 

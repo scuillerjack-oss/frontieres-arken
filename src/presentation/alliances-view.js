@@ -19,10 +19,13 @@ export const INTRO_STORY = Object.freeze({
  * V18 : paragraphes de l'introduction selon la carte. Sur le super-continent, les couronnes ne se regardent pas « par-dessus
  * la mer » : elles se partagent un seul continent, sans port ni navire (la carte est présentée en une phrase).
  */
-export function introParagraphs(landOnly = false) {
+export function introParagraphs(landOnly = false, wild = false) {
   if (!landOnly) return INTRO_STORY.paragraphs;
   return Object.freeze(['Les cinq couronnes d’Arken se partagent un même grand continent. Vous portez l’une d’elles.',
-    'Ici, ni port ni navire : toute guerre se fait par la terre. Selon sa place, une nation a deux ou trois voisines.', ...INTRO_STORY.paragraphs.slice(1)]);
+    'Ici, ni port ni navire : toute guerre se fait par la terre. Selon sa place, une nation a deux ou trois voisines.',
+    // V19 : les Terres sauvages des Barbares (nouvelles parties du super-continent).
+    ...(wild ? ['À l’est et au sud s’étendent les Terres sauvages, aux terres très fertiles. Les Barbares y veillent, et frappent toute couronne qui domine les autres.'] : []),
+    ...INTRO_STORY.paragraphs.slice(1)]);
 }
 
 /**

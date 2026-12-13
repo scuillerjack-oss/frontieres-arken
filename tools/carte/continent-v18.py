@@ -17,6 +17,7 @@
 #   tools/carte/arken-v18-continent-carte.json
 #   src/map/arken-v18-continent-data.js        (module généré, ne pas modifier à la main)
 #   python3 tools/carte/continent-v18.py      (~1 min)
+#   python3 tools/carte/continent-v18.py --v19  (V19 : carte des Terres sauvages, tools/carte/sauvages-v19.py)
 import json
 import math
 import sys
@@ -353,6 +354,12 @@ with open('src/map/arken-v18-continent-data.js', 'w', encoding='utf-8') as f:
     f.write('// Ne pas modifier à la main : modifier le script puis le relancer (python3 tools/carte/continent-v18.py).\n')
     f.write('// Coordonnées dans le repère de assets/carte-arken-v18-continent.jpg (1826 × 1900, même cadre que la carte des îles).\n')
     f.write('export const ARKEN_V18_CONTINENT_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+
+# V19 (docs/V19-barbares-cahier-des-charges.md) : `--v19` produit la carte des Terres sauvages (tools/carte/sauvages-v19.py)
+# à partir du découpage ci-dessus, sans toucher à l'image ni aux données de la V18.1 (parties commencées avant la V19).
+if '--v19' in sys.argv:
+    exec(compile(open('tools/carte/sauvages-v19.py', encoding='utf-8').read(), 'sauvages-v19.py', 'exec'))
+    sys.exit(0)
 
 # --- 5. Image : même famille de rendu que les continents décoratifs (V17.13), teintes des biomes des îles ---------------
 yy, xx = np.mgrid[0:H, 0:W].astype(float)

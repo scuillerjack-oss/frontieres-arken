@@ -50,6 +50,7 @@ import { groupRallyCheck, jointDepartures, organizeRallies, waitingDeparture } f
 import { noteAidArrivals, syncHelpMissions } from './help-missions.js';
 import { aidMissionReturns } from '../engine/ai-help.js';
 import { applyRedirects } from './redirect.js';
+import { barbarianDay } from './invasions.js';
 
 const R = RULES.realtime;
 const settleStationed = (state, map) => { stationedBetrayals(state, map); settlePassage(state, map); settleMysteryIsland(state); };
@@ -254,6 +255,7 @@ export function advanceDay(state, map, { random = () => seededRandom(state) } = 
   noteAidArrivals(state, arrivalsFrom); // V17.16.1 : aide arrivée chez un allié → bloquée RULES.realtime.helpMission.days jours
   // 4) Assauts du jour (V17.2) : J, J+3, J+6 ; renforts arrivés entre-temps compris.
   resolveBattles(state, map, fought, day);
+  barbarianDay(state, map, fought, day); // V19 : garnisons barbares, préavis et invasions (super-continent, nouvelles parties)
   settleStationed(state, map);
   lighthouseAlerts(state); // V17.9 : île prise aujourd'hui → les flottes déjà en route sont signalées
   groupRallyCheck(state); // V17.18 : point de rassemblement ⚑ atteint (sélection multiple)

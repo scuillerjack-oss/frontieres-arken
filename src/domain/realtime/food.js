@@ -13,6 +13,7 @@
 import { COMBAT_TYPES, legacyForce, provinceForce, splitForce, toLegacy, writeProvinceForce } from '../combat.js';
 import { RULES } from '../constants.js';
 import { isMysteryIsland } from '../mystery-island.js';
+import { foodFactorOf } from '../barbarians.js';
 import { buildingCount, queueConstruction } from '../engine/orders.js';
 import { spendableTreasury } from '../engine/shared.js';
 import { isRealtime } from './clock.js';
@@ -35,7 +36,8 @@ export const farmLevel = p => Math.max(0, Math.floor(Number(p?.buildings?.farm) 
 export function provinceFoodHundredths(state, provinceId) {
   const p = state.provinces[provinceId];
   if (!p || !p.ownerId || isMysteryIsland(provinceId)) return 0;
-  return (F().provinceDaily + F().farmDaily * farmLevel(p)) * H();
+  // V19 : une terre sauvage conquise est très fertile (3 × la production de base, 66 vivres / jour) ; fermes comme ailleurs.
+  return (F().provinceDaily * foodFactorOf(state, provinceId) + F().farmDaily * farmLevel(p)) * H();
 }
 /** Production de la nation, en centièmes / jour. */
 export function foodProduction(state, nationId) {

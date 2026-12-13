@@ -1,6 +1,7 @@
 import { LAND_UNIT_TYPES, RULES } from '../domain/constants.js';
 import { fortReductionPct } from '../domain/combat.js';
 import { MYSTERY_HELP } from './mystery-island-view.js';
+import { barbarianHelpText } from '../domain/barbarian-texts.js';
 
 export const SAVE_KEY = 'frontieres-arken-v2-save';
 // V13.2 : textes raccourcis (Jack : « parfois pas très clairs, parfois trop longs ») — 1 à 3 phrases courtes.
@@ -74,6 +75,8 @@ export function resetActiveSave(storage, key = SAVE_KEY) {
 // mystérieuse sont retirées ou réécrites ; une aide présente la carte. Les autres aides sont les mêmes que sur les îles.
 export const CONTINENT_GUIDE = Object.freeze({ id:'continent', title:'Le super-continent',
   text:'Un seul grand continent, entouré de mer, sans port ni navire : toute la guerre se fait par la terre. Les frontières suivent la géographie : selon sa place, une nation a deux ou trois voisines. Une nation désavantagée par sa place (coincée entre trois voisines, ou dans un coin du continent) reçoit un bonus de position (mesuré sur des centaines de parties simulées), affiché au choix de la nation. La capitale est à l’abri, entourée des autres provinces de sa nation (le plus souvent loin de la côte). Diplomatie plus dure ici : une IA refuse d’être votre troisième alliée (votre deuxième en Difficile), aucune ne vous offre la victoire en alliance sans combattre, et quand elle approche, le Conquérant et le Bâtisseur rompent (le Héros reste fidèle). Le niveau Facile garde les règles des îles.' });
+/** V19 : aide « Les Barbares » (super-continent des parties commencées depuis la V19). */
+export const BARBARIANS_GUIDE = Object.freeze({ id: 'barbares', title: 'Les Barbares', text: barbarianHelpText() });
 const LAND_ONLY_DROP = new Set(['maritime', MYSTERY_HELP.id]);
 const LAND_ONLY_TEXT = Object.freeze({
   build: `Banque : +${or(MONTH.bank)}. Usine : +${or(MONTH.factory)}. Ferme : +${RT.food.farmDaily} vivres / jour par niveau. Forteresse : −${fortReductionPct(1)} / −${fortReductionPct(2)} / −${fortReductionPct(3)} % de dégâts reçus en défense (niveaux 1 à 3). Pas de port sur le super-continent.`,
@@ -86,6 +89,7 @@ export function guideForMap(m) {
   if (!m?.landOnly) return TUTORIAL_GUIDE;
   const out = TUTORIAL_GUIDE.filter(x => !LAND_ONLY_DROP.has(x.id)).map(x => LAND_ONLY_TEXT[x.id] ? Object.freeze({ ...x, text: LAND_ONLY_TEXT[x.id] }) : x);
   out.splice(out.findIndex(x => x.id === 'map') + 1, 0, CONTINENT_GUIDE);
+  if (m.wild) out.splice(out.findIndex(x => x.id === 'continent') + 1, 0, BARBARIANS_GUIDE); // V19 : Terres sauvages
   return Object.freeze(out);
 }
 /** Une aide de la carte jouée, par identifiant (null si elle n'existe pas sur cette carte). */
