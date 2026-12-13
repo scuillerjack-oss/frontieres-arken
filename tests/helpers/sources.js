@@ -9,9 +9,9 @@ export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const UI = ['base', 'session', 'tutorials', 'map-view', 'province-sheet', 'diplomacy-screen', 'event-popups', 'talk-screen',
   'turn-flow', 'turn-anim', 'audio', 'boosts-ui', 'game-flow', 'balloon-ui', 'live-ui', 'realtime-ui', 'food-ui', 'realtime-battles-ui', 'map-units-layer', 'ad-ui', 'premium-ui', 'ranking-ui', 'sea-contact-ui'];
 const ENGINE = ['shared', 'income', 'sea-routes', 'orders', 'diplomacy', 'battles', 'production', 'convoys', 'bombard', 'recovery',
-  'ai-naval', 'ai', 'ai-help', 'coalition', 'journal', 'turn', 'balloons', 'ai-island'];
+  'ai-naval', 'ai', 'ai-help', 'coalition', 'journal', 'turn', 'balloons', 'ai-island', 'ai-barbarians']; // V19 : ai-barbarians
 // V17.1 : moteur du temps réel (src/domain/realtime/), lu avec le moteur (mêmes règles de pureté).
-export const REALTIME = Object.freeze(['rules', 'clock', 'marches', 'day', 'create', 'food', 'battles', 'ai-schedule', 'personalities', 'ranking', 'end', 'itinerary', 'joint', 'help-missions', 'redirect']); // V17.18 : redirect // V17.2 : battles ; V17.5 : ai-schedule ; V17.5b : personalities ; V17.8 : ranking, end
+export const REALTIME = Object.freeze(['rules', 'clock', 'marches', 'day', 'create', 'food', 'battles', 'ai-schedule', 'personalities', 'ranking', 'end', 'itinerary', 'joint', 'help-missions', 'redirect', 'invasions']); // V19 : invasions // V17.18 : redirect // V17.2 : battles ; V17.5 : ai-schedule ; V17.5b : personalities ; V17.8 : ranking, end
 
 /** V15.3 : modules du domaine ajoutés hors de engine/ (lus par tests/v15-3.test.js, qui vérifie qu'ils restent purs). */
 export const DOMAIN_MODULES_V15_3 = Object.freeze(['src/domain/difficulty.js', 'src/domain/nations.js']);
@@ -36,6 +36,11 @@ export const PRESENTATION_MODULES_V18_4 = Object.freeze(['src/presentation/group
 
 /** V18 : modules de la deuxième carte (super-continent) et registre des cartes (lus par tests/v18-continent.test.js : en cache hors ligne). */
 export const MAP_MODULES_V18 = Object.freeze(['src/map/maps.js', 'src/map/arken-v18-continent.js', 'src/map/arken-v18-continent-data.js']);
+
+/** V19 : Barbares — modules du domaine (purs), de présentation (purs) et de la carte des Terres sauvages (lus par tests/v19-barbares.test.js). */
+export const DOMAIN_MODULES_V19 = Object.freeze(['src/domain/barbarians.js', 'src/domain/barbarian-texts.js']);
+export const PRESENTATION_MODULES_V19 = Object.freeze(['src/presentation/barbarians-view.js']);
+export const MAP_MODULES_V19 = Object.freeze(['src/map/arken-v19-continent.js', 'src/map/arken-v19-continent-data.js']);
 
 function group(dir, names, first) {
   const present = readdirSync(join(root, dir)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();

@@ -4,7 +4,7 @@ import { DEFAULT_DIFFICULTY, DIFFICULTY_IDS, aiGoldPct, difficultyLabel, difficu
 import { DEFAULT_GAME_LENGTH, GAME_LENGTHS, gameLengthLabel, gameLengthText } from '../../domain/game-length.js';
 import { nationChoiceText } from '../../domain/nations.js';
 import { recordGameStarted } from '../../domain/profile.js';
-import { DEFAULT_MAP_ID, MAP_CHOICES, isKnownMapId, map, setActiveMap } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
+import { DEFAULT_MAP_ID, MAP_CHOICES, isKnownMapId, map, newGameMap, setActiveMap } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { createRealtimeGame } from '../../domain/realtime/create.js';
 import { leadersSnapshot } from '../../domain/leaders.js';
 import { formatDate } from '../../domain/realtime/clock.js';
@@ -96,7 +96,7 @@ function openNationChoice(){
   document.querySelectorAll('[data-length]').forEach(b=>b.onclick=()=>{gameLength=Number(b.dataset.length);showLength();});showLength();
   $('#nationChoices').innerHTML=map.nations.map(n=>`<button class="nation" data-nation="${n.id}" style="--nation:${n.color}"><i></i><span class="nation-choice"><b>${n.name}</b>\
 <small data-nation-bonus>${nationChoiceText(n.id,mapId)}</small></span></button>`).join('');showMap();
-  document.querySelectorAll('[data-nation]').forEach(b=>b.onclick=async()=>{const previousLeaders=lastLeaders();stopTuto();setActiveMap(mapId);try{localStorage.setItem(LAST_MAP_KEY,mapId);}catch{}setState(applyBoosts(createRealtimeGame({map,playerNationId:b.dataset.nation,previousLeaders,seed:'arken-'+Date.now().toString(36),difficulty:level,gameLength}))); /* V17.9 : toujours en temps réel (le tour par tour n'est plus jouable) */rememberLeaders(state);markNewGame(state);$('#nationDialog').close();save();recordGameStarted(profile);saveMyProfile();
+  document.querySelectorAll('[data-nation]').forEach(b=>b.onclick=async()=>{const previousLeaders=lastLeaders();stopTuto();setActiveMap(newGameMap(mapId)); /* V19 : super-continent des nouvelles parties = avec les Terres sauvages */try{localStorage.setItem(LAST_MAP_KEY,mapId);}catch{}setState(applyBoosts(createRealtimeGame({map,playerNationId:b.dataset.nation,previousLeaders,seed:'arken-'+Date.now().toString(36),difficulty:level,gameLength}))); /* V17.9 : toujours en temps réel (le tour par tour n'est plus jouable) */rememberLeaders(state);markNewGame(state);$('#nationDialog').close();save();recordGameStarted(profile);saveMyProfile();
     // V17.7 : plus de publicité au début de la partie (cahier V17 §10.2) : la pub imposée ne passe qu'à un moment calme (ui/ad-ui.js).
     setSelected(null);setMoveSource(null);setScale(1);setTx(0);setTy(0);updateLabelScale();if(aiGoldPct(state))toast(`Niveau Difficile : les IA reçoivent +${aiGoldPct(state)} % d’or sur leurs revenus.`);showGame();
       await showIntro();tutorial('identity','Vous dirigez '+nation(state.playerNationId).name,TUTORIAL_GUIDE[0].text.replace('{nation}',nation(state.playerNationId).name));

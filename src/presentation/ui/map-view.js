@@ -17,6 +17,7 @@ import { playSfx, syncMusic } from './audio.js';
 import { relationWithPlayer, totalArmy } from '../overview-view.js';
 import { tensionLevel } from '../talk-facade.js';
 import { MYSTERY_ISLAND_ID, islandMapBadge } from '../mystery-island-view.js';
+import { BARBARIAN_COLOR, BARBARIAN_CREST, hordeToken, isBarbarianProvince, noticeMarker } from '../barbarians-view.js';
 import { ZOOM_REFERENCE, copyShift, detailLevel, seaBackdropMargin, wrapMinZoom, iconScale, nationLabels, troopBadges, wrapCopyCount, wrapPeriod, wrapTransform, zoomOneScale } from '../map-am3-view.js';
 import { crestGlyph } from '../leaders-view.js';
 import { $, E, icons, nation, province, toast } from './base.js';
@@ -108,7 +109,7 @@ function arrowPoints(order){return trimPolyline(orderPath(map,order),26,22);}
 // Icônes d'une province, en coordonnées locales autour de son centre ; « ui-scale » les garde lisibles quel que soit le zoom.
 // V17.6 : pastille sombre du nombre de troupes (vert = soi, bleu = allié, rouge = ennemi, gris = neutre ; « ? » hors de vue)
 // au-dessus de la ville, drapeau-emblème sur les capitales.
-const TONE_TEXT={own:'vos troupes',ally:'troupes alliées',enemy:'troupes étrangères',neutral:'garnison neutre'};
+const TONE_TEXT={own:'vos troupes',ally:'troupes alliées',enemy:'troupes étrangères',neutral:'garnison neutre',barbarian:'guerriers barbares, environ'};
 function provinceLabel(d,p,badge){
   const g=E('g',{class:'province-label',transform:`translate(${d.markerAnchor.x} ${d.markerAnchor.y})`}),inner=E('g',{class:'ui-scale'});
   const owner=nation(p.ownerId);inner.style.setProperty('--owner',owner.color);
@@ -121,7 +122,13 @@ function provinceLabel(d,p,badge){
     flag.append(E('path',{d:'M-82 20 V-38',class:'flag-pole'}),E('path',{d:'M-80 -37 H-32 L-41 -21 L-32 -5 H-80 Z',class:'flag-cloth'}),crest);inner.append(flag);
     const star=E('text',{y:3,class:'capital','aria-label':'Capitale nationale'});star.textContent='★';inner.append(star);
   }
-  else inner.append(E('circle',{r:13,class:'city'}));
+  else if(isBarbarianProvince(state,d.id)&&(state.barbarians?.strongholds||[]).includes(d.id)){
+    // V19 : place forte barbare — bannière brune à la hache.
+    const flag=E('g',{class:'capital-flag barbarian-flag'});flag.style.setProperty('--flag',BARBARIAN_COLOR);
+    const crest=E('text',{x:-57,y:-21,class:'flag-crest'});crest.textContent=BARBARIAN_CREST;
+    flag.append(E('path',{d:'M-82 20 V-38',class:'flag-pole'}),E('path',{d:'M-80 -37 H-32 L-41 -21 L-32 -5 H-80 Z',class:'flag-cloth'}),crest);inner.append(flag,E('circle',{r:13,class:'city barbarian-city'}));
+  }
+  else inner.append(E('circle',{r:13,class:`city${isBarbarianProvince(state,d.id)?' barbarian-city':''}`}));
   if(badge){const w=Math.max(44,22+badge.text.length*19),pill=E('g',{class:`troop-badge ${badge.tone}${badge.known?'':' unknown'}`,transform:'translate(0 -52)',
       'aria-label':badge.known?`${badge.text} — ${TONE_TEXT[badge.tone]}`:'Troupes inconnues'});
     const t=E('text',{y:2});t.textContent=badge.text;pill.append(E('rect',{x:-w/2,y:-21,width:w,height:42,rx:21}),t);inner.append(pill);}
@@ -173,6 +180,17 @@ function rallyLayer(){
     const g=E('g',{class:'rally-flag group-flag',transform:`translate(${d.markerAnchor.x-62} ${d.markerAnchor.y-40})`,'data-group':r.provinceId,'aria-label':`Attaque groupée : arrivée le ${formatDate(r.arriveDay)}`}),inner=E('g',{class:'ui-scale'});
     const t=E('text',{y:8});t.textContent='⚑';inner.append(E('circle',{r:24}),t);g.append(inner);layer.append(g);
   }
+  return layer;
+}
+// V19 : la horde barbare (🪓 et son effectif) en marche ou au siège ; avant son départ, 🪓 sur la province annoncée.
+function hordeLayer(){
+  const layer=E('g',{class:'horde-layer'}),h=hordeToken(state,map),n=noticeMarker(state);
+  if(n){const d=province(n.provinceId),g=E('g',{class:'horde-notice',transform:`translate(${d.markerAnchor.x+64} ${d.markerAnchor.y+34})`,'aria-label':`Invasion barbare annoncée : ${d.name}`}),inner=E('g',{class:'ui-scale'});
+    const t=E('text',{y:9});t.textContent='🪓';inner.append(E('circle',{r:26}),t);g.append(inner);layer.append(g);}
+  if(h){const g=E('g',{class:`horde-token ${h.phase}`,transform:`translate(${h.x} ${h.y})`,role:'button',tabindex:'0','aria-label':h.text,'data-horde':h.phase}),inner=E('g',{class:'ui-scale'});
+    const icon=E('text',{y:-2,class:'horde-icon'});icon.textContent='🪓';const count=E('text',{y:34,class:'horde-count'});count.textContent=String(h.count);
+    inner.append(E('rect',{x:-36,y:-38,width:72,height:86,rx:18,class:'horde-body'}),icon,count);g.append(inner);
+    g.addEventListener('click',event=>{event.stopPropagation();toast(h.text);});layer.append(g);}
   return layer;
 }
 // V15.2 : un seul point pour le son « ordre donné » : le nombre d'ordres en attente vient de monter, dans la même partie.
@@ -235,6 +253,7 @@ export function render(){
   const rt=state.mode==='realtime',convoyLayer=E('g',{class:'convoys'});if(!rt)for(const m of convoyMarkers(state,map))convoyLayer.append(convoyMarker(m));
   base.append(nationNameLayer());world.append(...routeLayer,labelLayer,convoyLayer);
   world.append(rallyLayer()); // V17.13
+  if(state.barbarians)world.append(safeEngine(()=>hordeLayer(),E('g',{class:'horde'}))); // V19 : la horde barbare 🪓
   world.append(safeEngine(()=>balloonLayer(),E('g',{class:'balloons'}))); // V16.1 : ballons d'observation (les siens, et les étrangers au-dessus de chez soi)
   if(rt)world.append(safeEngine(()=>unitsLayer(),E('g',{id:'rtUnits'})));
   if(rt)world.append(safeEngine(()=>battlesLayer(),E('g',{id:'rtBattles'}))); // V17.2 / V17.3 : ⚔ « n/3 » des batailles en cours // dans #mapWorld : les copies <use> du défilement sans fin la répètent

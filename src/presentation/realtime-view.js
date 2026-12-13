@@ -8,6 +8,7 @@
 // Les convois sont vus de tous en mer ; composition pour soi, ses alliés, ou si les troupes du port de départ sont connues.
 
 import { LAND_UNIT_TYPES, RULES } from '../domain/constants.js';
+import { barbarianEventText } from '../domain/barbarian-texts.js';
 import { formatDate, formatShortDate } from '../domain/realtime/clock.js';
 import { landTravelDays } from '../domain/realtime/marches.js';
 import { provinceIntel, visionSharers } from '../domain/vision.js';
@@ -240,6 +241,14 @@ export function tokenSheet(token, day, names) {
 export function eventBanners(events, me, names) {
   const out = [];
   for (const e of events || []) {
+    // V19 : les Barbares — préavis et invasion annoncés à tous ; siège, assauts, prises et fin de campagne : à la nation visée.
+    if (String(e.type).startsWith('barbarian-')) {
+      const t = barbarianEventText(e, me, names.nation, names.province);
+      const forAll = e.type === 'barbarian-notice' || e.type === 'barbarian-invasion' || e.type === 'barbarian-capital';
+      if (t && (forAll || t.mine)) out.push({ key: `${e.type}:${e.provinceId || ''}:${e.day ?? e.turn}:${e.assault || ''}`, kind: 'barbarians', tone: t.tone, icon: t.icon, text: t.text.replace(/^🪓 /, ''), short: t.short,
+        action: e.provinceId ? { type: 'province', provinceId: e.provinceId } : { type: 'journal' } });
+      continue;
+    }
     if (e.type === 'conquest' && (e.defender === me || (e.newOwnerId || e.attacker) === me)) {
       const won = (e.newOwnerId || e.attacker) === me;
       out.push({ key: `conquest:${e.provinceId}:${e.day ?? e.turn}`, kind: 'conquest', tone: won ? 'good' : 'bad', icon: won ? '🏴' : '⚠',

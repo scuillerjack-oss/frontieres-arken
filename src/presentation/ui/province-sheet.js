@@ -20,6 +20,7 @@ import { truceWarning } from '../truce-warning.js';
 import { isTutorial, moveEvents } from '../tutorial.js';
 import { provinceTroopView } from '../vision-view.js';
 import { MYSTERY_ISLAND_ID, islandSheetView } from '../mystery-island-view.js';
+import { barbarianSheetView, isBarbarianProvince, isWildLand, wildYieldText } from '../barbarians-view.js';
 import { $, buildingNames, icons, nation, province, toast, unitKeys } from './base.js';
 import { farmCardText, provinceFoodLine } from '../food-view.js';
 import { balloonBuildCard, balloonSheetChips, bindBalloonBuild, bindBalloonChips } from './balloon-ui.js';
@@ -47,11 +48,15 @@ export function selectProvince(id){
   if(groupSel&&groupHooks){groupHooks.pickProvince(id);return;} // V17.18 : sélection multiple (ajouter / retirer, destination)
   if(moveSource){if(moveDestinations(moveSource).has(id))openForceSelection(moveSource,id);else if(id!==moveSource)toast(province(id).landmassId!==province(moveSource).landmassId&&seaMoveRefusal(map,state,moveSource,id)||'Pas de trajet jusque-là : une armée ne traverse que vos provinces et celles de vos alliés');return;}
   setSelected(id);render();showProvinceSheet();tuto(`select:${id}`);if(id===MYSTERY_ISLAND_ID)tip('ile'); // V18.3
+  if(isBarbarianProvince(state,id))tip('barbares'); // V19 : 1re province barbare touchée
   tutorial('province-sheet','Inspecter une province','Propriétaire, bâtiments, troupes connues et actions possibles : tout est sur cette fiche.');
 }
 export function showProvinceSheet(){
   if(!selected)return;const definition=province(selected),p=state.provinces[selected],mine=p.ownerId===state.playerNationId,relation=relationWithPlayer(state,p.ownerId),forces=compactForces(state,map,selected);
   const island=selected===MYSTERY_ISLAND_ID?islandSheetView(state,map,state.playerNationId,id=>nation(id).short,id=>province(id).name):null; // V16.2
+  // V19 : province tenue par les Barbares — garnison, terres fertiles, « Attaquer » et « ＋ Grouper » depuis vos provinces voisines.
+  const barb=!island&&isBarbarianProvince(state,selected)?barbarianSheetView(state,map,selected,id=>availableForces(state,id,state.playerNationId)):null;
+  if(barb)return showBarbarianSheet(definition,barb);
   $('#sheetKicker').textContent=island?island.kicker:`${nation(p.ownerId).name} · ${relation==='war'?'guerre':relation==='alliance'?'alliée':relation==='own'?'votre royaume':'neutre'}`;
   $('#sheetTitle').textContent=definition.name;
   const structures=Object.entries(p.buildings).filter(([,n])=>n).map(([key,n])=>`${icons[key]} ${buildingNames[key]}${key==='fort'||key==='farm'?` ${n}`:''}`).join(' · ')||'Aucune construction';
@@ -64,7 +69,7 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   // V13 : point de port (construit ou non) → destinations par mer ; sinon, rien (le refus s'explique au déplacement).
   const naval=mine&&isPortPoint(map,selected)?`<span class="info-chip note">⚓ Point de port : embarquement vers ${legalDestinations(map,state,
     selected).filter(x=>x.type==='sea').map(x=>province(x.id).name).join(', ')}${p.buildings.port||island?'':' (port à construire pour les navires de guerre)'}</span>`:'';
-  const yieldGold=RULES.baseIncome+Object.entries(p.buildings).reduce((n,[k,v])=>n+(v>0?buildingIncome(k):0),0),yieldChip=mine?`<span class="info-chip income">💰 Rapporte ${perTurn(yieldGold)}</span>`:'',foodChip=safeEngine(()=>sheetSlots.food(selected),'')||'';
+  const yieldGold=(isWildLand(state,selected)?Math.floor(RULES.baseIncome*RULES.realtime.barbarians.goldFactor):RULES.baseIncome)+Object.entries(p.buildings).reduce((n,[k,v])=>n+(v>0?buildingIncome(k):0),0),yieldChip=mine?`<span class="info-chip income">💰 Rapporte ${perTurn(yieldGold)}</span>`:'',foodChip=safeEngine(()=>sheetSlots.food(selected),'')||'';
   const allyChip=relation==='alliance'?`<span class="info-chip ally-chip">🤝 Votre allié : vous ne pouvez pas l’attaquer</span><span class="info-chip passage-chip">${passageChip(state,state.playerNationId,p.ownerId)}</span>`:'';
   // V13.4 : bonus réel de la forteresse (lu dans le moteur), troupes alliées stationnées ici, mes troupes chez l'allié.
   const fort=fortInfo(state,selected),fortChip=fort.level?`<span class="info-chip fort-chip">${fort.text}${troops.entrenched?' · troupes cachées':''}</span>`:'';
@@ -93,7 +98,7 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   // V16.2 : fiche « Île mystérieuse » — garnison (toujours visible), super banque, routes, co-propriétaire ; seulement « Déplacer ».
   const islandChips=island?island.chips.map(t=>`<span class="info-chip island-chip">${rtOn()?realtimeText(t):t}</span>`).join(''):''; // V17.3 : jours / mois en temps réel
   setSheetHtml($('#sheetInfo'),island?`${islandChips}${rallyChips}${forcesHtml}${shipChip}${mineChip}${naval}${island.canDiplo&&!mine?nationChips(p.ownerId):''}`
-    :`${allyChip}<span class="info-chip">${structures}</span>${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${forcesHtml}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`);
+    :`${allyChip}<span class="info-chip">${structures}</span>${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${isWildLand(state,selected)?`<span class="info-chip food-chip">${wildYieldText(state,selected)}</span>`:''}${forcesHtml}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`);
   // V13.3 (Jack) : un seul bouton pour parler à un dirigeant — « Échanger publiquement » est dans la Diplomatie.
   const actions=island?[...(island.canMove?[['move',mine?'Déplacer / Débarquer':'Déplacer mes troupes']]:[]),...(island.canDiplo?[['diplo','Diplomatie']]:[])]:mine?[['move','Déplacer / Attaquer'],['recruit','Recruter'],['build','Construire'],...(canBombardFrom(state,map,selected)?[['bombard','💥 Bombarder']]:[])]:mineHere?[lockLeft&&!early&&!lock.free?['move',`🔒 Bloquées encore ${dayWord(lockLeft)}`,true]:['move','Déplacer mes troupes'],['diplo','Diplomatie']]:[['diplo','Diplomatie']];
   // V17.18 (Jack, 01/12/2026, 8 h 06) : point de rassemblement ⚑ sans allié — « attaque groupée » (ou rassemblement chez soi).
@@ -104,6 +109,26 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   bindBalloonChips(showProvinceSheet);
   document.querySelectorAll('[data-cancel-bombard]').forEach(b=>b.onclick=()=>{const r=cancelPendingOrder(state,b.dataset.cancelBombard);if(!r.ok)return toast(r.error);render();showProvinceSheet();toast('Bombardement annulé ; les navires sont de nouveau disponibles.');});
   if(!mine&&troops.known)tutorial('intelligence','Renseignement',TUTORIAL_GUIDE.find(x=>x.id==='intelligence').text);
+}
+/**
+ * V19 : fiche d'une province barbare — garnison (environ, toujours visible), croissance, terres fertiles ; « ⚔ Attaquer » part de
+ * votre province voisine la plus fournie (choix des troupes comme d'habitude), « ＋ Grouper » lance la sélection multiple.
+ */
+function showBarbarianSheet(definition,barb){
+  $('#sheetKicker').textContent=barb.kicker;$('#sheetTitle').textContent=definition.name;
+  const troops=provinceTroopView(state,map,selected);
+  setSheetHtml($('#sheetInfo'),barb.chips.map(t=>`<span class="info-chip island-chip barbarian-chip">${t}</span>`).join('')+(troops.known?`<span class="info-chip regiment"><b>${troops.text}</b></span>`:''));
+  const source=barb.sources.find(id=>LAND_UNIT_TYPES.some(k=>availableForces(state,id,state.playerNationId)[k]>0));
+  const mineAny=Object.keys(state.provinces).some(id=>state.provinces[id].ownerId===state.playerNationId&&LAND_UNIT_TYPES.some(k=>availableForces(state,id,state.playerNationId)[k]>0));
+  const actions=[...(source?[['attack','⚔ Attaquer']]:[]),...(rtOn()&&!isTutorial(state)&&mineAny?[['group','＋ Grouper']]:[])];
+  setSheetHtml($('#sheetActions'),actions.map(([id,label])=>`<button data-sheet-action="${id}">${label}</button>`).join('')||'<small class="sea-note">Aucune de vos troupes ne peut partir pour l’instant.</small>');
+  $('#provinceSheet').dataset.province=selected;$('#provinceSheet').hidden=false;placeTutorial();
+  const target=selected;
+  document.querySelectorAll('[data-sheet-action]').forEach(button=>button.onclick=()=>{
+    if(button.dataset.sheetAction==='attack')return openForceSelection(source,target);
+    const from=source||Object.keys(state.provinces).filter(id=>state.provinces[id].ownerId===state.playerNationId).sort((a,b)=>LAND_UNIT_TYPES.reduce((n,k)=>n+availableForces(state,b,state.playerNationId)[k],0)-LAND_UNIT_TYPES.reduce((n,k)=>n+availableForces(state,a,state.playerNationId)[k],0))[0];
+    groupHooks?.start({type:'province',fromId:from});tip('commune');
+  });
 }
 // V14.4 : ordre « Bombarder » — navires à quai sur un point de port, contre la forteresse côtière ennemie au bout de la route.
 // Aperçu lu dans le moteur (protection restante avant / après, dégâts à la garnison) ; gros boutons − / + (doigt, 360 px).

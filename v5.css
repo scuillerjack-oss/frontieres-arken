@@ -817,3 +817,13 @@ body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{left:auto;right:6px;widt
 #moveBanner.grouping button{flex:none;margin-left:0;min-height:34px;width:auto;margin-top:0}
 #actionDialog .group-row{padding:5px 0}#actionDialog .group-row small{font-size:.72rem}
 #actionDialog .group-war{margin:2px 0 4px}
+/* V19 — Les Barbares des Terres sauvages : pastille brune, villes sombres, horde 🪓 en marche ou au siège. */
+.troop-badge.barbarian{--tone:#d9a66b}
+.province-label .city.barbarian-city{fill:#8a6d52;stroke:#1d140d}
+.horde-token .horde-body{fill:#3a2a1d;fill-opacity:.94;stroke:#d9a66b;stroke-width:5}
+.horde-token.siege .horde-body{stroke:#ff6b5f}
+.horde-token .horde-icon{font-size:38px;text-anchor:middle;dominant-baseline:middle}
+.horde-token .horde-count{font:800 26px system-ui;fill:#ffe1b8;text-anchor:middle}
+.horde-token{cursor:pointer}
+.horde-notice circle{fill:#3a2a1d;fill-opacity:.9;stroke:#ff6b5f;stroke-width:5}
+.horde-notice text{font-size:30px;text-anchor:middle}
