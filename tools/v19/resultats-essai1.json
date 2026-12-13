@@ -1,0 +1,93 @@
+{
+ "date": "2026-12-13",
+ "version": "18.5.0",
+ "secondes": 55,
+ "resultats": {
+  "sauvage normal batisseur": {
+   "parties": 4,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 25,
+    "elimine": 25,
+    "rangMoyen": 2
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 20.01,
+    "victoiresMedianeAns": 20
+   },
+   "invasions": {
+    "total": 12,
+    "parPartie": 3,
+    "reportsParPartie": 10.25,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 58.3,
+    "provincesPerduesMoyenne": 2.17,
+    "plusDe4Pct": 8.3,
+    "zeroPct": 33.3,
+    "issues": {
+     "repelled": 6,
+     "destroyed": 6
+    }
+   },
+   "barbares": {
+    "iaAttaques": 14,
+    "iaPrises": 12,
+    "iaAttaquesPerduesPct": 14.3,
+    "joueurPrises": 4,
+    "joueurEchecs": 13,
+    "partiesPlusDe6Ans": 4,
+    "priseSiPlusDe6AnsPct": 100,
+    "premierePriseMedianeAns": 10.7,
+    "terresTenuesFinMoyenne": 0.8
+   },
+   "fins": {
+    "turn-limit": 3,
+    "player-eliminated": 1
+   }
+  },
+  "sauvage normal opportuniste": {
+   "parties": 4,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 25,
+    "elimine": 75,
+    "rangMoyen": 3.25
+   },
+   "duree": {
+    "medianeAns": 8.5,
+    "victoiresMoyenneAns": 20.01,
+    "victoiresMedianeAns": 20
+   },
+   "invasions": {
+    "total": 8,
+    "parPartie": 2,
+    "reportsParPartie": 5.25,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 50,
+    "provincesPerduesMoyenne": 2.38,
+    "plusDe4Pct": 0,
+    "zeroPct": 12.5,
+    "issues": {
+     "repelled": 4,
+     "destroyed": 4
+    }
+   },
+   "barbares": {
+    "iaAttaques": 6,
+    "iaPrises": 2,
+    "iaAttaquesPerduesPct": 66.7,
+    "joueurPrises": 2,
+    "joueurEchecs": 7,
+    "partiesPlusDe6Ans": 3,
+    "priseSiPlusDe6AnsPct": 100,
+    "premierePriseMedianeAns": 9.8,
+    "terresTenuesFinMoyenne": 0.3
+   },
+   "fins": {
+    "turn-limit": 1,
+    "player-eliminated": 3
+   }
+  }
+ }
+}

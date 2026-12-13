@@ -1,0 +1,115 @@
+// V19 — Batterie des Barbares (docs/V19-barbares-cahier-des-charges.md §8) : parties complètes sur le vrai moteur (joueur
+// simulé + 4 IA), super-continent AVEC les Terres sauvages (`--carte=sauvage`) et SANS (`continent` : carte de la V18.1, la
+// référence « avant », mêmes graines). Ne change aucun réglage du jeu : il mesure.
+//
+//   node tools/v19/barbares.mjs [--n=40] [--processus=2] [--etiquette=v19] [--cartes=sauvage,continent] [--profils=…] [--difficultes=…]
+//   (mode interne) --travail --carte=… --difficulte=… --profil=… --de=0 --a=10 --sortie=f.json
+//
+// Mesures : victoire du joueur, durée (médiane, et durée moyenne des victoires), défaites ; invasions (cible = 1re au
+// classement au départ, provinces perdues par la cible, issue) ; attaques contre les Barbares (joueur / IA, réussies / repoussées) ;
+// parties de plus de 6 ans avec au moins une province barbare prise ; erreurs (parties bloquées).
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2), opt = k => args.find(a => a.startsWith(`--${k}=`))?.split('=')[1];
+const PROFILS = {
+  passif: { passive: true },
+  batisseur: { playerStyle: 'offensif', playerEvery: 5 },
+  fonceur: { playerStyle: 'fonceur', playerEvery: 3 },
+  opportuniste: { playerStyle: 'opportuniste', playerEvery: 5 }
+};
+const round = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
+const mean = a => a.length ? a.reduce((n, x) => n + x, 0) / a.length : 0;
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
+
+if (args.includes('--travail')) await travail(); else await chef();
+
+async function travail() {
+  const { playBattery } = await import('../v17/batterie-v17.9b.mjs');
+  const NATIONS = ['valmorne', 'roc-epine', 'noireflamme', 'oroel', 'aurel'];
+  const profil = opt('profil'), difficulty = opt('difficulte'), carte = opt('carte');
+  Math.random = () => { throw new Error('Math.random appelé pendant une simulation'); };
+  const out = [];
+  for (let i = Number(opt('de')); i < Number(opt('a')); i++) {
+    const nation = NATIONS[i % NATIONS.length];
+    const m = { idx: 0, attacks: { joueur: { won: 0, lost: 0 }, ia: { won: 0, lost: 0 } }, firstTake: null, invasions: [], wildOwned: 0 };
+    const onDay = (s, g, day) => {
+      if (!s.barbarians) return;
+      for (let k = m.idx; k < s.events.length; k++) {
+        const e = s.events[k];
+        if ((e.type === 'battle' || e.type === 'conquest') && e.defender == null && s.barbarians.lands?.[e.provinceId]) {
+          const who = e.attacker === s.playerNationId ? 'joueur' : 'ia', won = e.type === 'conquest';
+          m.attacks[who][won ? 'won' : 'lost']++;
+          if (won && m.firstTake === null) m.firstTake = day;
+        }
+      }
+      m.idx = s.events.length;
+      m.wildOwned = s.barbarians.wild.filter(id => s.provinces[id].ownerId).length;
+      m.history = s.barbarians.history;
+    };
+    const t = performance.now();
+    let g;
+    try { g = playBattery(`v19-${difficulty}-${profil}-${i}`, { player: true, nation, difficulty, invariants: false, saveChecks: 0, onDay, ...PROFILS[profil] }); }
+    catch (err) { out.push({ i, nation, error: String(err) }); continue; }
+    const won = (g.reason === 'capitals' || g.reason === 'last-nation' || g.reason === 'turn-limit' || g.reason === 'peace') ? g.winnerId === nation : g.reason === 'alliance';
+    out.push({ i, nation, reason: g.reason, winner: g.winnerId, won, endDay: g.endDay, rank: g.playerRank, error: g.error, ms: Math.round(performance.now() - t),
+      attacks: m.attacks, firstTake: m.firstTake, wildOwned: m.wildOwned, invasions: (m.history || []).filter(h => !h.postponed), postponed: (m.history || []).filter(h => h.postponed).length });
+  }
+  writeFileSync(opt('sortie'), JSON.stringify(out));
+}
+
+async function chef() {
+  const n = Number(opt('n') || 40), procs = Number(opt('processus') || 2), tag = opt('etiquette') || 'v19';
+  const cartes = (opt('cartes') || 'sauvage,continent').split(','), profils = (opt('profils') || 'batisseur,opportuniste,fonceur,passif').split(','), diffs = (opt('difficultes') || 'normal,facile,difficile').split(',');
+  const jobs = [];
+  for (const carte of cartes) for (const d of diffs) for (const p of profils) jobs.push({ carte, difficulte: d, profil: p, n });
+  const dir = join(tmpdir(), `arken-v19-${tag}`); mkdirSync(dir, { recursive: true });
+  const CHUNK = 5, tasks = [];
+  for (const j of jobs) for (let a = 0; a < j.n; a += CHUNK) tasks.push({ ...j, de: a, a: Math.min(j.n, a + CHUNK), file: join(dir, `${j.carte}-${j.difficulte}-${j.profil}-${a}.json`) });
+  let next = 0, done = 0; const t0 = Date.now();
+  await new Promise(res => {
+    const launch = () => {
+      if (next >= tasks.length) { if (done === tasks.length) res(); return; }
+      const k = tasks[next++];
+      if (existsSync(k.file)) { done++; launch(); if (done === tasks.length) res(); return; }
+      const p = spawn(process.execPath, ['--max-old-space-size=2500', fileURLToPath(import.meta.url), '--travail', `--carte=${k.carte}`, `--difficulte=${k.difficulte}`, `--profil=${k.profil}`, `--de=${k.de}`, `--a=${k.a}`, `--sortie=${k.file}`], { stdio: ['ignore', 'ignore', 'inherit'] });
+      p.on('exit', code => { done++; console.error(`${code ? 'ÉCHEC ' : ''}${done}/${tasks.length} ${k.carte} ${k.difficulte} ${k.profil} ${k.de}-${k.a} (${Math.round((Date.now() - t0) / 1000)} s)`); launch(); if (done === tasks.length) res(); });
+    };
+    for (let i = 0; i < procs; i++) launch();
+  });
+  const resultats = {};
+  for (const j of jobs) {
+    const games = tasks.filter(k => k.carte === j.carte && k.difficulte === j.difficulte && k.profil === j.profil).flatMap(k => existsSync(k.file) ? JSON.parse(readFileSync(k.file, 'utf8')) : []);
+    resultats[`${j.carte} ${j.difficulte} ${j.profil}`] = resume(games);
+  }
+  const file = join(HERE, `resultats-${tag}.json`);
+  writeFileSync(file, JSON.stringify({ date: '2026-12-13', version: JSON.parse(readFileSync(join(HERE, '../../package.json'), 'utf8')).version, secondes: Math.round((Date.now() - t0) / 1000), resultats }, null, 1));
+  console.error(`écrit ${file}`);
+  for (const [k, r] of Object.entries(resultats)) console.log(k.padEnd(32), JSON.stringify({ g: r.joueur.gagne, el: r.joueur.elimine, dur: r.duree.victoiresMoyenneAns, inv: r.invasions.parPartie, cible1: r.invasions.cibleEnTetePct, perdues: r.invasions.provincesPerduesMoyenne, plus4: r.invasions.plusDe4Pct, iaPerdues: r.barbares.iaAttaquesPerduesPct, prise6ans: r.barbares.priseSiPlusDe6AnsPct, err: r.erreurs }));
+}
+
+function resume(games) {
+  const ok = games.filter(g => !g.error), n = ok.length || 1, pct = f => round(100 * ok.filter(f).length / n);
+  const wins = ok.filter(g => g.won), inv = ok.flatMap(g => g.invasions || []), long = ok.filter(g => g.endDay > 6 * 365);
+  const ia = ok.reduce((o, g) => ({ won: o.won + (g.attacks?.ia.won || 0), lost: o.lost + (g.attacks?.ia.lost || 0) }), { won: 0, lost: 0 });
+  const pl = ok.reduce((o, g) => ({ won: o.won + (g.attacks?.joueur.won || 0), lost: o.lost + (g.attacks?.joueur.lost || 0) }), { won: 0, lost: 0 });
+  const done = inv.filter(h => h.outcome);
+  return {
+    parties: games.length, erreurs: games.length - ok.length + ok.filter(g => g.reason === 'erreur').length,
+    joueur: { gagne: pct(g => g.won), elimine: pct(g => g.reason === 'player-eliminated'), rangMoyen: round(mean(ok.map(g => g.rank || 5)), 2) },
+    duree: { medianeAns: round(median(ok.map(g => g.endDay)) / 365), victoiresMoyenneAns: round(mean(wins.map(g => g.endDay)) / 365, 2), victoiresMedianeAns: round(median(wins.map(g => g.endDay)) / 365, 1) },
+    invasions: { total: inv.length, parPartie: round(inv.length / n, 2), reportsParPartie: round(mean(ok.map(g => g.postponed || 0)), 2), cibleEnTetePct: round(100 * inv.filter(h => h.topAtLaunch).length / Math.max(1, inv.length)),
+      cibleJoueurPct: round(100 * inv.filter(h => ok.some(g => g.invasions?.includes(h) && g.nation === h.targetId)).length / Math.max(1, inv.length)),
+      provincesPerduesMoyenne: round(mean(done.map(h => h.taken.length)), 2), plusDe4Pct: round(100 * done.filter(h => h.taken.length > 4).length / Math.max(1, done.length)),
+      zeroPct: round(100 * done.filter(h => !h.taken.length).length / Math.max(1, done.length)),
+      issues: done.reduce((o, h) => (o[h.outcome] = (o[h.outcome] || 0) + 1, o), {}) },
+    barbares: { iaAttaques: ia.won + ia.lost, iaPrises: ia.won, iaAttaquesPerduesPct: round(100 * ia.lost / Math.max(1, ia.won + ia.lost)), joueurPrises: pl.won, joueurEchecs: pl.lost,
+      partiesPlusDe6Ans: long.length, priseSiPlusDe6AnsPct: round(100 * long.filter(g => g.firstTake !== null).length / Math.max(1, long.length)), premierePriseMedianeAns: round(median(ok.filter(g => g.firstTake !== null).map(g => g.firstTake)) / 365, 1),
+      terresTenuesFinMoyenne: round(mean(ok.map(g => g.wildOwned || 0)), 1) },
+    fins: ok.reduce((o, g) => (o[g.reason] = (o[g.reason] || 0) + 1, o), {})
+  };
+}

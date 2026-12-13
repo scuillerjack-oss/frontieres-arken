@@ -5,7 +5,10 @@ export function validateMapDefinition(map) {
   if (map?.schemaVersion !== MAP_SCHEMA_VERSION) errors.push('unsupported_map_schema');
   // V16.2 : 20 provinces des nations, plus au plus une province neutre (l'île mystérieuse, `neutral: true`, sans propriétaire).
   const neutral = (map?.provinces || []).filter(p => p.neutral === true && p.initialOwner == null);
-  if (!Array.isArray(map?.provinces) || map.provinces.length - neutral.length !== 20 || neutral.length > 1) errors.push('expected_20_provinces');
+  // V19 : plus les provinces des Terres sauvages (`wild: true`, sans propriétaire au départ : les Barbares), en nombre libre.
+  const wild = (map?.provinces || []).filter(p => p.wild === true && p.initialOwner == null && !p.neutral);
+  if (!Array.isArray(map?.provinces) || map.provinces.length - neutral.length - wild.length !== 20 || neutral.length > 1) errors.push('expected_20_provinces');
+  neutral.push(...wild);
   if (!Array.isArray(map?.nations) || map.nations.length !== 5) errors.push('expected_5_nations');
   const ids = new Set((map?.provinces || []).map(p => p.id));
   if (ids.size !== (map?.provinces || []).length) errors.push('province_ids_not_unique');

@@ -1,0 +1,61 @@
+// V19 — Les Barbares des Terres sauvages (docs/V19-barbares-cahier-des-charges.md). Module PUR : ni DOM, ni hasard, ni date.
+//
+// Super-continent (nouvelles parties seulement, carte `mapVersion` 19) : 12 provinces sauvages b01…b12 (`wild` sur la carte).
+//   - Une province barbare n'a pas de propriétaire (`ownerId: null`, comme la garnison neutre de l'île mystérieuse) : elle
+//     n'est pas une nation (ni diplomatie, ni classement, ni capitale). Garnison de départ : RULES.realtime.barbarians.garrison
+//     (places fortes : `stronghold`), × la difficulté. Elle ne bouge jamais ; elle grossit de 10 % par an (invasions.js).
+//   - Ses troupes sont toujours connues de tous (vision.js), sans ballon ; on ne peut que l'attaquer (pas de forteresse).
+//   - Prise par une nation : terres fertiles (3 × les vivres d'une province, food.js), moitié de l'or (income.js).
+//   - Une province de nation prise par une invasion devient barbare (`state.barbarians.lands`) : elle repart à la moitié de
+//     la garnison de départ.
+// État (sauvegardé) : state.barbarians = { wild: [ids des terres fertiles], lands: { id: garnison de départ }, nextDay,
+//   notice, invasion, history, grownDay } ; absent sur les îles et sur une partie du super-continent d'avant la V19.
+import { LAND_UNIT_TYPES, RULES } from './constants.js';
+
+const B = () => RULES.realtime.barbarians;
+/** Clé des Barbares dans les tableaux de pertes et les événements (pas une nation). */
+export const BARBARIANS_KEY = 'barbares';
+export const BARBARIANS_NAME = 'les Barbares';
+export const WILD_NAME = 'Terres sauvages';
+/** La partie a-t-elle des Barbares ? */
+export const hasBarbarians = state => Boolean(state?.barbarians && typeof state.barbarians === 'object');
+/** Terre sauvage (fertile), quel que soit son propriétaire. */
+export const isWildLand = (state, provinceId) => hasBarbarians(state) && (state.barbarians.wild || []).includes(provinceId);
+/** Province tenue par les Barbares (sans propriétaire, terre sauvage ou province reprise par une invasion). */
+export const isBarbarianProvince = (state, provinceId) => hasBarbarians(state) && Boolean(state.barbarians.lands?.[provinceId])
+  && Boolean(state.provinces?.[provinceId]) && state.provinces[provinceId].ownerId == null;
+/** Toutes les provinces tenues par les Barbares (ordre des identifiants). */
+export const barbarianProvinces = state => hasBarbarians(state) ? Object.keys(state.barbarians.lands || {}).filter(id => isBarbarianProvince(state, id)).sort() : [];
+/** Multiplicateur des garnisons selon le niveau (Facile 0,7, Normal 1, Difficile 1,2). */
+export const garrisonFactor = state => B().difficulty[state?.difficulty] ?? 1;
+/** Garnison de départ d'une province sauvage (place forte ou non), × le niveau. */
+export function startGarrison(stronghold, factor = 1) {
+  const base = stronghold ? B().stronghold : B().garrison;
+  return Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, Math.round((base[k] || 0) * factor)]));
+}
+/** Province barbare de départ (create-game-state.js). */
+export function newBarbarianProvince(units) {
+  return {
+    ownerId: null, units: Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, units[k] || 0])), warships: 0,
+    wounds: Object.fromEntries([...LAND_UNIT_TYPES, 'warship'].map(k => [k, 0])),
+    portSite: false, buildings: { bank: 0, factory: 0, fort: 0, port: 0 }
+  };
+}
+/** État des Barbares d'une nouvelle partie sur une carte qui a des terres sauvages ; null sinon. */
+export function newBarbariansState(map, state) {
+  const wild = (map?.provinces || []).filter(p => p.wild);
+  if (!wild.length) return null;
+  const f = garrisonFactor(state);
+  return {
+    wild: wild.map(p => p.id).sort(),
+    lands: Object.fromEntries(wild.map(p => [p.id, startGarrison(p.stronghold, f)])),
+    strongholds: wild.filter(p => p.stronghold).map(p => p.id).sort(),
+    nextDay: null, notice: null, invasion: null, history: [], seq: 0, grownDay: 1
+  };
+}
+/** Nombre de troupes d'une garnison (unités terrestres). */
+export const troopCount = units => LAND_UNIT_TYPES.reduce((n, k) => n + (Number(units?.[k]) || 0), 0);
+/** « environ 600 » : effectif arrondi à 50 près (garnisons barbares, toujours connues de tous). */
+export const roughly = n => Math.max(0, Math.round((Number(n) || 0) / 50) * 50);
+/** Facteur de vivres d'une province pour son propriétaire : 3 sur une terre sauvage, 1 ailleurs. */
+export const foodFactorOf = (state, provinceId) => isWildLand(state, provinceId) ? B().foodFactor : 1;
