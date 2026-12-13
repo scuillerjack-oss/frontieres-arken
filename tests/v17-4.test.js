@@ -46,7 +46,7 @@ const totals = (s, id) => {
 
 // --- Règles -----------------------------------------------------------------------------------------------------------
 test('V17.4 : règles de la nourriture lues dans RULES.realtime.food, ferme dans RULES.buildings (temps réel seulement)', () => {
-  assert.equal(F.hundredths, 100); assert.equal(F.provinceDaily, 22); assert.equal(F.farmDaily, 12); // V18.5 : 8 → 22, 10 → 12 assert.equal(F.farmMax, 5);
+  assert.equal(F.hundredths, 100); assert.equal(F.provinceDaily, 22); assert.equal(F.farmDaily, 12); assert.equal(F.farmMax, 5); // V18.5 : 8 → 22, 10 → 12
   assert.deepEqual(F.farmCosts, [20, 25, 30, 35, 40]); assert.equal(F.farmDays, 60); assert.equal(F.startReserve, 1500); assert.equal(F.granaryDays, 60); assert.equal(F.goldPerRation, 6); assert.equal(F.aiFarmParallel, 2); // V18.5
   assert.equal(F.alertDays, 10); assert.equal(F.famineFireFactor, .7); assert.equal(F.famineDesertPct, 1); assert.equal(F.aiReserveDays, 15);
   assert.deepEqual(RULES.buildings.farm, { costs: [20, 25, 30, 35, 40], turns: 2, max: 5, realtimeOnly: true });

@@ -1,10 +1,11 @@
 // V17.4 — Nourriture, fermes, famine (docs/V17-cahier-des-charges.md §4). Module pur, déterministe, sans DOM ni hasard.
 // Tout est compté en CENTIÈMES de vivre (entiers) : aucun arrondi flottant, même résultat sur tous les téléphones.
 //
-// - Production / jour : 8 vivres par province possédée (île mystérieuse : 0) + 10 par niveau de ferme (5 niveaux au plus).
-// - Consommation / jour : 1 vivre pour 20 or de troupes (valeur = coût de recrutement), navires compris, où qu'elles soient
+// Valeurs lues dans RULES.realtime.food (realtime/rules.js) ; chiffres ci-dessous = réglages V18.5.
+// - Production / jour : 22 vivres par province possédée (île mystérieuse : 0) + 12 par niveau de ferme (5 niveaux au plus).
+// - Consommation / jour : 1 vivre pour 6 or de troupes (valeur = coût de recrutement), navires compris, où qu'elles soient
 //   (provinces, stationnées chez un allié, en marche, en mer). Blessés compris.
-// - Réserve nationale (nation.food.reserve) : départ 900 vivres, bornée entre 0 et le grenier (180 jours de production).
+// - Réserve nationale (nation.food.reserve) : départ 1 500 vivres, bornée entre 0 et le grenier (60 jours de production).
 // - Alerte quand la réserve tiendra moins de 10 jours (une fois, puis tous les 30 jours) ; famine = réserve à 0 et
 //   consommation > production : dégâts × 0,7 (fireFactorFor) et 1 % de l'armée déserte chaque jour.
 // - IA (minimum V17.4, la vraie refonte est la V17.5) : aiFarmOrders, appelée avant ses recrutements.
@@ -19,7 +20,7 @@ import { isRealtime } from './clock.js';
 const F = () => RULES.realtime.food;
 const H = () => F().hundredths;
 
-/** Consommation d'UNE unité, en centièmes de vivre par jour : valeur en or × 100 ÷ 20 (fantassin 5, cavalier 20, blindé 150…). */
+/** Consommation d'UNE unité, en centièmes de vivre par jour : valeur en or × 100 ÷ 6 (goldPerRation) (fantassin 17, cavalier 67, blindé 500…). */
 export function rationOf(type) {
   const r = RULES.units[type];
   if (!r) return 0;
@@ -67,10 +68,10 @@ export function troopGoldOf(state, nationId) {
 export function foodConsumption(state, nationId) {
   return piles(state, nationId).reduce((n, x) => n + forceRation(x.force), 0);
 }
-/** Grenier : 180 jours de production (centièmes). */
+/** Grenier : 60 jours de production (granaryDays, centièmes). */
 export const granaryOf = (state, nationId, production = foodProduction(state, nationId)) => production * F().granaryDays;
 
-/** Réserve et mémoire de la nation (créées à la volée : une sauvegarde V17.1 sans nourriture part avec 900 vivres). */
+/** Réserve et mémoire de la nation (créées à la volée : une sauvegarde V17.1 sans nourriture part avec startReserve, 1 500 vivres). */
 export function foodOf(state, nationId) {
   const n = state.nations[nationId];
   if (!n) return null;

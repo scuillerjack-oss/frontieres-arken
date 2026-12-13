@@ -140,6 +140,10 @@ function completeRealtime(copy) {
   if (copy.gameLength !== SHORT_GAME_LENGTH) delete copy.gameLength;
   copy.day = Math.max(1, Math.floor(Number(copy.day) || 1));
   for (const n of Object.values(copy.nations || {})) n.goldCarry = Math.max(0, Math.floor(Number(n.goldCarry) || 0));
+  // V18.5 : les vivres ont changé (troupes plus gourmandes, grenier de 60 jours) : une partie reprise (V18.4 avec une grosse
+  // armée notamment) peut n'avoir que quelques jours de réserve. La mémoire d'alerte est remise à zéro au chargement : si la
+  // réserve tient moins de `alertDays` jours, l'alerte vivres repart dès le premier jour joué (sinon elle attendait 30 jours).
+  for (const n of Object.values(copy.nations || {})) if (n.food && typeof n.food === 'object' && n.food.alertDay != null) n.food.alertDay = null;
   copy.marches = Array.isArray(copy.marches) ? copy.marches : [];
   copy.marchSequence = Math.max(1, Number(copy.marchSequence) || 1);
   copy.battles = Array.isArray(copy.battles) ? copy.battles : [];

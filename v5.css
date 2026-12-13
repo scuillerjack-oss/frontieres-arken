@@ -817,3 +817,9 @@ body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{left:auto;right:6px;widt
 #moveBanner.grouping button{flex:none;margin-left:0;min-height:34px;width:auto;margin-top:0}
 #actionDialog .group-row{padding:5px 0}#actionDialog .group-row small{font-size:.72rem}
 #actionDialog .group-war{margin:2px 0 4px}
+/* V18.5 (capture de Jack, 915 × 412) : écran de fin — seul le contenu défile, AU-DESSUS des boutons ; les boutons ne
+   recouvrent plus rien (avant : barre collante au haut transparent, « Classement final » coupé derrière). */
+#endDialog>section{display:flex;flex-direction:column;overflow:hidden}
+#endDialog>section>*{flex:none}
+#endDialog>section>#endBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:6px}
+#endDialog>section>.confirm-actions{position:static;background:none;padding-bottom:0;margin-top:8px}

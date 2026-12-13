@@ -44,6 +44,23 @@ test('V18.5 : ancienne sauvegarde à grosse réserve — ramenée au grenier de 
   assert.equal(back.events.filter(e => e.type === 'famine-start').length, 0);
 });
 
+test('V18.5 : ancienne sauvegarde à grosse armée et peu de vivres — l’alerte vivres repart dès le premier jour (alertDay remis à zéro)', () => {
+  const s = E.createRealtimeGame({ map, playerNationId: ME, seed: 'v185-alerte' });
+  for (const id of Object.keys(s.nations)) s.controllers[id] = 'human';
+  s.provinces[s.nations[ME].capitalId].units.infantry += 600;    // grosse armée d'une partie V18.4
+  const f0 = E.foodOf(s, ME);
+  f0.reserve = 30000; f0.alertDay = s.day - 2;                    // alerte V18.4 vue il y a 2 jours : la suivante attendait 30 jours
+  const st = E.foodStatus(s, ME);
+  assert.ok(st.daysLeft < F.alertDays && st.daysLeft > 1, `${st.daysLeft} jours de réserve`);
+  const back = decodeRealtimeSave(encodeSave(s)).state;
+  assert.equal(back.nations[ME].food.alertDay, null, 'mémoire d’alerte effacée au chargement');
+  const before = back.events.length;
+  E.advanceDays(back, map, 1);
+  const alerts = back.events.slice(before).filter(e => e.type === 'food-alert' && e.nationId === ME);
+  assert.equal(alerts.length, 1, 'alerte vivres pour le joueur dès le premier jour après le chargement');
+  assert.ok(alerts[0].daysLeft < F.alertDays);
+});
+
 test('V18.5 : l’IA lance jusqu’à 2 niveaux de ferme en même temps, jamais 3', () => {
   const s = E.createRealtimeGame({ map, playerNationId: ME, seed: 'v185-ia' }), id = 'roc-epine';
   s.nations[id].treasury = 500;
@@ -84,4 +101,16 @@ test('V18.5 : version 18.5.0, cahier, outil de mesure', () => {
   assert.equal(JSON.parse(read('package.json')).version, '18.5.0');
   assert.match(read('docs/V18.5-cahier-des-charges.md'), /## Réalisé/);
   assert.match(read('tools/v18/nourriture-v18.mjs'), /partFermes/);
+});
+
+test('V18.5 : écran de fin — seul #endBody défile, au-dessus des boutons qui ne recouvrent rien (capture de Jack, 915 × 412)', () => {
+  const v5 = read('v5.css'), pay = read('paysage.css'), flow = read('src/presentation/ui/turn-flow.js');
+  assert.match(v5, /#endDialog>section\{display:flex;flex-direction:column;overflow:hidden\}/);
+  assert.match(v5, /#endDialog>section>#endBody\{flex:1 1 auto;min-height:0;overflow-y:auto/);
+  assert.match(v5, /#endDialog>section>\.confirm-actions\{position:static;background:none/, 'plus de barre collante posée sur le contenu');
+  assert.match(pay, /#endDialog>section\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\);grid-template-rows:auto auto minmax\(0,1fr\) auto/);
+  assert.match(pay, /#endDialog>section>\.confirm-actions\{display:contents\}/, 'couché : les trois boutons sur une ligne');
+  // Les <section> du contenu (classement final, titres…) ne doivent pas hériter de la mise en page de la fenêtre.
+  assert.doesNotMatch(v5 + pay, /#endDialog section\{display/);
+  assert.match(flow, /\$\('#endBody'\)\.scrollTop=0/, 'l’écran rouvert repart du haut');
 });
