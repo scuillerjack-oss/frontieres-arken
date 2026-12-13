@@ -206,8 +206,8 @@ export const REALTIME_RULES = freezeDeep({
     garrison: { infantry: 360, cavalry: 40 }, stronghold: { infantry: 720, cavalry: 80 },
     growthPct: 10, growthCap: 2, retakenShare: .5, difficulty: { facile: .7, normal: 1, difficile: 1.2 },
     foodFactor: 3, goldFactor: .5,
-    invasion: { firstDay: 731, firstSpread: 365, everyDays: [730, 1095], dominance: 1.25, postponeDays: 365,
-      share: { facile: .35, normal: .5, difficile: .6 }, minTroops: 400, cavalryShare: .2, noticeDays: 30, campaignDays: 365 },
+    invasion: { firstDay: 731, firstSpread: 365, everyDays: [730, 1095], dominance: 1.35, postponeDays: 365,
+      share: { facile: .25, normal: .4, difficile: .5 }, minTroops: 400, cavalryShare: .2, noticeDays: 30, campaignDays: 365 },
     ai: { margin: 1.5, conquerorMargin: 2, dangerRatio: .7, heroShare: .3 }
   },
   // §10 Pubs et Premium (V17.7)
