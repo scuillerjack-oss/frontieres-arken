@@ -28,6 +28,7 @@ import { landTravelDays, recallMarch } from './marches.js';
 import { foodProduction, plannedConsumption } from './food.js';
 import { homeDanger } from './help-missions.js';
 import { planRedirect, queueRedirectOrder, redirectDestinations } from './redirect.js';
+import { invasionThreat } from './invasions.js';
 
 const R = RULES.realtime;
 const A = () => R.ai;
@@ -132,6 +133,14 @@ export const marchEstimate = (state, v) => {
 const mergeAll = forces => forces.reduce((f, x) => mergeForce(f, x), normalizeForce({}));
 /** Armées hostiles visibles qui marchent sur `provinceId` (province de `nationId`) : { force, arriveDay } ou null. */
 export function incomingThreat(state, map, nationId, provinceId, seen = null) {
+  // V19 : la horde barbare qui vise cette province (préavis public, marche ou siège) est une menace comme une armée.
+  const horde = state.barbarians ? invasionThreat(state, nationId, provinceId) : null;
+  const own = incomingMarchThreat(state, map, nationId, provinceId, seen);
+  if (!horde) return own;
+  if (!own) return { force: horde.force, arriveDay: horde.arriveDay, marches: [], horde: true };
+  return { force: mergeForce(own.force, horde.force), arriveDay: Math.min(own.arriveDay, horde.arriveDay), marches: own.marches, horde: true };
+}
+function incomingMarchThreat(state, map, nationId, provinceId, seen = null) {
   if (!state.marches?.length) return null;
   const list = visibleMarchesFor(state, map, nationId, seen || visibleProvinces(state, map, nationId))
     .filter(v => v.march.toId === provinceId && v.march.nationId !== nationId && !v.march.returning && v.march.hostile && !pairTreaty(state, nationId, v.march.nationId, 'alliance'));

@@ -2,6 +2,7 @@
 
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { MYSTERY_ISLAND_ID, islandBankShare } from '../mystery-island.js';
+import { isWildLand } from '../barbarians.js';
 
 /**
  * V13.1 : détail du revenu par tour (provinces, banques, usines, ports construits).
@@ -9,11 +10,14 @@ import { MYSTERY_ISLAND_ID, islandBankShare } from '../mystery-island.js';
  * elle n'est pas comptée dans `provinces` (pas de revenu de base en plus). Champ `island` absent quand il vaut 0.
  */
 export function incomeBreakdown(state, nationId) {
-  const owned = Object.entries(state.provinces).filter(([id, p]) => p.ownerId === nationId && id !== MYSTERY_ISLAND_ID).map(([, p]) => p);
+  const ownedIds = Object.keys(state.provinces).filter(id => state.provinces[id].ownerId === nationId && id !== MYSTERY_ISLAND_ID);
+  const owned = ownedIds.map(id => state.provinces[id]);
   const count = key => owned.reduce((n, p) => n + (p.buildings?.[key] > 0 ? 1 : 0), 0);
-  const provinces = owned.length, banks = count('bank'), factories = count('factory'), ports = count('port'), island = islandBankShare(state, nationId);
-  const total = provinces * RULES.baseIncome + banks * RULES.bankIncome + factories * RULES.factoryIncome + ports * (RULES.portIncome || 0) + island;
-  return { provinces, banks, factories, ports, ...(island ? { island } : {}), total };
+  // V19 : une terre sauvage conquise rapporte la moitié de l'or d'une province (peu de commerce) ; champ `wild` absent sinon.
+  const wild = ownedIds.filter(id => isWildLand(state, id)).length, wildIncome = wild * Math.floor(RULES.baseIncome * RULES.realtime.barbarians.goldFactor);
+  const provinces = owned.length - wild, banks = count('bank'), factories = count('factory'), ports = count('port'), island = islandBankShare(state, nationId);
+  const total = provinces * RULES.baseIncome + wildIncome + banks * RULES.bankIncome + factories * RULES.factoryIncome + ports * (RULES.portIncome || 0) + island;
+  return { provinces, ...(wild ? { wild, wildIncome } : {}), banks, factories, ports, ...(island ? { island } : {}), total };
 }
 export const incomeFor = (state, nationId) => incomeBreakdown(state, nationId).total;
 /** V13.1 : or rapporté chaque tour par un bâtiment (0 pour la forteresse). */

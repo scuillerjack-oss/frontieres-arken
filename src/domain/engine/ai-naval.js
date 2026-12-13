@@ -38,7 +38,7 @@ export function landThreatForce(map, state, nationId, id, except = null) {
   const forces = (provinceDef(map, id)?.landConnections || []).filter(n => n !== except && hostileTo(state, nationId, state.provinces[n]?.ownerId))
     .map(n => { const f = perceivedForce(state, map, nationId, n, seen); f.units.warship = 0; f.wounds.warship = 0; return f; });
   // V17.5 : en temps réel, les armées hostiles VISIBLES qui marchent sur la province sont aussi une menace (ai-schedule.js).
-  const coming = state.marches?.length ? incomingThreat(state, map, nationId, id, seen) : null;
+  const coming = state.marches?.length || state.barbarians ? incomingThreat(state, map, nationId, id, seen) : null; // V19 : horde barbare comprise
   if (coming) forces.push(coming.force);
   return forces.sort((a, b) => combatValue(b) - combatValue(a))[0] || null;
 }

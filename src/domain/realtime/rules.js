@@ -193,6 +193,23 @@ export const REALTIME_RULES = freezeDeep({
   // restent `seconds` secondes RÉELLES (converties en jours selon la vitesse : 10 jours en ×1, 20 en ×2) avant d'être renvoyées
   // chez elles, pour laisser le temps de déclarer la guerre ; compte à rebours affiché au joueur. Joueur et IA.
   breakGrace: { seconds: 10 },
+  // V19 — Les Barbares des Terres sauvages (super-continent, docs/V19-barbares-cahier-des-charges.md ; module barbarians.js).
+  // garrison : troupes d'une province barbare au départ (fantassins et cavaliers), strongholds : les 3 places fortes ;
+  // growthPct : +10 % de la garnison de départ par an (le 1er janvier), plafond growthCap × la garnison de départ ;
+  // retakenShare : une province prise par une invasion repart à la moitié de la garnison de départ ; difficulty : × garnisons.
+  // food / gold : une province sauvage conquise produit 3 × les vivres (66 / jour) et la moitié de l'or d'une province.
+  // invasion : 1re pas avant la 3e année (firstDay, tirée dans firstSpread jours), puis tous les everyDays (tirage à la graine) ;
+  // cible = la 1re au classement si elle pèse au moins dominance × la 2e (sinon report de postponeDays) ; taille = share × la
+  // valeur de combat de l'armée de la cible (au moins minTroops) ; préavis noticeDays ; campagne de campaignDays au plus.
+  // ai : une IA n'attaque une province barbare qu'avec margin × la garnison (Conquérant : conquerorMargin, « facile »).
+  barbarians: {
+    garrison: { infantry: 360, cavalry: 40 }, stronghold: { infantry: 720, cavalry: 80 },
+    growthPct: 10, growthCap: 2, retakenShare: .5, difficulty: { facile: .7, normal: 1, difficile: 1.2 },
+    foodFactor: 3, goldFactor: .5,
+    invasion: { firstDay: 731, firstSpread: 365, everyDays: [730, 1095], dominance: 1.25, postponeDays: 365,
+      share: { facile: .35, normal: .5, difficile: .6 }, minTroops: 400, cavalryShare: .2, noticeDays: 30, campaignDays: 365 },
+    ai: { margin: 1.5, conquerorMargin: 2, dangerRatio: .7, heroShare: .3 }
+  },
   // §10 Pubs et Premium (V17.7)
   ads: { rewardedMinMinutes: 5, rewardedMaxMinutes: 10, forcedEveryMinutes: 10, rewardMinGold: 10, rewardRoundTo: 5 },
   premium: { priceEur: 1.99, starterPackEur: 2.99, starterPackTokens: 3 },
