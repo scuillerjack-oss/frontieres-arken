@@ -172,7 +172,7 @@ Lecture, objectif par objectif :
   à juger par Jack en bêta.
 - **Parties plus longues (+ 20 à 40 %)** : non mesurable directement avec ces profils simulés (bâtisseur et opportuniste gagnent
   presque toujours au chrono, à 20 ans, avant comme après). Signe mesuré : les victoires par conquête totale disparaissent presque
-  (Normal, tous profils : 12 sur 160 avant, 2 sur 150 après) ; le fonceur (le plus proche de la partie de Jack) gagne par conquête
+  (Normal, tous profils : victoire « 5 capitales » 12 fois sur 160 avant, 1 fois sur 150 après, plus 3 victoires « dernière nation en vie ») ; le fonceur (le plus proche de la partie de Jack) gagne par conquête
   totale 1 fois sur 40 au lieu de 7.
 - **Invasions** : la cible est la 1re au classement dans 91 à 100 % des cas (la nation peut perdre la tête pendant le préavis) ;
   elle perd **1,2 à 2,5 provinces** en moyenne, plus de 4 dans 0 à 4,5 % des invasions. ✔
