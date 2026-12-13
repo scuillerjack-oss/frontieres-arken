@@ -6,7 +6,7 @@
 //  - Rassemblement : une IA sans cible de guerre amène ses troupes de l'intérieur vers sa frontière barbare.
 //  - Invasion : la cible se défend comme contre une armée (ai-schedule.js, aiDefend : la horde est une menace) ; le Héros
 //    allié de la cible envoie une part de ses troupes voisines défendre la province visée ; le Traître voisin en profite.
-import { combatValue } from '../combat.js';
+import { combatValue, provinceForce } from '../combat.js';
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { aliveNations, allied, strengthOf } from '../leaders.js';
 import { barbarianProvinces, hasBarbarians } from '../barbarians.js';
@@ -45,9 +45,11 @@ export function aiBarbarianAttacks(state, map, nationId, { nature, arch, launche
   const options = owned.flatMap(p => (p.landConnections || []).filter(id => wild.has(id)).map(to => ({ from: p.id, to })))
     .filter(x => !pendingTo(state, nationId, x.to) && !marchingTo(state, nationId, x.to))
     .sort((a, b) => troops(state, a.to) - troops(state, b.to) || a.to.localeCompare(b.to) || a.from.localeCompare(b.from));
+  if (state.nations[nationId]?.food?.famine) return 0; // affamée, son armée frappe moins fort : pas d'aventure
   for (const x of options) {
     const units = aiAttackSlice(state, map, nationId, x.from, x.to, margin, 'land');
-    if (!units) continue;
+    // La simulation du combat ET la règle écrite : une armée qui vaut au moins `margin` × la garnison (valeur de combat).
+    if (!units || combatValue({ units }) < margin * combatValue(provinceForce(state.provinces[x.to]))) continue;
     if (queueMoveOrder(state, map, { nationId, fromId: x.from, toId: x.to, units }).ok) { noteAttack(state, nationId); return 1; }
   }
   return 0;

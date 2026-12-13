@@ -1,0 +1,52 @@
+{
+ "date": "2026-12-13",
+ "version": "19.0.0",
+ "secondes": 122,
+ "resultats": {
+  "sauvage normal batisseur": {
+   "parties": 40,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 37.5,
+    "elimine": 27.5,
+    "rangMoyen": 2.55
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 19.43,
+    "victoiresMedianeAns": 20
+   },
+   "invasions": {
+    "total": 95,
+    "parPartie": 2.38,
+    "reportsParPartie": 8.82,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 47.4,
+    "provincesPerduesMoyenne": 1.72,
+    "plusDe4Pct": 3.2,
+    "zeroPct": 23.2,
+    "issues": {
+     "destroyed": 60,
+     "repelled": 34,
+     "spent": 1
+    }
+   },
+   "barbares": {
+    "iaAttaques": 30,
+    "iaPrises": 30,
+    "iaAttaquesPerduesPct": 0,
+    "joueurPrises": 23,
+    "joueurEchecs": 0,
+    "partiesPlusDe6Ans": 35,
+    "priseSiPlusDe6AnsPct": 74.3,
+    "premierePriseMedianeAns": 10.4,
+    "terresTenuesFinMoyenne": 0.1
+   },
+   "fins": {
+    "turn-limit": 28,
+    "player-eliminated": 11,
+    "last-nation": 1
+   }
+  }
+ }
+}

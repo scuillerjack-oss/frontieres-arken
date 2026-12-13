@@ -523,7 +523,7 @@ function aiPlan(state, map, nationId) {
   if (state.barbarians && arch === 'heros') heroHelpsInvaded(state, map, nationId); // V19 : défendre l'allié envahi
   redeployInterior(state, map, nationId, owned, base); // après l'aide aux alliés : on ne marche qu'avec ce qui reste libre
   // V19 : sans cible de guerre, l'armée se rassemble face aux Barbares (terres à prendre).
-  if (state.barbarians && isRealtime(state) && nature !== 'conquerant' && !targets.size) stageToWild(state, map, nationId, marchShare);
+  if (state.barbarians && isRealtime(state) && nature === 'batisseur' && !awake && !targets.size) stageToWild(state, map, nationId, marchShare); // le Bâtisseur seul (terres fertiles d'abord)
   if (isRealtime(state) && (nature === 'conquerant' || ((arch === 'traitre' || arch === 'heros' || awake) && targets.size))) stageToFront(state, map, nationId, owned, base, targets);
   if (arch === 'traitre') traitorStrike(state, nationId);
 }

@@ -227,11 +227,18 @@ export function nationLabels(map, state, shortName = id => map.nations.find(n =>
     }
     return parts;
   };
-  const all = [...groups.values()].flatMap(split), largest = new Map();
+  // V19 : la terre sauvage est une longue bande en L : son nom se répète sur des tronçons d'au plus 4 provinces voisines (ordre
+  // b01…b12 = le long de la bande), sinon il tomberait au milieu du continent.
+  const chunk = g => {
+    if (g.nationId !== 'barbares' || g.provinceIds.length <= 4) return [g];
+    const ids = [...g.provinceIds].sort(), n = Math.ceil(ids.length / 4), size = Math.ceil(ids.length / n);
+    return Array.from({ length: n }, (_, i) => ({ nationId: g.nationId, provinceIds: ids.slice(i * size, (i + 1) * size) })).filter(x => x.provinceIds.length);
+  };
+  const all = [...groups.values()].flatMap(split).flatMap(chunk), largest = new Map();
   for (const g of all) { const best = largest.get(g.nationId); if (!best || g.provinceIds.length > best.provinceIds.length) largest.set(g.nationId, g); }
   const out = [];
   for (const g of all) {
-    if (g.provinceIds.length < 2 && largest.get(g.nationId) !== g) continue;
+    if (g.provinceIds.length < 2 && (largest.get(g.nationId) !== g || g.nationId === 'barbares')) continue;
     const defs = g.provinceIds.map(id => map.provinces.find(p => p.id === id));
     // Centre = barycentre des polygones pondéré par leur aire.
     let area = 0, x = 0, y = 0;
@@ -243,7 +250,8 @@ export function nationLabels(map, state, shortName = id => map.nations.find(n =>
     for (const [px, py] of pts) { sxx += (px - x) ** 2; syy += (py - y) ** 2; sxy += (px - x) * (py - y); }
     let angle = 0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI;
     // Île plus haute que large : le nom la traverse à l'horizontale ; sinon il suit l'île, incliné de 22° au plus.
-    angle = Math.abs(angle) > 45 ? 0 : Math.max(-22, Math.min(22, angle));
+    // V19 : le nom des Terres sauvages suit la bande, même à la verticale (bande de l'est).
+    angle = g.nationId === 'barbares' ? angle : Math.abs(angle) > 45 ? 0 : Math.max(-22, Math.min(22, angle));
     // Étendue le long de l'axe retenu et en travers : taille des lettres.
     const r = angle * Math.PI / 180, ux = Math.cos(r), uy = Math.sin(r);
     let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
@@ -251,7 +259,7 @@ export function nationLabels(map, state, shortName = id => map.nations.find(n =>
     const text = (g.nationId === 'barbares' ? WILD_NAME : String(shortName(g.nationId))).toLocaleUpperCase('fr');
     const chars = Math.max(3, [...text].length);
     // Lettres espacées de 0,22 em : largeur ≈ chars × 0,9 em. Le nom occupe ~85 % de la longueur de l'île.
-    const size = Math.round(Math.max(56, Math.min(120, (maxA - minA) * .85 / (chars * .9), (maxB - minB) * .36)));
+    const size = Math.round(Math.max(g.nationId === 'barbares' ? 34 : 56, Math.min(g.nationId === 'barbares' ? 80 : 120, (maxA - minA) * .85 / (chars * .9), (maxB - minB) * .36)));
     out.push({ nationId: g.nationId, text, x: Math.round(x), y: Math.round(y), angle: Math.round(angle * 10) / 10, size, provinceIds: g.provinceIds });
   }
   return out.sort((a, b) => a.nationId < b.nationId ? -1 : a.nationId > b.nationId ? 1 : a.x - b.x);
