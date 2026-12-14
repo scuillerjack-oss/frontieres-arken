@@ -18,9 +18,15 @@
 //    Elle remplace la paix générale pour le joueur : toutes les nations restantes alliées deux à deux, joueur vivant, c'est
 //    déjà « le joueur et ses alliés » — et la victoire en alliance lui donne la victoire au lieu du classement.
 //    Champs écrits seulement quand la situation existe (une partie sans elle garde une sauvegarde identique à la V17.19).
+// 6. V19.1 (Jack, 14/12/2026 : « on ne peut pas gagner tant qu'il reste des Barbares sur la carte ») : sur une carte qui a des
+//    Barbares, aucune victoire par conquête (5 capitales, dernière nation, victoire en alliance) tant qu'une province est
+//    encore barbare (terres sauvages ET provinces reprises par une invasion), pour le joueur comme pour les IA. La nation (ou
+//    le groupe du joueur et de ses alliés) qui remplit la condition reçoit « Il reste N terres barbares à soumettre pour
+//    gagner » (événement 'barbarian-remaining', à chaque changement du nombre). La fin au chrono et la paix ne changent pas.
 // L'interface arrête le temps sur la fenêtre d'offre et sur l'écran de fin (§1.1).
 
 import { RULES } from '../constants.js';
+import { barbarianProvinces, barbariansLeft, hasBarbarians } from '../barbarians.js';
 import { pairTreaty, pairWar } from '../engine/shared.js';
 import { capitalsVictor } from '../engine/turn.js';
 import { gameDaysOf, isRealtime } from './clock.js';
@@ -89,6 +95,12 @@ export function noWarBetweenAlive(state) {
   for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) if (pairWar(state, alive[i], alive[j])) return false;
   return true;
 }
+const playerOf = state => state.playerNationId;
+/** V19.1 : il ne reste que la nation du joueur et ses alliés (quel que soit son contrôleur) : mémoire du message gardée. */
+const onlyPlayerAndAllies = state => {
+  const me = state.playerNationId, others = aliveNations(state).filter(id => id !== me);
+  return Boolean(me && state.nations[me] && !state.nations[me].eliminated && others.length && others.every(id => pairTreaty(state, me, id, 'alliance')));
+};
 const clearAlliance = (o, keys = ALLIANCE_KEYS) => { for (const k of keys) delete o[k]; };
 /** Une victoire en alliance attend la réponse du joueur ? */
 export const allianceVictoryPending = state => isRealtime(state) && !state.gameOver && Number.isFinite(state.endOffer?.allianceOfferDay);
@@ -104,6 +116,8 @@ function updateAlliance(state, events) {
   // V18.0.1 : une guerre (ou un combat) entre les survivants change la situation : le refus est oublié aussi (comme une
   // alliance rompue) — la question reviendra après 15 jours calmes (« revient si la situation change »).
   if (!noWarBetweenAlive(state) || combatBetweenAlive(state, events)) { clearAlliance(e, ['allianceSince', 'allianceOfferDay', 'allianceDeclined']); return group; }
+  // V19.1 : pas de victoire en alliance tant qu'il reste des Barbares (rappel à chaque changement du nombre).
+  if (barbariansLeft(state)) { clearAlliance(e, ['allianceSince', 'allianceOfferDay']); noteBarbariansLeft(state, playerOf(state), 'alliance', group); return group; }
   if (!Number.isFinite(e.allianceSince)) e.allianceSince = state.day;
   if (Number.isFinite(e.allianceOfferDay) || e.allianceDeclined === key) return group;
   if (state.day - e.allianceSince + 1 >= E().allianceDays) e.allianceOfferDay = state.day;
@@ -132,6 +146,7 @@ export function endRealtimeGame(state, reason, winnerId = null) {
   const ranking = refreshRanking(state).rows;
   const o = endOfferOf(state); o.offerDay = null;
   state.gameOver = { reason, turn: state.turn, day: state.day, winnerId: winnerId || ranking[0].nationId, ranking, scoring: 'points' };
+  if (hasBarbarians(state) && ['capitals', 'last-nation', 'alliance'].includes(reason)) state.gameOver.barbariansSubdued = true; // V19.1
   state.events.push({ turn: state.turn, type: 'game-over', reason, winnerId: state.gameOver.winnerId, nationId: state.gameOver.winnerId, day: state.day });
   return state.gameOver;
 }
@@ -149,6 +164,25 @@ function updatePeace(state, events, allianceSituation = false) {
   o.offerDay = day;
 }
 /**
+ * V19.1 : `nationId` remplit une condition de victoire par conquête (`why` : 'capitals', 'last-nation', 'alliance'), mais il
+ * reste des Barbares. Événement « Il reste N terres barbares à soumettre pour gagner » (public : le Journal de tous), une fois
+ * par changement de la nation ou du nombre (mémoire : state.barbarians.remaining).
+ */
+export function noteBarbariansLeft(state, nationId, why, allies = []) {
+  if (!hasBarbarians(state) || !nationId) return;
+  const ids = barbarianProvinces(state), r = state.barbarians.remaining;
+  if (r && r.nationId === nationId && r.left === ids.length) return;
+  state.barbarians.remaining = { nationId, left: ids.length, why, day: state.day };
+  state.events.push({ turn: state.turn, type: 'barbarian-remaining', nationId, why, left: ids.length, provinceIds: ids, allies: [...allies], day: state.day, public: true });
+}
+/** V19.1 : provinces barbares qui empêchent encore `nationId` de gagner (vide si sa victoire n'attend pas les Barbares). */
+export function barbariansBlockingVictory(state, nationId) {
+  if (!hasBarbarians(state) || !nationId || state.gameOver) return [];
+  const alive = aliveNations(state), ids = barbarianProvinces(state);
+  const allianceOk = nationId === state.playerNationId && Boolean(allianceGroup(state));
+  return ids.length && (capitalsVictor(state) === nationId || (alive.length === 1 && alive[0] === nationId) || allianceOk) ? ids : [];
+}
+/**
  * Fin de journée (advanceDay, étape 8) : jours de famine, jour d'élimination, fins 1 à 3, suivi de la paix générale,
  * photo du classement tous les 10 jours. `events` = événements du jour (combats). Renvoie state.gameOver ou null.
  */
@@ -159,9 +193,12 @@ export function dailyEnd(state, events = []) {
   if (state.gameOver) return state.gameOver;
   const victor = capitalsVictor(state), alive = aliveNations(state), me = state.playerNationId;
   const playerOut = state.controllers?.[me] === 'human' && state.nations[me]?.eliminated;
-  if (victor) return endRealtimeGame(state, 'capitals', victor);
+  const left = barbariansLeft(state); // V19.1 : tant qu'il reste des Barbares, pas de victoire par conquête
+  if (victor && !left) return endRealtimeGame(state, 'capitals', victor);
   if (playerOut) return endRealtimeGame(state, 'player-eliminated');
-  if (alive.length === 1) return endRealtimeGame(state, 'last-nation', alive[0]);
+  if (alive.length === 1 && !left) return endRealtimeGame(state, 'last-nation', alive[0]);
+  if (victor || alive.length === 1) noteBarbariansLeft(state, victor || alive[0], victor ? 'capitals' : 'last-nation');
+  else if (hasBarbarians(state) && state.barbarians.remaining && !onlyPlayerAndAllies(state)) state.barbarians.remaining = null;
   if (state.day >= gameDaysOf(state)) return endRealtimeGame(state, 'turn-limit');
   // V17.20 : la victoire en alliance passe avant la paix générale (qui n'est plus proposée au joueur dans cette situation).
   const group = updateAlliance(state, events);

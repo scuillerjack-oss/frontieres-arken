@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { RULES } from '../src/domain/constants.js';
 import * as E from '../src/domain/game-engine.js';
 import { validateMapDefinition } from '../src/map/validate-map.js';
-import { CONTINENT_MAP_ID, ISLANDS_MAP_ID, continentMapV19, mapById, mapOfState, newGameMap } from '../src/map/maps.js';
+import { CONTINENT_MAP_ID, ISLANDS_MAP_ID, continentMapV19, continentMapV191, mapById, mapOfState, newGameMap } from '../src/map/maps.js';
 import { continentMap } from '../src/map/arken-v18-continent.js';
 import { ARKEN_V19_CONTINENT_DATA as D19 } from '../src/map/arken-v19-continent-data.js';
 import { barbarianProvinces, isBarbarianProvince, isWildLand, troopCount } from '../src/domain/barbarians.js';
@@ -74,7 +74,7 @@ test('V19 : placement — au moins 4 nations touchent les Barbares, aucune à pl
 });
 
 test('V19 : registre des cartes — nouvelle partie = Terres sauvages ; partie sans marqueur de version = carte de la V18.1', () => {
-  assert.equal(newGameMap(CONTINENT_MAP_ID), continentMapV19);
+  assert.equal(newGameMap(CONTINENT_MAP_ID), continentMapV191); // V19.1 : les nouvelles parties prennent l'anneau ; la carte V19 reste celle des parties V19
   assert.equal(newGameMap(ISLANDS_MAP_ID), mapById(ISLANDS_MAP_ID));
   assert.equal(mapById(CONTINENT_MAP_ID), continentMap);
   assert.equal(mapOfState({ mapId: CONTINENT_MAP_ID }), continentMap);
@@ -92,7 +92,7 @@ test('V19 : garnisons de départ — 400 (fantassins et cavaliers), 800 dans les
     assert.deepEqual({ ...p.units }, { ...(strong ? B.stronghold : B.garrison), armor: 0, artillery: 0 });
     assert.ok(isBarbarianProvince(s, id) && isWildLand(s, id));
   }
-  assert.equal(troopCount(B.garrison), 400); assert.equal(troopCount(B.stronghold), 800);
+  assert.equal(troopCount(B.stronghold), 2 * troopCount(B.garrison)); // V19.1 : 250 / 500 (V19 : 400 / 800), tests/v19-1-anneau.test.js
   const easy = game('v19', 'facile'), hard = game('v19', 'difficile');
   assert.equal(troopCount(easy.provinces.b01.units), Math.round(B.garrison.infantry * .7) + Math.round(B.garrison.cavalry * .7));
   assert.equal(troopCount(hard.provinces.b01.units), Math.round(B.garrison.infantry * 1.2) + Math.round(B.garrison.cavalry * 1.2));
@@ -100,7 +100,8 @@ test('V19 : garnisons de départ — 400 (fantassins et cavaliers), 800 dans les
   assert.deepEqual(Object.keys(s.nations), NATIONS);
   assert.ok(E.realtimeRanking(s).every(r => NATIONS.includes(r.nationId)));
   // Nation de départ : de quoi tenir, pas de quoi prendre seule une province barbare (toute son armée < 1,5 × la garnison).
-  assert.ok(E.combatValue({ units: s.provinces.c01.units }) + 3 * E.combatValue({ units: s.provinces.c02.units }) < 1.5 * E.combatValue({ units: s.provinces.b01.units }));
+  // V19.1 (garnison 250) : l'armée de la capitale seule ne suffit pas encore (il faut rassembler ou recruter).
+  assert.ok(E.combatValue({ units: s.provinces.c01.units }) < 1.5 * E.combatValue({ units: s.provinces.b01.units }));
 });
 
 test('V19 : la carte des îles et le tutoriel n’ont pas de Barbares', () => {
@@ -148,7 +149,7 @@ test('V19 : garnisons connues de tous sans ballon ; pastille « ≈400 » et gra
     for (const id of WILD) { const i = provinceIntel(s, map, n, id, seen); assert.ok(i.troopsKnown && i.visible); }
   }
   const badges = troopBadges(s, map, 'aurel');
-  assert.equal(badges.b01.text, '≈400'); assert.equal(badges.b01.tone, 'barbarian');
+  assert.equal(badges.b01.text, `≈${Math.round(troopCount(B.garrison) / 50) * 50}`); assert.equal(badges.b01.tone, 'barbarian');
   assert.ok(nationLabels(map, s).some(l => l.nationId === 'barbares' && l.text === 'TERRES SAUVAGES'));
 });
 
@@ -287,7 +288,7 @@ test('V19 : une armée qui rentrait chez elle trouve sa province prise par les B
 test('V19 : textes — aide « Les Barbares », bulles, notifications, fiche de province barbare, horde sur la carte', () => {
   const help = guideForMap(map).find(x => x.id === 'barbares');
   assert.ok(help && /Terres sauvages/.test(help.text) && /66 vivres/.test(help.text));
-  assert.equal(help.text, barbarianHelpText());
+  assert.equal(help.text, barbarianHelpText(map));
   assert.ok(TUTORIAL_TIPS.barbares && TUTORIAL_TIPS.invasion);
   const s = game('textes');
   const names = id => map.nations.find(n => n.id === id)?.short || id, prov = id => def(id)?.name || id;
@@ -296,7 +297,7 @@ test('V19 : textes — aide « Les Barbares », bulles, notifications, fiche de 
   assert.match(barbarianEventText({ type: 'barbarian-notice', nationId: 'oroel', provinceId: 'c14', launchDay: 800, arriveDay: 820, amount: 512 }, 'valmorne', names, prov).text, /contre Oroël/);
   const v = barbarianSheetView(s, map, 'b12', () => ({ infantry: 5 }));
   assert.match(v.kicker, /Terres sauvages/);
-  assert.ok(v.chips.some(c => /environ 400/.test(c)) && v.chips.some(c => /66 vivres/.test(c)));
+  assert.ok(v.chips.some(c => c.includes(`environ ${Math.round(troopCount(B.garrison) / 50) * 50}`)) && v.chips.some(c => /66 vivres/.test(c)));
   assert.deepEqual(v.sources, ['c03']);
   s.barbarians.invasion = { id: 'h1', targetId: 'valmorne', units: { infantry: 300, cavalry: 60, armor: 0, artillery: 0 }, warships: 0, wounds: {}, phase: 'march', fromId: 'b12', toId: 'c03', departDay: 1, arriveDay: 21, taken: [] };
   const h = hordeToken(s, map, 10);
@@ -311,5 +312,5 @@ test('V19 : modules purs (sans DOM, sans hasard, sans date), en cache hors ligne
     assert.ok(!/\bdocument\.|\bwindow\.|Math\.random|Date\.now|new Date/.test(src), `${f} pur`);
   }
   assert.ok(sw.includes('./assets/carte-arken-v19-sauvage.jpg'));
-  assert.equal(JSON.parse(read('package.json')).version, '19.0.1');
+  assert.equal(JSON.parse(read('package.json')).version, '19.1.0');
 });

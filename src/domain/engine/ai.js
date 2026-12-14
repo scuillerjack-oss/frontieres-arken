@@ -30,8 +30,9 @@ import { aggressorVictims, between, dangerousNation, publicMenace, temper, warmo
 import { isPortPoint, legalDestinations, seaDestinations } from './sea-routes.js';
 import { pairTreaty, pairWar, spendableTreasury } from './shared.js';
 import { garrisonForce, stationGraces, stationedForce } from '../passage.js';
+import { isBarbarianProvince } from '../barbarians.js';
 import { homeDanger, stationedCountAt } from '../realtime/help-missions.js';
-import { aiBarbarianAttacks, heroHelpsInvaded, stageToWild, traitorPreyOfInvasion } from './ai-barbarians.js';
+import { aiBarbarianAttacks, gatherAgainstBarbarians, heroHelpsInvaded, mustSubdueBarbarians, stageToWild, traitorPreyOfInvasion } from './ai-barbarians.js';
 
 // --- V11 : personnalités (docs/V11-contrat.md, src/domain/leaders.js) ----------------------------------------
 // Marge de sécurité exigée avant d'attaquer (garnison simulée × marge), par archétype.
@@ -500,8 +501,10 @@ function aiPlan(state, map, nationId) {
   const tired = isRealtime(state) && nature === 'conquerant' && arch === 'conquerant' && aiMemory(state, nationId).tired; // V17.19 : épuisé, une attaque à la fois
   const quota = attackQuota(state, isRealtime(state) && nature === 'conquerant' ? (tired ? 1 : PERS().conquerant.attacks) : ARCH_ATTACKS[arch] || 1); // V17.5b : 3 pour le Conquérant
   // V19 : les terres fertiles des Barbares intéressent d'abord le Bâtisseur (avant toute autre attaque).
-  const barb = { nature, arch, quota, oneAttack: level.oneAttack };
-  if (state.barbarians && nature === 'batisseur') launched += aiBarbarianAttacks(state, map, nationId, { ...barb, launched });
+  // V19.1 : victoire retenue par les Barbares (5 capitales tenues, ou plus personne d'autre) : les soumettre d'abord, quel que soit le caractère.
+  const finishing = Boolean(state.barbarians) && mustSubdueBarbarians(state, nationId);
+  const barb = { nature, arch, quota, oneAttack: level.oneAttack, finishing };
+  if (state.barbarians && (nature === 'batisseur' || finishing)) launched += aiBarbarianAttacks(state, map, nationId, { ...barb, launched });
   for (const x of attacks) {
     // V15.1 : pour le Conquérant et le Traître, achever une nation ou prendre une capitale ne compte pas dans le quota du tour.
     // V15.2 : le Héros et le Bâtisseur restent dans leur quota, comme le dit le cahier (mesuré : pas d'effet sur les cibles).
@@ -516,14 +519,15 @@ function aiPlan(state, map, nationId) {
     else if (arch !== 'conquerant') break; // comportement V14.1 conservé pour les autres personnalités
   }
   // V19 : les autres caractères attaquent les Barbares après leurs cibles (le Conquérant : seulement s'il n'a rien lancé).
-  if (state.barbarians && nature !== 'batisseur') launched += aiBarbarianAttacks(state, map, nationId, { ...barb, launched });
+  if (state.barbarians && nature !== 'batisseur' && !finishing) launched += aiBarbarianAttacks(state, map, nationId, { ...barb, launched });
   recallStationed(state, map, nationId, owned); // V14.0 : rappel des troupes stationnées chez un allié
   if (activeHelpPacts(state, nationId).some(p => p.kind === 'defend')) helpReinforce(state, map, nationId, owned, base);
   helpStation(state, map, nationId, owned); // V13.4 : droit de passage — stationner chez un allié menacé
   if (state.barbarians && arch === 'heros') heroHelpsInvaded(state, map, nationId); // V19 : défendre l'allié envahi
   redeployInterior(state, map, nationId, owned, base); // après l'aide aux alliés : on ne marche qu'avec ce qui reste libre
   // V19 : sans cible de guerre, l'armée se rassemble face aux Barbares (terres à prendre).
-  if (state.barbarians && isRealtime(state) && nature === 'batisseur' && !awake && !targets.size) stageToWild(state, map, nationId, marchShare); // le Bâtisseur seul (terres fertiles d'abord)
+  if (state.barbarians && isRealtime(state) && nature === 'batisseur' && !awake && !targets.size && !finishing) stageToWild(state, map, nationId, marchShare); // le Bâtisseur seul (terres fertiles d'abord)
+  if (finishing && isRealtime(state) && !targets.size) gatherAgainstBarbarians(state, map, nationId, marchShare); // V19.1 : victoire retenue, on rassemble face aux Barbares
   if (isRealtime(state) && (nature === 'conquerant' || ((arch === 'traitre' || arch === 'heros' || awake) && targets.size))) stageToFront(state, map, nationId, owned, base, targets);
   if (arch === 'traitre') traitorStrike(state, nationId);
 }
@@ -738,7 +742,10 @@ export function aiAttackSlice(state, map, nationId, fromId, toId, margin, mode, 
   const interceptors = harbor && harbor.ownerId !== nationId && harbor.buildings?.port && harborShips > 0 && (pairWar(state, nationId, harbor.ownerId) || harbor.ownerId === target.ownerId)
     ? scaleForce(legacyForce({ warships: harborShips }), Math.max(1, margin)) : null;
   // V14.1 : province invisible mais garnison vue lors d'un assaut repoussé récent : on retient la plus forte des deux.
-  const perceived = perceivedForce(state, map, nationId, toId, seen), recalled = seen.has(toId) ? null : rememberedGarrison(state, nationId, toId);
+  // V19.1 (relecture de la V19.0.1) : une garnison barbare est connue de tous — sa valeur réelle, jamais un vieux souvenir
+  // d'assaut (les provinces barbares ne sont plus dans `seen` : le souvenir sans expiration la surestimait).
+  const barbarian = isBarbarianProvince(state, toId);
+  const perceived = barbarian ? garrisonForce(state, toId) : perceivedForce(state, map, nationId, toId, seen), recalled = barbarian || seen.has(toId) ? null : rememberedGarrison(state, nationId, toId);
   // V17.5 : renforts du défenseur visibles en route vers la cible (temps réel) : ils défendront aussi.
   const support = state.marches?.length ? incomingSupport(state, map, nationId, toId, seen) : null;
   const known = recalled && combatValue(recalled) > combatValue(perceived) ? recalled : perceived;

@@ -16,6 +16,7 @@ const ASSETS=[
   './assets/continents-decor-continent.jpg',
   './assets/carte-arken-v18-continent.jpg', // V18 : super-continent
   './assets/carte-arken-v19-sauvage.jpg', // V19 : super-continent et Terres sauvages
+  './assets/carte-arken-v191-sauvage.jpg', // V19.1 : l'anneau des Terres sauvages
   './src/domain/alliances-more-lines.js',
   './src/domain/alliances.js',
   './src/domain/boosts.js',
@@ -104,6 +105,8 @@ const ASSETS=[
   './src/map/arken-v18-continent-data.js',
   './src/map/arken-v19-continent.js',
   './src/map/arken-v19-continent-data.js',
+  './src/map/arken-v191-continent.js',
+  './src/map/arken-v191-continent-data.js',
   './src/map/validate-map.js',
   './src/persistence/save-codec.js',
   './src/presentation/ads.js',

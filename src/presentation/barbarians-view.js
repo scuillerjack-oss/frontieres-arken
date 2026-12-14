@@ -2,7 +2,7 @@
 // carte. Fonctions pures, sans DOM : testables sous Node.
 import { LAND_UNIT_TYPES, RULES } from '../domain/constants.js';
 import { formatDate } from '../domain/realtime/clock.js';
-import { BARBARIANS_NAME, WILD_NAME, isBarbarianProvince, isWildLand, roughly, troopCount } from '../domain/barbarians.js';
+import { BARBARIANS_NAME, WILD_NAME, barbariansLeft, isBarbarianProvince, isWildLand, roughly, troopCount } from '../domain/barbarians.js';
 
 const B = () => RULES.realtime.barbarians;
 const F = () => RULES.realtime.food;
@@ -27,7 +27,8 @@ export function barbarianSheetView(state, map, provinceId, available = () => ({}
   const p = state.provinces[provinceId], d = map.provinces.find(x => x.id === provinceId);
   const count = troopCount(p.units), base = state.barbarians?.lands?.[provinceId] || {}, cap = Math.round(troopCount(base) * B().growthCap);
   const stronghold = (state.barbarians?.strongholds || []).includes(provinceId);
-  const units = [['infantry', 'fantassins'], ['cavalry', 'cavaliers']].filter(([k]) => p.units[k]).map(([k, l]) => `${roughly(p.units[k])} ${l}`).join(' et ');
+  // V19.1 : détail arrondi à 5 près (à 50 près, « 250 guerriers (250 fantassins et 50 cavaliers) » ne s'additionnait pas).
+  const units = [['infantry', 'fantassins'], ['cavalry', 'cavaliers']].filter(([k]) => p.units[k]).map(([k, l]) => `${Math.max(5, Math.round(p.units[k] / 5) * 5)} ${l}`).join(' et ');
   const me = state.playerNationId;
   const sources = (d?.landConnections || []).filter(id => state.provinces[id]?.ownerId === me)
     .map(id => ({ id, n: LAND_UNIT_TYPES.reduce((s, k) => s + (available(id)[k] || 0), 0) })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
@@ -37,6 +38,8 @@ export function barbarianSheetView(state, map, provinceId, available = () => ({}
     `📈 Elle grossit de ${B().growthPct} % par an (au plus ${roughly(cap)} guerriers). Elle ne bouge jamais et n’attaque pas : seules les invasions sortent des Terres sauvages`,
     isWildLand(state, provinceId) ? wildYieldText(state, provinceId) : '🌾 Province reprise par les Barbares : la reprendre rend ses vivres et son or habituels',
     `⚔ Pas de diplomatie avec les Barbares : on les prend par la force, seul ou à plusieurs (＋ Grouper, ⚑). Venez nombreux : une attaque repoussée rentre chez elle`,
+    // V19.1 : pas de victoire par conquête tant qu'il reste une terre barbare.
+    `🏁 Tant qu’il reste une terre barbare, personne ne gagne par la conquête : encore ${barbariansLeft(state)} à soumettre`,
     inv && inv.phase !== 'return' ? `🪓 Une horde est en campagne contre ${map.nations.find(n => n.id === inv.targetId)?.short || '?'} (${troopCount(inv.units)} guerriers)` : '',
     sources.length ? '' : '🧭 Aucune de vos provinces ne touche celle-ci : un ordre lointain passe par vos provinces et celles de vos alliés'
   ].filter(Boolean);

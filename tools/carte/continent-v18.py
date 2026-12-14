@@ -18,6 +18,7 @@
 #   src/map/arken-v18-continent-data.js        (module généré, ne pas modifier à la main)
 #   python3 tools/carte/continent-v18.py      (~1 min)
 #   python3 tools/carte/continent-v18.py --v19  (V19 : carte des Terres sauvages, tools/carte/sauvages-v19.py)
+#   python3 tools/carte/continent-v18.py --v191 (V19.1 : l'anneau des Terres sauvages, tools/carte/sauvages-v191.py)
 import json
 import math
 import sys
@@ -359,6 +360,11 @@ with open('src/map/arken-v18-continent-data.js', 'w', encoding='utf-8') as f:
 # à partir du découpage ci-dessus, sans toucher à l'image ni aux données de la V18.1 (parties commencées avant la V19).
 if '--v19' in sys.argv:
     exec(compile(open('tools/carte/sauvages-v19.py', encoding='utf-8').read(), 'sauvages-v19.py', 'exec'))
+    sys.exit(0)
+# V19.1 (docs/V19.1-cahier-des-charges.md) : `--v191` produit l'anneau des Terres sauvages (tools/carte/sauvages-v191.py),
+# sans toucher aux sorties de la V18.1 ni de la V19.
+if '--v191' in sys.argv:
+    exec(compile(open('tools/carte/sauvages-v191.py', encoding='utf-8').read(), 'sauvages-v191.py', 'exec'))
     sys.exit(0)
 
 # --- 5. Image : même famille de rendu que les continents décoratifs (V17.13), teintes des biomes des îles ---------------

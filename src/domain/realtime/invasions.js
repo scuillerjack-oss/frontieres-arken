@@ -13,13 +13,14 @@
 //    les survivants rentrent alors à la province barbare la plus proche. Une province prise devient barbare.
 // La horde n'est pas une nation : elle n'entre dans aucune guerre, aucun traité, aucun classement. Les assauts réutilisent
 // fightAssault (mêmes PV, forteresse, alliés stationnés qui défendent), sans déclaration de guerre.
-import { combatValue, legacyForce, mergeForce, normalizeForce, provinceForce, toLegacy, totalHp, writeProvinceForce } from '../combat.js';
+import { combatValue, legacyForce, mergeForce, normalizeForce, provinceForce, resolveCombat, toLegacy, totalHp, writeProvinceForce } from '../combat.js';
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { chance, strengthOf } from '../leaders.js';
 import { BARBARIANS_KEY, barbarianProvinces, hasBarbarians, isBarbarianProvince, troopCount } from '../barbarians.js';
-import { fightAssault, refundProduction } from '../engine/battles.js';
+import { fightAssault, lossCount, refundProduction } from '../engine/battles.js';
+import { pairTreaty } from '../engine/shared.js';
 import { fireFactorFor } from './food.js';
-import { landTravelDays } from './marches.js';
+import { landTravelDays, marchContact } from './marches.js';
 import { realtimeRanking } from './ranking.js';
 
 const B = () => RULES.realtime.barbarians;
@@ -112,6 +113,8 @@ export function hordeFor(state, targetId) {
 
 // --- Le jour des Barbares ---------------------------------------------------------------------------------------------
 function noticeOf(state, map, b, day) {
+  // V19.1 : plus aucune province barbare (toutes soumises) → plus d'invasion (plus de source), sans message.
+  if (!barbarianProvinces(state).length) { b.nextDay += I().postponeDays; return; }
   const dom = dominantNation(state);
   if (!dom) {
     b.history.push({ n: b.seq + 1, postponed: true, day: b.nextDay });
@@ -129,7 +132,7 @@ function noticeOf(state, map, b, day) {
 function launch(state, map, b, day) {
   const n = b.notice;
   b.notice = null;
-  if (!n || state.nations[n.targetId]?.eliminated) { b.nextDay = day + I().postponeDays; return; }
+  if (!n || state.nations[n.targetId]?.eliminated || !barbarianProvinces(state).length) { b.nextDay = day + I().postponeDays; return; } // V19.1 : plus de source
   // La cible a pu perdre la province d'entrée pendant le préavis : nouvelle entrée.
   const route = state.provinces[n.toId]?.ownerId === n.targetId ? { fromId: n.fromId, toId: n.toId, days: days(map, null, n.fromId, n.toId) } : entryRoute(state, map, n.targetId);
   if (!route) { b.nextDay = day + I().postponeDays; return; }
@@ -214,6 +217,44 @@ function assault(state, map, b, inv, day, fought) {
   if (!totalHp(after) || !ctx.res.passes.length) return goHome(state, map, b, inv, day, 'destroyed');
   if (inv.assaults >= BT().assaults) return goHome(state, map, b, inv, day, 'repelled');
   inv.nextAssaultDay = day + BT().assaultEveryDays;
+}
+
+/**
+ * V19.1 (règle de Jack : des troupes ennemies qui se croisent se battent, sans bonus) — la horde en marche (vers sa cible ou
+ * sur le retour) combat les armées qu'elle croise : celles de la nation visée et de ses alliés, pas les neutres qui passent.
+ * Même détection que deux marches (marchContact : icônes à moins de RULES.realtime.battle.meet.radius ; même route en sens
+ * opposés : avancées qui couvrent le trajet), une fois par armée ; combat de rase campagne symétrique (resolveCombat, sans
+ * forteresse). Appelée chaque jour par realtime/day.js, juste après les rencontres entre marches.
+ */
+export function hordeEncounters(state, map, day = state.day) {
+  const b = hasBarbarians(state) ? state.barbarians : null, inv = b?.invasion;
+  if (!inv || (inv.phase !== 'march' && inv.phase !== 'return') || !map) return;
+  const target = inv.targetId, horde = { id: inv.id, fromId: inv.fromId, toId: inv.toId, startDay: inv.departDay, arriveDay: inv.arriveDay };
+  if (day < horde.startDay) return;
+  const dur = m => Math.max(1, m.arriveDay - m.startDay), done = m => Math.max(0, day + 1 - m.startDay);
+  const list = [...(state.marches || [])].sort((x, y) => String(x.id).localeCompare(String(y.id)));
+  for (const m of list) {
+    if (!troopCount(inv.units)) break;
+    if (m.nationId !== target && !pairTreaty(state, target, m.nationId, 'alliance')) continue;
+    if ((inv.met || []).includes(m.id) || !troopCount(m.units)) continue;
+    const opposite = m.fromId === horde.toId && m.toId === horde.fromId;
+    const crossed = opposite ? done(horde) * dur(m) + done(m) * dur(horde) >= dur(horde) * dur(m) : Boolean(marchContact(map, horde, m, day));
+    if (!crossed) continue;
+    (inv.met ||= []).push(m.id);
+    const before = troopCount(inv.units);
+    const r = resolveCombat({ attacker: legacyForce(inv), defender: legacyForce(m), mode: 'land', fireFactor: 1, defenderFireFactor: fireFactorFor(state, m.nationId) });
+    Object.assign(inv, toLegacy(r.attacker)); Object.assign(m, toLegacy(r.defender));
+    const at = marchContact(map, horde, m, day);
+    state.events.push({ turn: state.turn, type: 'barbarian-field-battle', nationId: m.nationId, target, defender: m.nationId, provinceId: inv.toId, fromId: m.fromId, toId: m.toId,
+      ...(at ? { at } : {}), attackerLosses: lossCount(r.attackerLossesByType), defenderLosses: lossCount(r.defenderLossesByType), left: troopCount(inv.units), armyLeft: troopCount(m.units), hordeBefore: before, public: true });
+  }
+  state.marches = (state.marches || []).filter(m => LAND_UNIT_TYPES.some(k => (m.units?.[k] || 0) > 0) || (m.warships || 0) > 0);
+  if (!troopCount(inv.units)) {
+    const h = historyOf(b, inv);
+    if (h && !h.outcome) { h.outcome = 'destroyed'; h.endDay = day; }
+    state.events.push({ turn: state.turn, type: 'barbarian-retreat', nationId: target, target, provinceId: inv.toId, reason: 'destroyed', amount: 0, taken: inv.taken.length, homeId: null, public: true });
+    b.invasion = null;
+  }
 }
 
 /** Étape du jour (realtime/day.js). Sans Barbares : rien. */

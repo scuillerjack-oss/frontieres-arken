@@ -196,6 +196,53 @@ function polygonStats(points) {
   return { area: Math.abs(a), x: cx / (6 * a), y: cy / (6 * a) };
 }
 
+/** Point dans un polygone [[x, y]…] (règle pair-impair). */
+function insidePoly(x, y, pts) {
+  let c = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi || 1e-12) + xi) c = !c;
+  }
+  return c;
+}
+/**
+ * V19.1 : nom d'une bande sauvage de l'anneau (longue, étroite, courbe). Points intérieurs de la bande sur une grille ; le nom
+ * se pose à côté du repère de la province (pastille, ville), là où la bande est la plus droite, et suit sa direction locale.
+ * { x, y, angle, size } ou null.
+ */
+/** Points le long de la ligne d'un nom (pour tester les chevauchements). */
+function labelLine(l, chars) {
+  const len = chars * .9 * l.size, r = l.angle * Math.PI / 180, out = [];
+  for (let t = -len / 2; t <= len / 2; t += 20) out.push([l.x + t * Math.cos(r), l.y + t * Math.sin(r)]);
+  return out;
+}
+function ringLabel(d, others = [], chars = 15) {
+  const pts = d.geometry.points, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), STEP = 10, R = 230;
+  const inner = [];
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += STEP) for (let y = Math.min(...ys); y <= Math.max(...ys); y += STEP) if (insidePoly(x, y, pts)) inner.push([x, y]);
+  if (inner.length < 10) return null;
+  const a = d.markerAnchor, local = ([cx, cy]) => {
+    const near = inner.filter(([x, y]) => (x - cx) ** 2 + (y - cy) ** 2 <= R * R);
+    const mx = near.reduce((n, p) => n + p[0], 0) / near.length, my = near.reduce((n, p) => n + p[1], 0) / near.length;
+    let sxx = 0, syy = 0, sxy = 0;
+    for (const [x, y] of near) { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); }
+    const tr = sxx + syy, det = sxx * syy - sxy * sxy, l1 = tr / 2 + Math.sqrt(Math.max(0, tr * tr / 4 - det)), l2 = Math.max(1e-6, tr - l1);
+    return { x: mx, y: my, angle: 0.5 * Math.atan2(2 * sxy, sxx - syy) * 180 / Math.PI, straight: l1 / l2, n: near.length };
+  };
+  const SIZE = 30, taken = others.flatMap(o => labelLine(o, Math.max(3, [...o.text].length)).map(p => ({ p, gap: (o.size + SIZE) * .7 })));
+  const clear = l => labelLine({ ...l, size: SIZE }, chars).every(([x, y]) => taken.every(({ p, gap }) => Math.hypot(p[0] - x, p[1] - y) > gap));
+  const cands = [];
+  for (let k = 0; k < inner.length; k += 3) {
+    const [x, y] = inner[k], dist = Math.hypot(x - a.x, y - a.y);
+    if (dist < 230 || dist > 600) continue;
+    cands.push(local(inner[k]));
+  }
+  cands.sort((p, q) => q.straight * q.n - p.straight * p.n);
+  const best = cands.find(clear) || cands[0] || local([a.x, a.y]);
+  let angle = best.angle;
+  if (angle > 90) angle -= 180; else if (angle < -90) angle += 180;
+  return { x: Math.round(best.x), y: Math.round(best.y), angle: Math.round(angle * 10) / 10, size: SIZE };
+}
 /**
  * Étiquettes de nations : une par groupe de provinces d'un même propriétaire sur une même île (landmassId), quand le
  * groupe compte au moins 2 provinces ou que c'est le plus grand groupe de la nation (une nation réduite à une province
@@ -230,16 +277,19 @@ export function nationLabels(map, state, shortName = id => map.nations.find(n =>
   // V19 : la terre sauvage est une longue bande en L : son nom se répète sur des tronçons d'au plus 4 provinces voisines (ordre
   // b01…b12 = le long de la bande), sinon il tomberait au milieu du continent.
   const chunk = g => {
+    // V19.1 : l'anneau de bandes sauvages séparées (map.wild.ring) — un nom par bande, même seule.
+    if (g.nationId === 'barbares' && map.wild?.ring) return g.provinceIds.map(id => ({ nationId: g.nationId, provinceIds: [id], ring: true }));
     if (g.nationId !== 'barbares' || g.provinceIds.length <= 4) return [g];
     const ids = [...g.provinceIds].sort(), n = Math.ceil(ids.length / 4), size = Math.ceil(ids.length / n);
     return Array.from({ length: n }, (_, i) => ({ nationId: g.nationId, provinceIds: ids.slice(i * size, (i + 1) * size) })).filter(x => x.provinceIds.length);
   };
-  const all = [...groups.values()].flatMap(split).flatMap(chunk), largest = new Map();
+  const all = [...groups.values()].flatMap(split).flatMap(chunk), largest = new Map(), ringGroups = [];
   for (const g of all) { const best = largest.get(g.nationId); if (!best || g.provinceIds.length > best.provinceIds.length) largest.set(g.nationId, g); }
   const out = [];
   for (const g of all) {
-    if (g.provinceIds.length < 2 && (largest.get(g.nationId) !== g || g.nationId === 'barbares')) continue;
+    if (g.provinceIds.length < 2 && !g.ring && (largest.get(g.nationId) !== g || g.nationId === 'barbares')) continue;
     const defs = g.provinceIds.map(id => map.provinces.find(p => p.id === id));
+    if (g.ring) { ringGroups.push({ g, d: defs[0] }); continue; }
     // Centre = barycentre des polygones pondéré par leur aire.
     let area = 0, x = 0, y = 0;
     for (const d of defs) { const s = polygonStats(d.geometry.points); const w = s.area || 1; area += w; x += s.x * w; y += s.y * w; }
@@ -262,5 +312,8 @@ export function nationLabels(map, state, shortName = id => map.nations.find(n =>
     const size = Math.round(Math.max(g.nationId === 'barbares' ? 34 : 56, Math.min(g.nationId === 'barbares' ? 80 : 120, (maxA - minA) * .85 / (chars * .9), (maxB - minB) * .36)));
     out.push({ nationId: g.nationId, text, x: Math.round(x), y: Math.round(y), angle: Math.round(angle * 10) / 10, size, provinceIds: g.provinceIds });
   }
+  // V19.1 : les noms des bandes sauvages, posés après ceux des nations pour ne pas les chevaucher.
+  const text = WILD_NAME.toLocaleUpperCase('fr');
+  for (const { g, d } of ringGroups) { const r = ringLabel(d, out, [...text].length); if (r) out.push({ nationId: g.nationId, text, ...r, provinceIds: g.provinceIds }); }
   return out.sort((a, b) => a.nationId < b.nationId ? -1 : a.nationId > b.nationId ? 1 : a.x - b.x);
 }

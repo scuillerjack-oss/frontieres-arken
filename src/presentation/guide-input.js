@@ -26,7 +26,7 @@ export const TUTORIAL_GUIDE = Object.freeze([
   { id:'group', title:'Grouper ses armées ⚑', text:'« ＋ Grouper » : touchez vos provinces et choisissez « Tout » ou « 50 % » pour chacune (une armée en route peut aussi venir). Puis « Destination » : touchez n’importe quelle province, et « Oui, envoyer ». Toutes arrivent le même jour.' },
   { id:'orders', title:'Troupes en route', text:'Touchez une armée ou un navire sur la carte : arrivée prévue, composition, « Rappeler ». Toucher la date en bas à droite les liste toutes.' },
   { id:'maritime', title:'Routes maritimes',
-    text:`Un port ⚓ par nation, relié à toutes les autres et à l’île : environ ${DUR.sea} jours de mer vers une voisine, ${DUR.farSea} vers une nation opposée, ${DUR.islandSea} vers l’île. Sans navires de guerre (port + usine) pour escorter, un convoi intercepté ne se défend pas. Débarquement : combat à ${Math.round(RULES.combat.landingPenalty * 100)} %.` }
+    text:`Un port ⚓ par nation, relié à toutes les autres et à l’île : environ ${DUR.sea} jours de mer vers une voisine, ${DUR.farSea} vers une nation opposée, ${DUR.islandSea} vers l’île. Sans navires (port + usine) pour l’escorter, un convoi intercepté par un port ne se défend pas. Débarquement : combat à ${Math.round(RULES.combat.landingPenalty * 100)} %.` }
     ,
   // V19.0.1 (règle de Jack du 14/12/2026 : troupes ennemies qui se croisent, sur terre ou en mer → combat automatique, sans bonus).
   { id:'seaclash', title:'Rencontres en mer', text:'Deux convois ennemis qui se croisent se battent toujours, sans bonus pour personne : les navires tirent, et les troupes à bord se battent entre elles, même sans navire de guerre. Convoi neutre croisé : pause et question « Engager le combat ? ». Convoi allié : rien.' },
@@ -91,7 +91,9 @@ export function guideForMap(m) {
   if (!m?.landOnly) return TUTORIAL_GUIDE;
   const out = TUTORIAL_GUIDE.filter(x => !LAND_ONLY_DROP.has(x.id)).map(x => LAND_ONLY_TEXT[x.id] ? Object.freeze({ ...x, text: LAND_ONLY_TEXT[x.id] }) : x);
   out.splice(out.findIndex(x => x.id === 'map') + 1, 0, CONTINENT_GUIDE);
-  if (m.wild) out.splice(out.findIndex(x => x.id === 'continent') + 1, 0, BARBARIANS_GUIDE); // V19 : Terres sauvages
+  if (m.wild) out.splice(out.findIndex(x => x.id === 'continent') + 1, 0, Object.freeze({ ...BARBARIANS_GUIDE, text: barbarianHelpText(m) })); // V19 : Terres sauvages (V19.1 : texte de la carte jouée)
+  // V19.1 : pas de victoire par conquête tant qu'il reste des Barbares (fin de partie).
+  if (m.wild) { const i = out.findIndex(x => x.id === 'endgame'); if (i >= 0) out[i] = Object.freeze({ ...out[i], text: `${out[i].text} Ici, tant qu’il reste une terre barbare, ni victoire totale ni victoire en alliance : soumettez-les toutes.` }); }
   return Object.freeze(out);
 }
 /** Une aide de la carte jouée, par identifiant (null si elle n'existe pas sur cette carte). */

@@ -50,7 +50,7 @@ import { groupRallyCheck, jointDepartures, organizeRallies, waitingDeparture } f
 import { noteAidArrivals, syncHelpMissions } from './help-missions.js';
 import { aidMissionReturns } from '../engine/ai-help.js';
 import { applyRedirects } from './redirect.js';
-import { barbarianDay } from './invasions.js';
+import { barbarianDay, hordeEncounters } from './invasions.js';
 
 const R = RULES.realtime;
 const settleStationed = (state, map) => { stationedBetrayals(state, map); settlePassage(state, map); settleMysteryIsland(state); };
@@ -246,6 +246,7 @@ export function advanceDay(state, map, { random = () => seededRandom(state) } = 
   // 2) et 3) Marches : avancée, rencontres, arrivées ; convois : un jour de mer, rencontres, débarquements.
   const fought = new Set(), arrivalsFrom = state.events.length;
   marchEncounters(state, day, map); // V18.2 : avec la carte, toute armée ennemie croisée (icônes qui se croisent)
+  hordeEncounters(state, map, day); // V19.1 : la horde barbare se bat contre les armées de sa cible (et de ses alliés) qu'elle croise
   marchArrivals(state, map, fought, day);
   settleStationed(state, map);
   const before = new Set((state.transports || []).map(t => t.id));

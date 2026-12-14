@@ -1,0 +1,91 @@
+{
+ "date": "2026-12-14",
+ "version": "19.1.0",
+ "secondes": 51,
+ "resultats": {
+  "sauvage normal passif": {
+   "parties": 40,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 0,
+    "elimine": 90,
+    "rangMoyen": 4.72
+   },
+   "duree": {
+    "medianeAns": 3.7,
+    "victoiresMoyenneAns": 0,
+    "victoiresMedianeAns": 0
+   },
+   "invasions": {
+    "total": 17,
+    "parPartie": 0.43,
+    "reportsParPartie": 3.13,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 0,
+    "provincesPerduesMoyenne": 1.88,
+    "plusDe4Pct": 0,
+    "zeroPct": 0,
+    "issues": {
+     "destroyed": 14,
+     "repelled": 3
+    }
+   },
+   "barbares": {
+    "iaAttaques": 17,
+    "iaPrises": 16,
+    "iaAttaquesPerduesPct": 5.9,
+    "joueurPrises": 0,
+    "joueurEchecs": 0,
+    "partiesPlusDe6Ans": 13,
+    "priseSiPlusDe6AnsPct": 53.8,
+    "premierePriseMedianeAns": 5.1,
+    "terresTenuesFinMoyenne": 0.1
+   },
+   "fins": {
+    "player-eliminated": 36,
+    "turn-limit": 4
+   },
+   "retenue": {
+    "parties": 0,
+    "pct": 0,
+    "joueur": 0,
+    "finChrono": 0,
+    "finChronoPct": 0,
+    "delaiMedianJours": 0,
+    "terresRestantesChrono": []
+   },
+   "parNation": {
+    "valmorne": {
+     "parties": 8,
+     "gagne": 0,
+     "elimine": 100,
+     "rang": 4.88
+    },
+    "roc-epine": {
+     "parties": 8,
+     "gagne": 0,
+     "elimine": 87.5,
+     "rang": 4.5
+    },
+    "noireflamme": {
+     "parties": 8,
+     "gagne": 0,
+     "elimine": 87.5,
+     "rang": 4.63
+    },
+    "oroel": {
+     "parties": 8,
+     "gagne": 0,
+     "elimine": 100,
+     "rang": 5
+    },
+    "aurel": {
+     "parties": 8,
+     "gagne": 0,
+     "elimine": 75,
+     "rang": 4.63
+    }
+   }
+  }
+ }
+}

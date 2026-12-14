@@ -205,12 +205,14 @@ export const REALTIME_RULES = freezeDeep({
   // cible = la 1re au classement si elle pèse au moins dominance × la 2e (sinon report de postponeDays) ; taille = share × la
   // valeur de combat de l'armée de la cible (au moins minTroops) ; préavis noticeDays ; campagne de campaignDays au plus.
   // ai : une IA n'attaque une province barbare qu'avec margin × la garnison (Conquérant : conquerorMargin, « facile »).
+  // V19.1 : tant qu'il reste une province barbare, aucune victoire par conquête (realtime/end.js) ; minTroops 250 (V19 : 400).
   barbarians: {
-    garrison: { infantry: 360, cavalry: 40 }, stronghold: { infantry: 720, cavalry: 80 },
+    // V19.1 (Jack, 14/12/2026 : « trop nombreux de base ») : 250 par province (V19 : 400), une seule place forte à 500 (V19 : 3 à 800).
+    garrison: { infantry: 225, cavalry: 25 }, stronghold: { infantry: 450, cavalry: 50 },
     growthPct: 10, growthCap: 2, retakenShare: .5, difficulty: { facile: .7, normal: 1, difficile: 1.2 },
     foodFactor: 3, goldFactor: .5,
     invasion: { firstDay: 731, firstSpread: 365, everyDays: [730, 1095], dominance: 1.35, postponeDays: 365,
-      share: { facile: .25, normal: .4, difficile: .5 }, minTroops: 400, cavalryShare: .2, noticeDays: 30, campaignDays: 365 },
+      share: { facile: .25, normal: .4, difficile: .5 }, minTroops: 250, cavalryShare: .2, noticeDays: 30, campaignDays: 365 },
     ai: { margin: 1.5, conquerorMargin: 2, dangerRatio: .7, heroShare: .3 }
   },
   // §10 Pubs et Premium (V17.7)
