@@ -765,12 +765,12 @@ body.rt-on .live-line{font-size:.74rem;line-height:1.22;-webkit-line-clamp:2}
 .rt-note .rt-alert-x{min-width:32px;font-size:1.05rem}
 .rt-grace .rt-grace-sec{min-width:38px;font-size:.85rem}
 /* Message complet d'une notification : petite fenêtre, le temps continue. */
-#noteDialog{width:min(440px,94vw)}
-#noteDialog section{padding:12px 14px}
-#noteDialog .confirm-actions{display:flex;gap:8px;align-items:stretch}#noteDialog .confirm-actions button{flex:1;margin-top:0}
-#noteDialog .kicker{margin:0 0 4px;font-size:.66rem}
-#noteDialog .note-text{margin:0 0 10px;font-size:.88rem;line-height:1.35;color:#fff}
-#noteDialog .confirm-actions button{min-height:40px}
+#noteDialog,#barbarianDialog{width:min(440px,94vw)}
+#noteDialog section,#barbarianDialog section{padding:12px 14px}
+#noteDialog .confirm-actions,#barbarianDialog .confirm-actions{display:flex;gap:8px;align-items:stretch}#noteDialog .confirm-actions button,#barbarianDialog .confirm-actions button{flex:1;margin-top:0}
+#noteDialog .kicker,#barbarianDialog .kicker{margin:0 0 4px;font-size:.66rem}
+#noteDialog .note-text,#barbarianDialog .note-text{margin:0 0 10px;font-size:.88rem;line-height:1.35;color:#fff}
+#noteDialog .confirm-actions button,#barbarianDialog .confirm-actions button{min-height:40px}
 /* V18.2 : fenêtre de choix « troupes détectées » compacte (elle seule arrête le temps). */
 #seaContactDialog{width:min(480px,94vw)}
 #seaContactDialog section{padding:12px 14px}

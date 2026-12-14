@@ -204,8 +204,8 @@ body.rt-on nav.bottom-bar #rankBtn i{font-size:1.2rem}
   body.rt-on .live-line{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}
   .rt-alerts{top:calc(max(6px,var(--st)) + 40px);left:auto;right:calc(var(--side) + 8px);width:min(330px,calc(100vw - var(--side) - var(--hud-w) - 40px));bottom:auto}
   body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{top:calc(max(6px,var(--st)) + 104px);left:calc(120px + var(--sl));right:auto;width:min(300px,calc(100vw - var(--side) - var(--sheet-w) - 150px))}
-  #noteDialog{width:min(440px,calc(100vw - 24px))}#seaContactDialog{width:min(480px,calc(100vw - 24px))}
-  #noteDialog section,#seaContactDialog section{max-height:calc(100dvh - 24px);overflow:auto;max-width:none}
+  #noteDialog,#barbarianDialog{width:min(440px,calc(100vw - 24px))}#seaContactDialog{width:min(480px,calc(100vw - 24px))}
+  #noteDialog section,#barbarianDialog section,#seaContactDialog section{max-height:calc(100dvh - 24px);overflow:auto;max-width:none}
 }
 /* === V18.4 — téléphone couché : notifications (2 au plus, 240 px, une ligne) tout en haut, contre la colonne ? / ⚙ ;
    plus de bandeau du haut en temps réel. Fiche de province ouverte : à gauche de la fiche, même taille. */
