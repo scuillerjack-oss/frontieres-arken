@@ -145,7 +145,11 @@ export function seaFatePopups(events, playerId, names) {
         text: e.kind === 'port' ? `La flotte du port de ${names.province(e.provinceId)} a coulé ton convoi juste avant l’arrivée.`
           : e.boarding ? `Ton convoi a croisé un convoi ennemi (${names.nation(enemy)}) en pleine mer : les troupes à bord se sont battues et les tiennes ont été vaincues.`
             : `Un convoi ennemi (${names.nation(enemy)}) croisé en pleine mer a coulé le tien.`,
-        tip: e.kind !== 'sea' || !e.boarding && !e.attackerDestroyed ? 'Sans navires de guerre, un convoi ne peut pas se défendre.' : 'Deux convois ennemis qui se croisent se battent toujours : navires et troupes à bord, sans bonus pour personne.'
+        // V19.1 (relecture de la V19.0.1) : en mer, les troupes à bord se battent maintenant contre les troupes d'en face ;
+        // seuls des navires de guerre peuvent répondre à des navires (flotte d'un port, convoi escorté).
+        tip: e.kind === 'port' ? 'Contre la flotte d’un port, seuls des navires de guerre peuvent défendre un convoi.'
+          : !e.boarding && !e.attackerDestroyed ? 'En mer, les soldats à bord ne peuvent rien contre des navires de guerre : ils ne combattent que les soldats d’en face.'
+            : 'Deux convois ennemis qui se croisent se battent toujours : navires et troupes à bord, sans bonus pour personne.'
       });
     } else if (e.type === 'retreat-lost' && e.naval && e.nationId === playerId && !merged.has(e)) {
       const lost = num(e.amount);

@@ -30,6 +30,7 @@ import { aggressorVictims, between, dangerousNation, publicMenace, temper, warmo
 import { isPortPoint, legalDestinations, seaDestinations } from './sea-routes.js';
 import { pairTreaty, pairWar, spendableTreasury } from './shared.js';
 import { garrisonForce, stationGraces, stationedForce } from '../passage.js';
+import { isBarbarianProvince } from '../barbarians.js';
 import { homeDanger, stationedCountAt } from '../realtime/help-missions.js';
 import { aiBarbarianAttacks, gatherAgainstBarbarians, heroHelpsInvaded, mustSubdueBarbarians, stageToWild, traitorPreyOfInvasion } from './ai-barbarians.js';
 
@@ -741,7 +742,10 @@ export function aiAttackSlice(state, map, nationId, fromId, toId, margin, mode, 
   const interceptors = harbor && harbor.ownerId !== nationId && harbor.buildings?.port && harborShips > 0 && (pairWar(state, nationId, harbor.ownerId) || harbor.ownerId === target.ownerId)
     ? scaleForce(legacyForce({ warships: harborShips }), Math.max(1, margin)) : null;
   // V14.1 : province invisible mais garnison vue lors d'un assaut repoussé récent : on retient la plus forte des deux.
-  const perceived = perceivedForce(state, map, nationId, toId, seen), recalled = seen.has(toId) ? null : rememberedGarrison(state, nationId, toId);
+  // V19.1 (relecture de la V19.0.1) : une garnison barbare est connue de tous — sa valeur réelle, jamais un vieux souvenir
+  // d'assaut (les provinces barbares ne sont plus dans `seen` : le souvenir sans expiration la surestimait).
+  const barbarian = isBarbarianProvince(state, toId);
+  const perceived = barbarian ? garrisonForce(state, toId) : perceivedForce(state, map, nationId, toId, seen), recalled = barbarian || seen.has(toId) ? null : rememberedGarrison(state, nationId, toId);
   // V17.5 : renforts du défenseur visibles en route vers la cible (temps réel) : ils défendront aussi.
   const support = state.marches?.length ? incomingSupport(state, map, nationId, toId, seen) : null;
   const known = recalled && combatValue(recalled) > combatValue(perceived) ? recalled : perceived;

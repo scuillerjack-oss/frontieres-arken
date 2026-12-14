@@ -73,5 +73,6 @@ test('explications : les conseils qui donnent la solution sont retirés, les exp
   assert.equal(pops.length, 2);
   for (const p of pops) assert.doesNotMatch(p.tip, /Débarque en nombre|envoie d’abord|Construis|escorter/);
   assert.match(pops[0].tip, /85 %/);
-  assert.match(pops[1].tip, /ne peut pas se défendre/);
+  assert.match(pops[1].tip, /ne peuvent rien contre des navires de guerre/); // V19.1 : depuis la V19.0.1, les soldats à bord se battent contre des soldats
+  assert.match(seaFatePopups([{ type: 'interception', kind: 'port', defender: 'valmorne', attacker: 'oroel', convoyDestroyed: true, provinceId: 'p14', fromId: 'p03', toId: 'p14', defenderLosses: 5 }], 'valmorne', names)[0].tip, /seuls des navires de guerre peuvent défendre un convoi/);
 });

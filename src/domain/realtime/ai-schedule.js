@@ -17,6 +17,7 @@
 import { combatValue, legacyForce, mergeForce, normalizeForce, provinceForce, resolveCombat, scaleForce, splitForce } from '../combat.js';
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { garrisonForce, hasPassage } from '../passage.js';
+import { isBarbarianProvince } from '../barbarians.js';
 import { prudentEstimate, provinceIntel, troopsKnownTo, visibleProvinces, visionSharers } from '../vision.js';
 import { fortBreach } from '../engine/bombard.js';
 import { availableForces, queueMoveOrder, queueRecruitment } from '../engine/orders.js';
@@ -209,8 +210,10 @@ export function aiRecalls(state, map, nationId) {
 }
 /** Défense estimée d'une province par `nationId` (vision, estimation prudente, mémoire des assauts, renforts visibles en route). */
 function estimatedDefense(state, map, nationId, toId, seen) {
-  let defense = provinceIntel(state, map, nationId, toId, seen)?.troopsKnown ? garrisonForce(state, toId) : prudentEstimate(state, toId);
-  const mem = seen.has(toId) ? null : remembered(state, nationId, toId);
+  // V19.1 : garnison barbare = sa valeur réelle (connue de tous), jamais un vieux souvenir d'assaut.
+  const barbarian = isBarbarianProvince(state, toId);
+  let defense = barbarian || provinceIntel(state, map, nationId, toId, seen)?.troopsKnown ? garrisonForce(state, toId) : prudentEstimate(state, toId);
+  const mem = barbarian || seen.has(toId) ? null : remembered(state, nationId, toId);
   if (mem && combatValue(mem) > combatValue(defense)) defense = mem;
   const support = incomingSupport(state, map, nationId, toId, seen);
   if (support) defense = mergeForce(defense, support);

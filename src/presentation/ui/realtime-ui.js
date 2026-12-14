@@ -370,6 +370,7 @@ function openNote(a) {
   go.textContent = label || 'Journal';
   go.onclick = () => { d.close(); if (label) openAlert(a); else renderJournal(false); };
   $('#noteClose').onclick = () => d.close();
+  d.oncancel = e => { e.preventDefault(); d.close(); }; // V19.1 : geste retour Android, même effet que ×
   if (!d.open) d.showModal();
 }
 function drawAlerts() {
@@ -557,6 +558,7 @@ function barbarianWarning(events, t) {
   const close = () => { d.close(); if (resume) { setClockPaused(clock, false, now()); lastDock = ''; lastTicker = ''; drawDock(); drawTicker(); } };
   go.onclick = () => { close(); focusProvince(e.provinceId); selectProvince(e.provinceId); };
   $('#barbarianClose').onclick = close;
+  d.oncancel = e => { e.preventDefault(); close(); }; // V19.1 : geste retour Android = fermer ET relancer le temps (avant : jeu resté en pause)
   if (!d.open) d.showModal();
 }
 /** V17.16 : rencontre en mer avec une nation neutre — jeu en PAUSE et fenêtre « Engager le combat ? » ; après la réponse,

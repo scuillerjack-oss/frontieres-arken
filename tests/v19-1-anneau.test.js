@@ -302,6 +302,32 @@ test('V19.1 : la horde en marche combat les armées de sa cible qu’elle croise
   assert.ok(t.events.some(e => e.type === 'barbarian-field-battle' && e.nationId === 'oroel'));
 });
 
+test('V19.1 (relecture V19.0.1) : fenêtres barbare et alerte — le geste retour ferme et relance le temps ; aides de la mer à jour', async () => {
+  const ui = read('src/presentation/ui/realtime-ui.js');
+  const warn = ui.slice(ui.indexOf('function barbarianWarning'), ui.indexOf('function askSeaContact'));
+  assert.match(warn, /d\.oncancel = e => \{ e\.preventDefault\(\); close\(\); \}/, 'retour Android = fermer + relancer le temps');
+  const note = ui.slice(ui.indexOf('function openNote'), ui.indexOf('function drawAlerts'));
+  assert.match(note, /d\.oncancel = e => \{ e\.preventDefault\(\); d\.close\(\); \}/);
+  const { TUTORIAL_GUIDE } = await import('../src/presentation/guide-input.js');
+  const sea = TUTORIAL_GUIDE.find(x => x.id === 'maritime').text;
+
+  assert.match(sea, /intercepté par un port ne se défend pas/); // l'interception par un port seulement (en pleine mer : « Rencontres en mer »)
+  assert.doesNotMatch(read('src/presentation/ui/province-sheet.js'), /ne peut pas se défendre s’il est intercepté/);
+});
+
+test('V19.1 (relecture V19.0.1) : l’IA estime une garnison barbare à sa valeur réelle, pas à un vieux souvenir d’assaut', async () => {
+  const { aiAttackSlice } = await import('../src/domain/engine/ai.js');
+  const s = game('souvenir');
+  const id = WILD.find(x => !def(x).stronghold), from = def(id).landConnections.find(x => def(x).initialOwner);
+  const owner = def(from).initialOwner;
+  s.provinces[from].units.infantry += 900;
+  const fresh = aiAttackSlice(s, map, owner, from, id, 1.5, 'land');
+  assert.ok(fresh, 'attaque possible contre 250 guerriers');
+  // Souvenir (sans expiration en temps réel) d'une garnison énorme : ignoré pour une province barbare.
+  ((s.ai ||= {}).seenGarrisons ||= {})[owner] = { [id]: { turn: s.turn, owner: null, units: { infantry: 50000, cavalry: 0, armor: 0, artillery: 0 } } };
+  assert.deepEqual(aiAttackSlice(s, map, owner, from, id, 1.5, 'land'), fresh);
+});
+
 test('V19.1 : nouveaux fichiers en cache hors ligne', () => {
   const sw = read('sw.js');
   for (const f of ['assets/carte-arken-v191-sauvage.jpg', 'src/map/arken-v191-continent.js', 'src/map/arken-v191-continent-data.js']) assert.ok(sw.includes(`'./${f}'`), f);

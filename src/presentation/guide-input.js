@@ -26,7 +26,7 @@ export const TUTORIAL_GUIDE = Object.freeze([
   { id:'group', title:'Grouper ses armées ⚑', text:'« ＋ Grouper » : touchez vos provinces et choisissez « Tout » ou « 50 % » pour chacune (une armée en route peut aussi venir). Puis « Destination » : touchez n’importe quelle province, et « Oui, envoyer ». Toutes arrivent le même jour.' },
   { id:'orders', title:'Troupes en route', text:'Touchez une armée ou un navire sur la carte : arrivée prévue, composition, « Rappeler ». Toucher la date en bas à droite les liste toutes.' },
   { id:'maritime', title:'Routes maritimes',
-    text:`Un port ⚓ par nation, relié à toutes les autres et à l’île : environ ${DUR.sea} jours de mer vers une voisine, ${DUR.farSea} vers une nation opposée, ${DUR.islandSea} vers l’île. Sans navires de guerre (port + usine) pour escorter, un convoi intercepté ne se défend pas. Débarquement : combat à ${Math.round(RULES.combat.landingPenalty * 100)} %.` }
+    text:`Un port ⚓ par nation, relié à toutes les autres et à l’île : environ ${DUR.sea} jours de mer vers une voisine, ${DUR.farSea} vers une nation opposée, ${DUR.islandSea} vers l’île. Sans navires (port + usine) pour l’escorter, un convoi intercepté par un port ne se défend pas. Débarquement : combat à ${Math.round(RULES.combat.landingPenalty * 100)} %.` }
     ,
   // V19.0.1 (règle de Jack du 14/12/2026 : troupes ennemies qui se croisent, sur terre ou en mer → combat automatique, sans bonus).
   { id:'seaclash', title:'Rencontres en mer', text:'Deux convois ennemis qui se croisent se battent toujours, sans bonus pour personne : les navires tirent, et les troupes à bord se battent entre elles, même sans navire de guerre. Convoi neutre croisé : pause et question « Engager le combat ? ». Convoi allié : rien.' },
