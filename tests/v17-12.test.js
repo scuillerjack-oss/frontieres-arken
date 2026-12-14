@@ -123,7 +123,9 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
   // after400v1717 : V17.17 (caractères des dirigeants revus : Héros, Traître, Conquérant, Bâtisseur ; or de départ de Valmorne) ;
   // after400v1719 : V17.19 (Traître à l'aide piégée, Conquérant pas précipité, renvoi différé après rupture, flotte réutilisée) ;
   // after400v185 : V18.5 (vivres : les troupes mangent plus, fermes plus utiles, grenier de 60 jours ; l'IA bâtit 2 fermes à la fois).
-  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v185, '400 jours plus tard : état identique, au bit près');
+  // after400v19001 : V19.0.1 (deux convois ennemis sans navire de guerre se croisent : les troupes embarquées se battent — un
+  // combat en mer de plus dans ces 400 jours, au lieu d'un « croisement sans combat »).
+  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v19001, '400 jours plus tard : état identique, au bit près');
 });
 
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {

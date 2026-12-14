@@ -16,7 +16,8 @@ export function seaContactHtml(c) {
   const who = nation(c.nationId).short;
   const ships = c.warships > 0 ? `, dont ${c.warships} navire${c.warships > 1 ? 's' : ''} de guerre` : ', sans navire de guerre';
   const notes = [
-    !c.warships && !c.myWarships ? 'Aucun des deux convois n’a de navire de guerre : personne ne pourrait tirer (la guerre serait quand même déclarée).' : '',
+    // V19.0.1 (règle de Jack du 14/12/2026) : même sans navire de guerre, les troupes embarquées se battent entre elles.
+    !c.warships && !c.myWarships ? 'Aucun des deux convois n’a de navire de guerre : ce sont les troupes embarquées qui se battraient, sans bonus pour personne.' : '',
     c.truce ? `Une trêve vous lie à ${who} : l’attaquer maintenant peut être vu comme une trahison.` : ''
   ].filter(Boolean).map(t => `<p class="help-intro">${t}</p>`).join('');
   return `<p>Un convoi ${de(who)} (≈ ${c.amount} unités${ships}) croise le vôtre en mer, sur la route ${province(c.fromId).name} → ${province(c.toId).name}.</p>\
@@ -46,7 +47,7 @@ function answer(engage) {
   d.close();
   if (!r.ok) toast(r.error);
   // V17.17 : laissé passer, l'autre convoi peut attaquer quand même (le journal l'explique).
-  else toast(engage ? (r.battles ? 'Guerre déclarée : bataille navale engagée' : 'Guerre déclarée (aucun navire de guerre : pas de combat)') : r.ambushed ? `⚔ Le convoi ${de(nation(c.nationId).short)} attaque quand même : bataille navale !` : 'Vous laissez passer le convoi');
+  else toast(engage ? (r.battles ? 'Guerre déclarée : combat en mer engagé' : 'Guerre déclarée (les convois se sont déjà éloignés)') : r.ambushed ? `⚔ Le convoi ${de(nation(c.nationId).short)} attaque quand même : bataille navale !` : 'Vous laissez passer le convoi');
   save();
   onDone?.(r);
 }

@@ -20,6 +20,7 @@ Branche `v19-barbares`. **Carte du super-continent uniquement** : la carte des �
   La victoire reste « tenir les 5 capitales » ; les Terres sauvages ne sont pas obligatoires.
 
 ## 2. Garnisons
+> Chiffres de départ du cahier ; **valeurs finales (400 / 800) : voir « Réalisé » → « Règles »** plus bas (mise à jour V19.0.1).
 - Chaque province barbare démarre avec **600 troupes** (fantassins et cavaliers), sauf **3 places fortes** à **1 200**.
   Repère : une nation démarre avec de quoi tenir, pas de quoi prendre une province barbare seule dans les 2 premières années.
 - Elles **grossissent de 10 % par an** (plafond : ×2 la valeur de départ). Une province reprise par les Barbares repart à la moitié.
@@ -34,6 +35,8 @@ Branche `v19-barbares`. **Carte du super-continent uniquement** : la carte des �
 - C'est le trésor de cette carte, comme la super banque de l'île mystérieuse sur les îles : nourrir une grande armée.
 
 ## 4. Les invasions barbares
+> Chiffres de départ du cahier ; **valeurs finales (cible ≥ 1,35 × la 2e, horde 40 % — Facile 25, Difficile 50) :
+> voir « Réalisé » → « Règles »** plus bas (mise à jour V19.0.1).
 - **Première invasion pas avant la 3e année**, puis une tous les **2 à 3 ans** (tirage dans la graine de la partie).
 - Cible : **uniquement la nation la plus puissante** au classement (joueur compris), **et seulement si elle domine** :
   score ≥ 1,25 × celui de la deuxième. Si personne ne domine, l'invasion est reportée d'un an.

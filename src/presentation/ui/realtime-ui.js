@@ -536,6 +536,8 @@ function hintTimeout(t) {
 /**
  * V19 : préavis d'une invasion barbare contre le joueur — courte pause automatique avec le message (comme « troupes
  * détectées ») ; le temps repart à la fermeture s'il tournait. Bulle d'aide « Invasion barbare » (premières parties).
+ * V19.0.1 (relecture V19) : fenêtre DISTINCTE (#barbarianDialog) — elle n'écrase plus une alerte déjà ouverte dans #noteDialog
+ * (ex. « troupes détectées ») ; les deux restent lisibles l'une après l'autre.
  */
 function barbarianWarning(events, t) {
   const me = state.playerNationId;
@@ -543,18 +545,18 @@ function barbarianWarning(events, t) {
   if (!e) return;
   tip('invasion');
   if (e.nationId !== me) return;
-  const d = $('#noteDialog');
+  const d = $('#barbarianDialog');
   if (!d) return;
   const resume = isClockRunning(clock);
   if (resume) { setClockPaused(clock, true, t); lastDock = ''; lastTicker = ''; drawDock(); drawTicker(); }
   const msg = barbarianEventText(e, me, id => nation(id).short, id => province(id).name);
-  $('#noteKicker').textContent = `🪓 BARBARES · ${formatDate(state.day).toUpperCase()}`;
-  $('#noteText').textContent = msg.text.replace(/^🪓 /, '');
-  const go = $('#noteGo');
+  $('#barbarianKicker').textContent = `🪓 BARBARES · ${formatDate(state.day).toUpperCase()}`;
+  $('#barbarianText').textContent = msg.text.replace(/^🪓 /, '');
+  const go = $('#barbarianGo');
   go.textContent = 'Voir la province';
   const close = () => { d.close(); if (resume) { setClockPaused(clock, false, now()); lastDock = ''; lastTicker = ''; drawDock(); drawTicker(); } };
   go.onclick = () => { close(); focusProvince(e.provinceId); selectProvince(e.provinceId); };
-  $('#noteClose').onclick = close;
+  $('#barbarianClose').onclick = close;
   if (!d.open) d.showModal();
 }
 /** V17.16 : rencontre en mer avec une nation neutre — jeu en PAUSE et fenêtre « Engager le combat ? » ; après la réponse,

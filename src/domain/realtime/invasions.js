@@ -5,8 +5,9 @@
 //  - 1er de chaque année de jeu (tous les 365 jours) : chaque province barbare reçoit +10 % de sa garnison de départ (plafond
 //    × 2). Une province reprise par une invasion repart à la moitié de la garnison de départ.
 //  - Invasions : la première pas avant la 3e année, puis une tous les 2 à 3 ans. 30 jours avant, la cible est choisie : la 1re
-//    nation au classement, seulement si elle domine (score ≥ 1,25 × la 2e ; sinon report d'un an). Préavis public
-//    (« barbarian-notice ») ; le jour venu, une horde de 50 % de la valeur de l'armée de la cible (au moins 400 troupes) part de
+//    nation au classement, seulement si elle domine (score ≥ 1,35 × la 2e ; sinon report d'un an). Préavis public
+//    (« barbarian-notice ») ; le jour venu, une horde de 40 % (Facile 25, Difficile 50) de la valeur de l'armée de la cible
+//    (au moins 400 troupes ; chiffres dans RULES.realtime.barbarians.invasion, realtime/rules.js) part de
 //    la province barbare voisine la plus proche (ou entre par la province frontalière la plus exposée de la cible), assiège
 //    la province (3 assauts, comme une bataille), puis la suivante, jusqu'à être repoussée ou au bout d'un an de campagne ;
 //    les survivants rentrent alors à la province barbare la plus proche. Une province prise devient barbare.

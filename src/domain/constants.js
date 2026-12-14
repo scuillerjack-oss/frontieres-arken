@@ -73,7 +73,7 @@ export const RULES = Object.freeze({
     // V14.2 (Jack : « enlever le malus ») : réduit 70 % → 85 %, pas supprimé (carte d'îles : sans malus, les IA abuseraient
     // des débarquements). Calibré par simulation : voir docs/V14-cahier-des-charges.md, Réalisé V14.2.
     landingPenalty:.85,       // débarquement : les troupes qui assaillent depuis la mer font 85 % de leurs dégâts
-    convoyVulnerability:1.5,  // combat naval : troupes embarquées = cargaison, ne tirent pas, dégâts reçus × 1,5
+    convoyVulnerability:1.5,  // combat naval : troupes embarquées = cargaison, dégâts reçus × 1,5 ; elles ne tirent que convoi contre convoi, sur les troupes d'en face (V19.0.1)
     killShare:.5,             // part des dégâts d'une passe qui tue des unités entières ; le reste devient des blessures
     maxWoundShare:.5,         // une unité ne peut pas porter plus de 50 % de PV perdus : au-delà, elle est détruite
     healRate:.1               // guérison : 10 % des PV max de la pile par tour, si la province n'a pas combattu

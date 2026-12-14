@@ -145,7 +145,8 @@ test('V19 : garnisons connues de tous sans ballon ; pastille « ≈400 » et gra
   const s = game('vision');
   for (const n of NATIONS) {
     const seen = visibleProvinces(s, map, n);
-    for (const id of WILD) { assert.ok(seen.has(id)); assert.ok(provinceIntel(s, map, n, id, seen).troopsKnown); }
+    // V19.0.1 : la garnison est connue (provinceIntel), sans rendre la province « vue » (les marches qui y vont restent cachées).
+    for (const id of WILD) { const i = provinceIntel(s, map, n, id, seen); assert.ok(i.troopsKnown && i.visible); }
   }
   const badges = troopBadges(s, map, 'aurel');
   assert.equal(badges.b01.text, `≈${Math.round(troopCount(B.garrison) / 50) * 50}`); assert.equal(badges.b01.tone, 'barbarian');

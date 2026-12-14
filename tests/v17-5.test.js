@@ -318,8 +318,9 @@ test('V17.5 : un ballon vole en jours — l\'envoi part le jour même, un saut =
 
 test('V17.5 : Facile — une seule attaque terrestre lancée par 30 jours et par IA', () => {
   // V17.19 : plusieurs graines (avec le Conquérant moins précipité, la graine « easy » ne lance plus d'attaque terrestre en 1 500 jours).
+  // V19.0.1 : les troupes embarquées se battent aussi entre convois → parties différentes ; + 2 graines où des attaques ont lieu.
   let total = 0;
-  for (const seed of ['easy', 'easy-2', 'easy-3']) {
+  for (const seed of ['easy', 'easy-2', 'easy-3', 'easy-5', 'easy-8']) {
     const s = game({ seed, difficulty: 'facile' });
     for (const id of NATIONS) s.controllers[id] = 'ai';
     const days = Object.fromEntries(NATIONS.map(id => [id, []]));
