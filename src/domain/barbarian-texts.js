@@ -38,17 +38,33 @@ export function barbarianEventText(e, me, nation, province) {
     }
     case 'barbarian-growth': return { title: 'BARBARES', tone: 'info', icon: '🪓', mine: false, short: 'Les garnisons barbares grossissent',
       text: `🪓 Nouvelle année : les garnisons barbares grossissent de ${num(e.pct)} % (au plus le double de leur garnison de départ).` };
+    // V19.1 : victoire retenue par les Barbares (5 capitales, dernière nation ou victoire en alliance, mais des terres barbares restent).
+    case 'barbarian-remaining': {
+      const n = num(e.left), lands = plural(n, 'terre barbare', 'terres barbares'), why = e.why === 'alliance' ? (mine ? 'Vous et vos alliés êtes les seuls survivants' : `${nation(e.nationId)} et ses alliés sont les seuls survivants`)
+        : e.why === 'last-nation' ? (mine ? 'Vous êtes la dernière nation debout' : `${nation(e.nationId)} est la dernière nation debout`)
+        : (mine ? 'Vous tenez les 5 capitales' : `${nation(e.nationId)} tient les 5 capitales`);
+      return { title: 'BARBARES', tone: mine ? 'warn' : 'bad', icon: '🪓', mine,
+        short: mine ? `Il reste ${lands} à soumettre pour gagner` : `${nation(e.nationId)} : encore ${lands} avant la victoire`,
+        text: `🪓 ${why}, mais il reste ${lands} à soumettre pour gagner${n ? ` (${(e.provinceIds || []).map(province).join(', ')})` : ''}. ${mine ? 'Prenez-les : la victoire est à ce prix.' : `Tant que les Barbares tiennent, ${nation(e.nationId)} n’a pas gagné.`}` };
+    }
     case 'barbarian-postponed': return null;
     default: return null;
   }
 }
-/** Texte d'aide « Les Barbares » (aide ?). */
-export function barbarianHelpText() {
+/**
+ * Texte d'aide « Les Barbares » (aide ?). `map` : la carte jouée (nombre de terres et de places fortes, anneau de la V19.1 ou
+ * bande de la V19) ; sans carte : l'anneau de la V19.1 (nouvelles parties).
+ */
+export function barbarianHelpText(map = null) {
   const B = RULES.realtime.barbarians, I = B.invasion, F = RULES.realtime.food, n = k => (B.garrison[k] || 0);
   const g = n('infantry') + n('cavalry'), s = (B.stronghold.infantry || 0) + (B.stronghold.cavalry || 0);
-  return `Super-continent : à l’est et au sud, les Terres sauvages (12 provinces). Les Barbares ne sont pas une nation : pas de diplomatie, pas de classement, pas besoin de les vaincre pour gagner. `
-    + `Garnisons toujours visibles : environ ${g} guerriers (${s} dans les 3 places fortes), +${B.growthPct} % par an. Prenez-les par la force, seul ou à plusieurs (⚑ Grouper) : `
-    + `une terre sauvage nourrit ${F.provinceDaily * B.foodFactor} vivres par jour (3 fois une province) et accepte des fermes, mais rapporte moitié moins d’or. `
+  const wild = (map?.provinces || []).filter(p => p.wild), ring = !map || Boolean(map.wild?.ring);
+  const count = wild.length || 6, strong = wild.length ? wild.filter(p => p.stronghold).length : 1;
+  const where = ring ? `tout autour du continent, ${count} longues Terres sauvages` : `à l’est et au sud, les Terres sauvages (${count} provinces)`;
+  return `Super-continent : ${where}. Les Barbares ne sont pas une nation : pas de diplomatie, pas de classement. `
+    + `Mais tant qu’il reste une terre barbare, personne ne gagne par la conquête (5 capitales, dernière nation, victoire en alliance) : il faut toutes les soumettre ; la fin au chrono ne change pas. `
+    + `Garnisons toujours visibles : environ ${g} guerriers (${s} dans ${strong > 1 ? `les ${strong} places fortes` : 'la place forte'}), +${B.growthPct} % par an. Prenez-les par la force, seul ou à plusieurs (⚑ Grouper) : `
+    + `une terre sauvage nourrit ${F.provinceDaily * B.foodFactor} vivres par jour (${B.foodFactor} fois une province) et accepte des fermes, mais rapporte moitié moins d’or. `
     + `Invasions : à partir de la 3e année, tous les 2 à 3 ans, les Barbares frappent la nation qui domine nettement le classement (${Math.round(I.dominance * 100)} % des points de la 2e), avec un préavis de ${I.noticeDays} jours. `
-    + `Ils prennent province après province jusqu’à être repoussés ou au bout d’un an ; une province prise devient barbare.`;
+    + `Ils prennent province après province jusqu’à être repoussés ou au bout d’un an ; une province prise devient barbare. Plus aucune terre barbare : plus d’invasion.`;
 }

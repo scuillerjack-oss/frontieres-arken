@@ -28,6 +28,12 @@ export const isBarbarianProvince = (state, provinceId) => hasBarbarians(state) &
 export const barbarianProvinces = state => hasBarbarians(state) ? Object.keys(state.barbarians.lands || {}).filter(id => isBarbarianProvince(state, id)).sort() : [];
 /** Multiplicateur des garnisons selon le niveau (Facile 0,7, Normal 1, Difficile 1,2). */
 export const garrisonFactor = state => B().difficulty[state?.difficulty] ?? 1;
+/**
+ * V19.1 (Jack, 14/12/2026 : « on ne peut pas gagner tant qu'il reste des Barbares sur la carte ») : nombre de provinces
+ * encore tenues par les Barbares (terres sauvages et provinces reprises par une invasion) ; 0 sur une carte sans Barbares.
+ * Tant qu'il en reste, aucune victoire par conquête (5 capitales, dernière nation, victoire en alliance) : realtime/end.js.
+ */
+export const barbariansLeft = state => barbarianProvinces(state).length;
 /** Garnison de départ d'une province sauvage (place forte ou non), × le niveau. */
 export function startGarrison(stronghold, factor = 1) {
   const base = stronghold ? B().stronghold : B().garrison;

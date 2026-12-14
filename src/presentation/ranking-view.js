@@ -108,8 +108,8 @@ export function realtimeEndWhy(go, { me, name }) {
   const w = name(go.winnerId);
   switch (go.reason) {
     case 'alliance': { const a = (go.allies || []).map(name); return `Il ne reste que ${name(me)} et ${a.length > 1 ? 'ses alliés' : 'son allié'}${a.length ? ` ${a.length > 1 ? `${a.slice(0, -1).join(', ')} et ${a.at(-1)}` : a[0]}` : ''} : victoire en alliance.`; }
-    case 'capitals': return `${w} tient les cinq capitales : conquête du monde.`;
-    case 'last-nation': return `${w} est la dernière nation debout : conquête du monde.`;
+    case 'capitals': return `${w} tient les cinq capitales${go.barbariansSubdued ? ' et a soumis les Barbares' : ''} : conquête du monde.`;
+    case 'last-nation': return `${w} est la dernière nation debout${go.barbariansSubdued ? ' et a soumis les Barbares' : ''} : conquête du monde.`;
     case 'player-eliminated': return `${name(me)} n’a plus aucune province.`;
     case 'peace': return `Paix générale : toutes les nations se sont alliées et la partie s’arrête au classement à points.`;
     default: return `Le temps est écoulé : nous sommes le ${formatDate(go.day)}. Le classement à points désigne le vainqueur.`;

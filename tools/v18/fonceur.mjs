@@ -35,12 +35,17 @@ export function fonceur(s, map, E, { diplomate = true } = {}) {
   capitals.sort((a, b) => Number(atWar(s, me, b.id)) - Number(atWar(s, me, a.id)) || dist.get(a.cap) - dist.get(b.cap) || a.id.localeCompare(b.id));
   const prey = capitals[0]?.id || others.find(id => !allied(s, me, id) && mine.some(p => (p.landConnections || []).some(n => s.provinces[n]?.ownerId === id)));
   for (const p of E.proposalsToAnswer(s, me)) E.respondToProposal(s, { nationId: me, from: p.from, accept: p.from !== prey });
-  if (!prey) return;
+  // V19.1 (« pas de victoire tant qu'il reste des Barbares ») : plus aucune capitale ennemie à viser → il soumet les Barbares,
+  // comme le ferait Jack (la province barbare la plus proche de ses terres, la moins gardée d'abord).
+  const barbs = new Set(Object.keys(s.barbarians?.lands || {}).filter(id => s.provinces[id] && s.provinces[id].ownerId == null));
+  const hunt = !capitals.length && barbs.size > 0;
+  if (!prey && !hunt) return;
   // Province ennemie à prendre : voisine de mes terres, sur le plus court chemin vers la capitale visée.
-  const capId = s.nations[prey].capitalId, toCap = s.provinces[capId]?.ownerId === prey ? hops(map, s, me, [capId]) : null;
+  const capId = prey ? s.nations[prey].capitalId : null, toCap = prey && s.provinces[capId]?.ownerId === prey ? hops(map, s, me, [capId]) : null;
   const options = [];
   for (const p of mine) for (const n of p.landConnections || []) {
     const o = s.provinces[n]?.ownerId;
+    if (hunt && barbs.has(n)) { options.push({ from: p.id, to: n, score: 100 + count(s.provinces[n].units) / 100 }); continue; }
     if (o === me || !o || allied(s, me, o) || (o !== prey && !atWar(s, me, o))) continue;
     options.push({ from: p.id, to: n, score: (o === prey ? 0 : 50) + (toCap?.get(n) ?? 20) });
   }
@@ -59,7 +64,7 @@ export function fonceur(s, map, E, { diplomate = true } = {}) {
     if (count(units) && E.queueMoveOrder(s, map, { nationId: me, fromId: front.from, toId: front.to, units }).ok) launched.add(front.from);
   }
   // Opportuniste (un humain regarde toute la carte) : toute province ennemie voisine que l'on peut prendre (capitale d'abord).
-  for (const o of options.slice(1).sort((a, b) => Number(s.nations[s.provinces[b.to].ownerId]?.capitalId === b.to) - Number(s.nations[s.provinces[a.to].ownerId]?.capitalId === a.to))) {
+  for (const o of options.slice(1).sort((a, b) => Number(s.nations[s.provinces[b.to].ownerId]?.capitalId === b.to) - Number(s.nations[s.provinces[a.to].ownerId]?.capitalId === a.to) || a.score - b.score)) {
     if (launched.has(o.from)) continue;
     const sl = aiAttackSlice(s, map, me, o.from, o.to, 1.2, 'land');
     if (sl && E.queueMoveOrder(s, map, { nationId: me, fromId: o.from, toId: o.to, units: sl }).ok) launched.add(o.from);

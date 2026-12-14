@@ -244,9 +244,9 @@ export function eventBanners(events, me, names) {
     // V19 : les Barbares — préavis et invasion annoncés à tous ; siège, assauts, prises et fin de campagne : à la nation visée.
     if (String(e.type).startsWith('barbarian-')) {
       const t = barbarianEventText(e, me, names.nation, names.province);
-      const forAll = e.type === 'barbarian-notice' || e.type === 'barbarian-invasion' || e.type === 'barbarian-capital';
+      const forAll = e.type === 'barbarian-notice' || e.type === 'barbarian-invasion' || e.type === 'barbarian-capital' || e.type === 'barbarian-remaining'; // V19.1 : victoire retenue par les Barbares
       if (t && (forAll || t.mine)) out.push({ key: `${e.type}:${e.provinceId || ''}:${e.day ?? e.turn}:${e.assault || ''}`, kind: 'barbarians', tone: t.tone, icon: t.icon, text: t.text.replace(/^🪓 /, ''), short: t.short,
-        action: e.provinceId ? { type: 'province', provinceId: e.provinceId } : { type: 'journal' } });
+        action: (e.provinceId || e.provinceIds?.[0]) ? { type: 'province', provinceId: e.provinceId || e.provinceIds[0] } : { type: 'journal' } });
       continue;
     }
     if (e.type === 'conquest' && (e.defender === me || (e.newOwnerId || e.attacker) === me)) {

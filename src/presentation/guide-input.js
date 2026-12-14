@@ -89,7 +89,9 @@ export function guideForMap(m) {
   if (!m?.landOnly) return TUTORIAL_GUIDE;
   const out = TUTORIAL_GUIDE.filter(x => !LAND_ONLY_DROP.has(x.id)).map(x => LAND_ONLY_TEXT[x.id] ? Object.freeze({ ...x, text: LAND_ONLY_TEXT[x.id] }) : x);
   out.splice(out.findIndex(x => x.id === 'map') + 1, 0, CONTINENT_GUIDE);
-  if (m.wild) out.splice(out.findIndex(x => x.id === 'continent') + 1, 0, BARBARIANS_GUIDE); // V19 : Terres sauvages
+  if (m.wild) out.splice(out.findIndex(x => x.id === 'continent') + 1, 0, Object.freeze({ ...BARBARIANS_GUIDE, text: barbarianHelpText(m) })); // V19 : Terres sauvages (V19.1 : texte de la carte jouée)
+  // V19.1 : pas de victoire par conquête tant qu'il reste des Barbares (fin de partie).
+  if (m.wild) { const i = out.findIndex(x => x.id === 'endgame'); if (i >= 0) out[i] = Object.freeze({ ...out[i], text: `${out[i].text} Ici, tant qu’il reste une terre barbare, ni victoire totale ni victoire en alliance : soumettez-les toutes.` }); }
   return Object.freeze(out);
 }
 /** Une aide de la carte jouée, par identifiant (null si elle n'existe pas sur cette carte). */

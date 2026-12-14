@@ -329,7 +329,7 @@ export function journalEntry(event, map, playerNationId = null) {
       if (event.noHome) return { priority:3, type:'PASSAGE', category:'lost', text:`Guerre entre ${nationName(map,event.nationId)} et ${nationName(map,event.target)} : sans aucune province où se replier, les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} stationnées à ${where} se dispersent.` };
       return { priority:3, type:'PASSAGE', category:'lost', text:`Plus d’alliance avec ${nationName(map,event.target)} et plus aucune province où rentrer : ${safeNum(event.amount)} unités perdues à ${where}.` };
     // V19 : les Barbares (préavis, invasion, assauts, prises, fin de campagne, garnisons) — publics.
-    case 'barbarian-notice': case 'barbarian-invasion': case 'barbarian-siege': case 'barbarian-assault': case 'barbarian-capture': case 'barbarian-capital': case 'barbarian-retreat': case 'barbarian-growth': {
+    case 'barbarian-notice': case 'barbarian-invasion': case 'barbarian-siege': case 'barbarian-assault': case 'barbarian-capture': case 'barbarian-capital': case 'barbarian-retreat': case 'barbarian-growth': case 'barbarian-remaining': {
       const t = barbarianEventText(event, playerNationId, id => nationName(map, id), id => provinceDef(map, id)?.name || '?');
       if (!t) return null;
       return { priority: event.type === 'barbarian-growth' ? 1 : t.mine ? 4 : 3, type: t.title, category: t.mine ? (t.tone === 'good' ? 'combat' : 'under-attack') : 'foreign-conflict', public: true, text: t.text };
@@ -430,7 +430,7 @@ export function buildTurnJournal(state, map, fromIndex = state.lastJournalEventI
   const priority = new Set(['difficulty-gold','bombardment','assault','battle-reinforced','battle-retreat','bombard-ordered','bombard-stopped','hostility-warning','hostility-war','auto-war','convoy-rerouted','stationed-recalled','station-grace','stationed-lost','final-turns','income','battle','conquest',
     'field-battle','diplomacy','diplomatic-action','ceasefire-offer','war-chest','capital-plunder','elimination','attack-cancelled','production-held','production-suspended','lighthouse','production-lost','retreat-lost','interception','convoy-arrived',
     'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','army-redirected','redirect-failed','group-planned','group-gathered','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing','sea-ambush',
-    'barbarian-notice','barbarian-invasion','barbarian-siege','barbarian-assault','barbarian-capture','barbarian-capital','barbarian-retreat','barbarian-growth']);
+    'barbarian-notice','barbarian-invasion','barbarian-siege','barbarian-assault','barbarian-capture','barbarian-capital','barbarian-retreat','barbarian-growth','barbarian-remaining']);
   const entries = aggregateEntries(state.events.slice(fromIndex).filter(e => priority.has(e.type) && (e.type !== 'movement' || e.passage) && eventKnownToPlayer(state,map,e)).map(e => journalEntry(e,map,state.playerNationId)).filter(Boolean)).sort((a,b)=>b.priority-a.priority);
   state.lastJournalEventIndex = state.events.length; state.turnJournal = entries; state.journal = entries;
   return entries;

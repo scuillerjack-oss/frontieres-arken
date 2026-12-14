@@ -30,14 +30,27 @@ export function dangerousWar(state, map, nationId) {
   return aliveNations(state).some(n => n !== nationId && pairWar(state, nationId, n) && strengthOf(state, n) >= A().dangerRatio * me && borders(n));
 }
 /**
+ * V19.1 (Jack, 14/12/2026 : « on ne peut pas gagner tant qu'il reste des Barbares ») : `nationId` remplit une condition de
+ * victoire par conquête (les 5 capitales, ou dernière nation debout ; pour la nation du joueur : seule avec ses alliés) mais
+ * des provinces barbares restent → elle doit aller les soumettre (sinon la partie attendrait le chrono).
+ */
+export function mustSubdueBarbarians(state, nationId) {
+  if (!hasBarbarians(state) || !barbarianProvinces(state).length || !state.nations[nationId] || state.nations[nationId].eliminated) return false;
+  const caps = [...new Set(Object.values(state.nations).map(n => n.capitalId).filter(Boolean))];
+  if (caps.length && caps.every(c => state.provinces[c]?.ownerId === nationId)) return true;
+  const others = aliveNations(state).filter(id => id !== nationId);
+  return !others.length || (nationId === state.playerNationId && others.every(id => allied(state, nationId, id)));
+}
+/**
  * Attaques contre les Barbares de la décision du jour. `launched` / `quota` : attaques déjà lancées et quota de la fenêtre.
  * Renvoie le nombre d'attaques lancées.
  */
-export function aiBarbarianAttacks(state, map, nationId, { nature, arch, launched = 0, quota = 1, oneAttack = false } = {}) {
+export function aiBarbarianAttacks(state, map, nationId, { nature, arch, launched = 0, quota = 1, oneAttack = false, finishing = false } = {}) {
   if (!hasBarbarians(state) || state.tutorialMode) return 0;
   const wild = new Set(barbarianProvinces(state));
-  if (!wild.size || launched >= quota || (oneAttack && launched)) return 0;
-  const conqueror = arch === 'conquerant';
+  // V19.1 : `finishing` (victoire retenue par les Barbares) — plus de quota ni de préférence de caractère, la règle 1,5 × reste.
+  if (!wild.size || (!finishing && (launched >= quota || (oneAttack && launched)))) return 0;
+  const conqueror = arch === 'conquerant' && !finishing;
   if (conqueror && launched) return 0;
   if (dangerousWar(state, map, nationId)) return 0;
   const margin = conqueror ? A().conquerorMargin : A().margin;

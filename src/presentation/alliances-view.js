@@ -24,7 +24,8 @@ export function introParagraphs(landOnly = false, wild = false) {
   return Object.freeze(['Les cinq couronnes d’Arken se partagent un même grand continent. Vous portez l’une d’elles.',
     'Ici, ni port ni navire : toute guerre se fait par la terre. Selon sa place, une nation a deux ou trois voisines.',
     // V19 : les Terres sauvages des Barbares (nouvelles parties du super-continent).
-    ...(wild ? ['À l’est et au sud s’étendent les Terres sauvages, aux terres très fertiles. Les Barbares y veillent, et frappent toute couronne qui domine les autres.'] : []),
+    // V19.1 : l'anneau des Terres sauvages, et pas de conquête du monde tant que les Barbares tiennent une terre.
+    ...(wild ? ['Tout autour, sur les côtes, s’étirent les Terres sauvages, aux terres très fertiles. Les Barbares y veillent et frappent toute couronne qui domine les autres : nul ne règnera sur Arken tant qu’ils tiendront une seule de leurs terres.'] : []),
     ...INTRO_STORY.paragraphs.slice(1)]);
 }
 

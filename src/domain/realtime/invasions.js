@@ -111,6 +111,8 @@ export function hordeFor(state, targetId) {
 
 // --- Le jour des Barbares ---------------------------------------------------------------------------------------------
 function noticeOf(state, map, b, day) {
+  // V19.1 : plus aucune province barbare (toutes soumises) → plus d'invasion (plus de source), sans message.
+  if (!barbarianProvinces(state).length) { b.nextDay += I().postponeDays; return; }
   const dom = dominantNation(state);
   if (!dom) {
     b.history.push({ n: b.seq + 1, postponed: true, day: b.nextDay });
@@ -128,7 +130,7 @@ function noticeOf(state, map, b, day) {
 function launch(state, map, b, day) {
   const n = b.notice;
   b.notice = null;
-  if (!n || state.nations[n.targetId]?.eliminated) { b.nextDay = day + I().postponeDays; return; }
+  if (!n || state.nations[n.targetId]?.eliminated || !barbarianProvinces(state).length) { b.nextDay = day + I().postponeDays; return; } // V19.1 : plus de source
   // La cible a pu perdre la province d'entrée pendant le préavis : nouvelle entrée.
   const route = state.provinces[n.toId]?.ownerId === n.targetId ? { fromId: n.fromId, toId: n.toId, days: days(map, null, n.fromId, n.toId) } : entryRoute(state, map, n.targetId);
   if (!route) { b.nextDay = day + I().postponeDays; return; }
