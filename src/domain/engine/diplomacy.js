@@ -189,6 +189,8 @@ export function resolveAllianceBreaks(state, orders) {
     state.diplomacy.treaties = state.diplomacy.treaties.filter(t => !(t.type === 'alliance' && t.parties?.includes(o.nationId) && t.parties?.includes(o.target)));
     addTension(state, o.nationId, o.target, 15, 'alliance-broken');
     state.events.push({ turn: state.turn, type: 'alliance-broken', nationId: o.nationId, target: o.target });
+    // V19.2 : abandon d'un allié en perdition — annonce publique (« C abandonne B et demande la paix à A »).
+    if (o.abandon) state.events.push({ turn: state.turn, type: 'ally-abandoned', nationId: o.nationId, target: o.target, enemy: o.abandon.enemy, amount: o.abandon.amount || 0, public: true });
     startStationGrace(state, o.nationId, o.target); // V17.19 : temps réel — renvoi des troupes stationnées au bout de ~10 s réelles
   }
 }
@@ -211,7 +213,8 @@ export function resolveDiplomacy(state, orders, random, map = null) {
       dropProposals(state, o.nationId, o.target);
       // V13.2 : une trêve reproposée après un refus le dit ; une IA qui perd ou qui a été repoussée offre de l'or.
       const refused = refusalsOf(state, o.nationId, o.target, o.action);
-      const gold = o.action === 'ceasefire' ? aiCeasefireGold(state, o.nationId, o.target, refused.count) : 0;
+      // V19.2 : un cessez-le-feu rémunéré choisi par l'IA (abandon d'un allié) garde son tribut.
+      const gold = o.action === 'ceasefire' ? (o.custom && o.amount > 0 ? Math.min(o.amount, Math.max(0, state.nations[o.nationId].treasury)) : aiCeasefireGold(state, o.nationId, o.target, refused.count)) : 0;
       const msg = aiOfferTalk(state, map, o.nationId, o.target, o.action, { again: refused.count > 0, gold });
       state.diplomacy.proposals ||= [];
       state.diplomacy.proposals.push({ from: o.nationId, to: o.target, action: o.action, turn: state.turn, ...(state.mode === 'realtime' ? { day: state.day } : {}), talkId: msg.id, amount: gold, ...(refused.count ? { refusedBefore: refused.count, lastRefusedTurn: refused.turn } : {}) });

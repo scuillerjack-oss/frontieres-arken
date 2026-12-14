@@ -42,9 +42,15 @@ async function travail() {
     const nation = NATIONS[i % NATIONS.length];
     const per = Object.fromEntries(NATIONS.map(id => [id, { nations: 0, barbares: 0, conquetes: 0 }]));
     let idx = 0;
+    // V19.2 (relecture) : ruptures « idleBreak » du Conquérant suivies d'une guerre ou d'une attaque contre l'ex-allié dans
+    // l'année ; abandons d'un allié en perdition (« ally-abandoned »).
+    const brk = [], abandons = [];
     const onDay = s => {
       for (; idx < s.events.length; idx++) {
         const e = s.events[idx], p = per[e.nationId];
+        if (e.type === 'alliance-broken' && s.ai?.plans?.[e.nationId]?.idleBroke?.[e.target] === s.turn) brk.push({ c: e.nationId, t: e.target, day: s.day, followed: false });
+        if (e.type === 'ally-abandoned') abandons.push({ by: e.nationId, arch: s.leaders?.[e.nationId]?.archetype, ally: e.target, enemy: e.enemy, day: s.day, amount: e.amount });
+        for (const b of brk) if (!b.followed && s.day - b.day <= 365 && (s.diplomacy.wars || []).some(w => w.active !== false && w.participants.includes(b.c) && w.participants.includes(b.t))) b.followed = true;
         if (e.type === 'conquest' && per[e.attacker] && e.defender != null) { per[e.attacker].conquetes++; continue; }
         if (!p) continue;
         if (e.type === 'march-departed' && e.hostile) {
@@ -62,6 +68,7 @@ async function travail() {
     catch (err) { out.push({ i, nation, error: String(err) }); continue; }
     const won = (g.reason === 'capitals' || g.reason === 'last-nation' || g.reason === 'turn-limit' || g.reason === 'peace') ? g.winnerId === nation : g.reason === 'alliance';
     out.push({ i, nation, player: g.player, reason: g.reason, winner: g.winnerId, winnerArch: g.winnerArch, won, endDay: g.endDay, error: g.error,
+      ruptures: brk.map(b => b.followed), abandons,
       ia: NATIONS.filter(id => id !== g.player).map(id => ({ id, arch: g.leaders[id], ...per[id], jours: g.alive[id], provinces: g.provinces[id] })) });
   }
   writeFileSync(opt('sortie'), JSON.stringify(out));
@@ -93,7 +100,7 @@ async function chef() {
   const file = join(HERE, `resultats-v192-${tag}.json`);
   writeFileSync(file, JSON.stringify({ date: new Date().toISOString().slice(0, 10), version: JSON.parse(readFileSync(join(HERE, '../../package.json'), 'utf8')).version, secondes: Math.round((Date.now() - t0) / 1000), resultats }, null, 1));
   console.error(`écrit ${file}`);
-  for (const [k, r] of Object.entries(resultats)) console.log(k.padEnd(26), JSON.stringify({ assauts: r.assautsNations, parAn: r.assautsParAn, ecart: r.ecartVsTraitre, barb: r.assautsBarbares, vainq: r.vainqueurPct, joueur: r.joueurGagnePct, err: r.erreurs }));
+  for (const [k, r] of Object.entries(resultats)) console.log(k.padEnd(26), JSON.stringify({ assauts: r.assautsNations, parAn: r.assautsParAn, ecart: r.ecartVsTraitre, vainq: r.vainqueurPct, joueur: r.joueurGagnePct, ruptures: r.rupturesConquerant, abandons: r.abandons, err: r.erreurs }));
 }
 
 export function resume(games) {
@@ -110,6 +117,10 @@ export function resume(games) {
     conquetes: Object.fromEntries(ARCHS.map(a => [a, round(mean(ns(a).map(x => x.conquetes)), 2)])),
     vainqueurPct: Object.fromEntries([...ARCHS, 'joueur'].map(a => [a, round(100 * ok.filter(g => a === 'joueur' ? g.player && g.winner === g.player : g.winner !== g.player && g.winnerArch === a).length / n)])),
     joueurGagnePct: round(100 * ok.filter(g => g.player && g.won).length / n),
-    fins: ok.reduce((o, g) => (o[g.reason] = (o[g.reason] || 0) + 1, o), {})
+    fins: ok.reduce((o, g) => (o[g.reason] = (o[g.reason] || 0) + 1, o), {}),
+    // V19.2 (relecture) : ruptures du Conquérant (idleBreak) et part suivie d'une guerre contre l'ex-allié dans l'année.
+    rupturesConquerant: (() => { const r = ok.flatMap(g => g.ruptures || []); return { total: r.length, parPartie: round(r.length / n, 2), suiviesDeGuerrePct: round(100 * r.filter(Boolean).length / Math.max(1, r.length)) }; })(),
+    // V19.2 (Jack, 14/12) : abandons d'un allié en perdition.
+    abandons: (() => { const a = ok.flatMap(g => g.abandons || []); return { total: a.length, partiesAvecAbandonPct: round(100 * ok.filter(g => (g.abandons || []).length).length / n), parCaractere: a.reduce((o, x) => (o[x.arch || 'joueur'] = (o[x.arch || 'joueur'] || 0) + 1, o), {}) }; })()
   };
 }

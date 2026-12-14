@@ -343,9 +343,20 @@ export function humanAllianceRefusal(state, aiId, humanId) {
   return null;
 }
 /** Une IA accepte-t-elle l'alliance proposée par `from` ? (le Traître accepte tout). */
+/**
+ * V19.2 — `a` a rompu son alliance avec `b` il y a moins d'un an : rupture du Conquérant pour l'attaquer (idleBreak, sa proie)
+ * ou abandon d'un allié en perdition (abandon). Pas de nouvelle alliance entre eux d'ici là (Jack, 14/12 : « attendre 1 an »).
+ */
+export function recentlyBroke(state, a, b) {
+  if (state.mode !== 'realtime') return false;
+  const mem = state.ai?.plans?.[a], P = RULES.realtime?.ai?.personality || {};
+  const within = (turn, periods) => Number.isFinite(turn) && state.turn - turn < (periods ?? 0);
+  return within(mem?.idleBroke?.[b], P.conquerant?.refuseAfterBreakPeriods) || within(mem?.abandoned?.[b], P.abandon?.refusePeriods);
+}
 export function acceptsAlliance(state, target, from) {
   const arch = archetypeOf(state, target);
   if (!arch || state.controllers?.[target] !== 'ai') return true;
+  if (recentlyBroke(state, target, from)) return false; // V19.2
   if (humanAllianceRefusal(state, target, from)) return false; // V18.2 : super-continent
   // V17.19 (temps réel ; Jack : le Traître « multiplie les fausses alliances ») : un Traître démasqué n'inspire la méfiance que
   // `distrustPeriods` périodes après sa dernière trahison (1 an) ; ensuite on l'oublie, et il peut de nouveau séduire.
@@ -365,11 +376,7 @@ export function acceptsAlliance(state, target, from) {
     }
     case 'batisseur': return t < 50 && !fromRevealedTraitor;
     // V17.17 (temps réel) : il veut la carte — au plus `maxAllies` allié à la fois (chaque alliance lui retire une proie).
-    // V19.2 (relecture) : une nation dont il vient de rompre l'alliance (idleBreak) est sa proie — pas de réalliance avant
-    // refuseAfterBreakPeriods périodes (sinon : rupture → belles paroles du Traître → réalliance → rupture, sans jamais de guerre).
     case 'conquerant': return t < 25 && strengthOf(state, from) >= strengthOf(state, target)
-      && !(state.mode === 'realtime' && Number.isFinite(state.ai?.plans?.[target]?.idleBroke?.[from])
-        && state.turn - state.ai.plans[target].idleBroke[from] < (RULES.realtime.ai.personality.conquerant.refuseAfterBreakPeriods ?? 0))
       && !(state.mode === 'realtime' && aliveNations(state).filter(n => n !== target && allied(state, target, n)).length >= RULES.realtime.ai.personality.conquerant.maxAllies);
     default: return true;
   }

@@ -200,3 +200,75 @@ test('V19.2 (relecture) : rupture du Conquérant — suivie de la guerre contre 
   E.planAIOrders(u, map, { only: C });
   assert.ok(!u.orders.some(o => o.nationId === C && o.action === 'break'));
 });
+
+// --- V19.2 (Jack, 14/12, 21 h 50) : abandonner un allié en perdition -----------------------------------------------------
+/** Oroël (caractère `arch`) allié de Valmorne ; Solmara (aurel) en guerre contre les deux, a pris la capitale de Valmorne. */
+function abandonGame(arch, { human = false, takeCapital = true, boost = 3000 } = {}) {
+  const s = E.createRealtimeGame({ map, playerNationId: 'aurel', seed: 'abandon', difficulty: 'normal' });
+  for (const id of NATIONS) s.controllers[id] = 'ai';
+  if (human) s.controllers.aurel = 'human';
+  s.leaders.oroel = { archetype: arch, revealed: false }; s.leaders.aurel = { archetype: 'conquerant', revealed: false };
+  s.turn = 30; s.day = 900; s.nations.oroel.treasury = 400;
+  s.diplomacy.treaties.push({ id: 'al', type: 'alliance', parties: ['oroel', 'valmorne'], active: true, started: 5 });
+  s.diplomacy.wars.push({ participants: ['aurel', 'valmorne'], active: true, started: 20 }, { participants: ['aurel', 'oroel'], active: true, started: 20 });
+  if (takeCapital) s.provinces[s.nations.valmorne.capitalId].ownerId = 'aurel';
+  for (const p of Object.values(s.provinces)) if (p.ownerId === 'aurel') p.units.infantry += boost;
+  for (const id of NATIONS) s.nations[id].food = { reserve: 1e9 };
+  return s;
+}
+const diploOf = (s, id) => s.orders.filter(o => o.nationId === id && o.kind === 'diplomacy');
+
+test('V19.2 : abandon — allié en perdition, ennemi nettement plus fort : rupture sans guerre + cessez-le-feu payé (25 % du trésor, plafonné)', () => {
+  const s = abandonGame('batisseur');
+  E.planAIOrders(s, map, { only: 'oroel' });
+  const [brk] = diploOf(s, 'oroel').filter(o => o.action === 'break'), cf = diploOf(s, 'oroel').find(o => o.action === 'ceasefire');
+  assert.equal(brk.target, 'valmorne'); assert.ok(!brk.war, 'sans guerre');
+  assert.equal(cf.target, 'aurel'); assert.equal(cf.amount, Math.min(P.abandon.tributeMax, Math.floor(400 * P.abandon.tributeShare)));
+  E.advanceDay(s, map);
+  assert.ok(!s.diplomacy.treaties.some(t => t.active !== false && t.type === 'alliance' && t.parties.includes('oroel') && t.parties.includes('valmorne')), 'alliance rompue');
+  assert.ok(!s.diplomacy.wars.some(w => w.active !== false && w.participants.includes('oroel') && w.participants.includes('valmorne')), 'pas de guerre entre eux');
+  const ev = s.events.find(e => e.type === 'ally-abandoned');
+  assert.ok(ev && ev.public && ev.enemy === 'aurel' && ev.amount === cf.amount);
+  // Journal visible de tous (même une nation tierce).
+  assert.equal(E.eventKnownToPlayer({ ...s, playerNationId: 'noireflamme' }, map, ev), true);
+  assert.match(E.journalEntry(ev, map, 'noireflamme').text, /^Oroël abandonne Valmorne, en perdition, et demande la paix à Solmara \(tribut offert : 100 or\)\.$/);
+  assert.match(E.journalEntry(ev, map, 'valmorne').text, /^Oroël vous abandonne/);
+});
+
+test('V19.2 : abandon — le Héros n’abandonne jamais ; rien si l’allié tient encore ou si l’ennemi n’est pas nettement plus fort', async () => {
+  const { doomedAllyOf } = await import('../src/domain/engine/ai.js');
+  assert.equal(doomedAllyOf(abandonGame('heros'), map, 'oroel'), null, 'Héros');
+  const h = abandonGame('heros'); E.planAIOrders(h, map, { only: 'oroel' });
+  assert.ok(!diploOf(h, 'oroel').some(o => o.action === 'break'));
+  assert.equal(doomedAllyOf(abandonGame('batisseur', { takeCapital: false }), map, 'oroel'), null, 'allié qui tient');
+  for (const arch of ['conquerant', 'traitre', 'batisseur']) assert.deepEqual(doomedAllyOf(abandonGame(arch), map, 'oroel'), { ally: 'valmorne', enemy: 'aurel' }, arch);
+  // Ennemi pas assez fort pour le Bâtisseur (1,3 ×) mais assez pour le Traître (1,1 ×), qui lâche le plus volontiers.
+  const { strengthOf } = await import('../src/domain/leaders.js');
+  const tune = arch => { const s = abandonGame(arch, { boost: 0 }); s.ai.ranking = null;
+    let k = 0; while (strengthOf(s, 'aurel') > 1.2 * strengthOf(s, 'oroel') && k++ < 500) s.provinces[s.nations.oroel.capitalId].units.infantry += 10;
+    const r = strengthOf(s, 'aurel') / strengthOf(s, 'oroel'); assert.ok(r > 1.1 && r < 1.3, `rapport ${r}`);
+    for (const n of ['roc-epine', 'noireflamme']) s.provinces[s.nations[n].capitalId].units.infantry += 20000; // Solmara ne mène pas le classement
+    return s; };
+  assert.equal(doomedAllyOf(tune('batisseur'), map, 'oroel'), null, 'Bâtisseur : 1,2 × ne suffit pas');
+  assert.ok(doomedAllyOf(tune('traitre'), map, 'oroel'), 'Traître : 1,2 × suffit');
+});
+
+test('V19.2 : abandon — le joueur visé reçoit l’offre (Échanges) avec le tribut ; pas de réalliance avec l’allié abandonné pendant 1 an', async () => {
+  const { acceptsAlliance, recentlyBroke } = await import('../src/domain/leaders.js');
+  const s = abandonGame('traitre', { human: true });
+  E.planAIOrders(s, map, { only: 'oroel' });
+  E.advanceDay(s, map);
+  const p = E.proposalsToAnswer(s, 'aurel').find(x => x.from === 'oroel');
+  assert.equal(p.action, 'ceasefire'); assert.equal(p.amount, 100);
+  const before = s.nations.aurel.treasury;
+  assert.equal(E.respondToProposal(s, { nationId: 'aurel', from: 'oroel', accept: true }).gold, 100);
+  assert.equal(s.nations.aurel.treasury, before + 100, 'tribut versé');
+  assert.ok(!s.diplomacy.wars.some(w => w.active !== false && w.participants.includes('oroel') && w.participants.includes('aurel')), 'paix');
+  // Valmorne repropose l'alliance : refusée pendant abandon.refusePeriods périodes ; Oroël ne la propose pas non plus.
+  s.diplomacy.tensions = {};
+  assert.equal(acceptsAlliance(s, 'oroel', 'valmorne'), false);
+  E.planAIOrders(s, map, { only: 'oroel' });
+  assert.ok(!diploOf(s, 'oroel').some(o => o.action === 'alliance' && o.target === 'valmorne'));
+  s.turn = 30 + P.abandon.refusePeriods;
+  assert.equal(recentlyBroke(s, 'oroel', 'valmorne'), false, 'un an plus tard');
+});

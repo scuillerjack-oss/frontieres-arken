@@ -10,8 +10,9 @@ import { scaleTurn } from '../game-length.js';
 import { humanSpared, levelOf } from '../difficulty.js';
 import {
   HOSTILITY_WARNING, addTension, aliveNations, archetypeOf, chance, charmOf, ensureLeaders, getTension, pickFrom, provokers,
-  recentAggressions, reputation, strengthOf, continentTuning
+  recentAggressions, recentlyBroke, reputation, strengthOf, continentTuning
 } from '../leaders.js';
+import { realtimeRanking } from '../realtime/ranking.js';
 import { neighbors } from '../talk.js';
 import { perceivedForce, perceivedStrength, visibleProvinces } from '../vision.js';
 import { coalitionPartners, coalitionTargetFor, inCoalitionAgainst } from './coalition.js';
@@ -125,6 +126,38 @@ function conquerorOutgrowsAlliance(state, map, id, targets) {
   // Mémoire de la rupture : il refuse une nouvelle alliance avec cette nation pendant conquerant.refuseAfterBreakPeriods (leaders.js).
   (aiMemory(state, id).idleBroke ||= {})[ally] = state.turn;
   state.ai.rtStats ||= {}; state.ai.rtStats.conqBreaks = (state.ai.rtStats.conqBreaks || 0) + 1;
+  return true;
+}
+/**
+ * V19.2 (Jack, 14/12/2026 : « A anéantit presque B ; C, allié de B, comprend qu'il est le prochain : il rompt avec B et propose à A
+ * un cessez-le-feu rémunéré ») — toutes les IA sauf le Héros (RULES.realtime.ai.personality.abandon). Renvoie l'allié abandonné.
+ */
+export function doomedAllyOf(state, map, id, nature = archetypeOf(state, id)) {
+  const C = PERS().abandon;
+  if (!isRealtime(state) || !C || (C.never || []).includes(nature)) return null;
+  const alive = aliveNations(state).filter(n => n !== id), me = strengthOf(state, id);
+  const top = realtimeRanking(state).filter(r => !r.eliminated)[0]?.nationId;
+  const start = n => map.provinces.filter(p => p.initialOwner === n).length, now = n => map.provinces.filter(p => state.provinces[p.id]?.ownerId === n).length;
+  const doomed = n => { const cap = state.nations[n]?.capitalId; return (cap && state.provinces[cap]?.ownerId !== n) || now(n) <= 1 || now(n) <= (1 - C.lostShare) * start(n); };
+  const ratio = nature === 'traitre' ? C.traitorRatio : C.strongRatio;
+  for (const b of alive.filter(n => pairTreaty(state, id, n, 'alliance')).sort()) {
+    if (!doomed(b)) continue;
+    const a = alive.filter(x => x !== b && pairWar(state, id, x) && pairWar(state, b, x) && (strengthOf(state, x) >= ratio * me || x === top))
+      .sort((x, y) => strengthOf(state, y) - strengthOf(state, x) || x.localeCompare(y))[0];
+    if (a) return { ally: b, enemy: a };
+  }
+  return null;
+}
+function abandonDoomedAlly(state, map, id, nature) {
+  const pick = doomedAllyOf(state, map, id, nature);
+  if (!pick || pendingDiplo(state, id, pick.ally) || pendingDiplo(state, id, pick.enemy)) return false;
+  const C = PERS().abandon, amount = Math.min(C.tributeMax, Math.floor(spendableTreasury(state, id) * C.tributeShare));
+  const r = queueDiplomaticOrder(state, { nationId: id, target: pick.ally, action: 'break' });
+  if (!r.ok) return false;
+  state.orders.find(o => o.id === r.orderId).abandon = { enemy: pick.enemy, amount };
+  queueDiplomaticOrder(state, { nationId: id, target: pick.enemy, action: 'ceasefire', pay: amount });
+  (aiMemory(state, id).abandoned ||= {})[pick.ally] = state.turn;
+  state.ai.rtStats ||= {}; state.ai.rtStats.abandons = (state.ai.rtStats.abandons || 0) + 1;
   return true;
 }
 /** V17.19 : le Conquérant n'ouvre pas de nouveau front quand il se bat déjà contre `maxFronts` nations (sauf s'il les écrase). */
@@ -335,6 +368,7 @@ function aiDiplomacy(state, map, id, arch, targets, helpTargets = new Set()) {
   const propose = (target, action, level = .25) => {
     if (pendingDiplo(state, id, target) || state.nations[target]?.eliminated) return;
     if (action === 'alliance' && inCoalitionAgainst(state, id, target)) return; // V15.2 : on ne courtise pas celle qu'on combat
+    if (action === 'alliance' && recentlyBroke(state, id, target)) return; // V19.2 : rupture de moins d'un an
     const key = `${action}:${target}`; mem.lastOffer ||= {};
     if (state.turn - (mem.lastOffer[key] ?? -99) < 5) return;
     // V13.2 : face au joueur, une offre refusée n'est pas reproposée avant 6 tours ; après deux refus, l'IA
@@ -466,6 +500,7 @@ function aiPlan(state, map, nationId) {
     const count = map.provinces.filter(p => state.provinces[p.id].ownerId === n).length;
     if ((count <= RULES.ai.finishProvinces || state.turn >= scaleTurn(state, RULES.ai.lateTurn)) && pairTreaty(state, nationId, n, 'ceasefire') && !recentTruce(state, nationId, n) && !pairWar(state, nationId, n) && !pendingDiplo(state, nationId, n)) queueDiplomaticOrder(state, { nationId, target: n, action: 'war' });
   }
+  abandonDoomedAlly(state, map, nationId, nature); // V19.2 : lâcher un allié en perdition et payer la paix (avant la diplomatie ordinaire)
   aiDiplomacy(state, map, nationId, arch, targets, helpTargets);
   if (nature === 'conquerant' && arch === 'conquerant') conquerorOutgrowsAlliance(state, map, nationId, targets); // V19.2
   graceStrike(state, map, nationId, arch); // V17.19 : rupture sans guerre, compte à rebours en cours
