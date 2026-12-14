@@ -15,7 +15,7 @@
 # Les sorties de la V18.1 et de la V19 (parties commencées avant) ne sont PAS réécrites.
 
 NB = 6
-WIDTH_SHARE = .30                # épaisseur de la bande / largeur d'une province normale (√ aire moyenne)
+WIDTH_SHARE = .27                # épaisseur de la bande / largeur d'une province normale (√ aire moyenne)
 GAP = 70                         # bras de mer entre deux bandes, en pixels de côte (à l'échelle du cadre)
 MIN_CONTACT = 22                 # pixels de frontière commune pour un voisinage
 WILD_NAMES = ['Hurlevent', 'Crocsauvage', 'Haute-Lande', 'Ronceloup', 'Brumefange', 'Friche-Rouge']
@@ -91,11 +91,19 @@ def choose_arcs(prov_, P, T, gap):
             arcs.append((a2, b2))
         if not ok:
             continue
-        touched = [{nation_of_lab(int(prov_[j % P])) for j in range(a, b)} for a, b in arcs]
+        # Nations touchées par un arc : passages d'au moins 40 points de côte (un coin ne compte pas).
+        touched = []
+        for a, b in arcs:
+            cnt = {}
+            for j in range(a, b):
+                v = int(prov_[j % P]); cnt[v] = cnt.get(v, 0) + 1
+            touched.append({nation_of_lab(v) for v, c in cnt.items() if c >= 40})
         if len(set().union(*touched)) < 5:
             continue
+        per_nation = [sum(n in t for t in touched) for n in ID_ORDER]
         lens = [b - a for a, b in arcs]
-        score = min(lens) * 2 + sum(lens) / NB
+        # Équité d'abord (V19.1 : chaque nation au contact d'au moins 2 bandes si possible), puis des bandes longues et régulières.
+        score = min(per_nation) * 100000 + min(lens) * 2 + sum(lens) / NB
         if best is None or score > best[0]:
             best = (score, phi, arcs)
     return best
@@ -222,13 +230,13 @@ for p in prov191[:20]:
     mine = [q for q in p['landNeighbors'] if q.startswith('c')]
     assert mine == v18[p['id']], p['id']
 
-# Une seule place forte : la bande la plus longue parmi celles dont chaque nation voisine touche aussi une autre bande
-# (personne n'a pour seule porte une place forte).
+# Une seule place forte : une bande dont chaque nation voisine touche aussi une autre bande (personne n'a pour seule porte une
+# place forte) ; de préférence face à une seule nation et au front le plus court (le moins de provinces voisines), puis la plus grande.
 nation191 = {p['id']: p['nation'] for p in prov191}
 wild191 = prov191[20:]
 nat_touch = {p['id']: sorted({nation191[q] for q in p['landNeighbors'] if nation191[q]}) for p in wild191}
 cands = [p for p in wild191 if all(any(n in nat_touch[o['id']] for o in wild191 if o is not p) for n in nat_touch[p['id']])]
-strong = max(cands or wild191, key=lambda p: p['area'])['id']
+strong = min(cands or wild191, key=lambda p: (len(nat_touch[p['id']]), sum(1 for q in p['landNeighbors'] if nation191[q]), -p['area']))['id']
 for p in wild191:
     p['stronghold'] = p['id'] == strong
     if p['stronghold']:
@@ -241,7 +249,8 @@ for p in wild191:
           f"(× {p['length'] / max(1, p['width']):.1f})", file=sys.stderr)
     assert 1 <= len(nat_prov) <= 3, (p['id'], nat_prov)
 touching = sorted({n for v in nat_touch.values() for n in v})
-print(f'V19.1 : nations au contact des Barbares {touching} · place forte {strong}', file=sys.stderr)
+print(f'V19.1 : nations au contact des Barbares {touching} · place forte {strong} · bandes par nation '
+      f'{ {n: sum(n in v for v in nat_touch.values()) for n in ID_ORDER} }', file=sys.stderr)
 assert len(touching) == 5
 
 pairs19 = [(a['center'], b['center']) for a in prov191 for b in prov191 if b['id'] in a['landNeighbors'] and a['id'] < b['id']]

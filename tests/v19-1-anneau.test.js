@@ -101,7 +101,7 @@ test('V19.1 : garnisons — 250 par bande, 500 dans la place forte ; croissance,
   assert.equal(s.barbarians.strongholds.length, 1);
   for (const id of WILD) assert.equal(troopCount(s.provinces[id].units), def(id).stronghold ? 500 : 250);
   const easy = game('v191', 'facile');
-  assert.equal(troopCount(easy.provinces.b01.units), Math.round(B.garrison.infantry * .7) + Math.round(B.garrison.cavalry * .7));
+  assert.equal(troopCount(easy.provinces.b02.units), Math.round(B.garrison.infantry * .7) + Math.round(B.garrison.cavalry * .7));
 });
 
 test('V19.1 : une vraie sauvegarde V19.0.0 (12 provinces, garnisons 400 / 800) continue sur la carte V19, sans rien perdre', () => {
@@ -252,7 +252,7 @@ test('V19.1 : textes — aide, bulle, introduction, fiche, bandeau, noms de band
   assert.doesNotMatch(guideForMap(continentMap).find(x => x.id === 'endgame').text, /barbare/);
   assert.match(TUTORIAL_TIPS.barbares.text, /toutes les soumettre/);
   assert.match(introParagraphs(true, true).join(' '), /Tout autour/);
-  const v = barbarianSheetView(s, map, 'b01', () => ({}));
+  const v = barbarianSheetView(s, map, WILD.find(id => !def(id).stronghold), () => ({}));
   assert.ok(v.chips.some(c => /environ 250/.test(c)));
   assert.ok(v.chips.some(c => /encore 6 à soumettre/.test(c)));
   const strong = s.barbarians.strongholds[0];
