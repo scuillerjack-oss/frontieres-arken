@@ -365,7 +365,11 @@ export function acceptsAlliance(state, target, from) {
     }
     case 'batisseur': return t < 50 && !fromRevealedTraitor;
     // V17.17 (temps réel) : il veut la carte — au plus `maxAllies` allié à la fois (chaque alliance lui retire une proie).
+    // V19.2 (relecture) : une nation dont il vient de rompre l'alliance (idleBreak) est sa proie — pas de réalliance avant
+    // refuseAfterBreakPeriods périodes (sinon : rupture → belles paroles du Traître → réalliance → rupture, sans jamais de guerre).
     case 'conquerant': return t < 25 && strengthOf(state, from) >= strengthOf(state, target)
+      && !(state.mode === 'realtime' && Number.isFinite(state.ai?.plans?.[target]?.idleBroke?.[from])
+        && state.turn - state.ai.plans[target].idleBroke[from] < (RULES.realtime.ai.personality.conquerant.refuseAfterBreakPeriods ?? 0))
       && !(state.mode === 'realtime' && aliveNations(state).filter(n => n !== target && allied(state, target, n)).length >= RULES.realtime.ai.personality.conquerant.maxAllies);
     default: return true;
   }

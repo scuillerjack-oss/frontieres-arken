@@ -134,7 +134,7 @@ export const REALTIME_RULES = freezeDeep({
       // de maxFronts guerres à la fois sauf s'il pèse frontsStrength fois ses ennemis réunis ; épuisé (force < tiredBelow × sa
       // meilleure force, qui s'érode de peakDecay par décision), il souffle jusqu'à restedAbove (engine/ai.js, conquerorTired).
       conquerant: { margin: .92, warMargin: .84, attacks: 3, extraLots: 3, shipPace: 15, fleetBonus: 4, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [5, 8], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 4, anyPrey: true, capitalMargin: .1, avoidGuarded: .8, maxAllies: 9, maxInvasions: 2, ignoreBlind: false,
-        idleBreak: { afterPeriods: 4, ratio: 1.2 }, maxFronts: 2, frontsStrength: 1.3, tiredBelow: .6, restedAbove: .85, peakDecay: .02, tiredMargin: .15 },
+        idleBreak: { afterPeriods: 4, ratio: 1 }, refuseAfterBreakPeriods: 12, maxFronts: 2, frontsStrength: 1.3, tiredBelow: .6, restedAbove: .85, peakDecay: .02, tiredMargin: .15 },
       // V17.17 (Jack : « dès qu'une nation est en guerre contre deux autres, le Héros essaie d'intervenir ») : réglage V17.16
       // retiré (3 victimes, 35 %, 80 % de sa force → 2, 60 %, 50 %). warVictims : victimes qui font une nation belliqueuse
       // (agressions des warMemory dernières périodes, ou guerres qu'elle a ouvertes et mène encore) ; coalitionChance : chance,

@@ -60,7 +60,7 @@ export function offerAllianceIfDue() {
 function answerAlliance(accept) {
   const r = answerAllianceVictory(state, accept);
   $('#allianceWinDialog').close();
-  if (!r.ok) { toast(r.error); return; }
+  if (!r.ok) { save(); toast(r.error); return; } // V19.2 : l'offre caduque (Barbares restants) vient d'être effacée : on l'enregistre
   save();
   if (r.ended) { playSfx('victory'); showEndScreen(); return; }
   toast('La partie continue : à vous la victoire totale !');
@@ -68,7 +68,7 @@ function answerAlliance(accept) {
 function answer(accept) {
   const r = answerPeaceOffer(state, accept);
   $('#peaceDialog').close();
-  if (!r.ok) { toast(r.error); return; }
+  if (!r.ok) { save(); toast(r.error); return; } // V19.2 : l'offre caduque (Barbares restants) vient d'être effacée : on l'enregistre
   save();
   if (r.ended) { showEndScreen(); return; }
   toast(`La partie continue. La question reviendra le ${formatDate(r.nextOfferDay)} si la paix dure.`);

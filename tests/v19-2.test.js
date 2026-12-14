@@ -171,3 +171,32 @@ test('V19.2 : Bâtisseur — ne se « réveille » plus en Conquérant, une atta
   E.planAIOrders(s, map, { only: B });
   assert.equal(attacksOf(s), 0, 'fenêtre de 120 jours');
 });
+
+test('V19.2 (relecture) : rupture du Conquérant — suivie de la guerre contre l’ex-allié, pas de réalliance pendant 1 an, jamais avec un plus fort', async () => {
+  const { acceptsAlliance } = await import('../src/domain/leaders.js');
+  const C = 'aurel', s = withLeader('rupture', C, 'conquerant');
+  s.leaders.valmorne = { archetype: 'traitre', revealed: false };
+  NATIONS.filter(n => n !== C).forEach((n, i) => s.diplomacy.treaties.push({ id: `a${i}`, type: 'alliance', parties: [C, n], active: true, started: 10 + i }));
+  for (const p of Object.values(s.provinces)) if (p.ownerId === C) p.units.infantry += 3000;
+  for (const id of NATIONS) s.nations[id].food = { reserve: 1e9 };
+  E.planAIOrders(s, map, { only: C });
+  for (let i = 0; i < 40; i++) E.advanceDay(s, map);
+  assert.equal(s.ai.plans[C].idleBroke.valmorne, 30, 'rupture mémorisée');
+  assert.ok(s.diplomacy.wars.some(w => w.active !== false && w.participants.includes(C) && w.participants.includes('valmorne')), 'guerre contre l’ex-allié');
+  // Le Traître (belles paroles, tension basse) repropose : refusé pendant refuseAfterBreakPeriods périodes, accepté ensuite.
+  const t = withLeader('reallie', C, 'conquerant');
+  t.ai.plans = { [C]: { idleBroke: { valmorne: 30 } } };
+  for (const n of NATIONS) t.diplomacy.tensions = {};
+  const strong = () => { for (const p of Object.values(t.provinces)) if (p.ownerId === 'valmorne') p.units.infantry = 50000; };
+  strong();
+  t.turn = 30 + P.conquerant.refuseAfterBreakPeriods - 1;
+  assert.equal(acceptsAlliance(t, C, 'valmorne'), false, 'refusée pendant 1 an');
+  t.turn = 30 + P.conquerant.refuseAfterBreakPeriods;
+  assert.equal(acceptsAlliance(t, C, 'valmorne'), true, 'de nouveau possible ensuite');
+  // Allié réellement plus fort (même si mal perçu) : pas de rupture.
+  const u = withLeader('rupture-fort', C, 'conquerant');
+  NATIONS.filter(n => n !== C).forEach((n, i) => u.diplomacy.treaties.push({ id: `a${i}`, type: 'alliance', parties: [C, n], active: true, started: 10 + i }));
+  for (const p of Object.values(u.provinces)) if (p.ownerId !== C && p.ownerId) p.units.infantry += 20000;
+  E.planAIOrders(u, map, { only: C });
+  assert.ok(!u.orders.some(o => o.nationId === C && o.action === 'break'));
+});

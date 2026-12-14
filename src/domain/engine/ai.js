@@ -109,12 +109,21 @@ function conquerorOutgrowsAlliance(state, map, id, targets) {
   const startTurn = between(state, PERS().conquerant.startPeriods, 'conq-start-rt', id) + levelOf(state).warDelay;
   if (state.turn < startTurn) return false;
   const since = n => state.diplomacy.treaties.find(t => t.active !== false && t.type === 'alliance' && t.parties.includes(id) && t.parties.includes(n))?.started ?? state.turn;
-  const ally = alive.filter(n => pairTreaty(state, id, n, 'alliance') && reachable(state, map, id, n) && !humanSpared(state, n) && state.turn - since(n) >= C.afterPeriods
+  // V19.2 (relecture) : seulement un allié RÉELLEMENT plus faible (force vraie ≤ ratio × la sienne, et perçue aussi) qui deviendrait
+  // une proie : atteignable depuis sa base navale ou par la terre, et pas protégé par un autre allié plus fort (avoidGuarded).
+  const me = strengthOf(state, id), owned = map.provinces.filter(p => state.provinces[p.id].ownerId === id), base = navalBase(map, state, owned);
+  const coast = new Set([...(base ? seaDestinations(map, base.id).map(d => d.id) : []), ...owned.flatMap(p => p.landConnections || [])]);
+  const fromBase = n => [...coast].some(pid => state.provinces[pid]?.ownerId === n);
+  const guard = PERS().conquerant.avoidGuarded;
+  const guarded = n => guard && alive.some(a => a !== n && pairTreaty(state, n, a, 'alliance') && !pairTreaty(state, id, a, 'alliance') && perceivedStrength(state, map, id, a) > guard * me);
+  const ally = alive.filter(n => pairTreaty(state, id, n, 'alliance') && reachable(state, map, id, n) && fromBase(n) && !guarded(n) && !humanSpared(state, n) && state.turn - since(n) >= C.afterPeriods
     && !(state.stationed || []).some(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === n)
-    && perceivedStrength(state, map, id, n) < C.ratio * strengthOf(state, id))
+    && strengthOf(state, n) <= C.ratio * me && perceivedStrength(state, map, id, n) <= C.ratio * me)
     .sort((a, b) => since(a) - since(b) || a.localeCompare(b))[0];
   if (!ally || pendingDiplo(state, id, ally)) return false;
   if (!queueDiplomaticOrder(state, { nationId: id, target: ally, action: 'break' }).ok) return false;
+  // Mémoire de la rupture : il refuse une nouvelle alliance avec cette nation pendant conquerant.refuseAfterBreakPeriods (leaders.js).
+  (aiMemory(state, id).idleBroke ||= {})[ally] = state.turn;
   state.ai.rtStats ||= {}; state.ai.rtStats.conqBreaks = (state.ai.rtStats.conqBreaks || 0) + 1;
   return true;
 }
