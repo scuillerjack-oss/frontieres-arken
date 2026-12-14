@@ -258,7 +258,7 @@ export const TUTORIAL_TIPS = Object.freeze({
   'invasion': { title: 'Invasion barbare', text: `Les Barbares frappent la nation qui domine nettement le classement, ${R.barbarians.invasion.noticeDays} jours après le préavis. Renforcez la province visée (🪓 sur la carte) : repoussée, la horde rentre chez elle.` },
   'ile': { title: 'L’île mystérieuse', text: 'Une garnison neutre garde une super banque. Qui la prend gagne aussi un 2e ballon, et son phare 🗼 lui montre toute flotte qui s’approche.' },
   'classement': { title: 'Le classement 🏆', text: `Points : ${R.ranking.province} par province, +${R.ranking.capital} par capitale, et des points pour les troupes, le trésor et les jours sans famine. Mis à jour tous les ${R.ranking.refreshEveryDays} jours.` },
-  'fin': { title: 'La fin de la partie', text: `5 capitales tenues (ou seul en jeu) : victoire totale. Plus que vous et vos alliés, sans guerre ${R.end.allianceDays} jours : victoire en alliance, ou continuer. Sinon, au bout de 20 ans (31 décembre 2046, environ 2 h), le classement 🏆 désigne le vainqueur.` },
+  'fin': { title: 'La fin de la partie', text: `5 capitales tenues (ou seul en jeu) : victoire totale (super-continent : après avoir soumis toutes les terres barbares). Plus que vous et vos alliés, sans guerre ${R.end.allianceDays} jours : victoire en alliance, ou continuer. Sinon, au bout de 20 ans (31 décembre 2046, environ 2 h), le classement 🏆 désigne le vainqueur.` },
   'cadeau': { title: 'La 🎁', text: `Une 🎁 apparaît parfois à gauche de la carte : une courte pub, si vous voulez, contre un mois de revenus (${R.ads.rewardMinGold} or au moins). Jamais pendant le tutoriel.` }
 });
 /** Texte d'une étape ou d'une bulle contextuelle (tests, aide). */

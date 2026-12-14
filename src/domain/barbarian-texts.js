@@ -38,6 +38,10 @@ export function barbarianEventText(e, me, nation, province) {
     }
     case 'barbarian-growth': return { title: 'BARBARES', tone: 'info', icon: '🪓', mine: false, short: 'Les garnisons barbares grossissent',
       text: `🪓 Nouvelle année : les garnisons barbares grossissent de ${num(e.pct)} % (au plus le double de leur garnison de départ).` };
+    // V19.1 : la horde en marche croise une armée de la nation visée (ou d'un allié) : combat en rase campagne.
+    case 'barbarian-field-battle': return { title: 'INVASION BARBARE', tone: mine ? 'warn' : 'info', icon: '🪓', mine,
+      short: mine ? `La horde barbare croise votre armée : combat` : `La horde barbare croise une armée ${de(nation(e.nationId))}`,
+      text: `🪓 La horde barbare croise ${mine ? 'votre armée' : `une armée ${de(nation(e.nationId))}`} en chemin (vers ${province(e.toId)}) : combat en rase campagne. ${num(e.attackerLosses)} Barbares tombent, ${num(e.defenderLosses)} ${mine ? 'des vôtres' : 'en face'}. Il reste ${num(e.left)} guerriers dans la horde${e.armyLeft ? ` et ${num(e.armyLeft)} dans l’armée` : ', l’armée est anéantie'}.` };
     // V19.1 : victoire retenue par les Barbares (5 capitales, dernière nation ou victoire en alliance, mais des terres barbares restent).
     case 'barbarian-remaining': {
       const n = num(e.left), lands = plural(n, 'terre barbare', 'terres barbares'), why = e.why === 'alliance' ? (mine ? 'Vous et vos alliés êtes les seuls survivants' : `${nation(e.nationId)} et ses alliés sont les seuls survivants`)

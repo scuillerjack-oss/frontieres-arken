@@ -11,7 +11,9 @@ import { validateMapDefinition } from '../src/map/validate-map.js';
 import { CONTINENT_MAP_ID, ISLANDS_MAP_ID, continentMapV19, continentMapV191, mapById, mapOfState, newGameMap } from '../src/map/maps.js';
 import { continentMap } from '../src/map/arken-v18-continent.js';
 import { barbarianProvinces, barbariansLeft, troopCount } from '../src/domain/barbarians.js';
-import { barbarianDay } from '../src/domain/realtime/invasions.js';
+import { barbarianDay, hordeEncounters } from '../src/domain/realtime/invasions.js';
+import { createMarch } from '../src/domain/realtime/marches.js';
+import { legacyForce } from '../src/domain/combat.js';
 import { aiBarbarianAttacks, mustSubdueBarbarians } from '../src/domain/engine/ai-barbarians.js';
 import { decodeRealtimeSave, encodeSave } from '../src/persistence/save-codec.js';
 import { barbarianEventText, barbarianHelpText } from '../src/domain/barbarian-texts.js';
@@ -262,6 +264,42 @@ test('V19.1 : textes — aide, bulle, introduction, fiche, bandeau, noms de band
   const labels = nationLabels(map, s).filter(l => l.nationId === 'barbares');
   assert.equal(labels.length, 6, 'un nom par bande');
   assert.ok(labels.every(l => l.text === 'TERRES SAUVAGES' && Math.abs(l.angle) <= 90));
+});
+
+test('V19.1 : la horde en marche combat les armées de sa cible qu’elle croise (pas les neutres), combat symétrique, une fois', () => {
+  const setup = () => {
+    const s = game('croise');
+    const from = 'b02', to = def(from).landConnections.find(id => def(id).initialOwner === 'noireflamme');
+    s.day = 900;
+    s.barbarians.invasion = { id: 'h9', n: 9, targetId: 'noireflamme', units: { infantry: 600, cavalry: 100, armor: 0, artillery: 0 }, warships: 0, wounds: {}, phase: 'march',
+      fromId: from, toId: to, startDay: 900, departDay: 900, arriveDay: 920, endDay: 1265, assaults: 0, nextAssaultDay: null, taken: [], start: 700 };
+    s.barbarians.history.push({ n: 9, id: 'h9', day: 900, targetId: 'noireflamme', taken: [], outcome: null, endDay: null });
+    return { s, from, to };
+  };
+  // Armée de la cible qui part attaquer la terre barbare par la même route, en sens opposé : elles se croisent à mi-chemin.
+  const { s, from, to } = setup();
+  const army = createMarch(s, { nationId: 'noireflamme', fromId: to, toId: from, force: legacyForce({ units: { infantry: 300 } }), map, startDay: 900, days: 20 });
+  // Armée neutre (Oroël, ni cible ni alliée) sur la même route : rien.
+  const neutral = createMarch(s, { nationId: 'oroel', fromId: to, toId: from, force: legacyForce({ units: { infantry: 300 } }), map, startDay: 900, days: 20 });
+  let fights = [];
+  for (let d = 900; d < 915; d++) { s.day = d; hordeEncounters(s, map, d); }
+  fights = s.events.filter(e => e.type === 'barbarian-field-battle');
+  assert.equal(fights.length, 1, 'un seul combat, contre la cible');
+  assert.equal(fights[0].nationId, 'noireflamme');
+  assert.ok(fights[0].attackerLosses > 0 && fights[0].defenderLosses > 0, 'pertes des deux côtés');
+  assert.ok(troopCount(s.barbarians.invasion.units) < 700);
+  assert.equal(troopCount(neutral.units), 300, 'le neutre passe sans combat');
+  assert.ok(!s.marches.includes(army) || troopCount(army.units) < 300);
+  assert.match(barbarianEventText(fights[0], 'noireflamme', id => id, id => def(id)?.name || id).short, /croise votre armée/);
+  // Un allié de la cible est combattu aussi ; une horde anéantie met fin à l'invasion.
+  const t = setup().s;
+  t.diplomacy.treaties.push({ id: 't-allie', type: 'alliance', parties: ['noireflamme', 'oroel'], active: true, startTurn: t.turn });
+  t.barbarians.invasion.units = { infantry: 20, cavalry: 0, armor: 0, artillery: 0 };
+  createMarch(t, { nationId: 'oroel', fromId: to, toId: from, force: legacyForce({ units: { infantry: 900 } }), map, startDay: 900, days: 20 });
+  for (let d = 900; d < 915 && t.barbarians.invasion; d++) { t.day = d; hordeEncounters(t, map, d); }
+  assert.equal(t.barbarians.invasion, null, 'horde anéantie');
+  assert.equal(t.barbarians.history.at(-1).outcome, 'destroyed');
+  assert.ok(t.events.some(e => e.type === 'barbarian-field-battle' && e.nationId === 'oroel'));
 });
 
 test('V19.1 : nouveaux fichiers en cache hors ligne', () => {

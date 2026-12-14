@@ -8,6 +8,8 @@
 // Mesures : victoire du joueur, durée (médiane, et durée moyenne des victoires), défaites ; invasions (cible = 1re au
 // classement au départ, provinces perdues par la cible, issue) ; attaques contre les Barbares (joueur / IA, réussies / repoussées) ;
 // parties de plus de 6 ans avec au moins une province barbare prise ; erreurs (parties bloquées).
+// V19.1 : `--cartes=sauvage` = l'anneau des 6 bandes (nouvelles parties) ; en plus : victoire retenue par les Barbares
+// (« retenue » : parties concernées, fin au chrono malgré tout, terres barbares restantes) et équité par nation de départ (« parNation »).
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
