@@ -34,7 +34,7 @@ import { drawFoodHud, explainFood } from './food-ui.js';
 import { currentTokens, setUnitOpener } from './map-units-layer.js';
 import { battleNews, bombardRows, openBattle, setBattleRefresh, wireBombardRows } from './realtime-battles-ui.js';
 import { focusProvince, render } from './map-view.js';
-import { actionModal, cancelMove, confirmationModal, selectProvince, showProvinceSheet } from './province-sheet.js';
+import { actionModal, cancelMove, confirmationModal, refreshActionDialog, selectProvince, setLiveUpdate, showProvinceSheet } from './province-sheet.js';
 import { groupSel, profile, redirecting as redirectingNow, save, selected, setGroupHooks, setGroupSel, setMoveSource, setRedirectPick, setRedirecting, setSelected, state } from './session.js';
 import { availableForces, planGroup, queueGroup, reachableProvinces, legalDestinations, stationedAt } from '../../domain/game-engine.js';
 import { hasPassage, stationGraces } from '../../domain/passage.js';
@@ -111,7 +111,12 @@ let unitShown = null; // fiche d'armée ouverte (mise à jour chaque jour)
 /** Chaque jour (refresh) : la fiche ouverte d'une armée et le bandeau « Rediriger » affichent les jours restants à jour. */
 function liveEtas() {
   const box = $('#rtUnitEta');
-  if (box && unitShown && $('#actionDialog').open) box.textContent = etaLine(etaOf(unitShown.kind, unitShown.id));
+  if (box && unitShown && $('#actionDialog').open) {
+    box.textContent = etaLine(etaOf(unitShown.kind, unitShown.id));
+    // V19.1.1 : composition du jour (un combat en chemin a pu coûter des troupes), plus celle du départ.
+    const comp = $('#rtUnitComp'), tok = currentTokens().find(t => t.kind === unitShown.kind && t.id === unitShown.id);
+    if (comp && tok) comp.textContent = `${tok.known ? '👁' : '❔'} ${tokenSheet(tok, state.day, names).composition}`;
+  }
   else unitShown = null;
   if (redirectingNow && !$('#moveBanner').hidden) {
     const eta = etaOf(redirectingNow.kind, redirectingNow.id);
@@ -126,7 +131,7 @@ export function openUnit(token) {
   tuto('unit-open'); // V17.9 : tutoriel
   if (token.own) tip('armee-en-route'); // V18.3 : rappel, rediriger, itinéraire (anciennes étapes du tutoriel)
   unitShown = { kind: token.kind, id: token.id };
-  actionModal(s.title, s.kicker.toUpperCase(), `<div class="order-detail unit-sheet"><b>${s.route}</b><span id="rtUnitEta" class="move-eta">${etaLine(etaOf(token.kind, token.id))}</span><span>📅 ${s.arrival}</span><span>${token.known ? '👁' : '❔'} ${s.composition}</span></div>\
+  actionModal(s.title, s.kicker.toUpperCase(), `<div class="order-detail unit-sheet"><b>${s.route}</b><span id="rtUnitEta" class="move-eta">${etaLine(etaOf(token.kind, token.id))}</span><span>📅 ${s.arrival}</span><span id="rtUnitComp">${token.known ? '👁' : '❔'} ${s.composition}</span></div>\
 <div class="confirm-actions rt-unit-actions"><button class="cancel" id="rtUnitSee">Voir l’arrivée</button>${token.redirectable ? '<button class="primary" id="rtRedirect">🧭 Rediriger</button>' : ''}${token.recallable ? '<button class="primary" id="rtRecall">Rappeler</button>' : ''}${token.own && !isTutorial(state) ? '<button class="cancel" id="rtGroup">＋ Grouper</button>' : ''}</div>\
 ${token.redirectable ? `<p class="help-intro">${token.recallable ? 'Rappelées, les troupes font demi-tour sur place : le retour dure le temps déjà parcouru. ' : ''}Redirigées, elles partent vers une autre destination depuis l’endroit où elles sont${token.kind === 'convoy' ? ' (en mer : changement de cap)' : ''}.</p>` : ''}`);
   $('#rtUnitSee').onclick = () => { $('#actionDialog').close(); focusProvince(token.toId); };
@@ -202,6 +207,8 @@ function askShare(id) {
   if (rm) rm.onclick = () => { groupSel.members = groupSel.members.filter(m => !(m.type === 'province' && m.fromId === id)); $('#actionDialog').close(); toast(`Retirée du groupe : ${province(id).name}`); groupBanner(); render(); };
   const c = $('#gshareCancel');
   if (c) c.onclick = () => $('#actionDialog').close();
+  // V19.1.1 : le nombre de troupes disponibles suit le moteur chaque jour (pertes, départs, arrivées).
+  setLiveUpdate(() => { if (groupSel && unitTotal(availableAt(id)) !== total) askShare(id); });
 }
 function toggleArmy(m) {
   const i = groupSel.members.findIndex(x => sameMember(x, m));
@@ -252,7 +259,7 @@ function openGroupDialog(toId) {
 <div class="confirm-actions"><button class="cancel" id="groupNo">Non</button><button class="primary" id="confirmGroup">Oui, envoyer</button></div>\
 <label class="group-rally"><input type="checkbox" id="groupRally" ${mode === 'rally' ? 'checked' : ''}> Toutes arrivent le même jour (les plus proches partent plus tard)</label>${rows}`);
     // V18.4 : la question et « Oui / Non » d'abord (visibles sans faire défiler, téléphone couché), le détail ensuite.
-    $('#groupRally').onchange = e => { mode = e.target.checked ? 'rally' : 'direct'; draw(); };
+    $('#groupRally').onchange = e => { mode = e.target.checked ? 'rally' : 'direct'; draw(); if ($('#actionDialog').open) setLiveUpdate(live); };
     $('#groupNo').onclick = () => $('#actionDialog').close();
     $('#confirmGroup').onclick = () => {
       const r = queueGroup(state, map, { nationId: me, toId, members: engineMembers(), mode, partial: true });
@@ -264,6 +271,10 @@ function openGroupDialog(toId) {
     };
   };
   draw();
+  // V19.1.1 : effectifs du groupe à jour chaque jour (une province qui perd des troupes, une armée qui arrive).
+  let shown = JSON.stringify(engineMembers().map(m => m.units ? unitTotal(m.units) : memberTroops(m)));
+  const live = () => { if (!groupSel) return; const now = JSON.stringify(engineMembers().map(m => m.units ? unitTotal(m.units) : memberTroops(m))); if (now !== shown) { shown = now; draw(); if ($('#actionDialog').open) setLiveUpdate(live); } };
+  setLiveUpdate(live);
 }
 // --- V17.18 : rediriger une armée en route ---------------------------------------------------------------------------
 /** Relation du joueur avec le propriétaire d'une province (texte de confirmation). */
@@ -459,6 +470,8 @@ function refresh() {
   render();
   liveEtas(); // V17.18
   if (selected && !$('#provinceSheet').hidden) showProvinceSheet();
+  refreshActionDialog(); // V19.1.1 : fenêtre ouverte qui montre des effectifs (choix des forces, groupe, bataille)
+  if (groupSel) groupBanner(); // V19.1.1 : « ⚑ Groupe : …, N troupes » à jour
   lastDock = ''; lastTicker = '';
   drawHud(); drawDock(); drawTicker(); drawAlerts();
 }

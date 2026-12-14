@@ -362,7 +362,7 @@ test('V17.18 durées : sur une armée en route, jours restants avant la destinat
   const ui = read('src/presentation/ui/realtime-ui.js');
   assert.match(ui, /<span id="rtUnitEta" class="move-eta">\$\{etaLine\(etaOf\(token\.kind, token\.id\)\)\}<\/span>/);
   assert.match(ui, /function refresh\(\) \{\n  render\(\);\n  liveEtas\(\);/, 'chaque jour (refresh) la fiche ouverte est remise à jour');
-  assert.match(ui, /if \(box && unitShown && \$\('#actionDialog'\)\.open\) box\.textContent = etaLine/);
+  assert.match(ui, /if \(box && unitShown && \$\('#actionDialog'\)\.open\) \{\n    box\.textContent = etaLine/); // V19.1.1 : + composition du jour
   assert.match(ui, /\$\{t\.composition \|\| compositionText\(t\)\} · \$\{etaLine\(etaOf\(t\.kind, t\.id\)\)\}/, '« Troupes en route » aussi (composition : corrigé, la liste affichait « aucune troupe »)');
 });
 

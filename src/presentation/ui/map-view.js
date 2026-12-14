@@ -18,7 +18,7 @@ import { relationWithPlayer, totalArmy } from '../overview-view.js';
 import { tensionLevel } from '../talk-facade.js';
 import { MYSTERY_ISLAND_ID, islandMapBadge } from '../mystery-island-view.js';
 import { BARBARIAN_COLOR, BARBARIAN_CREST, hordeToken, isBarbarianProvince, noticeMarker } from '../barbarians-view.js';
-import { ZOOM_REFERENCE, copyShift, detailLevel, seaBackdropMargin, wrapMinZoom, iconScale, nationLabels, troopBadges, wrapCopyCount, wrapPeriod, wrapTransform, zoomOneScale } from '../map-am3-view.js';
+import { ZOOM_REFERENCE, copyShift, detailLevel, seaBackdropMargin, wrapMinZoom, iconScale, nationLabels, troopBadges, formatTroops, wrapCopyCount, wrapPeriod, wrapTransform, zoomOneScale } from '../map-am3-view.js';
 import { crestGlyph } from '../leaders-view.js';
 import { $, E, icons, nation, province, toast } from './base.js';
 import { balloonLayer } from './balloon-ui.js';
@@ -131,7 +131,12 @@ function provinceLabel(d,p,badge){
   else inner.append(E('circle',{r:13,class:`city${isBarbarianProvince(state,d.id)?' barbarian-city':''}`}));
   if(badge){const w=Math.max(44,22+badge.text.length*19),pill=E('g',{class:`troop-badge ${badge.tone}${badge.known?'':' unknown'}`,transform:'translate(0 -52)',
       'aria-label':badge.known?`${badge.text} — ${TONE_TEXT[badge.tone]}`:'Troupes inconnues'});
-    const t=E('text',{y:2});t.textContent=badge.text;pill.append(E('rect',{x:-w/2,y:-21,width:w,height:42,rx:21}),t);inner.append(pill);}
+    const t=E('text',{y:2});t.textContent=badge.text;pill.append(E('rect',{x:-w/2,y:-21,width:w,height:42,rx:21}),t);inner.append(pill);
+    // V19.1.1 : petites pastilles à droite — vos troupes chez un allié (vert), en partance (➜), renforts alliés stationnés (🤝).
+    let x=w/2+4;for(const [key,tone,glyph,label] of [['mine','own','','vos troupes stationnées ici'],['leaving','leaving','➜','de vos troupes partent (ordre donné, départ à venir)'],['allies','ally','🤝','troupes alliées stationnées ici']]){
+      const n=badge[key];if(!n)continue;const txt=`${glyph}${formatTroops(n)}`,mw=Math.max(34,14+txt.length*14);
+      const mini=E('g',{class:`troop-badge mini ${tone}`,transform:`translate(${x+mw/2} -62)`,'aria-label':`${n} ${label}`});const mt=E('text',{y:1});mt.textContent=txt;
+      mini.append(E('rect',{x:-mw/2,y:-15,width:mw,height:30,rx:15}),mt);inner.append(mini);x+=mw+4;}}
   const name=E('text',{class:'name',y:46});name.textContent=d.name;inner.append(name);
   const built=Object.entries(p.buildings||{}).filter(([key,count])=>count&&key!=='port');
   built.forEach(([key,count],i)=>{const symbol=E('text',{x:(i-(built.length-1)/2)*40,y:86,class:'building'});symbol.textContent=`${icons[key]||'•'}${key==='fort'&&count>1?count:''}`;inner.append(symbol);});
