@@ -539,7 +539,7 @@ export const INTERIOR_MARCH_SHARE = .85;
  * capitale garde au moins RULES.realtime.ai.capitalGuard fantassins équivalents : sinon Valmorne (seule capitale sans
  * port) vidait sa capitale dès le 10e jour et la perdait au premier débarquement voisin (mesuré : V17.9b, batterie finale).
  */
-function marchShare(state, nationId, provinceId, available) {
+export function marchShare(state, nationId, provinceId, available) {
   const guard = isRealtime(state) ? RULES.realtime.ai.capitalGuard : 0;
   if (!guard || state.nations[nationId]?.capitalId !== provinceId) return INTERIOR_MARCH_SHARE;
   const value = combatValue({ units: available }), keep = combatValue({ units: { infantry: guard } });
