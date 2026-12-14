@@ -79,6 +79,8 @@ function saveFor(reason) {
   if (!realtimeOn() || !gate) return;
   if (wantSave(gate, reason, state.day, now())) save();
 }
+/** V19.3 : une réponse Oui / Non donnée dans Échanges se sauvegarde comme un ordre (même règle que le bandeau). */
+export const saveAfterOrder = () => saveFor('order');
 
 // --- Icônes touchées et troupes en route ------------------------------------------------------------------------
 function recall(kind, id) {

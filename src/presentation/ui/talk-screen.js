@@ -11,6 +11,7 @@ import { state } from './session.js';
 import { tuto, tutorial } from './tutorials.js';
 import { realtimeText } from '../realtime-view.js';
 import { formatDate, formatShortDate, respondToProposal } from '../../domain/game-engine.js';
+import { saveAfterOrder } from './realtime-ui.js'; // V19.3 : sauvegarde après une réponse en temps réel
 import { announcementLines, chatterOn, echangesBadgeCount, proposalLines } from '../echanges-view.js';
 
 // --- V11 : personnalités des dirigeants, fil d'échanges et tension ------------------------------------------
@@ -52,7 +53,7 @@ function announceLine(a){const n=nation(a.a===state.playerNationId?a.b:a.a);
 function answerProposal(from,accept){
   const p=safeEngine(()=>proposalLines(state,id=>nation(id).short),[]).find(x=>x.from===from),alliance=p?.action==='alliance';
   const r=safeEngine(()=>respondToProposal(state,{from,accept}),{ok:false,error:'Réponse impossible'});
-  render();toast(r.ok?(accept?(alliance?`Alliance conclue avec ${nation(from).short} · passage libre dans vos territoires`:`Cessez-le-feu avec ${nation(from).short}${r.gold?` · +${r.gold} or`:''}`):`Proposition de ${nation(from).short} refusée`):r.error);
+  render();if(r.ok&&rtOn())saveAfterOrder();toast(r.ok?(accept?(alliance?`Alliance conclue avec ${nation(from).short} · passage libre dans vos territoires`:`Cessez-le-feu avec ${nation(from).short}${r.gold?` · +${r.gold} or`:''}`):`Proposition de ${nation(from).short} refusée`):r.error);
   openTalk();
 }
 function openEchanges(){

@@ -112,6 +112,22 @@ test('V19.3 règle 5 : ce qui vise le joueur — déclaration de guerre, trahiso
   assert.equal(announcementOf({ type: 'help-answer', nationId: 'oroel', target: 'aurel', help: 'defend', accepted: true }, ME, name), null);
 });
 
+test('V19.3 règle 5 bis : une même guerre le même jour = une seule annonce (paire + sorte), la plus parlante', () => {
+  const s = game();
+  const ev = e => s.events.push({ turn: s.turn, day: s.day, ...e });
+  ev({ type: 'diplomatic-action', nationId: 'aurel', target: ME, action: 'war', accepted: true });
+  ev({ type: 'hostility-war', nationId: ME, target: 'aurel', value: 90 });
+  ev({ type: 'auto-war', nationId: 'aurel', target: ME });
+  ev({ type: 'diplomacy', nationId: 'oroel', target: 'noireflamme', relation: 'war', reason: 'combat' });
+  ev({ type: 'hostility-war', nationId: 'noireflamme', target: 'oroel', value: 90 });
+  const texts = announcementLines(s, name, { nationIds: NATIONS }).map(a => a.text);
+  assert.deepEqual(texts, [`⚔ ${name('oroel')} attaque ${name('noireflamme')} : c’est la guerre.`, `⚔ ${name('aurel')} vous déclare la guerre.`]);
+  // Un autre jour, la même paire peut avoir une nouvelle annonce ; une alliance et une guerre le même jour restent deux faits.
+  s.day += 1; ev({ type: 'hostility-war', nationId: ME, target: 'aurel', value: 95 });
+  ev({ type: 'alliance-broken', nationId: 'aurel', target: ME });
+  assert.equal(announcementLines(s, name, { nationIds: NATIONS }).length, 4);
+});
+
 test('V19.3 règle 6 : le blabla (menaces, compliments, réponses, initiatives) n’est jamais une annonce ni une proposition', () => {
   const s = game();
   publishTalk(s, { from: 'aurel', to: ME, tone: 'hostile', text: 'Nos armées ont faim.', ai: true });
@@ -152,6 +168,9 @@ test('V19.3 règle 8 : remettre le blabla = un seul changement de valeur (écran
   assert.match(ui, /FIL PUBLIC DES DIRIGEANTS/);
   assert.match(ui, /Lancer un échange avec/);
   assert.match(ui, /data-answer-from=/, 'boutons Oui / Non sur chaque proposition');
+  // Réponse Oui / Non dans Échanges : en temps réel, sauvegardée comme un ordre (même règle que le bandeau).
+  assert.match(ui, /render\(\);if\(r\.ok&&rtOn\(\)\)saveAfterOrder\(\);/);
+  assert.match(ui, /export const saveAfterOrder = \(\) => saveFor\('order'\);/);
 });
 
 test('V19.3 règle 9 : le moteur ne change pas — une partie jouée donne le même état avec ou sans le module', () => {

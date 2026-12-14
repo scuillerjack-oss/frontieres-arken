@@ -87,25 +87,22 @@ export function announcementOf(e, me, name, provinceName = id => id) {
   }
 }
 /**
- * Annonces, les plus récentes d'abord : une ligne par fait (une trahison n'est pas répétée par « c'est la guerre » le même
- * jour, deux annonces identiques le même jour n'en font qu'une). Seulement entre nations de la carte (`nationIds`).
+ * Annonces, les plus récentes d'abord. Une seule ligne par fait : même paire de nations, même sorte, même jour
+ * (une guerre annoncée deux fois — « X vous déclare la guerre » puis « Guerre avec X », ou une trahison suivie de
+ * « c'est la guerre » — n'en fait qu'une). La ligne gardée est la plus parlante (WAR_RANK), à défaut la première publiée.
+ * Seulement entre nations de la carte (`nationIds`).
  */
+const GROUP = { war: 'war', betrayal: 'war' };
+const warRank = (e, a) => a.kind === 'betrayal' ? 3 : e.type === 'diplomatic-action' ? 2 : 1;
 export function announcementLines(state, name, { me = state.playerNationId, nationIds = null, provinceName, limit = ECHANGES.maxAnnouncements } = {}) {
-  const known = nationIds ? new Set(nationIds) : null, list = [];
+  const known = nationIds ? new Set(nationIds) : null, best = new Map();
   (state.events || []).forEach((e, index) => {
     const a = announcementOf(e, me, name, provinceName);
     if (!a || (known && !(known.has(a.a) && known.has(a.b)))) return;
-    list.push({ ...a, index });
+    const key = `${GROUP[a.kind] || a.kind}|${a.pair}|${a.when}`, rank = GROUP[a.kind] ? warRank(e, a) : 0, old = best.get(key);
+    if (!old || rank > old.rank) best.set(key, { ...a, rank, index: old ? Math.min(old.index, index) : index });
   });
-  const betrayals = new Set(list.filter(a => a.kind === 'betrayal').map(a => `${a.pair}@${a.when}`)), seen = new Set(), out = [];
-  for (const a of list.reverse()) {
-    if (a.kind === 'war' && betrayals.has(`${a.pair}@${a.when}`)) continue;
-    const k = `${a.text}@${a.when}`;
-    if (seen.has(k)) continue;
-    seen.add(k); out.push({ ...a, key: `a${a.index}` });
-    if (out.length >= limit) break;
-  }
-  return out;
+  return [...best.values()].sort((x, y) => y.index - x.index).slice(0, limit).map(({ rank, index, ...a }) => ({ ...a, key: `a${index}` }));
 }
 /**
  * Badge du bouton « Échanges ». Blabla masqué : les propositions qui attendent une réponse (rien d'autre n'en demande).
