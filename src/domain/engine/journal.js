@@ -105,12 +105,18 @@ export function journalEntry(event, map, playerNationId = null) {
       const mine = involved && playerNationId !== null;
       const route = `${provinceDef(map,event.fromId)?.name || '?'} → ${provinceDef(map,event.toId)?.name || '?'}`;
       const how = event.kind === 'port' ? `par la flotte du port de ${where}` : 'en pleine mer';
-      const outcome = event.convoyDestroyed ? 'le convoi est coulé' : event.escorted ? 'l’escorte a protégé le convoi' : 'le convoi poursuit sa route avec des pertes';
+      // V19.0.1 : entre deux convois, « l'attaquant » peut lui aussi être coulé (tirs simultanés, mêmes règles des deux côtés).
+      const outcome = event.convoyDestroyed && event.attackerDestroyed ? 'les deux convois sont coulés'
+        : event.attackerDestroyed ? 'le convoi qui attaquait est coulé'
+          : event.convoyDestroyed ? 'le convoi est coulé' : event.escorted ? 'l’escorte a protégé le convoi' : 'le convoi poursuit sa route avec des pertes';
       if (event.strike) return { priority:3, type:'INTERCEPTION', category: !mine ? 'foreign-conflict' : 'combat', public:true,
         text:`Bataille navale devant le port de ${where} : la flotte ${deName(nationName(map,event.defender))} attaque la base navale ${deName(nationName(map,
           event.attacker))} ; ${event.convoyDestroyed ? 'la flotte d’attaque est coulée' : event.attackerLeft > 0 ? 'les deux flottes survivent, l’assaillant rentre au port' : 'la flotte du port est détruite'}.${lossDetails()}` }
           ;
-      return { priority:3, type:'INTERCEPTION', category: !mine ? 'foreign-conflict' : event.target===playerNationId ? (event.convoyDestroyed ? 'lost' : 'combat') : 'combat', public:true,
+      // V19.0.1 (règle de Jack du 14/12/2026) : deux convois ennemis sans navire de guerre se battent quand même (troupes à bord).
+      if (event.boarding) return { priority:3, type:'COMBAT EN MER', category: !mine ? 'foreign-conflict' : (event.target===playerNationId && event.convoyDestroyed) || (event.attacker===playerNationId && event.attackerDestroyed) ? 'lost' : 'combat', public:true,
+        text:`Combat en pleine mer : les troupes embarquées de ${nationName(map,event.attacker)} et de ${nationName(map,event.defender)} se sont affrontées (${route}), sans navire de guerre ni bonus pour personne ; ${event.convoyDestroyed && event.attackerDestroyed ? 'les deux convois sont anéantis' : event.convoyDestroyed ? `le convoi ${deName(nationName(map,event.defender))} est anéanti` : event.attackerDestroyed ? `le convoi ${deName(nationName(map,event.attacker))} est anéanti` : 'les deux convois poursuivent leur route avec des pertes'}.${lossDetails()}` };
+      return { priority:3, type:'INTERCEPTION', category: !mine ? 'foreign-conflict' : (event.target===playerNationId && event.convoyDestroyed) || (event.attacker===playerNationId && event.attackerDestroyed) ? 'lost' : 'combat', public:true,
         text:`Interception ${how} : ${nationName(map,event.attacker)} attaque un convoi de ${nationName(map,event.defender)} (${route}) ; ${outcome}.${lossDetails()}` };
     }
     // V17.16 : rencontres en mer (contact neutre, laisser passer, convois ennemis sans navire de guerre).
@@ -120,6 +126,7 @@ export function journalEntry(event, map, playerNationId = null) {
       if (event.type === 'sea-contact') return { priority:4, type:'⚠ EN MER', category:'warning',
         text:`⚠ Troupes détectées : un convoi ${deName(who)} (≈ ${safeNum(event.amount)} unités${event.warships > 0 ? `, dont ${safeNum(event.warships)} navires de guerre` : ''}) croise le vôtre en mer (${route}).` };
       if (event.type === 'sea-contact-pass') return { priority:2, type:'EN MER', category:'neutral', text:`Vous laissez passer le convoi ${deName(who)} croisé en mer (${route}) : chacun poursuit sa route.` };
+      // Ancien événement (avant la V19.0.1, gardé pour les sauvegardes) : depuis, ces convois se battent (« Combat en pleine mer »).
       return { priority:2, type:'EN MER', category:'neutral', text:`Votre convoi (${route}) a croisé un convoi ennemi ${deName(who)} : aucun navire de guerre de part et d’autre, pas de combat possible.` };
     }
     // V17.17 : le joueur a laissé passer, l'autre dirigeant attaque quand même (le combat suit : ligne « Interception »).

@@ -28,6 +28,8 @@ export const TUTORIAL_GUIDE = Object.freeze([
   { id:'maritime', title:'Routes maritimes',
     text:`Un port ⚓ par nation, relié à toutes les autres et à l’île : environ ${DUR.sea} jours de mer vers une voisine, ${DUR.farSea} vers une nation opposée, ${DUR.islandSea} vers l’île. Sans navires de guerre (port + usine) pour escorter, un convoi intercepté ne se défend pas. Débarquement : combat à ${Math.round(RULES.combat.landingPenalty * 100)} %.` }
     ,
+  // V19.0.1 (règle de Jack du 14/12/2026 : troupes ennemies qui se croisent, sur terre ou en mer → combat automatique, sans bonus).
+  { id:'seaclash', title:'Rencontres en mer', text:'Deux convois ennemis qui se croisent se battent toujours, sans bonus pour personne : les navires tirent, et les troupes à bord se battent entre elles, même sans navire de guerre. Convoi neutre croisé : pause et question « Engager le combat ? ». Convoi allié : rien.' },
   // V17.20 : 20 ans au plus (le chrono n'est qu'un garde-fou) ; victoire en alliance.
   { id:'endgame', title:'Fin de partie', text:`Une partie dure au plus 20 ans (fin le 31 décembre 2046) ; la courte, 7 ans. 5 capitales tenues (ou seul en jeu) : victoire totale. Plus que vous et vos alliés, sans guerre 15 jours : victoire en alliance, ou continuer. Au dernier jour, le classement 🏆 désigne le vainqueur.` },
   { id:'ranking', title:'Classement 🏆', text:`${RT.ranking.province} points par province, +${RT.ranking.capital} par capitale, 1 point par ${RT.ranking.troopGoldPerPoint} or de troupes et de trésor, 1 par ${RT.ranking.noFamineDaysPerPoint} jours sans famine. Mis à jour tous les ${RT.ranking.refreshEveryDays} jours.` },
@@ -77,7 +79,7 @@ export const CONTINENT_GUIDE = Object.freeze({ id:'continent', title:'Le super-c
   text:'Un seul grand continent, entouré de mer, sans port ni navire : toute la guerre se fait par la terre. Les frontières suivent la géographie : selon sa place, une nation a deux ou trois voisines. Une nation désavantagée par sa place (coincée entre trois voisines, ou dans un coin du continent) reçoit un bonus de position (mesuré sur des centaines de parties simulées), affiché au choix de la nation. La capitale est à l’abri, entourée des autres provinces de sa nation (le plus souvent loin de la côte). Diplomatie plus dure ici : une IA refuse d’être votre troisième alliée (votre deuxième en Difficile), aucune ne vous offre la victoire en alliance sans combattre, et quand elle approche, le Conquérant et le Bâtisseur rompent (le Héros reste fidèle). Le niveau Facile garde les règles des îles.' });
 /** V19 : aide « Les Barbares » (super-continent des parties commencées depuis la V19). */
 export const BARBARIANS_GUIDE = Object.freeze({ id: 'barbares', title: 'Les Barbares', text: barbarianHelpText() });
-const LAND_ONLY_DROP = new Set(['maritime', MYSTERY_HELP.id]);
+const LAND_ONLY_DROP = new Set(['maritime', 'seaclash', MYSTERY_HELP.id]);
 const LAND_ONLY_TEXT = Object.freeze({
   build: `Banque : +${or(MONTH.bank)}. Usine : +${or(MONTH.factory)}. Ferme : +${RT.food.farmDaily} vivres / jour par niveau. Forteresse : −${fortReductionPct(1)} / −${fortReductionPct(2)} / −${fortReductionPct(3)} % de dégâts reçus en défense (niveaux 1 à 3). Pas de port sur le super-continent.`,
   history: 'Deux petites notifications d’une ligne au plus, en haut à droite, annoncent les faits sans arrêter le temps ; elles disparaissent seules. Touchez-en une pour lire le message entier et agir. Le Journal garde les alertes, les propositions et tout l’historique.',

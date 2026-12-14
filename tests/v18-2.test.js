@@ -142,7 +142,7 @@ test('V18.2 : croisement — même calcul que l’affichage (icône raccourcie a
   const m = { fromId: 'c13', toId: 'c14', startDay: 1, arriveDay: 21 };
   const a = anchor('c13'), b = anchor('c14'), len = Math.hypot(b.x - a.x, b.y - a.y), p0 = marchPoint(continent, m, 0);
   assert.ok(Math.abs(Math.hypot(p0.x - a.x, p0.y - a.y) - Math.min(RULES.realtime.battle.meet.trim, len * .3)) < 1e-6);
-  assert.equal(RULES.realtime.battle.meet.radius, 40);
+  assert.equal(RULES.realtime.battle.meet.radius, 66); // V19.0.1 : 40 → 66 (largeur d'une icône)
   // Îles : deux armées ennemies sur la même île, en sens opposés (règle commune) : combat, comme avant.
   const s = game(islands, 'valmorne'); war(s, 'valmorne', 'aurel');
   const link = islands.provinces.find(p => (p.landConnections || []).length);

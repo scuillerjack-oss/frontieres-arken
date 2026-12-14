@@ -133,14 +133,18 @@ export function seaFatePopups(events, playerId, names) {
         // V14.4 (Jack) : explication de la règle seulement, plus la « solution » (les joueurs la trouvent eux-mêmes).
         tip: `Un débarquement se bat à ${Math.round(RULES.combat.landingPenalty * 100)} % de sa force, souvent sans voir la garnison d’en face.`
       });
-    } else if (e.type === 'interception' && e.defender === playerId && e.convoyDestroyed) {
+    } else if (e.type === 'interception' && ((e.defender === playerId && e.convoyDestroyed) || (e.kind === 'sea' && e.attacker === playerId && e.attackerDestroyed))) {
+      // V19.0.1 : entre deux convois, celui que le journal appelle « l'attaquant » peut lui aussi être coulé.
+      const enemy = e.defender === playerId ? e.attacker : e.defender;
       const lost = lossOf(e, playerId) ?? num(e.defenderLosses);
       out.push({
         kind: 'sunk', provinceId: e.provinceId, lost,
-        kicker: `${names.nation(e.attacker).toUpperCase()} · INTERCEPTION`, title: '⚓ Convoi coulé',
+        kicker: `${names.nation(enemy).toUpperCase()} · ${e.boarding ? 'COMBAT EN MER' : 'INTERCEPTION'}`, title: '⚓ Convoi coulé',
         lead: `${names.province(e.fromId)} → ${names.province(e.toId)} : ${plural(lost, 'unité')} perdue${lost > 1 ? 's' : ''}`,
-        text: e.kind === 'port' ? `La flotte du port de ${names.province(e.provinceId)} a coulé ton convoi juste avant l’arrivée.` : `Des navires de ${names.nation(e.attacker)} ont coulé ton convoi en pleine mer.`,
-        tip: 'Sans navires de guerre, un convoi ne peut pas se défendre.'
+        text: e.kind === 'port' ? `La flotte du port de ${names.province(e.provinceId)} a coulé ton convoi juste avant l’arrivée.`
+          : e.boarding ? `Ton convoi a croisé un convoi ennemi (${names.nation(enemy)}) en pleine mer : les troupes à bord se sont battues et les tiennes ont été vaincues.`
+            : `Un convoi ennemi (${names.nation(enemy)}) croisé en pleine mer a coulé le tien.`,
+        tip: e.kind !== 'sea' || !e.boarding && !e.attackerDestroyed ? 'Sans navires de guerre, un convoi ne peut pas se défendre.' : 'Deux convois ennemis qui se croisent se battent toujours : navires et troupes à bord, sans bonus pour personne.'
       });
     } else if (e.type === 'retreat-lost' && e.naval && e.nationId === playerId && !merged.has(e)) {
       const lost = num(e.amount);

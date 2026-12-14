@@ -168,7 +168,7 @@ export function badgeTone(state, ownerId, viewer = state.playerNationId) {
 export function troopBadge(state, map, provinceId, seen = null, viewer = state.playerNationId) {
   const visible = seen || visibleProvinces(state, map, viewer);
   const intel = provinceIntel(state, map, viewer, provinceId, visible);
-  // V19 : garnison barbare, toujours connue, montrée arrondie (« ≈600 »), pastille brune.
+  // V19 : garnison barbare, toujours connue, montrée arrondie (« ≈400 » au départ en Normal), pastille brune.
   if (isBarbarianProvince(state, provinceId)) { const count = troopCount(state.provinces[provinceId].units); return { text: barbarianBadgeText(state.provinces[provinceId].units), tone: 'barbarian', known: true, count }; }
   const tone = badgeTone(state, intel?.ownerId ?? null, viewer);
   if (!intel || !intel.troopsKnown) return { text: '?', tone, known: false, count: null };

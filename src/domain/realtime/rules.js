@@ -87,7 +87,10 @@ export const REALTIME_RULES = freezeDeep({
     // V18.2 (bêta de Jack du 11/12/2026) : deux armées ennemies en marche se rencontrent quand leurs icônes se croisent sur la
     // carte : à moins de `radius` unités de carte (une icône fait ~66 × 50), le long du même tracé que l'interface (droite
     // entre les repères des deux provinces, extrémités raccourcies de `trim`, au plus 30 % du trajet).
-    meet: { radius: 40, trim: 70 }
+    // V19.0.1 (bêta de Jack et d'un testeur, 14/12/2026 : « des armées ennemies se croisent et ne se battent pas ») : 40 était
+    // plus petit qu'une icône — deux icônes qui se chevauchaient à l'écran (ex. 44 unités sur la carte, routes qui se coupent)
+    // passaient sans combat. Désormais : contact dès que les icônes se touchent (largeur d'une icône, 66).
+    meet: { radius: 66, trim: 70 }
   },
   // §2.2 Guérison, réparations, bombardement (V17.2)
   recovery: { healEveryDays: 10, healPctPer30: 10, shipRepairDays: [90, 120, 150], fieldRepairPctPer30: 5 },

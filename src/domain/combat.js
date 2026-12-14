@@ -125,12 +125,21 @@ export const regimentText = stats => stats ? `Régiment : ${stats.hp} PV · ${st
  * @param {number} [p.fortLevel=0]  forteresse (0 à 3) : divise les dégâts reçus par le DÉFENSEUR seulement.
  * @param {boolean} [p.naval=false] bataille en mer : seuls les navires tirent, aucune forteresse,
  *        les troupes embarquées sont une cargaison (dégâts reçus × convoyVulnerability), pas de prise.
+ * @param {boolean} [p.troopsAtSea=false] V19.0.1 : deux convois qui se croisent — les troupes embarquées tirent aussi
+ *        (sur les troupes d'en face seulement).
  * @param {number} [p.defenderFireFactor=1] V17.4 : multiplie les dégâts infligés par le défenseur (famine : 0,7).
  *        Chaque attaquant peut aussi porter `fireFactor` (1 par défaut) : ses dégâts infligés sont multipliés.
  * @returns {{defender, attackers:Array<{id,force,lossesByType,hpLost}>, passes, captured, winnerId,
  *            defenderLossesByType, defenderHpLost}}
  */
-export function resolveBattle({ defender, attackers, fortLevel = 0, naval = false, passes = C().passes, fortBonus = 1, defenderWarshipFactor = 1, fortBreach = 0, defenderFireFactor = 1 }) {
+/*
+ * V19.0.1 (règle de Jack, 14/12/2026 : « lorsque des troupes ennemies se croisent, sur terre ou en mer, elles s'attaquent
+ * automatiquement, pas de bonus défensif pour personne ») : `troopsAtSea` (combat naval entre deux CONVOIS seulement) —
+ * les troupes embarquées tirent aussi, à 100 %, mais uniquement sur les troupes embarquées d'en face (elles ne peuvent
+ * rien contre un navire en mer). Les deux cargaisons encaissent × convoyVulnerability : même règle des deux côtés.
+ * L'interception par la flotte d'un port n'utilise pas cette option (une flotte à quai n'a pas de troupes à bord).
+ */
+export function resolveBattle({ defender, attackers, fortLevel = 0, naval = false, passes = C().passes, fortBonus = 1, defenderWarshipFactor = 1, fortBreach = 0, defenderFireFactor = 1, troopsAtSea = false }) {
   let d = normalizeForce(defender);
   let atk = attackers.map(a => ({ id: a.id, mode: naval ? 'naval' : (a.mode || 'land'), force: normalizeForce(a.force), warshipFactor: Number(a.warshipFactor) > 0 ? Number(a.warshipFactor) : 1, fireFactor: factorOf(a.fireFactor) }));
   const start = { d: normalizeForce(d), atk: atk.map(a => normalizeForce(a.force)) };
@@ -139,7 +148,8 @@ export function resolveBattle({ defender, attackers, fortLevel = 0, naval = fals
   // V14.4 : forteresse bombardée — fortBreach (0 à 100) = part de sa protection neutralisée pour ce tour.
   const fort = naval ? 1 : breachedFactor((RULES.fortDefense[level] || 1) * (level > 0 && Number(fortBonus) > 0 ? Number(fortBonus) : 1), fortBreach);
   const dWarship = Number(defenderWarshipFactor) > 0 ? Number(defenderWarshipFactor) : 1, dFire = factorOf(defenderFireFactor);
-  const output = (force, k, mode, warshipFactor = 1) => typeFire(force, k, naval ? 'naval' : mode, warshipFactor);
+  const boarding = naval && troopsAtSea;
+  const output = (force, k, mode, warshipFactor = 1) => typeFire(force, k, boarding && isLand(k) ? 'land' : naval ? 'naval' : mode, warshipFactor);
   const canFight = (force, mode) => COMBAT_TYPES.some(k => output(force, k, mode) > 0);
   // Feu d'une force vers une liste de forces cibles ; renvoie, pour chaque cible, les dégâts par type.
   const fire = (shooter, mode, targets, defenderTargets, warshipFactor = 1, fireFactor = 1) => {
@@ -150,7 +160,8 @@ export function resolveBattle({ defender, attackers, fortLevel = 0, naval = fals
     // touche aussi les troupes embarquées. Sans cible permise, son feu est perdu. Les troupes, elles, peuvent
     // toujours tirer sur les navires (essai du 19/11 : sans cela, les débarquements redevenaient presque
     // impossibles et la carte se figeait — conquêtes de fin de partie divisées par 3).
-    const allowed = (s, t) => naval || s !== 'warship' || t === 'warship';
+    // V19.0.1 : en mer entre deux convois (troopsAtSea), les troupes ne tirent que sur les troupes d'en face.
+    const allowed = (s, t) => naval ? (!boarding || !isLand(s) || isLand(t)) : (s !== 'warship' || t === 'warship');
     for (const s of COMBAT_TYPES) {
       const shot = output(shooter, s, mode, warshipFactor) * fireFactor;
       if (!shot) continue;

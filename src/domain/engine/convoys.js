@@ -57,25 +57,30 @@ const allyPortOf = (state, o) => { const owner = state.provinces[o.fromId]?.owne
 const laneKey = t => t.lane || [t.fromId, t.via].sort().join('|');
 const convoyAlive = t => COMBAT_TYPES.some(k => (k === 'warship' ? t.warships : t.units?.[k]) > 0);
 const writeConvoy = (t, force) => Object.assign(t, toLegacy(force));
-/** Combat naval : `attacker` (flotte ou convoi) contre le convoi `t`. Seuls les navires tirent ; la cargaison encaisse ×1,5. */
+/** Combat naval : `attacker` (flotte ou convoi) contre le convoi `t`. Les navires tirent ; la cargaison encaisse ×1,5.
+ *  V19.0.1 (règle de Jack du 14/12/2026) : entre deux CONVOIS (kind 'sea'), les troupes embarquées se battent aussi entre
+ *  elles (troopsAtSea), avec ou sans navire de guerre. Tirs simultanés, mêmes règles des deux côtés : « l'attaquant » n'est
+ *  qu'une étiquette du journal, il n'a aucun avantage. Interception par un port (kind 'port') : inchangée. */
 function navalClash(state, { attackerId, attackerForce, t, kind, provinceId }) {
-  const res = resolveBattle({ defender: legacyForce(t), attackers: [{ id: attackerId, force: attackerForce, warshipFactor: navalBonusFactor(state, attackerId), fireFactor: fireFactorFor(state, attackerId) }], naval: true, defenderWarshipFactor: navalBonusFactor(state, t.nationId), defenderFireFactor: fireFactorFor(state, t.nationId) });
+  const shipsBefore = Number(t.warships) || 0, attackerShips = Number(attackerForce.units?.warship) || 0;
+  const res = resolveBattle({ defender: legacyForce(t), attackers: [{ id: attackerId, force: attackerForce, warshipFactor: navalBonusFactor(state, attackerId), fireFactor: fireFactorFor(state, attackerId) }], naval: true, defenderWarshipFactor: navalBonusFactor(state, t.nationId), defenderFireFactor: fireFactorFor(state, t.nationId), troopsAtSea: kind === 'sea' && state.mode === 'realtime' }); // le tour par tour (ancien mode) garde ses règles
   const a = res.attackers[0];
   writeConvoy(t, res.defender);
-  const destroyed = !convoyAlive(t);
+  const destroyed = !convoyAlive(t), attackerAlive = COMBAT_TYPES.some(k => a.force.units[k] > 0);
   state.events.push({
     turn: state.turn, type: 'interception', kind, nationId: attackerId, attacker: attackerId, defender: t.nationId, target: t.nationId,
     provinceId, fromId: t.fromId, toId: t.toId, convoyId: t.id, escorted: legacyForce({ ...t, warships: t.warships + res.defenderLossesByType.warship }).units.warship > 0,
     attackerLosses: lossCount(a.lossesByType), defenderLosses: lossCount(res.defenderLossesByType),
     lossesByNation: { [attackerId]: a.lossesByType, [t.nationId]: res.defenderLossesByType }, convoyDestroyed: destroyed,
+    ...(kind === 'sea' && state.mode === 'realtime' ? { attackerDestroyed: !attackerAlive, ...(!shipsBefore && !attackerShips ? { boarding: true } : {}) } : {}),
     ...(t.strike ? { strike: true, attackerLeft: a.force.units.warship } : {})
   });
   return a.force;
 }
 /**
  * Rencontres en mer, après l'avancée d'une étape :
- *  1. deux convois de nations en guerre sur la même route (dans un sens ou dans l'autre) se battent si l'un au
- *     moins a des navires de guerre ; ordre déterministe (identifiants de convoi) ;
+ *  1. deux convois de nations en guerre sur la même route (dans un sens ou dans l'autre) se battent toujours (V19.0.1 :
+ *     même sans navire de guerre, les troupes embarquées se battent) ; ordre déterministe (identifiants de convoi) ;
  *  2. interception depuis le port d'arrivée : à sa dernière étape en mer (stage = turns − 1), un convoi est attaqué
  *     par les navires de guerre à quai dans la province au bout de la route (`via`) si elle a un port construit et
  *     appartient à une nation en guerre contre lui. Les navires du convoi (escorte) ripostent.
@@ -117,13 +122,6 @@ function neutralContact(state, x, y) {
   (state.pendingSeaContacts ||= []).push(contact);
   state.events.push({ turn: state.turn, type: 'sea-contact', nationId: me, target: other.nationId, contactId: contact.id, convoyId: mine.id, otherConvoyId: other.id,
     fromId: mine.fromId, toId: mine.toId, amount: contact.amount, warships: contact.warships });
-}
-/** Deux convois ennemis sans aucun navire de guerre : personne ne peut tirer. Une ligne au journal si le joueur est concerné. */
-function unarmedCrossing(state, x, y) {
-  const me = humanPlayer(state);
-  if (state.mode !== 'realtime' || !me || (x.nationId !== me && y.nationId !== me) || !convoysMeet(state, x, y)) return;
-  const [mine, other] = x.nationId === me ? [x, y] : [y, x];
-  state.events.push({ turn: state.turn, type: 'sea-crossing', nationId: me, target: other.nationId, convoyId: mine.id, otherConvoyId: other.id, fromId: mine.fromId, toId: mine.toId, unarmed: true });
 }
 /** Rencontres à décider encore valables (les deux convois toujours en mer) ; les autres sont oubliées. */
 export function pendingSeaContacts(state) {
@@ -207,7 +205,7 @@ export function answerSeaContact(state, { contactId, engage }) {
   for (const f of [c, ...fights.filter(x => x !== c)]) {
     const mine = state.transports.find(t => t.id === f.convoyId), other = state.transports.find(t => t.id === f.otherId);
     if (!mine || !other || !convoyAlive(mine) || !convoyAlive(other)) continue;
-    if (!mine.warships && !other.warships) { state.events.push({ turn: state.turn, type: 'sea-crossing', nationId: me, target: c.nationId, convoyId: mine.id, otherConvoyId: other.id, fromId: mine.fromId, toId: mine.toId, unarmed: true }); continue; }
+    // V19.0.1 : même sans navire de guerre, les troupes embarquées se battent (plus de « croisement sans combat »).
     convoyBattle(state, mine, other); battles++;
   }
   for (let i = from; i < state.events.length; i++) if (!Number.isFinite(state.events[i].day)) state.events[i].day = state.day;
@@ -224,9 +222,12 @@ function navalEncounters(state) {
       const x = here[i], y = here[j];
       if (x.nationId === y.nationId || !convoyAlive(x) || !convoyAlive(y)) continue;
       if (!pairWar(state, x.nationId, y.nationId)) { neutralContact(state, x, y); continue; } // V17.16
-      if (!x.warships && !y.warships) { unarmedCrossing(state, x, y); continue; }
+      // V19.0.1 (règle de Jack du 14/12/2026) : plus d'exception « aucun navire, personne ne tire » — les troupes embarquées
+      // se battent entre elles (navalClash, troopsAtSea).
+      if (state.mode !== 'realtime' && !x.warships && !y.warships) continue; // tour par tour (ancien mode) : inchangé
       if (!convoysMeet(state, x, y)) continue;
-      // Le convoi le mieux armé est l'agresseur (égalité : identifiant le plus petit) ; tout le monde tire en même temps.
+      // Le convoi le mieux armé est nommé « agresseur » au journal (égalité : identifiant le plus petit) ; ce n'est qu'une
+      // étiquette : tout le monde tire en même temps, mêmes règles des deux côtés (test de symétrie V19.0.1).
       const [atk, def] = (y.warships > x.warships) ? [y, x] : [x, y];
       const survivors = navalClash(state, { attackerId: atk.nationId, attackerForce: legacyForce(atk), t: def, kind: 'sea', provinceId: def.via });
       writeConvoy(atk, survivors);
