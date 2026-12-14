@@ -8,6 +8,7 @@
 import { mapFrameTransform } from './map-orders-view.js';
 import { WILD_NAME, isBarbarianProvince, troopCount } from '../domain/barbarians.js';
 import { barbarianBadgeText } from './barbarians-view.js';
+import { provinceTroopBreakdown } from './vision-view.js';
 import { provinceIntel, perceivedForce, visibleProvinces } from '../domain/vision.js';
 
 // --- 1. Bouclage horizontal --------------------------------------------------------------------------------------------
@@ -174,7 +175,18 @@ export function troopBadge(state, map, provinceId, seen = null, viewer = state.p
   if (!intel || !intel.troopsKnown) return { text: '?', tone, known: false, count: null };
   const force = perceivedForce(state, map, viewer, provinceId, visible);
   const count = Object.values(force.units || {}).reduce((a, b) => a + (Number(b) || 0), 0);
-  return { text: formatTroops(count), tone, known: true, count };
+  // V19.1.1 (bêta de Jack : « 280 troupes annoncées alors que je n'en ai plus ») : la pastille de SES provinces ne compte plus
+  // les renforts alliés stationnés comme « vos troupes », ni les troupes déjà engagées dans un départ (groupe ⚑). Chiffre
+  // principal = ses troupes libres ; à côté, petites pastilles : ➜ en partance, 🤝 alliés stationnés (ou, chez un allié,
+  // ses propres troupes stationnées en vert). Même total que la force perçue (rien n'est caché, rien n'est compté deux fois).
+  const t = provinceTroopBreakdown(state, provinceId, viewer);
+  if (!t.mine && intel.ownerId !== viewer) return { text: formatTroops(count), tone, known: true, count };
+  const main = intel.ownerId === viewer ? t.free : Math.max(0, count - t.mine);
+  const out = { text: formatTroops(main), tone, known: true, count: main };
+  if (intel.ownerId !== viewer && t.free) out.mine = t.free;
+  if (t.leaving) out.leaving = t.leaving;
+  if (intel.ownerId === viewer && count - t.mine > 0) out.allies = count - t.mine;
+  return out;
 }
 
 /** Toutes les pastilles d'un coup (une seule passe de vision). */

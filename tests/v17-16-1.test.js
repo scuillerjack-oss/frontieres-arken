@@ -409,7 +409,7 @@ test('V17.16.1 : sauvegarde/rechargement avec missions ; ancienne sauvegarde ave
 test('V17.16.1 : fiche, fenêtre d’ordre et diplomatie disent le verrou et la trahison', () => {
   const sheet = read('src/presentation/ui/province-sheet.js');
   assert.match(sheet, /🤝 Aide de \$\{nation\(e\.nationId\)\.short\} : \$\{Math\.min\(held,landCount\(e\)\)\} troupes, encore \$\{dayWord\(left\)\}/);
-  assert.match(sheet, /🔒 Aide envoyée à \$\{nation\(p\.ownerId\)\.short\} : \$\{lock\.locked\} troupes, bloquées encore/);
+  assert.match(sheet, /🔒 Aide envoyée à \$\{nation\(p\.ownerId\)\.short\} : \$\{Math\.min\(lock\.locked,landCount\(mineHere\)\)\} troupes, bloquées encore/);
   assert.match(sheet, /libres de partir/);
   assert.match(sheet, /🔒 Ces troupes resteront bloquées \$\{RULES\.realtime\.helpMission\.days\} jours chez/);
   assert.match(sheet, /lockLeft&&!early&&!lock\.free\?\['move',`🔒 Bloquées encore \$\{dayWord\(lockLeft\)\}`,true\]/);

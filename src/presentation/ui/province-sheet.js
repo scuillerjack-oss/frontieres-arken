@@ -18,7 +18,7 @@ import { PASSAGE_TEXT, fortAttackWarning, fortBuildText, fortInfo, passageChip }
 import { recruitBonusLabels, recruitDetailHtml, shipRepairChip } from '../recruit-repair-view.js';
 import { truceWarning } from '../truce-warning.js';
 import { isTutorial, moveEvents } from '../tutorial.js';
-import { provinceTroopView } from '../vision-view.js';
+import { departuresText, provinceTroopBreakdown, provinceTroopView } from '../vision-view.js';
 import { MYSTERY_ISLAND_ID, islandSheetView } from '../mystery-island-view.js';
 import { barbarianSheetView, isBarbarianProvince, isWildLand, wildYieldText } from '../barbarians-view.js';
 import { $, buildingNames, icons, nation, province, toast, unitKeys } from './base.js';
@@ -66,6 +66,10 @@ export function showProvinceSheet(){
   const forcesHtml=troops.known?`<span class="info-chip regiment${troops.wounded?' wounded':''}"><b>${troops.text}</b>${troops.composition?`<small>${troops.composition}${troops.wounded?' · blessés : en convalescence':''}</small>`:''}${troops.guestNote?`<small \
 class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
     :`<span class="info-chip regiment unknown"><b>${troops.text}</b><small>${troops.note}</small></span>`;
+  // V19.1.1 (bêta de Jack : « 280 troupes annoncées alors que je n'en ai plus ») : troupes engagées dans un départ à venir
+  // (groupe ⚑) dites clairement, avec ce qui reste libre ; sinon la fiche et la pastille semblaient contredire « Déplacer ».
+  const leavingText=safeEngine(()=>departuresText(provinceTroopBreakdown(state,selected,state.playerNationId),{province:id=>province(id).name},d=>rtOn()?dateText(d):`tour ${d}`),'');
+  const leavingChip=leavingText?`<span class="info-chip leaving-chip">${leavingText}</span>`:'';
   // V13 : point de port (construit ou non) → destinations par mer ; sinon, rien (le refus s'explique au déplacement).
   const naval=mine&&isPortPoint(map,selected)?`<span class="info-chip note">⚓ Point de port : embarquement vers ${legalDestinations(map,state,
     selected).filter(x=>x.type==='sea').map(x=>province(x.id).name).join(', ')}${p.buildings.port||island?'':' (port à construire pour les navires de guerre)'}</span>`:'';
@@ -86,7 +90,7 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   const lock=mineHere?safeEngine(()=>lockDaysLeft(state,state.playerNationId,p.ownerId)?lockedAt(state,state.playerNationId,p.ownerId):null,null):null;
   const lockLeft=lock?.locked?safeEngine(()=>lockDaysLeft(state,state.playerNationId,p.ownerId),0):0,early=lockLeft?safeEngine(()=>homeDanger(state,state.playerNationId),null):null;
   const graceSec=mineHere&&safeEngine(()=>graceDaysLeft(state,state.playerNationId,p.ownerId),0)?safeEngine(()=>graceSecondsLeft(state,state.playerNationId,p.ownerId),0):null;
-  const mineChip=mineHere?(graceSec!==null?`<span class="info-chip passage-chip grace-chip">⏳ Alliance rompue avec ${nation(p.ownerId).short} : vos troupes rentrent ${graceSec?`dans ${graceSec} s`:'dans un instant'}<small style="display:block">${unitsText(mineHere)} · Diplomatie → déclarer la guerre : elles attaqueraient sur place</small></span>`:lockLeft?`<span class="info-chip passage-chip aid-chip">🔒 Aide envoyée à ${nation(p.ownerId).short} : ${lock.locked} troupes, bloquées encore ${dayWord(lockLeft)}<small style="display:block">${unitsText(mineHere)}${lock.free?` · ${lock.free} libres de partir`:''} · ${early?`retour anticipé autorisé : ${province(early.provinceId).name} est en grand danger`:'rappel impossible avant la fin de l’aide promise (sauf grand danger chez vous)'}</small></span>`
+  const mineChip=mineHere?(graceSec!==null?`<span class="info-chip passage-chip grace-chip">⏳ Alliance rompue avec ${nation(p.ownerId).short} : vos troupes rentrent ${graceSec?`dans ${graceSec} s`:'dans un instant'}<small style="display:block">${unitsText(mineHere)} · Diplomatie → déclarer la guerre : elles attaqueraient sur place</small></span>`:lockLeft?`<span class="info-chip passage-chip aid-chip">🔒 Aide envoyée à ${nation(p.ownerId).short} : ${Math.min(lock.locked,landCount(mineHere))} troupes, bloquées encore ${dayWord(lockLeft)}<small style="display:block">${unitsText(mineHere)}${lock.free?` · ${lock.free} libres de partir`:''} · ${early?`retour anticipé autorisé : ${province(early.provinceId).name} est en grand danger`:'rappel impossible avant la fin de l’aide promise (sauf grand danger chez vous)'}</small></span>`
     :`<span class="info-chip passage-chip">⚔ Vos troupes stationnées ici : ${unitsText(mineHere)}</span>`):'';
   // V14.2 (Jack) : navires en convalescence expliqués, avec PV actuels et tours restants (mes navires, ici ou chez l'allié).
   const shipChip=(mine||mineHere)?shipRepairChip(safeEngine(()=>shipRepairInfo(state,selected,state.playerNationId),null)):'';
@@ -97,8 +101,8 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
     return `<span class="info-chip rally-chip">⚑ Point de rassemblement avec ${nation(other).short} pour ${goal} · troupes de ${nation(r.pact.ally).short} ici : ${r.allyUnits}${r.pact.requester===state.playerNationId?' · lancez l’attaque (d’ici ou d’ailleurs) : votre allié part le même jour':''}</span>`;}).join('');
   // V16.2 : fiche « Île mystérieuse » — garnison (toujours visible), super banque, routes, co-propriétaire ; seulement « Déplacer ».
   const islandChips=island?island.chips.map(t=>`<span class="info-chip island-chip">${rtOn()?realtimeText(t):t}</span>`).join(''):''; // V17.3 : jours / mois en temps réel
-  setSheetHtml($('#sheetInfo'),island?`${islandChips}${rallyChips}${forcesHtml}${shipChip}${mineChip}${naval}${island.canDiplo&&!mine?nationChips(p.ownerId):''}`
-    :`${allyChip}<span class="info-chip">${structures}</span>${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${isWildLand(state,selected)?`<span class="info-chip food-chip">${wildYieldText(state,selected)}</span>`:''}${forcesHtml}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`);
+  setSheetHtml($('#sheetInfo'),island?`${islandChips}${rallyChips}${forcesHtml}${leavingChip}${shipChip}${mineChip}${naval}${island.canDiplo&&!mine?nationChips(p.ownerId):''}`
+    :`${allyChip}<span class="info-chip">${structures}</span>${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${isWildLand(state,selected)?`<span class="info-chip food-chip">${wildYieldText(state,selected)}</span>`:''}${forcesHtml}${leavingChip}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`);
   // V13.3 (Jack) : un seul bouton pour parler à un dirigeant — « Échanger publiquement » est dans la Diplomatie.
   const actions=island?[...(island.canMove?[['move',mine?'Déplacer / Débarquer':'Déplacer mes troupes']]:[]),...(island.canDiplo?[['diplo','Diplomatie']]:[])]:mine?[['move','Déplacer / Attaquer'],['recruit','Recruter'],['build','Construire'],...(canBombardFrom(state,map,selected)?[['bombard','💥 Bombarder']]:[])]:mineHere?[lockLeft&&!early&&!lock.free?['move',`🔒 Bloquées encore ${dayWord(lockLeft)}`,true]:['move','Déplacer mes troupes'],['diplo','Diplomatie']]:[['diplo','Diplomatie']];
   // V17.18 (Jack, 01/12/2026, 8 h 06) : point de rassemblement ⚑ sans allié — « attaque groupée » (ou rassemblement chez soi).
@@ -151,7 +155,13 @@ function startMove(){setMoveSource(selected);$('#provinceSheet').hidden=true;pla
   $('#movePrompt').textContent=`Depuis ${province(moveSource).name} : touchez une destination verte${state.diplomacy.treaties.some(t=>t.active!==false&&t.type==='alliance'&&t.parties.includes(state.playerNationId))?' (liseré vert = allié : passage libre)':''}`;
   if(noPort)toast(st.reason);render();tutorial('move','Ordres de déplacement','Touchez une province verte. Liseré vert autour d’une nation : votre allié, qu’on ne peut pas attaquer.');}
 export function cancelMove(){setMoveSource(null);setRedirecting(null);setGroupSel(null);const gn=document.getElementById('groupNext');if(gn)gn.hidden=true;$('#moveBanner').hidden=true;$('#moveBanner').classList.remove('grouping');render();if(selected)showProvinceSheet();}
-export function actionModal(title,kicker,html){const dialog=$('#actionDialog');if(dialog.open)dialog.close();$('#actionTitle').textContent=title;$('#actionKicker').textContent=kicker;$('#actionBody').innerHTML=html;dialog.showModal();}
+export function actionModal(title,kicker,html){const dialog=$('#actionDialog');if(dialog.open)dialog.close();liveUpdate=null;$('#actionTitle').textContent=title;$('#actionKicker').textContent=kicker;$('#actionBody').innerHTML=html;dialog.showModal();}
+// V19.1.1 (bêta de Jack : « on m'annonce toujours 280 troupes ») : une fenêtre ouverte qui montre des effectifs (choix des forces,
+// armée en route, bataille, part d'un groupe) restait figée pendant que le temps tournait — troupes tombées, parties, arrivées.
+// Elle enregistre ici sa mise à jour, appelée à chaque redessin quotidien (realtime-ui.js refresh) tant qu'elle est ouverte.
+let liveUpdate=null;
+export const setLiveUpdate=fn=>{liveUpdate=fn;};
+export function refreshActionDialog(){if(!liveUpdate)return;if(!$('#actionDialog').open){liveUpdate=null;return;}try{liveUpdate();}catch(e){console.error(e);}}
 export function confirmationModal(title,details,onConfirm){actionModal(title,'VÉRIFIE TON ORDRE',
   `${details}<div class="confirm-actions"><button class="cancel" id="cancelConfirmation">Annuler</button><button class="primary" id="acceptConfirmation">Confirmer</button></div>`);
   $('#cancelConfirmation').onclick=()=>$('#actionDialog').close();$('#acceptConfirmation').onclick=onConfirm;}
@@ -169,12 +179,12 @@ Coût : 0 or</span><span>${rtOn()?(order.departDay>state.day?`⚑ Groupe : dépa
 const planDays=p=>p?p.legs.reduce((n,l)=>n+l.days,0):0; // V17.18 : durée réelle (l'armée repart le jour même de son arrivée à une étape)
 function openForceSelection(fromId,toId){
   const from=state.provinces[fromId],to=state.provinces[toId],passage=to.ownerId!==state.playerNationId&&hasPassage(state,state.playerNationId,to.ownerId),
-    attack=to.ownerId!==state.playerNationId&&!passage,available=availableForces(state,fromId,state.playerNationId);
+    attack=to.ownerId!==state.playerNationId&&!passage;let available=availableForces(state,fromId,state.playerNationId);
   // V17.13 : destination lointaine = itinéraire en plusieurs étapes (un seul ordre) ; `route` décrit alors la DERNIÈRE étape.
   const direct=legalDestinations(map,state,fromId).find(x=>x.id===toId),plan=direct?null:safeEngine(()=>planItinerary(map,state,state.playerNationId,fromId,toId),null);
   const route=direct||plan?.legs.at(-1)||null,seaFrom=direct?fromId:route?.fromId||fromId,seaPlan=!direct&&plan?safeEngine(()=>planItinerary(map,state,state.playerNationId,fromId,toId,{seaOnly:true}),null):null;
   setMoveSource(null);$('#moveBanner').hidden=true;
-  const row=(key,label)=>`<div class="unit-row"><span>${label}</span><b>${available[key]||0}</b><input data-force="${key}" type="number" min="0" max="${available[key]||0}" value="${forceSelection(available,'50')[key]||0}" ${available[key]?'':'disabled'}></div>`;
+  const row=(key,label)=>`<div class="unit-row"><span>${label}</span><b data-avail="${key}">${available[key]||0}</b><input data-force="${key}" type="number" min="0" max="${available[key]||0}" value="${forceSelection(available,'50')[key]||0}" ${available[key]?'':'disabled'}></div>`;
   const bySea=route?.type==='sea',rows=[...LAND_UNIT_TYPES.map(k=>row(k,unitKeys[k])),...(bySea&&(direct||seaPlan)?[row('warships','Navires (escorte)')]:[])].join('');
   const seaNote=bySea?`<p class="sea-note">⚓ Par mer depuis le point de port de ${province(seaFrom).name}, route vers ${province(route.via).name} : <b>${rtOn()?`${seaDays(route.turns)} jours`:`${route.turns} tours`}</b> en mer${rtOn()?'':' (1 étape par tour)'}${attack?`, puis débarquement (troupes à ${Math.round(RULES.combat.landingPenalty*100)} %)`:passage?', puis stationnement chez votre allié':', puis renfort'}. Sans navires de guerre, le convoi ne peut rien contre une flotte (ses soldats ne combattent que des soldats).</p>${attack?(()=>{
     const v=provinceTroopView(state,map,toId),cap=Object.values(state.nations).some(n=>n.capitalId===toId);
@@ -210,6 +220,12 @@ function openForceSelection(fromId,toId){
   document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{const mode=b.dataset.preset;if(mode==='manual'){document.querySelector('[data-force]')?.focus();return;
     }const chosen=forceSelection(available,mode);for(const k of LAND_UNIT_TYPES)document.querySelector(`[data-force="${k}"]`).value=chosen[k];
     const ws=document.querySelector('[data-force="warships"]');if(ws)ws.value=mode==='100'?available.warships:Math.floor(available.warships/2);updateSummary();});updateSummary();
+  // V19.1.1 : chaque jour, les effectifs disponibles affichés suivent le moteur (pertes, départs, arrivées) ; un choix devenu
+  // trop grand est ramené au disponible.
+  const box=$('#actionBody');setLiveUpdate(()=>{if(!box.contains($('#confirmMove')))return;const now=availableForces(state,fromId,state.playerNationId);
+    if([...LAND_UNIT_TYPES,'warships'].every(k=>(now[k]||0)===(available[k]||0)))return;available=now;
+    for(const k of [...LAND_UNIT_TYPES,'warships']){const b=document.querySelector(`[data-avail="${k}"]`),i=document.querySelector(`[data-force="${k}"]`);if(b)b.textContent=available[k]||0;
+      if(i){i.max=available[k]||0;i.disabled=!available[k];if((Number(i.value)||0)>(available[k]||0))i.value=available[k]||0;}}updateSummary();});
   $('#confirmMove').onclick=()=>{const units=Object.fromEntries(LAND_UNIT_TYPES.map(k=>[k,Math.floor(Number(document.querySelector(`[data-force="${k}"]`)?.value)||0)])),
     warships=Math.floor(Number(document.querySelector('[data-force="warships"]')?.value)||0),quantity=Object.values(units).reduce((a,b)=>a+b,0)+warships,description=Object.entries(units).filter(([,
     n])=>n).map(([key,n])=>`${n} ${unitKeys[key].toLowerCase()}`).concat(warships?[`${warships} navire${warships>1?'s':''}`]:[]).join(', ')||'Aucune force';

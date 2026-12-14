@@ -9,6 +9,10 @@ export function totalArmy(state,nationId){const out=Object.fromEntries([...LAND_
   for(const p of Object.values(state.provinces))if(p.ownerId===nationId){for(const k of LAND_UNIT_TYPES)out[k]+=p.units[k]||0;
   out.warship+=p.warships||0}for(const t of state.transports||[])if(t.nationId===nationId){for(const k of LAND_UNIT_TYPES)out[k]+=t.units[k]||0;
   out.warship+=t.warships||0}for(const t of state.stationed||[])if(t.nationId===nationId){for(const k of LAND_UNIT_TYPES)out[k]+=t.units?.[k]||0;
+  out.warship+=t.warships||0}
+  // V19.1.1 : en temps réel, les armées en marche et celles engagées à l'assaut d'une province comptent aussi (avant, le total
+  // « Armée » baissait dès qu'une armée prenait la route, et remontait à son arrivée).
+  for(const t of [...(state.marches||[]),...(state.battles||[]).flatMap(b=>b.attackers||[])])if(t.nationId===nationId){for(const k of LAND_UNIT_TYPES)out[k]+=t.units?.[k]||0;
   out.warship+=t.warships||0}return{byType:out,total:Object.values(out).reduce((a,b)=>a+b,0)}}
 export function relationWithPlayer(state,nationId){if(nationId===state.playerNationId)return'own';
   if(state.diplomacy.wars.some(w=>w.active!==false&&w.participants.includes(nationId)&&w.participants.includes(state.playerNationId)))return'war';

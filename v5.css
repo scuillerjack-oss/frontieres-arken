@@ -571,6 +571,11 @@ body.live-on #turnAnim{padding-top:calc(env(safe-area-inset-top) + 140px)}
 .province-label .troop-badge text{fill:var(--tone);font:800 30px system-ui,sans-serif;stroke:none;font-variant-numeric:tabular-nums}
 .province-label .troop-badge.unknown text{fill:#d9dfe2}
 .province-label .troop-badge.unknown rect{stroke-dasharray:8 5}
+/* V19.1.1 : petites pastilles (vos troupes chez un allié, en partance ➜, alliés stationnés 🤝) */
+.troop-badge.leaving{--tone:#ffd36b}
+.province-label .troop-badge.mini text{font:800 21px system-ui,sans-serif}
+.province-label .troop-badge.mini rect{stroke-width:3}
+.province-label .troop-badge.mini.leaving rect{stroke-dasharray:6 4}
 .flag-pole{stroke:#2a1a08;stroke-width:6;stroke-linecap:round}
 .flag-cloth{fill:var(--flag);stroke:#1a1208;stroke-width:3.5;stroke-linejoin:round}
 .province-label .flag-crest{font-size:22px;fill:#fff;stroke:#1a1208;stroke-width:3px}
