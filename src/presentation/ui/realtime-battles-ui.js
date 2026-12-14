@@ -5,7 +5,7 @@
 import { battleSummary, cancelBombardOrder, formatDate, formatShortDate, retreatFromBattle } from '../../domain/game-engine.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { $, E, nation, province, toast } from './base.js';
-import { actionModal } from './province-sheet.js';
+import { actionModal, setLiveUpdate } from './province-sheet.js';
 import { state } from './session.js';
 import { tuto } from './tutorials.js';
 
@@ -51,6 +51,13 @@ export function openBattle(id, refresh = after) {
 ${defending ? '<span>Vos troupes de cette province sont bloquées tant que la bataille dure.</span>' : ''}</div>${attacking ? '<button id="rtRetreat" class="primary">Retraite</button>' : ''}`);
   const r = $('#rtRetreat');
   if (r) r.onclick = () => { const x = retreatFromBattle(state, map, { nationId: me, battleId: b.id }); $('#actionDialog').close(); toast(x.ok ? `Retraite : retour le ${formatDate(x.arriveDay)}` : x.error); refresh(); };
+  // V19.1.1 : unités et PV de la fiche à jour chaque jour (assaut joué, renforts arrivés) ; bataille finie → fiche fermée.
+  const shown = JSON.stringify(s);
+  setLiveUpdate(() => {
+    const now = (state.battles || []).find(x => x.id === id);
+    if (!now) { $('#actionDialog').close(); toast('La bataille est terminée'); return; }
+    if (JSON.stringify(battleSummary(state, now)) !== shown) openBattle(id, refresh);
+  });
 }
 /** Ligne du bandeau : la bataille du joueur la plus proche de son prochain assaut. */
 export function battleNews() {
