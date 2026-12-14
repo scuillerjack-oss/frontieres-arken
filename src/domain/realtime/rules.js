@@ -133,8 +133,8 @@ export const REALTIME_RULES = freezeDeep({
       // s'épuise ») : marges un peu plus sûres (0,85 → 0,92 ; en guerre 0,78 → 0,84), premières guerres à 5-8 périodes ; pas plus
       // de maxFronts guerres à la fois sauf s'il pèse frontsStrength fois ses ennemis réunis ; épuisé (force < tiredBelow × sa
       // meilleure force, qui s'érode de peakDecay par décision), il souffle jusqu'à restedAbove (engine/ai.js, conquerorTired).
-      conquerant: { margin: .92, warMargin: .84, attacks: 3, extraLots: 3, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [5, 8], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 2, anyPrey: true, capitalMargin: .1, avoidGuarded: .6, maxAllies: 9, maxInvasions: 2, ignoreBlind: false,
-        maxFronts: 2, frontsStrength: 1.3, tiredBelow: .6, restedAbove: .85, peakDecay: .02, tiredMargin: .15 },
+      conquerant: { margin: .92, warMargin: .84, attacks: 3, extraLots: 3, shipPace: 15, fleetBonus: 4, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [5, 8], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 4, anyPrey: true, capitalMargin: .1, avoidGuarded: .8, maxAllies: 9, maxInvasions: 2, ignoreBlind: false,
+        idleBreak: { afterPeriods: 4, ratio: 1.2 }, maxFronts: 2, frontsStrength: 1.3, tiredBelow: .6, restedAbove: .85, peakDecay: .02, tiredMargin: .15 },
       // V17.17 (Jack : « dès qu'une nation est en guerre contre deux autres, le Héros essaie d'intervenir ») : réglage V17.16
       // retiré (3 victimes, 35 %, 80 % de sa force → 2, 60 %, 50 %). warVictims : victimes qui font une nation belliqueuse
       // (agressions des warMemory dernières périodes, ou guerres qu'elle a ouvertes et mène encore) ; coalitionChance : chance,
@@ -153,12 +153,12 @@ export const REALTIME_RULES = freezeDeep({
         plant: true, plantAfterPeriods: 2, plantShare: .4, plantWaitDays: [20, 50], plantMargin: .8, plantMaxUnits: 400, plantExposure: .35, plantStrength: .9, courtCharm: 10, distrustPeriods: 12,
         // V17.20 : dernier coup — le joueur et ses seuls alliés restent, la victoire en alliance approche (15 jours) : le
         // Traître allié du joueur rompt et lui déclare la guerre si le joueur ne pèse pas plus que lastStrikeRatio × sa force.
-        lastStrikeRatio: 1 },
+        lastStrikeRatio: 1, lateAmbition: false, finishAmbition: false, attackPaceDays: 60, focus: true, strikeWarPeriods: 2 },
       // V17.9b : le Bâtisseur recrute moins en paix (85 % des fenêtres sautées) et garde 60 or (il gagnait 1 partie sur 3).
       // V17.17 (Jack : face à une nation extrêmement dangereuse, il peut s'allier, par exemple avec le Héros, pour la contrer) :
       // dangerProvinces : provinces tenues qui font une nation « extrêmement dangereuse » ; dangerChance : chance par période de
       // proposer son alliance à chaque nation qui peut la contrer (le Héros et ceux qu'elle combat d'abord), jusqu'à dangerMaxAllies.
-      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85, dangerProvinces: 10, dangerChance: .5, dangerMaxAllies: 3, dangerFight: false },
+      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85, dangerProvinces: 10, dangerChance: .5, dangerMaxAllies: 3, dangerFight: false, attackPaceDays: 120, warMarginCut: 0, attacks: 1, awake: false },
       // V18.2 (bêta de Jack du 11/12/2026 : gagné en Normal sur le super-continent en un peu plus de 2 ans sans construire) :
       // réglages propres au SUPER-CONTINENT (la carte des îles n'en lit aucun). Mesuré (batterie, joueur « fonceur ») : 43 % de
       // victoires en alliance, médiane 2,7 ans — le joueur s'alliait à 3 IA sur 4 et attendait qu'une nation tombe.

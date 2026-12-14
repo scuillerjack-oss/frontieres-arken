@@ -21,7 +21,9 @@ const PROFILS = {
   passif: { passive: true },
   batisseur: { playerStyle: 'offensif', playerEvery: 5 },
   opportuniste: { playerStyle: 'opportuniste', playerEvery: 5 },
-  fonceur: { playerStyle: 'fonceur', playerEvery: 3 }
+  fonceur: { playerStyle: 'fonceur', playerEvery: 3 },
+  // 5 IA, parties de 7 ans : la mesure du test V17.5b (carte des îles), sans joueur.
+  'ia-courte': { player: false, short: true }
 };
 const ARCHS = ['conquerant', 'traitre', 'heros', 'batisseur'];
 const round = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
@@ -56,11 +58,11 @@ async function travail() {
       }
     };
     let g;
-    try { g = playBattery(`v192-${carte}-${profil}-${i}`, { player: true, nation, difficulty: 'normal', invariants: false, saveChecks: 0, onDay, ...PROFILS[profil] }); }
+    try { g = playBattery(`v192-${carte}-${profil}-${i}`, { player: true, nation, short: false, difficulty: 'normal', invariants: false, saveChecks: 0, onDay, ...PROFILS[profil] }); }
     catch (err) { out.push({ i, nation, error: String(err) }); continue; }
     const won = (g.reason === 'capitals' || g.reason === 'last-nation' || g.reason === 'turn-limit' || g.reason === 'peace') ? g.winnerId === nation : g.reason === 'alliance';
-    out.push({ i, nation, reason: g.reason, winner: g.winnerId, winnerArch: g.winnerArch, won, endDay: g.endDay, error: g.error,
-      ia: NATIONS.filter(id => id !== nation).map(id => ({ id, arch: g.leaders[id], ...per[id], jours: g.alive[id], provinces: g.provinces[id] })) });
+    out.push({ i, nation, player: g.player, reason: g.reason, winner: g.winnerId, winnerArch: g.winnerArch, won, endDay: g.endDay, error: g.error,
+      ia: NATIONS.filter(id => id !== g.player).map(id => ({ id, arch: g.leaders[id], ...per[id], jours: g.alive[id], provinces: g.provinces[id] })) });
   }
   writeFileSync(opt('sortie'), JSON.stringify(out));
 }
@@ -106,8 +108,8 @@ export function resume(games) {
     ecartVsTraitre: { conquerant: round(100 * (att.conquerant / att.traitre - 1)), batisseur: round(100 * (att.batisseur / att.traitre - 1)), heros: round(100 * (att.heros / att.traitre - 1)) },
     assautsBarbares: Object.fromEntries(ARCHS.map(a => [a, round(mean(ns(a).map(x => x.barbares)), 2)])),
     conquetes: Object.fromEntries(ARCHS.map(a => [a, round(mean(ns(a).map(x => x.conquetes)), 2)])),
-    vainqueurPct: Object.fromEntries([...ARCHS, 'joueur'].map(a => [a, round(100 * ok.filter(g => a === 'joueur' ? g.winner === g.nation : g.winner !== g.nation && g.winnerArch === a).length / n)])),
-    joueurGagnePct: round(100 * ok.filter(g => g.won).length / n),
+    vainqueurPct: Object.fromEntries([...ARCHS, 'joueur'].map(a => [a, round(100 * ok.filter(g => a === 'joueur' ? g.player && g.winner === g.player : g.winner !== g.player && g.winnerArch === a).length / n)])),
+    joueurGagnePct: round(100 * ok.filter(g => g.player && g.won).length / n),
     fins: ok.reduce((o, g) => (o[g.reason] = (o[g.reason] || 0) + 1, o), {})
   };
 }

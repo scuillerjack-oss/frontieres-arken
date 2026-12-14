@@ -105,3 +105,69 @@ test('V19.2 (relecture V19.1, d) : la horde combat aussi l’armée d’un alli�
   assert.ok(!s.marches.includes(ally) || troopCount(ally.units) < 300);
   assert.equal(troopCount(neutral.units), 300, 'le neutre passe sans combat');
 });
+
+// --- Caractères des dirigeants IA ----------------------------------------------------------------------------------------
+const P = RULES.realtime.ai.personality;
+const withLeader = (seed, id, archetype) => { const s = game(seed); s.leaders[id] = { archetype, revealed: false }; s.turn = 30; s.day = 900; return s; };
+
+test('V19.2 : Conquérant lié à tous — en paix, sans proie, il rompt (sans guerre) l’alliance la plus ancienne avec un allié plus faible', () => {
+  const C = 'aurel', s = withLeader('rupture', C, 'conquerant');
+  NATIONS.filter(n => n !== C).forEach((n, i) => s.diplomacy.treaties.push({ id: `a${i}`, type: 'alliance', parties: [C, n], active: true, started: 10 + i }));
+  for (const p of Object.values(s.provinces)) if (p.ownerId === C) p.units.infantry += 3000;
+  E.planAIOrders(s, map, { only: C });
+  const breaks = s.orders.filter(o => o.nationId === C && o.kind === 'diplomacy' && o.action === 'break');
+  assert.equal(breaks.length, 1, 'une seule rupture');
+  assert.equal(breaks[0].target, 'valmorne', 'la plus ancienne alliance');
+  assert.ok(!breaks[0].war, 'rupture ordinaire, pas une trahison');
+  // Alliance trop récente (moins de idleBreak.afterPeriods périodes) : il la garde.
+  const t = withLeader('rupture-recente', C, 'conquerant');
+  NATIONS.filter(n => n !== C).forEach((n, i) => t.diplomacy.treaties.push({ id: `a${i}`, type: 'alliance', parties: [C, n], active: true, started: 30 - P.conquerant.idleBreak.afterPeriods + 1 }));
+  E.planAIOrders(t, map, { only: C });
+  assert.ok(!t.orders.some(o => o.nationId === C && o.action === 'break'));
+});
+
+test('V19.2 : Traître — une vieille guerre qui n’est pas son coup ne le fait plus attaquer ; il demande la paix', () => {
+  const T = 'roc-epine', s = withLeader('focus', T, 'traitre');
+  const from = map.provinces.find(p => s.provinces[p.id].ownerId === T && p.landConnections.some(x => s.provinces[x]?.ownerId && s.provinces[x].ownerId !== T));
+  const to = from.landConnections.find(x => s.provinces[x]?.ownerId && s.provinces[x].ownerId !== T), Y = s.provinces[to].ownerId;
+  s.diplomacy.wars.push({ participants: [T, Y], active: true, started: 20 });
+  s.provinces[from.id].units.infantry = 5000;
+  for (const id of NATIONS) s.nations[id].food = { reserve: 1e9 };
+  E.planAIOrders(s, map, { only: T });
+  assert.notEqual(s.ai.plans[T].mark, Y, 'Y n’est pas sa marque');
+  assert.ok(!s.orders.some(o => o.nationId === T && o.kind === 'move' && s.provinces[o.toId]?.ownerId === Y), 'pas d’attaque contre Y');
+  assert.ok(s.orders.some(o => o.nationId === T && o.kind === 'diplomacy' && o.action === 'ceasefire' && o.target === Y), 'cessez-le-feu proposé');
+  // Riposte : Y vient de l'attaquer — il contre-attaque.
+  const r = withLeader('focus', T, 'traitre');
+  r.diplomacy.wars.push({ participants: [T, Y], active: true, started: 20 });
+  r.provinces[from.id].units.infantry = 5000;
+  for (const id of NATIONS) r.nations[id].food = { reserve: 1e9 };
+  (r.ai.aggressions ||= []).push({ attacker: Y, victim: T, turn: 29, reason: 'attack' });
+  E.planAIOrders(r, map, { only: T });
+  assert.ok(r.orders.some(o => o.nationId === T && o.kind === 'move' && r.provinces[o.toId]?.ownerId === Y), 'riposte');
+});
+
+test('V19.2 : Bâtisseur — ne se « réveille » plus en Conquérant, une attaque au plus par 120 jours, garde sa prudence en guerre', async () => {
+  const { builderAwake } = await import('../src/domain/engine/ai.js');
+  const b = withLeader('reveil', 'oroel', 'batisseur');
+  b.turn = 80;
+  for (const p of Object.values(b.provinces)) if (p.ownerId === 'oroel') p.units.infantry += 9000;
+  assert.equal(builderAwake(b, map, 'oroel'), false);
+  assert.equal(P.batisseur.awake, false);
+  assert.equal(P.batisseur.attackPaceDays, 120); assert.equal(P.batisseur.attacks, 1); assert.equal(P.batisseur.warMarginCut, 0);
+  // Une attaque lancée il y a 60 jours : pas de nouvelle attaque (fenêtre de 120 jours), même en guerre avec une armée énorme.
+  const B = 'oroel', s = withLeader('fenetre', B, 'batisseur');
+  const from = map.provinces.find(p => s.provinces[p.id].ownerId === B && p.landConnections.some(x => s.provinces[x]?.ownerId && s.provinces[x].ownerId !== B));
+  const Y = s.provinces[from.landConnections.find(x => s.provinces[x]?.ownerId && s.provinces[x].ownerId !== B)].ownerId;
+  s.diplomacy.wars.push({ participants: [B, Y], active: true, started: 25 });
+  s.provinces[from.id].units.infantry = 20000;
+  for (const id of NATIONS) s.nations[id].food = { reserve: 1e9 };
+  // Attaque = ordre de marche vers une province qui n'est pas à lui (nation ou terre barbare : ses terres fertiles passent d'abord).
+  const attacksOf = x => x.orders.filter(o => o.nationId === B && o.kind === 'move' && !o.passage && x.provinces[o.finalId || o.toId]?.ownerId !== B).length;
+  const t = structuredClone(s);
+  E.planAIOrders(t, map, { only: B });
+  assert.equal(attacksOf(t), 1, 'sans attaque récente : une attaque (quota 1)');
+  ((s.ai.pace ||= {})[B] ||= {}).attacks = [s.day - 60];
+  E.planAIOrders(s, map, { only: B });
+  assert.equal(attacksOf(s), 0, 'fenêtre de 120 jours');
+});
