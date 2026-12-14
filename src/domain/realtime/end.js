@@ -96,6 +96,11 @@ export function noWarBetweenAlive(state) {
   return true;
 }
 const playerOf = state => state.playerNationId;
+/** V19.1 : il ne reste que la nation du joueur et ses alliés (quel que soit son contrôleur) : mémoire du message gardée. */
+const onlyPlayerAndAllies = state => {
+  const me = state.playerNationId, others = aliveNations(state).filter(id => id !== me);
+  return Boolean(me && state.nations[me] && !state.nations[me].eliminated && others.length && others.every(id => pairTreaty(state, me, id, 'alliance')));
+};
 const clearAlliance = (o, keys = ALLIANCE_KEYS) => { for (const k of keys) delete o[k]; };
 /** Une victoire en alliance attend la réponse du joueur ? */
 export const allianceVictoryPending = state => isRealtime(state) && !state.gameOver && Number.isFinite(state.endOffer?.allianceOfferDay);
@@ -193,7 +198,7 @@ export function dailyEnd(state, events = []) {
   if (playerOut) return endRealtimeGame(state, 'player-eliminated');
   if (alive.length === 1 && !left) return endRealtimeGame(state, 'last-nation', alive[0]);
   if (victor || alive.length === 1) noteBarbariansLeft(state, victor || alive[0], victor ? 'capitals' : 'last-nation');
-  else if (hasBarbarians(state) && state.barbarians.remaining && !allianceGroup(state)) state.barbarians.remaining = null;
+  else if (hasBarbarians(state) && state.barbarians.remaining && !onlyPlayerAndAllies(state)) state.barbarians.remaining = null;
   if (state.day >= gameDaysOf(state)) return endRealtimeGame(state, 'turn-limit');
   // V17.20 : la victoire en alliance passe avant la paix générale (qui n'est plus proposée au joueur dans cette situation).
   const group = updateAlliance(state, events);

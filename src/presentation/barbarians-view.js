@@ -27,7 +27,8 @@ export function barbarianSheetView(state, map, provinceId, available = () => ({}
   const p = state.provinces[provinceId], d = map.provinces.find(x => x.id === provinceId);
   const count = troopCount(p.units), base = state.barbarians?.lands?.[provinceId] || {}, cap = Math.round(troopCount(base) * B().growthCap);
   const stronghold = (state.barbarians?.strongholds || []).includes(provinceId);
-  const units = [['infantry', 'fantassins'], ['cavalry', 'cavaliers']].filter(([k]) => p.units[k]).map(([k, l]) => `${roughly(p.units[k])} ${l}`).join(' et ');
+  // V19.1 : détail arrondi à 5 près (à 50 près, « 250 guerriers (250 fantassins et 50 cavaliers) » ne s'additionnait pas).
+  const units = [['infantry', 'fantassins'], ['cavalry', 'cavaliers']].filter(([k]) => p.units[k]).map(([k, l]) => `${Math.max(5, Math.round(p.units[k] / 5) * 5)} ${l}`).join(' et ');
   const me = state.playerNationId;
   const sources = (d?.landConnections || []).filter(id => state.provinces[id]?.ownerId === me)
     .map(id => ({ id, n: LAND_UNIT_TYPES.reduce((s, k) => s + (available(id)[k] || 0), 0) })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));

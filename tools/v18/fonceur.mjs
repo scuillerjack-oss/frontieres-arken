@@ -50,6 +50,19 @@ export function fonceur(s, map, E, { diplomate = true } = {}) {
     options.push({ from: p.id, to: n, score: (o === prey ? 0 : 50) + (toCap?.get(n) ?? 20) });
   }
   options.sort((a, b) => a.score - b.score || a.to.localeCompare(b.to) || a.from.localeCompare(b.from));
+  // V19.1 : terres barbares hors de portée directe (elles ne touchent que des alliés) : ordre lointain depuis sa plus grosse
+  // armée, à travers ses provinces et celles de ses alliés, si elle bat la garnison (marge 1,2) ; sinon il masse ses troupes.
+  if (hunt && !options.length) {
+    const target = [...barbs].sort((a, b) => count(s.provinces[a].units) - count(s.provinces[b].units) || a.localeCompare(b))[0];
+    const big = [...mine].sort((a, b) => count(E.availableForces(s, b.id, me)) - count(E.availableForces(s, a.id, me)) || a.id.localeCompare(b.id))[0];
+    const gold = Math.max(0, Math.floor(E.spendableTreasury(s, me))), lots = Math.floor(gold / RULES.units.infantry.cost);
+    if (lots > 0) E.queueRecruitment(s, { nationId: me, provinceId: big.id, type: 'infantry', lots });
+    const busy = (s.marches || []).some(m => m.nationId === me && (m.toId === target || m.finalId === target));
+    const av = E.availableForces(s, big.id, me), units = Object.fromEntries(LAND.map(k => [k, Math.floor((av[k] || 0) * .9)]));
+    if (!busy && E.combatValue({ units }) >= 1.2 * E.combatValue({ units: s.provinces[target].units })) E.queueRouteOrder(s, map, { nationId: me, fromId: big.id, toId: target, units });
+    for (const p of mine) if (p.id !== big.id) { const a = E.availableForces(s, p.id, me), u = Object.fromEntries(LAND.map(k => [k, Math.floor((a[k] || 0) * .9)])); if (count(u) >= 20) E.queueRouteOrder(s, map, { nationId: me, fromId: p.id, toId: big.id, units: u }); }
+    return;
+  }
   const front = options[0];
   if (!front) return;
   // Tout l'or en infanterie, sur la province de front (jamais de bâtiment).

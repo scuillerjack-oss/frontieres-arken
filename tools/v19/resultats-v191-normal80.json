@@ -1,0 +1,347 @@
+{
+ "date": "2026-12-14",
+ "version": "19.1.0",
+ "secondes": 565,
+ "resultats": {
+  "sauvage normal batisseur": {
+   "parties": 80,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 41.3,
+    "elimine": 25,
+    "rangMoyen": 2.34
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 20.01,
+    "victoiresMedianeAns": 20
+   },
+   "invasions": {
+    "total": 131,
+    "parPartie": 1.64,
+    "reportsParPartie": 8.39,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 35.9,
+    "provincesPerduesMoyenne": 1.45,
+    "plusDe4Pct": 3.1,
+    "zeroPct": 37.7,
+    "issues": {
+     "destroyed": 85,
+     "repelled": 43,
+     "spent": 2
+    }
+   },
+   "barbares": {
+    "iaAttaques": 240,
+    "iaPrises": 240,
+    "iaAttaquesPerduesPct": 0,
+    "joueurPrises": 213,
+    "joueurEchecs": 1,
+    "partiesPlusDe6Ans": 71,
+    "priseSiPlusDe6AnsPct": 93,
+    "premierePriseMedianeAns": 8.8,
+    "terresTenuesFinMoyenne": 3.6
+   },
+   "fins": {
+    "turn-limit": 60,
+    "player-eliminated": 20
+   },
+   "retenue": {
+    "parties": 45,
+    "pct": 56.3,
+    "joueur": 45,
+    "finChrono": 45,
+    "finChronoPct": 56.3,
+    "delaiMedianJours": 0,
+    "terresRestantesChrono": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "parNation": {
+    "valmorne": {
+     "parties": 16,
+     "gagne": 56.3,
+     "elimine": 25,
+     "rang": 2
+    },
+    "roc-epine": {
+     "parties": 16,
+     "gagne": 75,
+     "elimine": 12.5,
+     "rang": 1.56
+    },
+    "noireflamme": {
+     "parties": 16,
+     "gagne": 18.8,
+     "elimine": 50,
+     "rang": 3.31
+    },
+    "oroel": {
+     "parties": 16,
+     "gagne": 31.3,
+     "elimine": 6.3,
+     "rang": 1.94
+    },
+    "aurel": {
+     "parties": 16,
+     "gagne": 25,
+     "elimine": 31.3,
+     "rang": 2.88
+    }
+   }
+  },
+  "sauvage normal opportuniste": {
+   "parties": 80,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 35,
+    "elimine": 41.3,
+    "rangMoyen": 2.84
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 19.3,
+    "victoiresMedianeAns": 20
+   },
+   "invasions": {
+    "total": 142,
+    "parPartie": 1.78,
+    "reportsParPartie": 7.25,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 55.6,
+    "provincesPerduesMoyenne": 1.39,
+    "plusDe4Pct": 0,
+    "zeroPct": 35.2,
+    "issues": {
+     "destroyed": 104,
+     "spent": 4,
+     "repelled": 34
+    }
+   },
+   "barbares": {
+    "iaAttaques": 158,
+    "iaPrises": 158,
+    "iaAttaquesPerduesPct": 0,
+    "joueurPrises": 152,
+    "joueurEchecs": 2,
+    "partiesPlusDe6Ans": 64,
+    "priseSiPlusDe6AnsPct": 84.4,
+    "premierePriseMedianeAns": 8.9,
+    "terresTenuesFinMoyenne": 2.3
+   },
+   "fins": {
+    "player-eliminated": 33,
+    "turn-limit": 44,
+    "capitals": 3
+   },
+   "retenue": {
+    "parties": 30,
+    "pct": 37.5,
+    "joueur": 30,
+    "finChrono": 27,
+    "finChronoPct": 33.8,
+    "delaiMedianJours": 1326,
+    "terresRestantesChrono": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "parNation": {
+    "valmorne": {
+     "parties": 16,
+     "gagne": 25,
+     "elimine": 37.5,
+     "rang": 2.69
+    },
+    "roc-epine": {
+     "parties": 16,
+     "gagne": 31.3,
+     "elimine": 31.3,
+     "rang": 2.69
+    },
+    "noireflamme": {
+     "parties": 16,
+     "gagne": 25,
+     "elimine": 68.8,
+     "rang": 3.75
+    },
+    "oroel": {
+     "parties": 16,
+     "gagne": 43.8,
+     "elimine": 25,
+     "rang": 2.31
+    },
+    "aurel": {
+     "parties": 16,
+     "gagne": 50,
+     "elimine": 43.8,
+     "rang": 2.75
+    }
+   }
+  },
+  "sauvage normal fonceur": {
+   "parties": 80,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 23.8,
+    "elimine": 67.5,
+    "rangMoyen": 3.4
+   },
+   "duree": {
+    "medianeAns": 7.1,
+    "victoiresMoyenneAns": 14.13,
+    "victoiresMedianeAns": 15.1
+   },
+   "invasions": {
+    "total": 109,
+    "parPartie": 1.36,
+    "reportsParPartie": 3.73,
+    "cibleEnTetePct": 99.1,
+    "cibleJoueurPct": 56,
+    "provincesPerduesMoyenne": 2.36,
+    "plusDe4Pct": 4.6,
+    "zeroPct": 13,
+    "issues": {
+     "destroyed": 69,
+     "repelled": 20,
+     "spent": 19
+    }
+   },
+   "barbares": {
+    "iaAttaques": 172,
+    "iaPrises": 172,
+    "iaAttaquesPerduesPct": 0,
+    "joueurPrises": 208,
+    "joueurEchecs": 39,
+    "partiesPlusDe6Ans": 48,
+    "priseSiPlusDe6AnsPct": 79.2,
+    "premierePriseMedianeAns": 4.7,
+    "terresTenuesFinMoyenne": 2
+   },
+   "fins": {
+    "player-eliminated": 54,
+    "capitals": 9,
+    "alliance": 6,
+    "turn-limit": 11
+   },
+   "retenue": {
+    "parties": 26,
+    "pct": 32.5,
+    "joueur": 26,
+    "finChrono": 7,
+    "finChronoPct": 8.8,
+    "delaiMedianJours": 3062,
+    "terresRestantesChrono": [
+     1,
+     0,
+     0,
+     1,
+     3,
+     0,
+     6
+    ]
+   },
+   "parNation": {
+    "valmorne": {
+     "parties": 16,
+     "gagne": 37.5,
+     "elimine": 62.5,
+     "rang": 3.13
+    },
+    "roc-epine": {
+     "parties": 16,
+     "gagne": 18.8,
+     "elimine": 75,
+     "rang": 3.31
+    },
+    "noireflamme": {
+     "parties": 16,
+     "gagne": 12.5,
+     "elimine": 75,
+     "rang": 4.31
+    },
+    "oroel": {
+     "parties": 16,
+     "gagne": 43.8,
+     "elimine": 43.8,
+     "rang": 2.38
+    },
+    "aurel": {
+     "parties": 16,
+     "gagne": 6.3,
+     "elimine": 81.3,
+     "rang": 3.88
+    }
+   }
+  }
+ }
+}

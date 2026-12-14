@@ -31,7 +31,7 @@ import { isPortPoint, legalDestinations, seaDestinations } from './sea-routes.js
 import { pairTreaty, pairWar, spendableTreasury } from './shared.js';
 import { garrisonForce, stationGraces, stationedForce } from '../passage.js';
 import { homeDanger, stationedCountAt } from '../realtime/help-missions.js';
-import { aiBarbarianAttacks, heroHelpsInvaded, mustSubdueBarbarians, stageToWild, traitorPreyOfInvasion } from './ai-barbarians.js';
+import { aiBarbarianAttacks, gatherAgainstBarbarians, heroHelpsInvaded, mustSubdueBarbarians, stageToWild, traitorPreyOfInvasion } from './ai-barbarians.js';
 
 // --- V11 : personnalités (docs/V11-contrat.md, src/domain/leaders.js) ----------------------------------------
 // Marge de sécurité exigée avant d'attaquer (garnison simulée × marge), par archétype.
@@ -525,7 +525,8 @@ function aiPlan(state, map, nationId) {
   if (state.barbarians && arch === 'heros') heroHelpsInvaded(state, map, nationId); // V19 : défendre l'allié envahi
   redeployInterior(state, map, nationId, owned, base); // après l'aide aux alliés : on ne marche qu'avec ce qui reste libre
   // V19 : sans cible de guerre, l'armée se rassemble face aux Barbares (terres à prendre).
-  if (state.barbarians && isRealtime(state) && ((nature === 'batisseur' && !awake && !targets.size) || finishing)) stageToWild(state, map, nationId, marchShare); // le Bâtisseur seul (terres fertiles d'abord) ; V19.1 : toute nation dont la victoire attend les Barbares
+  if (state.barbarians && isRealtime(state) && nature === 'batisseur' && !awake && !targets.size && !finishing) stageToWild(state, map, nationId, marchShare); // le Bâtisseur seul (terres fertiles d'abord)
+  if (finishing && isRealtime(state) && !targets.size) gatherAgainstBarbarians(state, map, nationId, marchShare); // V19.1 : victoire retenue, on rassemble face aux Barbares
   if (isRealtime(state) && (nature === 'conquerant' || ((arch === 'traitre' || arch === 'heros' || awake) && targets.size))) stageToFront(state, map, nationId, owned, base, targets);
   if (arch === 'traitre') traitorStrike(state, nationId);
 }

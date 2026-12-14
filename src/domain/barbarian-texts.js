@@ -45,7 +45,7 @@ export function barbarianEventText(e, me, nation, province) {
         : (mine ? 'Vous tenez les 5 capitales' : `${nation(e.nationId)} tient les 5 capitales`);
       return { title: 'BARBARES', tone: mine ? 'warn' : 'bad', icon: '🪓', mine,
         short: mine ? `Il reste ${lands} à soumettre pour gagner` : `${nation(e.nationId)} : encore ${lands} avant la victoire`,
-        text: `🪓 ${why}, mais il reste ${lands} à soumettre pour gagner${n ? ` (${(e.provinceIds || []).map(province).join(', ')})` : ''}. ${mine ? 'Prenez-les : la victoire est à ce prix.' : `Tant que les Barbares tiennent, ${nation(e.nationId)} n’a pas gagné.`}` };
+        text: `🪓 ${why}, mais il reste ${lands} à soumettre pour gagner${n ? ` (${(e.provinceIds || []).map(province).join(', ')})` : ''}. ${mine ? `${n > 1 ? 'Prenez-les' : 'Prenez-la'} : la victoire est à ce prix.` : `Tant que les Barbares tiennent, ${nation(e.nationId)} n’a pas gagné.`}` };
     }
     case 'barbarian-postponed': return null;
     default: return null;
