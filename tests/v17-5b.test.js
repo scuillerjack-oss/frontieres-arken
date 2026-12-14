@@ -223,8 +223,9 @@ test('V17.5b : le Conquérant attaque le plus, le Bâtisseur le moins et a le pl
   // V19.2 (docs/V19.2-cahier-des-charges.md) : caractères nettement distincts — Conquérant qui arme sa flotte et rompt une alliance
   // devenue inutile, Traître qui ne mène que ses coups, Bâtisseur qui n'attaque qu'une fois par 120 jours. Exigence STRICTE, sans
   // tolérance : le Conquérant lance au moins 25 % d'assauts de plus que chacun des autres, le Bâtisseur au moins 25 % de moins
-  // que le Traître. Mesure sur 100 parties (graines v175b-test-0…99) : 6,8 / 4,4 / 4,4 (Héros) / 1,8 ; sur chacune des fenêtres
-  // de 40 parties 0-39, 20-59, 40-79, 60-99 : Conquérant ≥ 1,35 × le suivant, Bâtisseur ≤ 0,49 × le Traître.
+  // que le Traître. Mesure sur 100 parties (graines v175b-test-0…99, après la relecture : Conquérant au plus 1 allié, ruptures
+  // sans bouclage) : 8,3 / 4,8 / 3,9 (Héros) / 1,9 ; sur chacune des fenêtres de 40 parties 0-39, 20-59, 40-79, 60-99 :
+  // Conquérant ≥ 1,60 × le suivant, Bâtisseur ≤ 0,47 × le Traître.
   for (const a of ['traitre', 'heros', 'batisseur']) assert.ok(att.conquerant >= 1.25 * att[a], `Conquérant vs ${a} : ${JSON.stringify(att)}`);
   assert.ok(att.batisseur <= .75 * att.traitre, `Bâtisseur vs Traître : ${JSON.stringify(att)}`);
   const bat = Object.fromEntries(ARCHETYPES.map(a => [a, BY[a].batimentsParProvince]));
