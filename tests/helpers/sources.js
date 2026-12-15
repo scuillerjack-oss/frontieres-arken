@@ -39,6 +39,8 @@ export const MAP_MODULES_V18 = Object.freeze(['src/map/maps.js', 'src/map/arken-
 
 /** V19 : Barbares — modules du domaine (purs), de présentation (purs) et de la carte des Terres sauvages (lus par tests/v19-barbares.test.js). */
 export const DOMAIN_MODULES_V19 = Object.freeze(['src/domain/barbarians.js', 'src/domain/barbarian-texts.js']);
+/** V19.3 : module de présentation pur de l'écran Échanges (propositions et annonces ; lu par tests/v19-3.test.js). */
+export const PRESENTATION_MODULES_V19_3 = Object.freeze(['src/presentation/echanges-view.js']);
 export const PRESENTATION_MODULES_V19 = Object.freeze(['src/presentation/barbarians-view.js']);
 export const MAP_MODULES_V19 = Object.freeze(['src/map/arken-v19-continent.js', 'src/map/arken-v19-continent-data.js', 'src/map/arken-v191-continent.js', 'src/map/arken-v191-continent-data.js']); // V19.1 : l'anneau
 
