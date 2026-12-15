@@ -5,7 +5,7 @@ import {
   COMBAT_TYPES, combatValue, hasCombatUnits, legacyForce, mergeForce, normalizeForce, provinceForce, resolveBattle,
   resolveCombat, scaleForce, splitForce
 } from '../combat.js';
-import { LAND_UNIT_TYPES, RULES } from '../constants.js';
+import { LAND_UNIT_TYPES, RECRUIT_ORDER, RULES } from '../constants.js';
 import { scaleTurn } from '../game-length.js';
 import { humanSpared, levelOf } from '../difficulty.js';
 import {
@@ -33,6 +33,32 @@ import { garrisonForce, stationGraces, stationedForce } from '../passage.js';
 import { isBarbarianProvince } from '../barbarians.js';
 import { homeDanger, stationedCountAt } from '../realtime/help-missions.js';
 import { aiBarbarianAttacks, gatherAgainstBarbarians, heroHelpsInvaded, mustSubdueBarbarians, stageToWild, traitorPreyOfInvasion } from './ai-barbarians.js';
+
+// --- V19.5 : choix de la troupe à recruter ------------------------------------------------------------------
+/** Valeur en or des troupes terrestres d'une nation, par type : provinces, stationnées chez un allié, en marche ou en mer, recrues en file. */
+export function armyGoldByType(state, nationId) {
+  const out = Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, 0])), unitGold = k => RULES.units[k].cost / RULES.units[k].amount;
+  const add = (units = {}) => { for (const k of LAND_UNIT_TYPES) out[k] += (Number(units[k]) || 0) * unitGold(k); };
+  for (const p of Object.values(state.provinces || {})) if (p.ownerId === nationId) add(p.units);
+  for (const e of state.stationed || []) if (e.nationId === nationId) add(e.units);
+  for (const m of state.marches || []) if (m.nationId === nationId) add(m.units);
+  for (const t of state.transports || []) if (t.nationId === nationId) add(t.units);
+  for (const q of state.productionQueue || []) if (q.kind === 'unit' && q.nationId === nationId && LAND_UNIT_TYPES.includes(q.type)) out[q.type] += (q.amount || 0) * unitGold(q.type);
+  for (const o of state.orders || []) if (o.kind === 'recruitment' && o.status === 'pending' && o.nationId === nationId && LAND_UNIT_TYPES.includes(o.type)) out[o.type] += (o.amount || 0) * unitGold(o.type);
+  return out;
+}
+/**
+ * V19.5 (Jack : toutes les troupes doivent servir) : troupe terrestre que l'IA recrute — celle dont la part (en or) de son
+ * armée est la plus en retard sur RULES.ai.recruitMix, parmi celles qu'elle peut payer avec `budget` (usine : artillerie et
+ * blindés). `heavy` : seulement les troupes d'usine. Égalité : la moins chère (ordre du menu Recruter). null si rien n'est payable.
+ */
+export function aiRecruitType(state, nationId, factory, budget, { heavy = false } = {}) {
+  const mix = RULES.ai.recruitMix, have = armyGoldByType(state, nationId);
+  const types = RECRUIT_ORDER.filter(k => LAND_UNIT_TYPES.includes(k) && mix[k] > 0 && (!RULES.units[k].requiresFactory || factory) && (!heavy || RULES.units[k].requiresFactory) && RULES.units[k].cost <= budget);
+  if (!types.length) return null;
+  const wanted = types.reduce((n, k) => n + mix[k], 0), total = types.reduce((n, k) => n + have[k], 0) + 1;
+  return types.reduce((best, k) => (mix[k] / wanted - have[k] / total > mix[best] / wanted - have[best] / total + 1e-9 ? k : best), types[0]);
+}
 
 // --- V11 : personnalités (docs/V11-contrat.md, src/domain/leaders.js) ----------------------------------------
 // Marge de sécurité exigée avant d'attaquer (garnison simulée × marge), par archétype.
@@ -479,12 +505,16 @@ function aiPlan(state, map, nationId) {
   const calmBuilder = isRealtime(state) && nature === 'batisseur' && !awake && !aliveNations(state).some(n => n !== nationId && (pairWar(state, nationId, n) || getTension(state, nationId, n) >= 50))
     && chance(state, 'builder-recruit', nationId, state.turn) < PERS().batisseur.skipRecruit;
   const recruit = !saving && canRecruit && !calmBuilder;
-    if (recruit && treasury() >= RULES.units.infantry.cost) queueRecruitment(state, { nationId, provinceId: source.id, type: factory && state.turn % 3 === 0 ? 'armor' : 'infantry' });
-  if (arch === 'conquerant' && recruit && factory && treasury() >= RULES.units.armor.cost + 40) queueRecruitment(state, { nationId, provinceId: source.id, type: 'armor' });
+  // V19.5 : l'IA recrute TOUTES les troupes (avant : fantassins, et un blindé une fois sur 3) — elle complète le type le plus
+  // en retard sur son mélange visé (RULES.ai.recruitMix), aux prix des règles (aucun prix écrit en dur : aiRecruitType).
+  if (recruit && treasury() >= RULES.units.infantry.cost) { const type = aiRecruitType(state, nationId, Boolean(factory), treasury()); if (type) queueRecruitment(state, { nationId, provinceId: source.id, type }); }
+  // V19.5 : lots « lourds » en plus (avant : blindés seulement) = la troupe d'usine la plus en retard (artillerie ou blindés).
+  const heavy = () => aiRecruitType(state, nationId, true, treasury() - RULES.ai.heavyReserve, { heavy: true });
+  if (arch === 'conquerant' && recruit && factory) { const type = heavy(); if (type) queueRecruitment(state, { nationId, provinceId: source.id, type }); }
   // V15.3 : le trésor accumulé du Bâtisseur réveillé part en blindés ; en Difficile, toutes les IA dépensent mieux leur trésor.
   // V17.5b (temps réel) : le Conquérant arme davantage (extraLots blindés de plus quand le trésor le permet).
   const conqLots = isRealtime(state) && nature === 'conquerant' ? PERS().conquerant.extraLots : 0;
-  if (factory && recruit) for (let i = 0; i < Math.max(awake ? RULES.ai.builderSpendLots : 0, level.spendLots, conqLots) && treasury() >= RULES.units.armor.cost + 40; i++) if (!queueRecruitment(state, { nationId, provinceId: source.id, type: 'armor' }).ok) break;
+  if (factory && recruit) for (let i = 0; i < Math.max(awake ? RULES.ai.builderSpendLots : 0, level.spendLots, conqLots); i++) { const type = heavy(); if (!type || !queueRecruitment(state, { nationId, provinceId: source.id, type }).ok) break; }
   if (recruitCount(state, nationId) > recruitsBefore) notePace(state, nationId, 'recruit');
   if (!warlike) aiNavalOrders(state, map, nationId, owned, base, archMargin(state, nationId, arch) + level.marginAdd, owner => targets.has(owner), arch, helpTargets);
   const attacks = owned.flatMap(p => legalDestinations(map, state, p.id).filter(d => {

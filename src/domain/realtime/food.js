@@ -3,7 +3,7 @@
 //
 // Valeurs lues dans RULES.realtime.food (realtime/rules.js) ; chiffres ci-dessous = réglages V18.5.
 // - Production / jour : 22 vivres par province possédée (île mystérieuse : 0) + 12 par niveau de ferme (5 niveaux au plus).
-// - Consommation / jour : 1 vivre pour 6 or de troupes (valeur = coût de recrutement), navires compris, où qu'elles soient
+// - Consommation / jour : 1 vivre pour 6,5 or de troupes (V19.5 ; avant 6) (valeur = coût de recrutement), navires compris, où qu'elles soient
 //   (provinces, stationnées chez un allié, en marche, en mer). Blessés compris.
 // - Réserve nationale (nation.food.reserve) : départ 1 500 vivres, bornée entre 0 et le grenier (60 jours de production).
 // - Alerte quand la réserve tiendra moins de 10 jours (une fois, puis tous les 30 jours) ; famine = réserve à 0 et
@@ -21,7 +21,7 @@ import { isRealtime } from './clock.js';
 const F = () => RULES.realtime.food;
 const H = () => F().hundredths;
 
-/** Consommation d'UNE unité, en centièmes de vivre par jour : valeur en or × 100 ÷ 6 (goldPerRation) (fantassin 17, cavalier 67, blindé 500…). */
+/** Consommation d'UNE unité, en centièmes de vivre par jour : valeur en or × 100 ÷ goldPerRation (V19.5 : 6,5 → fantassin 15, cavalier 77, artilleur 462, blindé 769). */
 export function rationOf(type) {
   const r = RULES.units[type];
   if (!r) return 0;
