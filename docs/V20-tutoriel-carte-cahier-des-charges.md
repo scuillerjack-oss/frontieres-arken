@@ -32,13 +32,20 @@ d'étapes, les chapitres, la sauvegarde à part, la règle « pas de pub », et 
 1. **Premiers pas** : toucher sa capitale · ▶ / ⏸ · lire or et vivres.
 2. **Développer** : construire une ferme (vivres) · une banque (or) · recruter dans une autre province.
 3. **Bouger** : déplacer des troupes de A à B · regrouper deux armées avec **Grouper** et un point de rendez-vous.
-4. **La guerre** : déclarer la guerre / attaquer le voisin · regarder la bataille · une armée ennemie croisée en chemin = combat.
+4. **La guerre** : déclarer la guerre / attaquer le voisin · regarder la bataille 
 5. **Les Barbares** : la bande sauvage, ses terres fertiles, la prendre · on ne gagne pas tant qu'il reste des Barbares.
 6. **La mer et les alliés** : proposer une alliance (Échanges : Oui/Non) · construire un navire · envoyer un convoi vers l'île.
 - **Obligatoire au premier lancement : chapitres 1 à 4** (de quoi jouer une vraie partie). 5 et 6 proposés ensuite, et
   rappelés par une bulle la 1re fois que le joueur rencontre les Barbares ou la mer en vraie partie.
 - Menu 🎓 Tutoriel (accueil et ⚙) : reprendre, ou rejouer n'importe quel chapitre à tout moment.
 - Barre de progression simple « Chapitre 3/6 » ; écran de fin de chapitre (Continuer / Plus tard).
+
+## 3 bis. Fonctions, pas détails (Jack, 15/12, 7 h 44)
+- On apprend les **fonctions** du jeu et comment il marche ; pas les détails que le joueur découvre seul en jouant
+  (ex. : des armées ennemies qui se croisent se battent — inutile de l'expliquer).
+- Une info utile (durée d'une construction, durée d'un recrutement : 30 j, 60 j…) est **entourée en vert une seule fois**,
+  au moment où le joueur fait l'action (ex. il touche Recruter → la durée est entourée), avec un petit bouton « Suivant ».
+- Chapitres à ajuster en conséquence : le chapitre 4 n'enseigne pas les rencontres en chemin.
 
 ## 4. Règle permanente
 **Chaque nouvelle règle du jeu passe par le tutoriel** (étape jouable ou bulle de vraie partie), jamais par un pavé de texte.
