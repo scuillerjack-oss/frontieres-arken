@@ -133,7 +133,7 @@ export const REALTIME_RULES = freezeDeep({
       // s'épuise ») : marges un peu plus sûres (0,85 → 0,92 ; en guerre 0,78 → 0,84), premières guerres à 5-8 périodes ; pas plus
       // de maxFronts guerres à la fois sauf s'il pèse frontsStrength fois ses ennemis réunis ; épuisé (force < tiredBelow × sa
       // meilleure force, qui s'érode de peakDecay par décision), il souffle jusqu'à restedAbove (engine/ai.js, conquerorTired).
-      conquerant: { margin: .92, warMargin: .84, attacks: 3, extraLots: 3, shipPace: 15, fleetBonus: 4, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [5, 8], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 4, anyPrey: true, capitalMargin: .1, avoidGuarded: .8, maxAllies: 1, maxInvasions: 2, ignoreBlind: false,
+      conquerant: { margin: .92, warMargin: .84, attacks: 3, extraLots: 3, shipPace: 15, fleetBonus: 4, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [5, 8], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 4, anyPrey: true, capitalMargin: .1, avoidGuarded: .8, guardedFallback: 0, maxAllies: 9, flankStrength: 1.1, allyChance: .5, maxInvasions: 2, ignoreBlind: false,
         idleBreak: { afterPeriods: 4, ratio: 1 }, refuseAfterBreakPeriods: 12, maxFronts: 2, frontsStrength: 1.3, tiredBelow: .6, restedAbove: .85, peakDecay: .02, tiredMargin: .15 },
       // V17.17 (Jack : « dès qu'une nation est en guerre contre deux autres, le Héros essaie d'intervenir ») : réglage V17.16
       // retiré (3 victimes, 35 %, 80 % de sa force → 2, 60 %, 50 %). warVictims : victimes qui font une nation belliqueuse
@@ -163,8 +163,9 @@ export const REALTIME_RULES = freezeDeep({
       // B a perdu sa capitale, ou lostShare de ses provinces de départ, ou n'en a plus qu'une ; A pèse au moins strongRatio × C
       // (Traître : traitorRatio, il lâche le plus volontiers) ou mène le classement. C rompt l'alliance (sans guerre) et propose
       // à A un cessez-le-feu en payant tributeShare de son trésor (au plus tributeMax). Le Héros n'abandonne jamais un allié.
-      // refusePeriods : pas de nouvelle alliance entre C et B avant 1 an. Une fois par décision au plus.
-      abandon: { lostShare: .7, strongRatio: 1.3, traitorRatio: 1.1, tributeShare: .25, tributeMax: 300, refusePeriods: 12, never: ['heros'] },
+      // minAllyPeriods : jamais dans les 6 mois qui suivent la signature (on savait dans quoi on s'engageait) ; une fois par paire :
+      // après un abandon, plus jamais d'alliance entre C et B dans la partie (Jack, 15/12/2026).
+      abandon: { lostShare: .7, strongRatio: 1.3, traitorRatio: 1.1, tributeShare: .25, tributeMax: 300, minAllyPeriods: 6, never: ['heros'] },
       // V18.2 (bêta de Jack du 11/12/2026 : gagné en Normal sur le super-continent en un peu plus de 2 ans sans construire) :
       // réglages propres au SUPER-CONTINENT (la carte des îles n'en lit aucun). Mesuré (batterie, joueur « fonceur ») : 43 % de
       // victoires en alliance, médiane 2,7 ans — le joueur s'alliait à 3 IA sur 4 et attendait qu'une nation tombe.

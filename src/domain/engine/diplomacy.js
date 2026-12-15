@@ -190,6 +190,8 @@ export function resolveAllianceBreaks(state, orders) {
     addTension(state, o.nationId, o.target, 15, 'alliance-broken');
     state.events.push({ turn: state.turn, type: 'alliance-broken', nationId: o.nationId, target: o.target });
     // V19.2 : abandon d'un allié en perdition — annonce publique (« C abandonne B et demande la paix à A »).
+    // V19.2 (2e relecture) : mémoire de la rupture datée ICI, quand elle a vraiment lieu (pas de réalliance pendant 1 an).
+    if (o.abandon || o.idleBreak) { const plan = ((state.ai ||= {}).plans ||= {})[o.nationId] ||= {}; (plan[o.abandon ? 'abandoned' : 'idleBroke'] ||= {})[o.target] = state.turn; }
     if (o.abandon) state.events.push({ turn: state.turn, type: 'ally-abandoned', nationId: o.nationId, target: o.target, enemy: o.abandon.enemy, amount: o.abandon.amount || 0, public: true });
     startStationGrace(state, o.nationId, o.target); // V17.19 : temps réel — renvoi des troupes stationnées au bout de ~10 s réelles
   }

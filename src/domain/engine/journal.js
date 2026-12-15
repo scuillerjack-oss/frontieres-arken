@@ -213,7 +213,7 @@ export function journalEntry(event, map, playerNationId = null) {
     // V19.2 : abandon d'un allié en perdition, public.
     case 'ally-abandoned': {
       const me = playerNationId, who = event.nationId === me ? 'Vous' : nationName(map, event.nationId), gold = event.amount ? ` (tribut offert : ${event.amount} or)` : '';
-      const ally = event.target === me ? (event.nationId === me ? 'vous' : 'vous') : nationName(map, event.target);
+      const ally = nationName(map, event.target);
       const left = event.target === me ? `${who} vous abandonne` : event.nationId === me ? `Vous abandonnez ${ally}` : `${who} abandonne ${ally}`;
       const peace = event.enemy === me ? 'vous demande la paix' : `${event.nationId === me ? 'demandez' : 'demande'} la paix à ${nationName(map, event.enemy)}`;
       return { priority:4, type:'DIPLOMATIE', category:'blue', public:true, text:`${left}, en perdition, et ${peace}${gold}.` }; }

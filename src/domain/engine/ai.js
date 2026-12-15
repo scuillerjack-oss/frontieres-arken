@@ -10,7 +10,7 @@ import { scaleTurn } from '../game-length.js';
 import { humanSpared, levelOf } from '../difficulty.js';
 import {
   HOSTILITY_WARNING, addTension, aliveNations, archetypeOf, chance, charmOf, ensureLeaders, getTension, pickFrom, provokers,
-  recentAggressions, recentlyBroke, reputation, strengthOf, continentTuning
+  recentAggressions, recentlyBroke, conquerorAllianceUseful, reputation, strengthOf, continentTuning
 } from '../leaders.js';
 import { realtimeRanking } from '../realtime/ranking.js';
 import { neighbors } from '../talk.js';
@@ -122,9 +122,10 @@ function conquerorOutgrowsAlliance(state, map, id, targets) {
     && strengthOf(state, n) <= C.ratio * me && perceivedStrength(state, map, id, n) <= C.ratio * me)
     .sort((a, b) => since(a) - since(b) || a.localeCompare(b))[0];
   if (!ally || pendingDiplo(state, id, ally)) return false;
-  if (!queueDiplomaticOrder(state, { nationId: id, target: ally, action: 'break' }).ok) return false;
-  // Mémoire de la rupture : il refuse une nouvelle alliance avec cette nation pendant conquerant.refuseAfterBreakPeriods (leaders.js).
-  (aiMemory(state, id).idleBroke ||= {})[ally] = state.turn;
+  const r = queueDiplomaticOrder(state, { nationId: id, target: ally, action: 'break' });
+  if (!r.ok) return false;
+  // Mémoire de la rupture, datée quand elle a lieu (diplomacy.js) : pas de nouvelle alliance pendant refuseAfterBreakPeriods (leaders.js).
+  state.orders.find(o => o.id === r.orderId).idleBreak = true;
   state.ai.rtStats ||= {}; state.ai.rtStats.conqBreaks = (state.ai.rtStats.conqBreaks || 0) + 1;
   return true;
 }
@@ -140,8 +141,10 @@ export function doomedAllyOf(state, map, id, nature = archetypeOf(state, id)) {
   const start = n => map.provinces.filter(p => p.initialOwner === n).length, now = n => map.provinces.filter(p => state.provinces[p.id]?.ownerId === n).length;
   const doomed = n => { const cap = state.nations[n]?.capitalId; return (cap && state.provinces[cap]?.ownerId !== n) || now(n) <= 1 || now(n) <= (1 - C.lostShare) * start(n); };
   const ratio = nature === 'traitre' ? C.traitorRatio : C.strongRatio;
+  // Jack (15/12) : pas d'abandon dans les minAllyPeriods périodes (6 mois) qui suivent la signature.
+  const since = b => state.diplomacy.treaties.find(t => t.active !== false && t.type === 'alliance' && t.parties.includes(id) && t.parties.includes(b))?.started ?? state.turn;
   for (const b of alive.filter(n => pairTreaty(state, id, n, 'alliance')).sort()) {
-    if (!doomed(b)) continue;
+    if (!doomed(b) || state.turn - since(b) < (C.minAllyPeriods ?? 0)) continue;
     const a = alive.filter(x => x !== b && pairWar(state, id, x) && pairWar(state, b, x) && (strengthOf(state, x) >= ratio * me || x === top))
       .sort((x, y) => strengthOf(state, y) - strengthOf(state, x) || x.localeCompare(y))[0];
     if (a) return { ally: b, enemy: a };
@@ -154,9 +157,8 @@ function abandonDoomedAlly(state, map, id, nature) {
   const C = PERS().abandon, amount = Math.min(C.tributeMax, Math.floor(spendableTreasury(state, id) * C.tributeShare));
   const r = queueDiplomaticOrder(state, { nationId: id, target: pick.ally, action: 'break' });
   if (!r.ok) return false;
-  state.orders.find(o => o.id === r.orderId).abandon = { enemy: pick.enemy, amount };
+  state.orders.find(o => o.id === r.orderId).abandon = { enemy: pick.enemy, amount }; // mémoire datée à la rupture (diplomacy.js)
   queueDiplomaticOrder(state, { nationId: id, target: pick.enemy, action: 'ceasefire', pay: amount });
-  (aiMemory(state, id).abandoned ||= {})[pick.ally] = state.turn;
   state.ai.rtStats ||= {}; state.ai.rtStats.abandons = (state.ai.rtStats.abandons || 0) + 1;
   return true;
 }
@@ -214,10 +216,15 @@ function warTargets(state, map, id, arch) {
     if (state.turn >= startTurn && !rest) {
       // V17.17 (temps réel) : il choisit des combats qu'il peut gagner — une nation protégée par un allié plus fort que lui
       // (alliances publiques) n'est pas une proie, sauf s'il est déjà en guerre avec cet allié.
-      const guarded = n => rt && PERS().conquerant.avoidGuarded && alive.some(a => a !== n && pairTreaty(state, n, a, 'alliance') && !pairWar(state, id, a)
-        && perceivedStrength(state, map, id, a) > PERS().conquerant.avoidGuarded * strengthOf(state, id));
+      const guardedAt = k => n => rt && k && alive.some(a => a !== n && pairTreaty(state, n, a, 'alliance') && !pairWar(state, id, a)
+        && perceivedStrength(state, map, id, a) > k * strengthOf(state, id));
+      const guarded = guardedAt(PERS().conquerant.avoidGuarded);
       const free = alive.filter(n => !pairTreaty(state, id, n, 'alliance') && reachable(state, map, id, n)).filter(n => conqTruceOver(state, id, n));
-      const open = free.filter(n => pairWar(state, id, n) || !guarded(n));
+      let open = free.filter(n => pairWar(state, id, n) || !guarded(n));
+      // V19.2 (Jack, 15/12 : sans plafond d'alliances, c'est sa logique qui doit éviter les parties figées) : quand toutes les
+      // nations à sa portée sont protégées (alliances entre les autres), il ne renonce pas — il vise celles dont le protecteur ne
+      // pèse pas plus de guardedFallback × sa force.
+      if (rt && !open.length && PERS().conquerant.guardedFallback) open = free.filter(n => !guardedAt(PERS().conquerant.guardedFallback)(n));
       const prey = open
         .sort((a, b) => Number(fromBase(b)) - Number(fromBase(a)) || perceivedStrength(state, map, id, a) - perceivedStrength(state, map, id, b) || a.localeCompare(b));
       if (rt) {
@@ -368,7 +375,7 @@ function aiDiplomacy(state, map, id, arch, targets, helpTargets = new Set()) {
   const propose = (target, action, level = .25) => {
     if (pendingDiplo(state, id, target) || state.nations[target]?.eliminated) return;
     if (action === 'alliance' && inCoalitionAgainst(state, id, target)) return; // V15.2 : on ne courtise pas celle qu'on combat
-    if (action === 'alliance' && recentlyBroke(state, id, target)) return; // V19.2 : rupture de moins d'un an
+    if (action === 'alliance' && recentlyBroke(state, id, target)) return; // V19.2 : rupture de moins d'un an, ou abandon (une fois par paire)
     const key = `${action}:${target}`; mem.lastOffer ||= {};
     if (state.turn - (mem.lastOffer[key] ?? -99) < 5) return;
     // V13.2 : face au joueur, une offre refusée n'est pas reproposée avant 6 tours ; après deux refus, l'IA
@@ -425,6 +432,11 @@ function aiDiplomacy(state, map, id, arch, targets, helpTargets = new Set()) {
       } else if (state.turn >= scaleTurn(state, 10) && allies < 2 && reachable(state, map, id, n) && getTension(state, id, n) < 40 && chance(state, 'traitor-court', state.turn, id, n) < .35) propose(n, 'alliance');
     }
     // V17.17 (temps réel) : remplacé par la règle des 2 victimes ci-dessous (une agression isolée ne déclenche plus d'alliance).
+    // V19.2 (Jack, 15/12) : le Conquérant propose lui-même une alliance contre un ennemi commun (une fois sur allyChance par
+    // période) ; pour couvrir son flanc, il accepte celle qu'on lui propose (leaders.js) mais ne la cherche pas — mesuré : en la
+    // cherchant, il se liait à tous ses voisins et 30 % des parties courtes finissaient sans une seule conquête.
+    if (arch === 'conquerant' && rt && reachable(state, map, id, n) && alive.some(x => x !== n && pairWar(state, id, x) && pairWar(state, n, x)) && conquerorAllianceUseful(state, id, n) && getTension(state, id, n) < 40
+      && chance(state, 'conq-ally', state.turn, id, n) < PERS().conquerant.allyChance) propose(n, 'alliance');
     if (arch === 'heros' && !(rt && PERS().heros.noVictimAlliance) && recentAggressions(state, 6).some(a => a.victim === n && a.attacker !== id) && getTension(state, id, n) < 40) propose(n, 'alliance');
     if (arch === 'heros' && rt) {
       // V17.17 : contre une nation belliqueuse (ou la menace publique), le Héros propose son alliance à chacune de ses victimes

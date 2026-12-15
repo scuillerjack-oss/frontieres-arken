@@ -189,6 +189,8 @@ test('V19.2 (relecture) : rupture du Conquérant — suivie de la guerre contre 
   for (const n of NATIONS) t.diplomacy.tensions = {};
   const strong = () => { for (const p of Object.values(t.provinces)) if (p.ownerId === 'valmorne') p.units.infantry = 50000; };
   strong();
+  // Ennemi commun (Roc-Épine en guerre contre les deux) : l'alliance lui serait utile — seule l'attente d'un an l'interdit.
+  t.diplomacy.wars.push({ participants: [C, 'roc-epine'], active: true, started: 29 }, { participants: ['valmorne', 'roc-epine'], active: true, started: 29 });
   t.turn = 30 + P.conquerant.refuseAfterBreakPeriods - 1;
   assert.equal(acceptsAlliance(t, C, 'valmorne'), false, 'refusée pendant 1 an');
   t.turn = 30 + P.conquerant.refuseAfterBreakPeriods;
@@ -253,7 +255,7 @@ test('V19.2 : abandon — le Héros n’abandonne jamais ; rien si l’allié ti
   assert.ok(doomedAllyOf(tune('traitre'), map, 'oroel'), 'Traître : 1,2 × suffit');
 });
 
-test('V19.2 : abandon — le joueur visé reçoit l’offre (Échanges) avec le tribut ; pas de réalliance avec l’allié abandonné pendant 1 an', async () => {
+test('V19.2 : abandon — le joueur visé reçoit l’offre (Échanges) avec le tribut ; plus jamais d’alliance avec l’allié abandonné', async () => {
   const { acceptsAlliance, recentlyBroke } = await import('../src/domain/leaders.js');
   const s = abandonGame('traitre', { human: true });
   E.planAIOrders(s, map, { only: 'oroel' });
@@ -264,11 +266,56 @@ test('V19.2 : abandon — le joueur visé reçoit l’offre (Échanges) avec le 
   assert.equal(E.respondToProposal(s, { nationId: 'aurel', from: 'oroel', accept: true }).gold, 100);
   assert.equal(s.nations.aurel.treasury, before + 100, 'tribut versé');
   assert.ok(!s.diplomacy.wars.some(w => w.active !== false && w.participants.includes('oroel') && w.participants.includes('aurel')), 'paix');
-  // Valmorne repropose l'alliance : refusée pendant abandon.refusePeriods périodes ; Oroël ne la propose pas non plus.
+  // Valmorne repropose l'alliance : refusée, et Oroël ne la propose pas — plus jamais dans la partie (Jack, 15/12 : une fois par paire).
   s.diplomacy.tensions = {};
   assert.equal(acceptsAlliance(s, 'oroel', 'valmorne'), false);
   E.planAIOrders(s, map, { only: 'oroel' });
   assert.ok(!diploOf(s, 'oroel').some(o => o.action === 'alliance' && o.target === 'valmorne'));
-  s.turn = 30 + P.abandon.refusePeriods;
-  assert.equal(recentlyBroke(s, 'oroel', 'valmorne'), false, 'un an plus tard');
+  s.turn += 120; s.provinces[s.nations.valmorne.capitalId].ownerId = 'valmorne';
+  assert.equal(recentlyBroke(s, 'oroel', 'valmorne'), true, '10 ans plus tard, capitale reprise : toujours non');
+});
+
+test('V19.2 (Jack, 15/12) : on peut s’allier à une nation en perdition ; pas d’abandon dans les 6 mois ; mémoire datée à la rupture ; plus de cycle', async () => {
+  const { acceptsAlliance } = await import('../src/domain/leaders.js');
+  const { doomedAllyOf } = await import('../src/domain/engine/ai.js');
+  // Valmorne (capitale prise, en guerre contre plus fort) : un Bâtisseur calme peut quand même s'allier à elle.
+  const s = abandonGame('batisseur');
+  s.leaders['roc-epine'] = { archetype: 'batisseur', revealed: false }; s.diplomacy.tensions = {};
+  assert.equal(acceptsAlliance(s, 'roc-epine', 'valmorne'), true);
+  // Alliance signée il y a moins de 6 mois : pas d'abandon.
+  const y = abandonGame('batisseur'); y.diplomacy.treaties.find(t => t.id === 'al').started = y.turn - P.abandon.minAllyPeriods + 1;
+  assert.equal(doomedAllyOf(y, map, 'oroel'), null);
+  y.diplomacy.treaties.find(t => t.id === 'al').started = y.turn - P.abandon.minAllyPeriods;
+  assert.ok(doomedAllyOf(y, map, 'oroel'));
+  // Mémoire de l'abandon : posée quand la rupture a lieu, pas à la mise en file.
+  const t = abandonGame('batisseur');
+  E.planAIOrders(t, map, { only: 'oroel' });
+  assert.equal(t.ai.plans.oroel.abandoned?.valmorne, undefined, 'pas encore rompue');
+  const queued = t.turn; E.advanceDay(t, map);
+  assert.ok(t.events.some(e => e.type === 'ally-abandoned' && e.nationId === 'oroel'), 'rupture faite');
+  assert.equal(t.ai.plans.oroel.abandoned.valmorne, t.events.find(e => e.type === 'ally-abandoned').turn, 'datée au tour de la rupture');
+  assert.ok(t.ai.plans.oroel.abandoned.valmorne >= queued);
+  // Partie complète signalée par la relecture (v192-iles-opportuniste-9) : aucune nation n'abandonne deux fois le même allié.
+  const { playBattery } = await import('../tools/v17/batterie-v17.9b.mjs');
+  let idx = 0; const pairs = [];
+  playBattery('v192-iles-opportuniste-9', { player: true, nation: 'aurel', difficulty: 'normal', invariants: false, saveChecks: 0, playerStyle: 'opportuniste', playerEvery: 5,
+    onDay: g => { for (; idx < g.events.length; idx++) if (g.events[idx].type === 'ally-abandoned') pairs.push(`${g.events[idx].nationId}>${g.events[idx].target}`); } });
+  assert.equal(new Set(pairs).size, pairs.length, `abandon répété : ${pairs.join(', ')}`); // au plus 1 abandon par paire
+});
+
+test('V19.2 (Jack, 15/12) : le Conquérant n’accepte et ne propose que des alliances utiles à ses conquêtes — sans plafond', async () => {
+  const { conquerorAllianceUseful, acceptsAlliance } = await import('../src/domain/leaders.js');
+  const C = 'aurel', s = withLeader('utile', C, 'conquerant');
+  s.diplomacy.tensions = {};
+  // En paix, sans proie ni guerre : une alliance ne lui apporte rien.
+  assert.equal(conquerorAllianceUseful(s, C, 'oroel'), false);
+  assert.equal(acceptsAlliance(s, C, 'oroel'), false);
+  // Ennemi commun : utile, même avec plusieurs alliés déjà (aucun plafond).
+  s.diplomacy.wars.push({ participants: [C, 'valmorne'], active: true, started: 25 }, { participants: ['oroel', 'valmorne'], active: true, started: 25 });
+  for (const n of ['roc-epine', 'noireflamme']) s.diplomacy.treaties.push({ id: `x${n}`, type: 'alliance', parties: [C, n], active: true, started: 10 });
+  assert.equal(acceptsAlliance(s, C, 'oroel'), true);
+  // Sa proie du moment : jamais.
+  ((s.ai.plans ||= {})[C] ||= {}).prey = 'oroel';
+  assert.equal(conquerorAllianceUseful(s, C, 'oroel'), false);
+  assert.equal(P.conquerant.maxAllies, 9, 'pas de plafond effectif');
 });

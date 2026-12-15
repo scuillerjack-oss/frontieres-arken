@@ -344,14 +344,28 @@ export function humanAllianceRefusal(state, aiId, humanId) {
 }
 /** Une IA accepte-t-elle l'alliance proposée par `from` ? (le Traître accepte tout). */
 /**
- * V19.2 — `a` a rompu son alliance avec `b` il y a moins d'un an : rupture du Conquérant pour l'attaquer (idleBreak, sa proie)
- * ou abandon d'un allié en perdition (abandon). Pas de nouvelle alliance entre eux d'ici là (Jack, 14/12 : « attendre 1 an »).
+ * V19.2 — pas de nouvelle alliance de `a` avec `b` : 1 an après une rupture du Conquérant pour l'attaquer (idleBreak, sa proie ;
+ * Jack, 14/12 : « attendre 1 an »), et jamais plus après un abandon d'allié en perdition (Jack, 15/12 : une fois par paire).
  */
 export function recentlyBroke(state, a, b) {
   if (state.mode !== 'realtime') return false;
   const mem = state.ai?.plans?.[a], P = RULES.realtime?.ai?.personality || {};
   const within = (turn, periods) => Number.isFinite(turn) && state.turn - turn < (periods ?? 0);
-  return within(mem?.idleBroke?.[b], P.conquerant?.refuseAfterBreakPeriods) || within(mem?.abandoned?.[b], P.abandon?.refusePeriods);
+  // Abandon (Jack, 15/12) : une fois par paire — après avoir abandonné une nation, plus jamais d'alliance avec elle dans la partie.
+  return within(mem?.idleBroke?.[b], P.conquerant?.refuseAfterBreakPeriods) || Number.isFinite(mem?.abandoned?.[b]);
+}
+/**
+ * V19.2 (Jack, 15/12/2026) — une alliance utile aux conquêtes du Conquérant `c` avec `n` : jamais avec sa proie du moment
+ * (state.ai.plans[c].prey) ; oui contre un ennemi commun (une nation en guerre contre les deux) ; oui pour couvrir son flanc quand
+ * il se bat (ou chasse) ailleurs, si `n` pèse au moins conquerant.flankStrength × sa force (un voisin faible est une proie, pas un
+ * rempart). Sinon : pas d'alliance (elle ne lui apporte rien et lui retire une proie).
+ */
+export function conquerorAllianceUseful(state, c, n) {
+  const P = RULES.realtime?.ai?.personality?.conquerant || {}, mem = state.ai?.plans?.[c] || {}, alive = aliveNations(state);
+  if (mem.prey === n) return false;
+  if (alive.some(x => x !== c && x !== n && atWar(state, c, x) && atWar(state, n, x))) return true;
+  const busy = alive.some(x => x !== c && x !== n && (atWar(state, c, x) || mem.prey === x));
+  return busy && strengthOf(state, n) >= (P.flankStrength ?? .8) * strengthOf(state, c);
 }
 export function acceptsAlliance(state, target, from) {
   const arch = archetypeOf(state, target);
@@ -376,8 +390,10 @@ export function acceptsAlliance(state, target, from) {
     }
     case 'batisseur': return t < 50 && !fromRevealedTraitor;
     // V17.17 (temps réel) : il veut la carte — au plus `maxAllies` allié à la fois (chaque alliance lui retire une proie).
-    case 'conquerant': return t < 25 && strengthOf(state, from) >= strengthOf(state, target)
-      && !(state.mode === 'realtime' && aliveNations(state).filter(n => n !== target && allied(state, target, n)).length >= RULES.realtime.ai.personality.conquerant.maxAllies);
+    // V19.2 (Jack, 15/12 : pas de plafond d'alliances, mais l'intérêt réel de l'alliance) : en temps réel, le Conquérant n'accepte
+    // qu'une alliance utile à ses conquêtes (conquerorAllianceUseful) ; ailleurs, règle d'avant.
+    case 'conquerant': return t < 25 && (state.mode === 'realtime' ? conquerorAllianceUseful(state, target, from)
+      : strengthOf(state, from) >= strengthOf(state, target) && !(aliveNations(state).filter(n => n !== target && allied(state, target, n)).length >= (RULES.realtime?.ai?.personality?.conquerant?.maxAllies ?? 9)));
     default: return true;
   }
 }
