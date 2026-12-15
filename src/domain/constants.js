@@ -91,7 +91,7 @@ export const RULES = Object.freeze({
   // `capitalBusyMargin` = marge de débarquement sur une capitale dont la nation se bat déjà ailleurs.
   // V19.5 : `recruitMix` = mélange visé par l'IA, en part de l'or de son armée terrestre (engine/ai.js, aiRecruitType) ;
   // `heavyReserve` = or gardé après un lot « lourd » (artillerie / blindés) en plus du recrutement ordinaire (avant : 40, blindés seulement).
-  ai:{ recruitMix:{ infantry:.45, cavalry:.2, artillery:.15, armor:.2 }, heavyReserve:40, attackShares:[.35,.5,.7,.9], landingExtraMargin:.1, capitalLandingMargin:.35, capitalBusyMargin:.25, stagingFactor:.5, lateTurn:45, lateBlindFactor:2, finishProvinces:3, builderLateTurn:45, builderLateStrength:1, builderSpendLots:3, baseAtCapital:{ batisseur:1, traitre:1 } },
+  ai:{ recruitMix:{ infantry:.4, cavalry:.15, artillery:.15, armor:.3 }, heavyReserve:40, attackShares:[.35,.5,.7,.9], landingExtraMargin:.1, capitalLandingMargin:.35, capitalBusyMargin:.25, stagingFactor:.5, lateTurn:45, lateBlindFactor:2, finishProvinces:3, builderLateTurn:45, builderLateStrength:1, builderSpendLots:3, baseAtCapital:{ batisseur:1, traitre:1 } },
   // V15.3 : bonus de chaque nation, en %, sur les mêmes mécaniques que les atouts (src/domain/nations.js pour les textes).
   // Modestes et servant aussi aux IA. Calibrés par simulation : docs/V15-cahier-des-charges.md, Réalisé V15.3.
   nationBonus:{ valmorne:{ recruit:15 }, 'roc-epine':{ fort:15 }, noireflamme:{ build:10 }, oroel:{ naval:10 }, aurel:{ gold:4 } },
