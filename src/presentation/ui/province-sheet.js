@@ -17,7 +17,7 @@ import { compactForces, relationWithPlayer } from '../overview-view.js';
 import { PASSAGE_TEXT, fortAttackWarning, fortBuildText, fortInfo, passageChip } from '../passage-fort-view.js';
 import { recruitBonusLabels, recruitDetailHtml, shipRepairChip } from '../recruit-repair-view.js';
 import { truceWarning } from '../truce-warning.js';
-import { isTutorial, moveEvents } from '../tutorial.js';
+import { moveEvents } from '../tutorial.js';
 import { departuresText, provinceTroopBreakdown, provinceTroopView } from '../vision-view.js';
 import { MYSTERY_ISLAND_ID, islandSheetView } from '../mystery-island-view.js';
 import { barbarianSheetView, isBarbarianProvince, isWildLand, wildYieldText } from '../barbarians-view.js';
@@ -49,6 +49,7 @@ export function selectProvince(id){
   if(moveSource){if(moveDestinations(moveSource).has(id))openForceSelection(moveSource,id);else if(id!==moveSource)toast(province(id).landmassId!==province(moveSource).landmassId&&seaMoveRefusal(map,state,moveSource,id)||'Pas de trajet jusque-là : une armée ne traverse que vos provinces et celles de vos alliés');return;}
   setSelected(id);render();showProvinceSheet();tuto(`select:${id}`);if(id===MYSTERY_ISLAND_ID)tip('ile'); // V18.3
   if(isBarbarianProvince(state,id))tip('barbares'); // V19 : 1re province barbare touchée
+  else if(state.provinces[id]?.ownerId===state.playerNationId&&state.provinces[id]?.buildings?.port)tip('mer'); // V20 : 1er port touché → chapitre 6
   tutorial('province-sheet','Inspecter une province','Propriétaire, bâtiments, troupes connues et actions possibles : tout est sur cette fiche.');
 }
 export function showProvinceSheet(){
@@ -107,7 +108,7 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   const actions=island?[...(island.canMove?[['move',mine?'Déplacer / Débarquer':'Déplacer mes troupes']]:[]),...(island.canDiplo?[['diplo','Diplomatie']]:[])]:mine?[['move','Déplacer / Attaquer'],['recruit','Recruter'],['build','Construire'],...(canBombardFrom(state,map,selected)?[['bombard','💥 Bombarder']]:[])]:mineHere?[lockLeft&&!early&&!lock.free?['move',`🔒 Bloquées encore ${dayWord(lockLeft)}`,true]:['move','Déplacer mes troupes'],['diplo','Diplomatie']]:[['diplo','Diplomatie']];
   // V17.18 (Jack, 01/12/2026, 8 h 06) : point de rassemblement ⚑ sans allié — « attaque groupée » (ou rassemblement chez soi).
   // V17.18 (Jack, 8 h 30) : sélection multiple — « ＋ Grouper » sur une province à soi qui a des troupes (ou des troupes stationnées).
-  if(rtOn()&&!isTutorial(state)&&(mine||mineHere)&&LAND_UNIT_TYPES.some(k=>availableForces(state,selected,state.playerNationId)[k]>0))actions.push(['group','＋ Grouper']);
+  if(rtOn()&&(mine||mineHere)&&LAND_UNIT_TYPES.some(k=>availableForces(state,selected,state.playerNationId)[k]>0))actions.push(['group','＋ Grouper']);
   setSheetHtml($('#sheetActions'),actions.map(([id,label,off])=>`<button data-sheet-action="${id}" class="${id==='diplo'||id==='talk'?'secondary':''}"${off?' disabled style="opacity:.55" title="Aide promise : rappel impossible avant la fin (sauf grand danger chez vous)"':''}>${label}</button>`).join(''));$('#provinceSheet').dataset.province=selected;$('#provinceSheet').hidden=false;placeTutorial();
   document.querySelectorAll('[data-sheet-action]').forEach(button=>button.onclick=()=>({move:startMove,group:()=>groupHooks?.start({type:'province',fromId:selected}),recruit:openRecruit,build:openBuild,bombard:openBombard,diplo:()=>openDiplomacy(p.ownerId),talk:()=>openTalkCompose(p.ownerId)})[button.dataset.sheetAction]());
   bindBalloonChips(showProvinceSheet);
@@ -124,7 +125,7 @@ function showBarbarianSheet(definition,barb){
   setSheetHtml($('#sheetInfo'),barb.chips.map(t=>`<span class="info-chip island-chip barbarian-chip">${t}</span>`).join('')+(troops.known?`<span class="info-chip regiment"><b>${troops.text}</b></span>`:''));
   const source=barb.sources.find(id=>LAND_UNIT_TYPES.some(k=>availableForces(state,id,state.playerNationId)[k]>0));
   const mineAny=Object.keys(state.provinces).some(id=>state.provinces[id].ownerId===state.playerNationId&&LAND_UNIT_TYPES.some(k=>availableForces(state,id,state.playerNationId)[k]>0));
-  const actions=[...(source?[['attack','⚔ Attaquer']]:[]),...(rtOn()&&!isTutorial(state)&&mineAny?[['group','＋ Grouper']]:[])];
+  const actions=[...(source?[['attack','⚔ Attaquer']]:[]),...(rtOn()&&mineAny?[['group','＋ Grouper']]:[])];
   setSheetHtml($('#sheetActions'),actions.map(([id,label])=>`<button data-sheet-action="${id}">${label}</button>`).join('')||'<small class="sea-note">Aucune de vos troupes ne peut partir pour l’instant.</small>');
   $('#provinceSheet').dataset.province=selected;$('#provinceSheet').hidden=false;placeTutorial();
   const target=selected;
@@ -154,7 +155,7 @@ function startMove(){setMoveSource(selected);$('#provinceSheet').hidden=true;pla
   const st=embarkStatus(map,state,moveSource),noPort=seaRoutesFrom(map,moveSource).length&&!st.ok;
   $('#movePrompt').textContent=`Depuis ${province(moveSource).name} : touchez une destination verte${state.diplomacy.treaties.some(t=>t.active!==false&&t.type==='alliance'&&t.parties.includes(state.playerNationId))?' (liseré vert = allié : passage libre)':''}`;
   if(noPort)toast(st.reason);render();tutorial('move','Ordres de déplacement','Touchez une province verte. Liseré vert autour d’une nation : votre allié, qu’on ne peut pas attaquer.');}
-export function cancelMove(){setMoveSource(null);setRedirecting(null);setGroupSel(null);const gn=document.getElementById('groupNext');if(gn)gn.hidden=true;$('#moveBanner').hidden=true;$('#moveBanner').classList.remove('grouping');render();if(selected)showProvinceSheet();}
+export function cancelMove(){delete $('#moveBanner').dataset.groupPhase;setMoveSource(null);setRedirecting(null);setGroupSel(null);const gn=document.getElementById('groupNext');if(gn)gn.hidden=true;$('#moveBanner').hidden=true;$('#moveBanner').classList.remove('grouping');render();if(selected)showProvinceSheet();}
 export function actionModal(title,kicker,html){const dialog=$('#actionDialog');if(dialog.open)dialog.close();liveUpdate=null;$('#actionTitle').textContent=title;$('#actionKicker').textContent=kicker;$('#actionBody').innerHTML=html;dialog.showModal();}
 // V19.1.1 (bêta de Jack : « on m'annonce toujours 280 troupes ») : une fenêtre ouverte qui montre des effectifs (choix des forces,
 // armée en route, bataille, part d'un groupe) restait figée pendant que le temps tournait — troupes tombées, parties, arrivées.
@@ -250,7 +251,7 @@ function openRecruit(){
     `${siege?'<p class="sea-warn recruit-siege">⚠ Province attaquée (assiégée) : impossible de recruter pendant la bataille.</p>':''}<div class="treasury-context"><span>Trésor actuel</span><b>${state.nations[state.playerNationId].treasury} or</b></div><div class="treasury-context"><span>Disponible après réserves</span><b>${spendableTreasury(state,
     state.playerNationId)} or</b></div>${items.map(({key,r,blocked,reason}
     )=>`<div class="action-card recruit-row${blocked?' blocked':''}"><span><button type="button" class="unit-info-btn" data-unit-info="${key}" aria-expanded="false" aria-label="Voir PV et dégâts : ${r.label}">\
-<b>${r.label}</b> <i>ⓘ PV et dégâts</i></button><small>${r.amount} par lot · ${r.cost} or · ${dur(r.turns,productionDays('unit',key,r.turns))}</small>${blocked?`<small class="prereq">⚠ ${reason}</small>`:''}</span><div class="lot-controls">\
+<b>${r.label}</b> <i>ⓘ PV et dégâts</i></button><small>${r.amount} par lot · ${r.cost} or · <span data-duration="${key}">${dur(r.turns,productionDays('unit',key,r.turns))}</span></small>${blocked?`<small class="prereq">⚠ ${reason}</small>`:''}</span><div class="lot-controls">\
 <button data-lot-minus="${key}" ${blocked?'disabled':''}>−</button><b id="lot-count-${key}">0</b><button data-lot-plus="${key}" ${blocked?'disabled':''}>+</button><small id="lot-amount-${key}">\
 0 unité</small></div><div class="unit-detail-slot" id="unit-detail-${key}" hidden>${recruitDetailHtml(key)}</div></div>`).join('')}<div class="total-line"><span>Coût total</span><b id="recruitCost">\
 0</b></div><p id="recruitWarning"></p><button id="confirmRecruit" class="primary">Vérifier la commande</button>`);
@@ -275,7 +276,7 @@ function openRecruit(){
       const refusal=safeEngine(()=>recruitmentBatchRefusal(state,{nationId:state.playerNationId,provinceId:where,lotsByType:lots}),null);if(refusal)return toast(refusal);
       for(const [type,count] of Object.entries(lots))if(count){const result=queueRecruitment(state,{nationId:state.playerNationId,
       provinceId:where,type,lots:count});if(!result.ok)return toast(result.error);}$('#actionDialog').close();render();showProvinceSheet();toast(rtOn()?'Recrutement lancé : les troupes arrivent après leur formation':'Ordre de recrutement ajouté à l’inter-tour');
-      tuto('recruit');});
+      tuto('recruit');tuto(`recruit:${where}`);});
   };
   tutorial('recruit','Recruter par lots','Chaque + ajoute un lot : 20 fantassins ou 5 cavaliers. Le prix total s’affiche en bas. Touchez le nom d’une troupe pour voir ses PV et ses dégâts.');
 }
@@ -291,7 +292,7 @@ function openBuild(){
   actionModal('Construction',province(where).name,
     `<div class="treasury-context"><span>Trésor actuel</span><b>${state.nations[state.playerNationId].treasury} or</b></div><div class="treasury-context"><span>Disponible après réserves</span><b>${spendableTreasury(state,
     state.playerNationId)} or</b></div><p>Les nouvelles constructions sont payées maintenant et livrées après leur durée.</p><div class="action-list">${items.map(x=>`<div class="action-card"><span>\
-<b>${icons[x.type]} ${buildingNames[x.type]}</b><small>${x.type==='farm'?`${x.cost??'—'} or · ${farmCardText(x.count).days} jours · <b class="food-tag">${farmCardText(x.count).gain}</b>`:`${x.cost??'—'} or · ${dur(x.turns,productionDays('building',x.type,x.turns))}`}${x.type==='farm'?'':buildingIncome(x.type)?` · <b class="income-tag">rapporte ${perTurn(buildingIncome(x.type))}</b>`:x.type==='fort'?` · <b class="fort-tag">${fortBuildText(state,
+<b>${icons[x.type]} ${buildingNames[x.type]}</b><small>${x.type==='farm'?`${x.cost??'—'} or · <span data-duration="farm">${farmCardText(x.count).days} jours</span> · <b class="food-tag">${farmCardText(x.count).gain}</b>`:`${x.cost??'—'} or · <span data-duration="${x.type}">${dur(x.turns,productionDays('building',x.type,x.turns))}</span>`}${x.type==='farm'?'':buildingIncome(x.type)?` · <b class="income-tag">rapporte ${perTurn(buildingIncome(x.type))}</b>`:x.type==='fort'?` · <b class="fort-tag">${fortBuildText(state,
     where)}</b>`:''}${x.built?` · ${x.type==='fort'||x.type==='farm'?`niveau ${x.built} construit`:`${x.built} déjà construite${x.built>1?'s':''}`}`:''}${x.queued>0?` · ${x.queued} en construction`:''}</small>${x.reason?`<small \
 class="prereq">⚠ ${x.reason}</small>`:''}</span><button data-build="${x.type}" ${x.reason?'disabled':''}>Vérifier</button></div>`).join('')}${balloonBuildCard(where)}</div>`);
   bindBalloonBuild(where,showProvinceSheet); // V16.1 : ballon d'observation (usine requise)

@@ -41,6 +41,8 @@ export const MAP_MODULES_V18 = Object.freeze(['src/map/maps.js', 'src/map/arken-
 export const DOMAIN_MODULES_V19 = Object.freeze(['src/domain/barbarians.js', 'src/domain/barbarian-texts.js']);
 export const PRESENTATION_MODULES_V19 = Object.freeze(['src/presentation/barbarians-view.js']);
 export const MAP_MODULES_V19 = Object.freeze(['src/map/arken-v19-continent.js', 'src/map/arken-v19-continent-data.js', 'src/map/arken-v191-continent.js', 'src/map/arken-v191-continent-data.js']); // V19.1 : l'anneau
+/** V20 : mini-carte du tutoriel (lus par tests/v20-tutoriel.test.js : en cache hors ligne). */
+export const MAP_MODULES_V20 = Object.freeze(['src/map/arken-tuto-map.js', 'src/map/arken-tuto-data.js']);
 
 function group(dir, names, first) {
   const present = readdirSync(join(root, dir)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
