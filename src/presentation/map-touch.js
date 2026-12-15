@@ -11,6 +11,16 @@ export const REFERENCE_VIEWPORT = Object.freeze({ width: 915, height: 412 });
 export const REFERENCE_ZOOM_SIDE = 1536; // ZOOM_REFERENCE de map-am3-view.js (zoom 1 = « cover » d'un cadre 1536 × 1536)
 export const referencePxPerUnit = (viewport = REFERENCE_VIEWPORT) => Math.max(viewport.width, viewport.height) / REFERENCE_ZOOM_SIDE;
 
+/**
+ * V19.4 : agrandissement de TOUTE la carte, par carte (« si toute la carte doit être un peu agrandie, ce n'est pas grave ») :
+ * au zoom 1, la carte est dessinée viewScale fois plus grande, les icônes (pastilles, noms, drapeaux) gardent leur taille à
+ * l'écran. Les îles (provinces dessinées sur la carte Leonardo, impossibles à redécouper) : × ISLANDS_VIEW_SCALE ; le
+ * super-continent garde 1 (ses petites provinces sont agrandies par le générateur, tools/carte/continent-v18.py).
+ */
+export const ISLANDS_MAP_ID_V19_4 = 'arken-v9-leonardo';
+export const ISLANDS_VIEW_SCALE = 1.6;
+export const viewScaleOf = m => m?.id === ISLANDS_MAP_ID_V19_4 ? ISLANDS_VIEW_SCALE : 1;
+
 /** Taille minimale d'une cible tactile (px CSS), recommandation courante (Apple 44 pt, Android 48 dp). */
 export const TOUCH_TARGET_PX = 44;
 
@@ -103,14 +113,15 @@ const shift = (r, a, s) => ({ x: a.x + r.x * s, y: a.y + r.y * s, width: r.width
  * @param {object} map carte (provinces : geometry.points, markerAnchor, name)
  * @param {object} o
  * @param {number} [o.pxPerUnit] px CSS par unité au zoom 1 (défaut : paysage 915 × 412)
- * @param {number} [o.zoom=1]    zoom de la carte ; --ui = zoom^-0,6
+ * @param {number} [o.zoom=1]    zoom de la carte ; --ui = zoom^-0,6 ÷ viewScale
+ * @param {number} [o.viewScale] agrandissement de toute la carte (viewScaleOf) : territoires × viewScale, icônes inchangées
  * @param {Set<string>} [o.capitals] provinces avec étoile et drapeau
  * @param {Set<string>} [o.flags]    autres provinces avec drapeau (places fortes barbares)
  * @param {string} [o.badgeText='≈250'] texte de pastille supposé (4 caractères : cas large courant)
  * @param {boolean} [o.badges=true] compter les pastilles touchables (false : mesure « avant », pastilles non touchables)
  */
-export function measureTouch(map, { pxPerUnit = referencePxPerUnit(), zoom = 1, capitals = new Set(), flags = new Set(), badgeText = '≈250', badges = true } = {}) {
-  const k = pxPerUnit * zoom, ui = Math.pow(zoom, -.6), layout = badgeLayout(badgeText);
+export function measureTouch(map, { pxPerUnit = referencePxPerUnit(), zoom = 1, viewScale = viewScaleOf(map), capitals = new Set(), flags = new Set(), badgeText = '≈250', badges = true } = {}) {
+  const k = pxPerUnit * viewScale * zoom, ui = Math.pow(zoom, -.6) / viewScale, layout = badgeLayout(badgeText);
   const hits = badges ? map.provinces.map(d => shift(layout.hit, d.markerAnchor, ui)) : [];
   const labels = map.provinces.flatMap(d => labelBoxes(d.name, { capital: capitals.has(d.id), flag: flags.has(d.id) }).map(r => shift(r, d.markerAnchor, ui))
     .concat(badges ? [] : [shift(layout.pill, d.markerAnchor, ui)])); // pastille non touchable : elle cache quand même le territoire
@@ -129,11 +140,16 @@ export function measureTouch(map, { pxPerUnit = referencePxPerUnit(), zoom = 1, 
 }
 
 /**
- * Seuils retenus (V19.4) au zoom 1 en paysage 915 × 412 :
- *   - un carré touchable (hors pastilles) d'au moins 2 × 44 px : on touche le territoire sans viser, à côté de la pastille ;
- *   - un carré libre (hors pastilles et étiquettes) d'au moins 44 px : un vrai morceau de territoire visible à toucher ;
- *   - une surface touchable d'au moins 6 × 44² px² (~11 600 px²).
+ * Seuils retenus (V19.4) au zoom de lancement (zoom 1, × viewScale) en paysage 915 × 412 :
+ *   - touchSquare ≥ 36 px : hors pastilles, le territoire garde une épaisseur d'au moins 36 px (bandes sauvages, longues et
+ *     étroites, comprises) — on le touche sans viser, à côté de la pastille ;
+ *   - touchable ≥ 4 × 44² px² (~7 700 px²) : au moins quatre endroits où poser le doigt hors pastilles ;
+ *   - free ≥ 2 × 44² px² (~3 900 px²) : hors pastilles ET étiquettes (nom, ville, drapeau), il reste un vrai morceau de territoire
+ *     visible à toucher.
+ * Seule exception : l'îlot de l'île mystérieuse (p21, TOUCH_EXEMPT), minuscule par nature ; sa pastille touchable mène à sa
+ * fiche (bouton « 🏰 Territoire »), et son nom reste affiché à tous les zooms.
  */
-export const TOUCH_THRESHOLDS = Object.freeze({ touchSquare: 2 * TOUCH_TARGET_PX, freeSquare: TOUCH_TARGET_PX, touchable: 6 * TOUCH_TARGET_PX * TOUCH_TARGET_PX });
+export const TOUCH_THRESHOLDS = Object.freeze({ touchSquare: 36, touchable: 4 * TOUCH_TARGET_PX * TOUCH_TARGET_PX, free: 2 * TOUCH_TARGET_PX * TOUCH_TARGET_PX });
+export const TOUCH_EXEMPT = Object.freeze(['p21']);
 /** Les mesures d'une province respectent-elles les seuils ? Renvoie la liste des seuils manqués (vide si tout va bien). */
 export const touchFailures = m => Object.entries(TOUCH_THRESHOLDS).filter(([key, min]) => m[key] < min).map(([key]) => key);
