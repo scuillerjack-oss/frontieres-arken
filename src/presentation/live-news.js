@@ -7,7 +7,7 @@ import { eventKnownToPlayer, journalEntry } from '../domain/game-engine.js';
 export const NEWS_TYPES = Object.freeze(new Set(['bombardment', 'hostility-war', 'auto-war', 'battle', 'conquest', 'field-battle',
   'diplomacy', 'diplomatic-action', 'ceasefire-offer', 'capital-plunder', 'elimination', 'interception', 'convoy-arrived',
   'coalition-formed', 'coalition-joined', 'coalition-left', 'coalition-dissolved', 'convoy-departed', 'convoy-returning', 'talk',
-  'betrayal', 'reveal', 'alliance-broken', 'help-answer', 'help-broken', 'help-ended', 'balloon-report', 'balloon-moved',
+  'betrayal', 'reveal', 'alliance-broken', 'ally-abandoned', 'help-answer', 'help-broken', 'help-ended', 'balloon-report', 'balloon-moved',
   'balloon-spotted', 'balloon-shot']));
 export const MAX_NEWS_PER_NATION = 3;
 export const NOTHING_KNOWN = 'Rien de connu';

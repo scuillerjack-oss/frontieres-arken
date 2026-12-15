@@ -125,7 +125,9 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
   // after400v185 : V18.5 (vivres : les troupes mangent plus, fermes plus utiles, grenier de 60 jours ; l'IA bâtit 2 fermes à la fois).
   // after400v19001 : V19.0.1 (deux convois ennemis sans navire de guerre se croisent : les troupes embarquées se battent — un
   // combat en mer de plus dans ces 400 jours, au lieu d'un « croisement sans combat »).
-  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v19001, '400 jours plus tard : état identique, au bit près');
+  // after400v192 : V19.2 (caractères des dirigeants : Conquérant qui rompt une alliance devenue inutile et arme sa flotte, Traître
+  // qui ne mène plus que ses coups, Bâtisseur qui n'attaque qu'une fois par 120 jours et ne se « réveille » plus).
+  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v192, '400 jours plus tard : état identique, au bit près');
 });
 
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {
@@ -162,5 +164,5 @@ test('V17.12 : nouvelle image (poids raisonnable), en cache hors ligne ; outils 
   const lay = JSON.parse(readFileSync(join(root, 'tools/carte/anneau-v17-12-disposition.json'), 'utf8'));
   assert.equal(lay.S, 0.75);
   assert.deepEqual(lay.frame, [1826, 1900]);
-  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '19.1.1');
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '19.2.0');
 });

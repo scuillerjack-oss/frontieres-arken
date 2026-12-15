@@ -84,7 +84,12 @@ export function aiNavalOrders(state, map, nationId, owned, base, threshold, canA
     const cap = Math.min(30, seaUse ? (arch === 'batisseur' ? 2 : 4) + Math.floor(state.turn / 8) : NAVAL_IDLE_CAP);
     const lots = treasury() >= 400 ? 2 : 1;
     // V17.5 : en temps réel, un achat de navires au plus par fenêtre de RULES.realtime.ai.pace.ship jours.
-    if (fleet < cap && paceReady(state, nationId, 'ship') && treasury() >= RULES.units.warship.cost * lots + (arch === 'conquerant' ? 0 : 20)
+    // V19.2 : le Conquérant arme sa flotte plus vite (conquerant.shipPace jours entre deux achats, conquerant.fleetBonus navires
+    // de plus au plafond) : sur la carte des îles, c'est la flotte qui limitait ses débarquements.
+    const C = RULES.realtime.ai.personality.conquerant, conqFleet = isRealtime(state) && arch === 'conquerant' && archetypeOf(state, nationId) === 'conquerant';
+    if (conqFleet && C.fleetBonus && seaUse && fleet < Math.min(30, cap + C.fleetBonus) && fleet >= cap && paceReady(state, nationId, 'ship', C.shipPace) && treasury() >= RULES.units.warship.cost
+      && queueRecruitment(state, { nationId, provinceId: base.id, type: 'warship', lots: 1 }).ok) notePace(state, nationId, 'ship');
+    if (fleet < cap && paceReady(state, nationId, 'ship', conqFleet ? C.shipPace : undefined) && treasury() >= RULES.units.warship.cost * lots + (arch === 'conquerant' ? 0 : 20)
       && queueRecruitment(state, { nationId, provinceId: base.id, type: 'warship', lots }).ok) notePace(state, nationId, 'ship');
   }
   // 3. Ports secondaires quand le trésor le permet (plus de routes ouvertes = plus d'options).
@@ -102,7 +107,11 @@ export function aiNavalOrders(state, map, nationId, owned, base, threshold, canA
   const bold = isRealtime(state) && arch === 'conquerant', P = RULES.realtime.ai.personality.conquerant;
   // V17.17 : le Conquérant n'a qu'une invasion en mer à la fois (P.maxInvasions) — il dégarnissait son port avec 3 petits
   // débarquements vers 3 nations en 40 jours, et tombait au premier débarquement adverse.
-  if (invasionsAtSea < (bold ? P.maxInvasions : 2) && paceReady(state, nationId, 'landing', bold ? P.landingPace : undefined)) {
+  // V19.2 : le Bâtisseur (même réveillé : c'est sa nature) et le Traître ne débarquent qu'une fois par fenêtre de
+  // attackPaceDays jours de leur caractère (comme leurs attaques terrestres).
+  const nature = isRealtime(state) ? archetypeOf(state, nationId) : null, own = nature === 'batisseur' || nature === 'traitre' ? RULES.realtime.ai.personality[nature].attackPaceDays : 0;
+  const landingPace = own ? Math.max(own, bold ? P.landingPace : RULES.realtime.ai.pace.landing) : bold ? P.landingPace : undefined;
+  if (invasionsAtSea < (bold ? P.maxInvasions : 2) && paceReady(state, nationId, 'landing', landingPace)) {
     const targets = seaLinks.filter(x => x.owner && x.owner !== nationId && (hostileTo(state, nationId, x.owner) || arch === 'traitre' || arch === 'conquerant') && canAttack(x.owner) && !(state.transports || []).some(t => t.nationId === nationId && t.toId === x.to))
       .map(x => ({ ...x, atWar: pairWar(state, nationId, x.owner) }));
     // V13 : les nations visées au titre d'une aide promise à un allié passent en premier.
