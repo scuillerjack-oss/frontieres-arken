@@ -97,7 +97,7 @@ export const REALTIME_RULES = freezeDeep({
   bombard: { everyDays: 10, breachPerShip: 4, maxPerTick: 10, repairEveryDays: 30, repairAmount: 10 },
   // §2.2 Délais diplomatiques et mémoires (en jours ; dans le moteur : tours × 30 via state.turn)
   diplomacy: {
-    truceBetrayalDays: 300, proposalDays: 180, pendingDays: 180, helpDays: 150, stationMinDays: 150,
+    truceBetrayalDays: 300, proposalDays: 60 /* V19.3 (Jack, 15/12/2026) : 2 mois au lieu de 6 */, pendingDays: 180, helpDays: 150, stationMinDays: 150,
     provocationDays: 240, charmDays: 360, refusalDays: 600, heroMemoryDays: 150,
     traitorStrikeDays: [90, 210], traitorExtraMaxDays: 150, traitorWarDays: 180, easyWarDelayDays: 240,
     easyAttackEveryDays: 30, aiAnswerMaxDays: 10

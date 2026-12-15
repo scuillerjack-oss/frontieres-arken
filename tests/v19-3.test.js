@@ -193,3 +193,35 @@ test('V19.3 règle 10 : module pur, en cache hors ligne', () => {
   }
   assert.equal(JSON.parse(read('package.json')).version, '19.3.0');
 });
+
+test('V19.3 (Jack, 15/12) : une proposition reste valable 2 mois de jeu (60 jours) en temps réel ; tour par tour inchangé', async () => {
+  const { RULES } = await import('../src/domain/constants.js');
+  const { proposalAlive, PROPOSAL_TURNS } = await import('../src/domain/engine/diplomacy.js');
+  const { proposalsToAnswer } = await import('../src/domain/game-engine.js');
+  const { createGameState } = await import('../src/state/create-game-state.js');
+  assert.equal(RULES.realtime.diplomacy.proposalDays, 60);
+  const s = game('v19-3-delai');
+  setRelation(s, { nationId: 'oroel', target: ME, type: 'war' });
+  const p = { from: 'oroel', to: ME, action: 'ceasefire', turn: s.turn, day: s.day, amount: 0 };
+  s.diplomacy.proposals = [p];
+  s.day = p.day + 59; assert.equal(proposalAlive(s, p), true, '59 jours : encore valable');
+  s.day = p.day + 60; assert.equal(proposalAlive(s, p), false, '60 jours : expirée');
+  // Vieille sauvegarde : une offre en attente depuis 150 jours (valable sous l'ancienne règle de 180) expire au jour suivant, sans plantage.
+  const old = game('v19-3-vieille');
+  setRelation(old, { nationId: 'oroel', target: ME, type: 'war' });
+  old.diplomacy.proposals = [{ from: 'oroel', to: ME, action: 'ceasefire', turn: old.turn, day: old.day - 150, amount: 40 }];
+  assert.equal(proposalsToAnswer(old, ME).length, 0, 'plus proposée au joueur');
+  assert.doesNotThrow(() => advanceDays(old, map, 1));
+  assert.equal(proposalsToAnswer(old, ME).filter(x => x.from === 'oroel').length, 0, 'expirée au jour suivant (plus de bouton Oui / Non)');
+  assert.equal(proposalLines(old, name).length, 0, 'ni dans Échanges');
+  assert.doesNotThrow(() => advanceDays(old, map, 30));
+  assert.ok(!old.diplomacy.proposals.some(x => x.from === 'oroel' && x.day < old.day - 60), 'retirée de la liste en fin de période');
+  // Offre sans jour (sauvegarde plus ancienne) : comptée en périodes de 30 jours (2).
+  const noDay = { from: 'oroel', to: ME, action: 'ceasefire', turn: old.turn - 1, amount: 0 };
+  assert.equal(proposalAlive(old, noDay), true);
+  assert.equal(proposalAlive(old, { ...noDay, turn: old.turn - 2 }), false);
+  // Tour par tour : PROPOSAL_TURNS (6 tours), inchangé.
+  const tb = createGameState({ map, playerNationId: ME, seed: 'v19-3-tpt' });
+  tb.turn = 10; assert.equal(PROPOSAL_TURNS, 6);
+  assert.equal(proposalAlive(tb, { turn: 5, day: 1 }), true); assert.equal(proposalAlive(tb, { turn: 4 }), false);
+});
