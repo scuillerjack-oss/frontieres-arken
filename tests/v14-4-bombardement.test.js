@@ -15,7 +15,8 @@ import { encodeSave, decodeSave } from '../src/persistence/save-codec.js';
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const NATIONS = map.nations.map(n => n.id);
 /** Valmorne (Branvale p03, port) face à Oroël (Nordhème p14, forteresse 3, garnison solide). Tout le monde humain. */
-function island({ ships = 4, garrison = { infantry: 300, cavalry: 20, armor: 4, artillery: 3 }, fort = 3, war = true } = {}) {
+// V19.5 (blindés d'élite, artillerie renforcée) : garnison 3 blindés et 2 artilleurs (avant 4 et 3), même rôle dans les tests.
+function island({ ships = 4, garrison = { infantry: 300, cavalry: 20, armor: 3, artillery: 2 }, fort = 3, war = true } = {}) {
   const s = createGameState({ map, playerNationId: 'valmorne', seed: 'v14-4-bombard' });
   for (const id of NATIONS) s.controllers[id] = 'human';
   if (war) setRelation(s, { nationId: 'valmorne', target: 'oroel', type: 'war' });
@@ -107,13 +108,13 @@ test('île bien défendue : prenable en quelques tours avec une flotte, jamais e
   // Sans bombardement, 500 fantassins + 6 blindés sont repoussés ; une flotte de 4 navires ouvre la voie en 3 tours.
   // V16.0 : 400 → 500 fantassins, car le bombardement ne blesse plus la garnison (les navires ne tirent plus sur
   // les troupes à terre) : seule la brèche dans les murs aide le débarquement.
-  const force = { infantry: 500, armor: 6 };
+  const force = { infantry: 500, armor: 4 }; // V19.5 : 4 blindés d'élite (avant 6)
   assert.equal(campaign({ turns: 0, ...force }).provinces.p14.ownerId, 'oroel', 'sans bombardement : repoussé');
   assert.equal(campaign({ turns: 1, ...force }).provinces.p14.ownerId, 'oroel', 'un seul tour de bombardement : repoussé');
   assert.equal(campaign({ turns: 3, ...force }).provinces.p14.ownerId, 'valmorne', 'trois tours : la forteresse cède');
   // Même avec une flotte énorme, un seul tour ne suffit pas (plafond par tour).
-  const s = island({ ships: 30 }); s.provinces.p03.units = { infantry: 400, cavalry: 0, armor: 6, artillery: 0 };
-  assert.equal(queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p14', units: { infantry: 400, armor: 6 } }).ok, true);
+  const s = island({ ships: 30 }); s.provinces.p03.units = { infantry: 500, cavalry: 0, armor: 4, artillery: 0 };
+  assert.equal(queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p14', units: { infantry: 500, armor: 4 } }).ok, true);
   resolveInterturn(s, map);
   queueBombard(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p14', warships: 30 });
   resolveInterturn(s, map);
