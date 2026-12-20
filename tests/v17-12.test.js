@@ -131,8 +131,9 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {
   const frame = map.frame, P = wrapPeriod(frame);
   const view = readFileSync(join(root, 'src/presentation/ui/map-view.js'), 'utf8');
-  assert.match(view, /const cover=zoomOneScale\(frameSize,ZOOM_REFERENCE\);/);
-  assert.match(view, /minZoom=wrapMinZoom\(frameSize,FRAME,PERIOD,undefined,ZOOM_REFERENCE\)/);
+  // V19.4 : cadre de référence divisé par viewScale (1 sur le super-continent, 1,6 sur les îles : carte entière agrandie).
+  assert.match(view, /const ref=\{width:ZOOM_REFERENCE\.width\/viewScale,height:ZOOM_REFERENCE\.height\/viewScale\},cover=zoomOneScale\(frameSize,ref\);/);
+  assert.match(view, /minZoom=wrapMinZoom\(frameSize,FRAME,PERIOD,undefined,ref\)/);
   assert.match(view, /MAX_ZOOM = 3,/);
   assert.deepEqual(ZOOM_REFERENCE, { width: 1536, height: 1536 });
   const pts = map.provinces.flatMap(d => d.geometry.points), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
