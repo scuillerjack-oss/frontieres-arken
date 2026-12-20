@@ -131,8 +131,9 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {
   const frame = map.frame, P = wrapPeriod(frame);
   const view = readFileSync(join(root, 'src/presentation/ui/map-view.js'), 'utf8');
-  assert.match(view, /const cover=zoomOneScale\(frameSize,ZOOM_REFERENCE\);/);
-  assert.match(view, /minZoom=wrapMinZoom\(frameSize,FRAME,PERIOD,undefined,ZOOM_REFERENCE\)/);
+  // V19.4 : cadre de référence divisé par viewScale (1 sur le super-continent, 1,6 sur les îles : carte entière agrandie).
+  assert.match(view, /const ref=\{width:ZOOM_REFERENCE\.width\/viewScale,height:ZOOM_REFERENCE\.height\/viewScale\},cover=zoomOneScale\(frameSize,ref\);/);
+  assert.match(view, /minZoom=wrapMinZoom\(frameSize,FRAME,PERIOD,undefined,ref\)/);
   assert.match(view, /MAX_ZOOM = 3,/);
   assert.deepEqual(ZOOM_REFERENCE, { width: 1536, height: 1536 });
   const pts = map.provinces.flatMap(d => d.geometry.points), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -162,5 +163,5 @@ test('V17.12 : nouvelle image (poids raisonnable), en cache hors ligne ; outils 
   const lay = JSON.parse(readFileSync(join(root, 'tools/carte/anneau-v17-12-disposition.json'), 'utf8'));
   assert.equal(lay.S, 0.75);
   assert.deepEqual(lay.frame, [1826, 1900]);
-  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '19.1.1');
+  assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, '19.4.0');
 });
