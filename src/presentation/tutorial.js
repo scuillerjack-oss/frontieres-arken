@@ -306,12 +306,12 @@ export const TUTORIAL_STEPS = Object.freeze([
  */
 export const TUTORIAL_TIPS = Object.freeze({
   'construire': { title: 'Construire', text: 'Forteresse : vos défenseurs souffrent moins ; usine : de l’or, des blindés et le ballon.', target: '[data-build="fort"]' },
-  'armee-en-route': { title: 'Une armée en route', text: 'Une armée en route peut être rappelée ou redirigée 🧭 à tout moment.', target: '#rtRedirect' },
+  'armee-en-route': { title: 'Une armée en route', text: 'Une armée en route peut être rappelée ou redirigée (🧭) à tout moment.', target: '#rtRedirect' },
   'famine': { title: 'Famine à venir', text: `À 0 vivres, ${R.food.famineDesertPct} % de l’armée déserte chaque jour : des fermes, vite !`, target: '#foodStat' },
   'commune': { title: 'Attaques groupées ⚑', text: 'Touchez vos provinces, puis « Destination » : tout le groupe arrive le même jour.', target: '#groupNext' },
   'aide-bloquee': { title: 'L’aide reste sur place', text: `Une aide envoyée chez un allié reste au moins ${R.helpMission.days} jours.`, target: null },
   'rupture': { title: 'Alliance rompue', text: `Les troupes chez l’ex-allié rentrent dans ${R.breakGrace.seconds} secondes (⏳ en haut).`, target: null },
-  'barbares': { title: 'Les Barbares', text: 'Pour gagner, soumettez toutes les terres barbares : revoyez le chapitre 5 du tutoriel 🎓.', target: '#provinceSheet [data-sheet-action="attack"]' },
+  'barbares': { title: 'Les Barbares', text: 'Pour gagner, il faudra toutes les soumettre : revoyez le chapitre 5 du tutoriel 🎓.', target: '#provinceSheet [data-sheet-action="attack"]' },
   'mer': { title: 'La mer', text: 'Depuis votre port, vos troupes prennent la mer : revoyez le chapitre 6 du tutoriel 🎓.', target: '#provinceSheet [data-sheet-action="move"]' },
   'invasion': { title: 'Invasion barbare', text: `Une horde 🪓 frappe la nation en tête ${R.barbarians.invasion.noticeDays} jours après le préavis : renforcez-vous.`, target: null },
   'ile': { title: 'L’île mystérieuse', text: 'Sa garnison neutre garde une super banque, un 2e ballon et un phare 🗼.', target: null },

@@ -82,7 +82,7 @@ test('V18.5 : classement — l’or des troupes est compté sur leur coût de re
 test('V18.5 : tutoriel — l’entraînement reste sans famine (fermes niveau 3), l’étape « ferme » dit pourquoi en bâtir', () => {
   const s = createTutorialState({ map: mapById(ISLANDS_MAP_ID) }), f = E.foodStatus(s, TUTO_NATION);
   assert.ok(f.production >= f.consumption, `production ${f.production} / consommation ${f.consumption}`);
-  assert.match(read('src/presentation/tutorial.js'), /plus l’armée grandit, plus il faut de fermes/);
+  assert.match(read('src/presentation/tutorial.js'), /Plus de fermes, plus de soldats nourris/); // V20 : le ✓ de l'étape « ferme »
 });
 
 test('V18.5 : partie IA de 3 ans — fermes nombreuses, famine rare', () => {
@@ -98,7 +98,7 @@ test('V18.5 : partie IA de 3 ans — fermes nombreuses, famine rare', () => {
 });
 
 test('V18.5 : version 18.5.0, cahier, outil de mesure', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '19.1.1');
+  assert.equal(JSON.parse(read('package.json')).version, '20.0.0');
   assert.match(read('docs/V18.5-cahier-des-charges.md'), /## Réalisé/);
   assert.match(read('tools/v18/nourriture-v18.mjs'), /partFermes/);
 });

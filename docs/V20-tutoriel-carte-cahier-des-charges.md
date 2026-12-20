@@ -63,4 +63,4 @@ visible à l'écran après le mouvement de caméra. Parcours Playwright complet 
 vidéo/GIF du chapitre 3 (caméra qui bouge, point pulsant). Relecture indépendante. Version 20.0.0.
 
 ## Réalisé
-(à remplir)
+- (en cours de rédaction — voir la fin du document)
