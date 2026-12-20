@@ -135,6 +135,7 @@ const ASSETS=[
   './src/presentation/truce-warning.js',
   './src/presentation/tutorial.js',
   './src/presentation/sound-engine.js',
+  './src/presentation/music-score.js',
   './src/presentation/turn-animation.js',
   './src/presentation/ui/audio.js',
   './src/presentation/ui/base.js',

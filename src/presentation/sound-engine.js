@@ -1,8 +1,12 @@
 // V15.2 — Sons et mélodie synthétisés par Web Audio : aucun fichier audio, aucune dépendance. Module sans DOM : ce dont il
 // a besoin (classe AudioContext, réglages, visibilité) lui est fourni, ce qui permet de le tester sous Node.
+// V19.6.1 — La boucle de trois notes est remplacée par une vraie musique d'ambiance ORIGINALE (music-score.js) : nappe, basse,
+// flûte, harpe, réverbération, sections enchaînées au hasard, ambiance « guerre » pendant une bataille du joueur, fondus.
 //
 // Règles : rien n'est créé avant un geste du joueur ; aucune méthode ne lève d'erreur, même si Web Audio est absent, cassé ou
 // suspendu ; en arrière-plan tout se coupe (la musique ne s'accumule pas) ; un son demandé sans contexte actif est abandonné.
+
+import { VOICES, REVERB, createComposer, midiToHz, reverbImpulse } from './music-score.js';
 
 const n = (f, at, d, type = 'triangle', v = .1, to = null) => ({ f, at, d, type, v, to });
 const noise = (at, d, v, freq) => ({ noise: true, at, d, v, freq });
@@ -16,12 +20,40 @@ export const SOUNDS = Object.freeze({
   victory: [n(294, 0, .18), n(392, .16, .18), n(494, .32, .18), n(587, .48, .7, 'triangle', .13), n(392, .48, .7, 'sine', .08), n(196, .48, .9, 'sine', .08)],
   defeat: [n(294, 0, .34, 'sine', .1), n(277, .3, .34, 'sine', .1), n(233, .6, .4, 'sine', .1), n(147, .9, 1, 'triangle', .11, 110)]
 });
-/** Mélodie calme, en boucle : [fréquence ou 0 pour un silence, durée en temps]. La même à chaque fois : pas de hasard. */
-export const MELODY = Object.freeze([[220, 2], [262, 1], [330, 3], [0, 2], [294, 2], [262, 1], [220, 3], [0, 2], [196, 2], [220, 1], [262, 3], [0, 2], [330, 2], [294, 1], [247, 3], [0, 4]]);
-const BEAT_S = .75, LOOKAHEAD_S = 1.2, TICK_MS = 500, MUSIC_GAIN = .05, MAX_VOICES = 16;
+/** V19.6.1 : ancienne boucle de 3 notes retirée ; gardé vide pour les anciens imports. La musique est dans music-score.js. */
+export const MELODY = Object.freeze([]);
+export const MUSIC_GAIN = .3;
+const LOOKAHEAD_S = 1.5, TICK_MS = 500, MAX_VOICES = 16, MAX_MUSIC_VOICES = 64, FADE_IN_S = 4, FADE_OUT_S = 1.5;
 
-export function createSoundEngine({ getContextClass, settings, isHidden = () => false, setTimer = (f, ms) => setInterval(f, ms), clearTimer = id => clearInterval(id) }) {
-  let ctx = null, broken = false, unlocked = false, held = false, voices = 0, musicBus = null, timer = null, nextAt = 0, index = 0, noiseBuffer = null;
+/** Joue une note de la partition (timbre de VOICES) dans le graphe Web Audio. Renvoie les nœuds créés. */
+export function scheduleNote(c, dest, t0, note, beatS) {
+  const V = VOICES[note.voice]; if (!V) return [];
+  const f = midiToHz(note.midi), d = Math.max(.05, note.dur * beatS), peak = V.gain * (note.v ?? 1);
+  const g = c.createGain(), nodes = [g];
+  g.gain.setValueAtTime(.0001, t0);
+  let end;
+  if (V.decay) { // pincé / frappé : attaque brève puis extinction naturelle
+    g.gain.linearRampToValueAtTime(peak, t0 + V.attack); end = t0 + V.attack + V.decay; g.gain.exponentialRampToValueAtTime(.0001, end);
+  } else { // tenu : attaque douce, maintien, relâchement doux
+    const a = Math.min(V.attack, d * .6); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.setValueAtTime(peak, t0 + Math.max(a, d));
+    end = t0 + Math.max(a, d) + V.release; g.gain.exponentialRampToValueAtTime(.0001, end);
+  }
+  let out = g;
+  try { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = V.filter; g.connect(fl); out = fl; nodes.push(fl); } catch {}
+  out.connect(dest);
+  for (const [type, cents] of V.waves) {
+    const o = c.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f * 2 ** (cents / 1200), t0);
+    if (V.drop) o.frequency.exponentialRampToValueAtTime(f * V.drop, t0 + V.decay);
+    if (V.vibrato) { try { const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = V.vibrato; lg.gain.value = f * .004; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t0); lfo.stop(end + .05); nodes.push(lfo, lg); } catch {} }
+    o.connect(g); o.start(t0); o.stop(end + .05); nodes.unshift(o);
+  }
+  return nodes;
+}
+
+export function createSoundEngine({ getContextClass, settings, isHidden = () => false, mood = () => 'peace', seed = Date.now(), setTimer = (f, ms) => setInterval(f, ms), clearTimer = id => clearInterval(id) }) {
+  let ctx = null, broken = false, unlocked = false, held = false, voices = 0, musicVoices = 0, musicBus = null, musicIn = null, timer = null, nextAt = 0, noiseBuffer = null;
+  let composer = null, section = null, barIndex = 0, currentMood = 'peace';
   const safe = (f, fallback) => { try { return f(); } catch { return fallback; } };
   const quiet = promise => { try { promise?.catch?.(() => {}); } catch {} };
   const setting = key => safe(() => Boolean(settings()?.[key]), false);
@@ -58,20 +90,46 @@ export function createSoundEngine({ getContextClass, settings, isHidden = () => 
   }
   const release = (first, nodes) => { first.onended = () => { voices--; safe(() => nodes.forEach(x => x.disconnect())); }; };
 
-  function stopMusic() {
+  function stopMusic(fade = false) {
     if (timer !== null) { safe(() => clearTimer(timer)); timer = null; }
-    const bus = musicBus; musicBus = null;
-    if (bus) safe(() => bus.disconnect());
+    const bus = musicBus; musicBus = null; musicIn = null; section = null;
+    if (!bus) return;
+    // Réglage coupé : fondu de sortie ; arrière-plan : coupure immédiate (le contexte est suspendu de toute façon).
+    if (fade && running()) safe(() => {
+      const t = ctx.currentTime; bus.gain.setValueAtTime(bus.gain.value || MUSIC_GAIN, t); bus.gain.linearRampToValueAtTime(.0001, t + FADE_OUT_S);
+      const id = setTimeout(() => safe(() => bus.disconnect()), FADE_OUT_S * 1000 + 100); id?.unref?.();
+    }); else safe(() => bus.disconnect());
+  }
+  function buildMusicBus(c) {
+    const bus = c.createGain(); bus.gain.value = MUSIC_GAIN; bus.connect(c.destination);
+    safe(() => { const t = c.currentTime; bus.gain.setValueAtTime(.0001, t); bus.gain.linearRampToValueAtTime(MUSIC_GAIN, t + FADE_IN_S); });
+    let input = bus;
+    // Filtre doux (rien de strident) puis petite réverbération ; si le navigateur refuse l'un des deux, la musique joue sans.
+    safe(() => { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = REVERB.master; lp.connect(bus); input = lp; });
+    safe(() => {
+      const conv = c.createConvolver(), wet = c.createGain(), ir = c.createBuffer(2, Math.floor(c.sampleRate * REVERB.seconds), c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) ir.getChannelData(ch).set(reverbImpulse(c.sampleRate, ch));
+      conv.buffer = ir; wet.gain.value = REVERB.wet; input.connect(conv); conv.connect(wet); wet.connect(bus);
+    });
+    return { bus, input };
   }
   function tick() {
     if (!running() || !musicBus) return;
     safe(() => {
-      nextAt = Math.max(nextAt, ctx.currentTime + .05);
+      nextAt = Math.max(nextAt, ctx.currentTime + .1);
       while (nextAt < ctx.currentTime + LOOKAHEAD_S) {
-        const [f, beats] = MELODY[index]; index = (index + 1) % MELODY.length;
-        const d = beats * BEAT_S;
-        if (f) { const nodes = tone(ctx, musicBus, nextAt, { f, d: d * 1.15, type: 'sine', v: 1, attack: .3 }); voices++; release(nodes[0], nodes); }
-        nextAt += d;
+        if (!section || barIndex >= section.bars.length) {
+          // L'ambiance n'est relue qu'entre deux sections : pas de saut à chaque combat.
+          currentMood = safe(() => mood() === 'war' ? 'war' : 'peace', 'peace');
+          section = composer.next(currentMood); barIndex = 0;
+        }
+        const bar = section.bars[barIndex++];
+        for (const note of bar.notes) {
+          if (musicVoices >= MAX_MUSIC_VOICES) break;
+          const nodes = safe(() => scheduleNote(ctx, musicIn, nextAt + note.at * section.beatS, note, section.beatS), []);
+          if (nodes.length) { musicVoices++; nodes[0].onended = () => { musicVoices--; safe(() => nodes.forEach(x => x.disconnect())); }; }
+        }
+        nextAt += 4 * section.beatS;
       }
     });
   }
@@ -83,11 +141,11 @@ export function createSoundEngine({ getContextClass, settings, isHidden = () => 
     resume() { const c = safe(context, null); if (c && c.state !== 'running' && !isHidden()) safe(() => quiet(c.resume())); },
     /** Met la mélodie en accord avec le réglage, le geste et la visibilité. */
     syncMusic() {
-      if (!wantMusic()) return stopMusic();
+      if (!wantMusic()) return stopMusic(!isHidden() && !held);
       const c = safe(context, null); if (!c || musicBus) return;
       safe(() => {
-        musicBus = c.createGain(); musicBus.gain.value = MUSIC_GAIN; musicBus.connect(c.destination);
-        nextAt = 0; timer = setTimer(tick, TICK_MS); tick();
+        const built = buildMusicBus(c); musicBus = built.bus; musicIn = built.input;
+        composer = composer || createComposer(seed); section = null; nextAt = 0; timer = setTimer(tick, TICK_MS); tick();
       });
     },
     play(name = 'turn') {
@@ -107,7 +165,7 @@ export function createSoundEngine({ getContextClass, settings, isHidden = () => 
     foreground() { if (isHidden() || held || !unlocked) return; engine.resume(); engine.syncMusic(); },
     /** Publicité : silence le temps qu'elle dure. */
     hold(on) { held = Boolean(on); if (held) engine.background(); else engine.foreground(); },
-    get status() { return { created: Boolean(ctx), state: ctx?.state ?? null, music: Boolean(musicBus), broken, voices }; }
+    get status() { return { created: Boolean(ctx), state: ctx?.state ?? null, music: Boolean(musicBus), mood: currentMood, section: section?.id ?? null, broken, voices, musicVoices }; }
   };
   return engine;
 }
