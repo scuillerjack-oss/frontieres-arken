@@ -63,4 +63,47 @@ visible à l'écran après le mouvement de caméra. Parcours Playwright complet 
 vidéo/GIF du chapitre 3 (caméra qui bouge, point pulsant). Relecture indépendante. Version 20.0.0.
 
 ## Réalisé
-- (en cours de rédaction — voir la fin du document)
+- **Mini-carte `arken-tuto`** générée par `tools/carte/tuto-v20.py` (même cadre 1826 × 1900 et même rendu que les vraies cartes :
+  relief, forêts de Valmorne, neiges d'Oroël, ocres de Roc-Épine, landes sombres des Barbares) → `assets/carte-arken-tuto.jpg`,
+  `src/map/arken-tuto-data.js`, `src/map/arken-tuto-map.js`. 11 provinces `t01…t11` : Valmorne (4, port Port-Clair), Oroël (2),
+  bande sauvage (2), île de Roc-Épine (3, port Port-Ocre), une route maritime. `validate-map.js` : dérogation `tutorial: true`
+  (3 nations, nombre libre de provinces) qui ne relâche jamais les vraies cartes. `maps.js` : carte connue (reprise) mais jamais
+  au menu. Marches courtes (≈ 15 jours).
+- **Scénario** (`src/presentation/tutorial.js`, `TUTO_VERSION` 200, sauvegarde `frontieres-arken-tutoriel-save` à part) : aucune
+  IA, tout est scripté pour réussir — garnison de Gué-du-Loup réglée sur l'armée de Marche-Sud au moment d'attaquer
+  (`tutorialSetup` 'battle-garrison' : la bataille dure quelques assauts et se gagne), terre sauvage faible, **Roc-Épine propose
+  l'alliance** (vraie proposition du moteur, Oui / Non ; refusée, elle revient), troupes remises au port si le groupe l'a vidé.
+- **6 chapitres** (obligatoires 1 à 4 au premier lancement ; 5 et 6 ensuite) : Premiers pas (capitale, ▶, ⏸, or, vivres) ·
+  Développer (ferme, banque, recruter à Boisclair) · Bouger (Valmorne → Marche-Sud, regarder la marche, **＋ Grouper** Boisclair +
+  Port-Clair au rendez-vous) · La guerre (attaquer Gué-du-Loup = déclarer la guerre, ⚔ la bataille, les assauts) · Les Barbares
+  (toucher la terre sauvage, l'attaquer, « aucune terre barbare ne doit rester ») · La mer et les alliés (Oui à l'alliance,
+  navire de guerre, convoi vers l'île). Pas d'étape sur les rencontres en chemin (« fonctions, pas détails »).
+- **Montrer** (`src/presentation/ui/tutorials.js`, `v5.css`, `index.html`) : point pulsant `#tutoDot` posé sur la cible (sur le
+  repère de la province pour la carte), voile `#tutoShade` qui assombrit le reste ; **seul l'élément visé est touchable**
+  (`guardTouch` : un toucher ailleurs ne fait rien, le point « tressaute » ; la bulle, ✕, Annuler et ⏸ restent touchables). Chaque
+  cible a sa phrase (« Touchez Valmorne. » → « Touchez « Construire ». » → …). **Caméra** : `glideTo` (map-view.js) glisse et zoome
+  en 0,9 s vers les provinces de l'étape, puis vers la destination quand elle sort du cadre ; calcul pur `tutorialCamera`, le même
+  dans les tests. ✓ de réussite avec son « pourquoi » (3,5 s). Étapes « regarder » en accéléré (×4, vitesse réservée au tutoriel,
+  `realtime-clock.js`). Barre de chapitres sur l'écran de fin de chapitre ; progression « Chapitre 3/6 ».
+- **Info entourée une seule fois** avec « Suivant » : durée du chantier (ferme), durée de formation (fantassins), durée du navire
+  (`data-duration` dans les fenêtres Construire et Recruter ; lue dans les règles ; retenue dans `tutorialRun.infos`).
+- Menu 🎓 (accueil, ⚙) : reprendre ou rejouer chacun des 6 chapitres ; un joueur qui avait fini l'ancien tutoriel n'est pas forcé
+  (accueil « 🎓 Tutoriel (nouveau) »). Aucune pub, Premium ni 🎁 (règles existantes inchangées). « ＋ Grouper » n'est plus masqué
+  dans le tutoriel.
+- **Bulles de vraie partie** (`TUTORIAL_TIPS`) : une phrase (≤ 15 mots) + le point sur l'élément quand il est à l'écran ; nouvelles
+  bulles « Barbares » (renvoie au chapitre 5) et « La mer » (1er port touché, renvoie au chapitre 6). Le détail (20 ans, points du
+  classement…) reste dans l'aide « ? ».
+- Échanges (V19.3, PR #79 pas encore fusionnée au 20/12) : la cible « Oui » de la ligne Échanges (`[data-answer-from][data-accept="1"]`)
+  est déjà prévue ; en attendant, la fenêtre de proposition Oui / Non s'ouvre seule.
+- **Tests** : `tests/v20-tutoriel.test.js` (12 tests : carte, moteur sur la mini-carte, chaque chapitre joué seul et tout d'affilée
+  avec le vrai moteur, aucune bulle > 15 mots — étapes, cibles, ✓, variantes, bulles de vraie partie —, info entourée une fois,
+  point / voile / blocage / caméra, cible visible en 915 × 412 après la caméra, sauvegarde à part, ancien tutoriel non forcé, pas de
+  pub, vitesse ×4, scénario réglé) ; `tests/helpers/tutorial-play.js` refait ; anciens tests du tutoriel (v17-9, v18-3, v17-17…v19-1)
+  adaptés au nouveau contenu ; version 20.0.0.
+- **Parcours Playwright** (Chrome mobile simulé 915 × 412, en touchant uniquement le point, `/home/claude/pw/v20.mjs`) : 1er
+  lancement → tutoriel obligatoire, **6 chapitres joués jusqu'au bout sans aucune étape passée de force**, aucune cible hors de
+  l'écran, aucune erreur (hors favicon), sauvegarde du tutoriel effacée à la fin, vraie partie jamais écrite. Captures
+  `docs/assets/v20-ch1-…` à `v20-ch6-…`, `v20-fin-chapitre-4.jpg`, et 8 images successives du chapitre 3 (`v20-ch3-camera-08…15`,
+  la caméra qui glisse de Valmorne à Marche-Sud puis au groupe).
+- Défauts trouvés au parcours et corrigés : la phrase de la bulle était cachée dans les fenêtres (règle paysage de la V17.9 : seule
+  la mission se cache désormais) ; une 2e fenêtre de proposition s'ouvrait après le Oui ; port vidé par le groupe → convoi impossible.

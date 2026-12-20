@@ -284,7 +284,7 @@ export const TUTORIAL_STEPS = Object.freeze([
   // Chapitre 6 — La mer et les alliés
   { id: 'alliance', chapter: 5, theme: 'mer', title: 'Une alliance', on: 'alliance-yes', setup: 'propose-alliance', focus: ['t08'],
     until: alliedWithAlly,
-    targets: [t('[data-echange-yes="roc-epine"]', 'Touchez « Oui » : Roc-Épine devient votre allié.'),
+    targets: [t('[data-answer-from="roc-epine"][data-accept="1"]', 'Touchez « Oui » : Roc-Épine devient votre allié.'),
       t('#eventDialog.proposal [data-event-btn="1"]', 'Touchez « Oui » : Roc-Épine devient votre allié.'),
       t('#talkBtn', 'Touchez « Échanges » : Roc-Épine vous écrit.')],
     text: 'Roc-Épine vous propose une alliance : touchez « Oui ».', done: 'Alliés : ni guerre entre vous, et passage libre chez lui.' },
