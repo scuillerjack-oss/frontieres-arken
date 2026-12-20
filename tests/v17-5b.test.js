@@ -224,8 +224,8 @@ test('V17.5b : le Conquérant attaque le plus, le Bâtisseur le moins et a le pl
   // devenue inutile, Traître qui ne mène que ses coups, Bâtisseur qui n'attaque qu'une fois par 120 jours. Exigence STRICTE, sans
   // tolérance : le Conquérant lance au moins 25 % d'assauts de plus que chacun des autres, le Bâtisseur au moins 25 % de moins
   // que le Traître. Mesure finale (décision de Jack du 15/12 : pas de plafond d'alliances, le Conquérant s'allie par intérêt) sur
-  // 100 parties (graines v175b-test-0…99) : 6,9 / 4,3 / 3,7 (Héros) / 2,0 ; sur chacune des fenêtres de 40 parties 0-39, 20-59,
-  // 40-79, 60-99 : Conquérant ≥ 1,43 × le suivant, Bâtisseur ≤ 0,56 × le Traître.
+  // 100 parties (graines v175b-test-0…99) : 8,1 / 4,5 / 3,9 (Héros) / 2,3 ; sur chacune des fenêtres de 40 parties 0-39, 20-59,
+  // 40-79, 60-99 : Conquérant ≥ 1,66 × le suivant, Bâtisseur ≤ 0,54 × le Traître.
   for (const a of ['traitre', 'heros', 'batisseur']) assert.ok(att.conquerant >= 1.25 * att[a], `Conquérant vs ${a} : ${JSON.stringify(att)}`);
   assert.ok(att.batisseur <= .75 * att.traitre, `Bâtisseur vs Traître : ${JSON.stringify(att)}`);
   const bat = Object.fromEntries(ARCHETYPES.map(a => [a, BY[a].batimentsParProvince]));
