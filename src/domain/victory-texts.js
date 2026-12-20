@@ -12,25 +12,29 @@ const wildOf = (map, state) => Boolean(map?.wild || map?.provinces?.some(p => p.
 /** Années d'une partie complète / courte (20 / 7 aujourd'hui). */
 export const fullYears = () => years(R().gameDays.normal);
 export const shortYears = () => years(R().gameDays.short);
+/** Durée réelle d'une partie complète, à l'heure près (« environ 2 h ») : jours × RULES.realtime.clock.msPerDay. */
+export const fullPlayTime = () => `environ ${Math.max(1, Math.round(R().gameDays.normal * R().clock.msPerDay / 3600000))} h`;
 /** Ce qu'il faut conquérir pour la victoire solo, selon la carte. */
 export const conquestScope = (map = null, state = null) => wildOf(map, state)
-  ? 'toutes les provinces des nations et toutes les terres barbares'
-  : 'toutes les provinces des nations';
+  ? 'nations et terres barbares'
+  : 'provinces des nations';
 /** Phrase de la victoire solo. */
 export const soloVictoryText = (map = null, state = null) =>
-  `Victoire solo : conquérir tout le territoire (${conquestScope(map, state)}). Tenir les capitales ne suffit pas.`;
+  `Victoire solo : tout le territoire (${conquestScope(map, state)}), pas seulement les capitales.`;
 /** Phrase de la victoire en alliance (joueur seul avec ses alliés, sans guerre pendant N jours). */
 export const allianceVictoryText = (map = null, state = null) =>
-  `Victoire en alliance : il ne reste que vous et vos alliés, sans guerre pendant ${R().end.allianceDays} jours${wildOf(map, state) ? ', et plus aucune terre barbare' : ''} ; vous choisissez alors de gagner ensemble ou de continuer seul (la victoire solo demande alors tout le territoire).`;
-/** Phrase de la fin au chrono. */
-export const timeLimitText = () =>
-  `Sinon, au bout de ${fullYears()} ans (le ${formatDate(R().gameDays.normal)} ; partie courte : ${shortYears()} ans), le classement 🏆 désigne le vainqueur.`;
-/** « Le but du jeu », une phrase (introduction, tutoriel). */
+  `Plus que vous et vos alliés, ${R().end.allianceDays} jours sans guerre${wildOf(map, state) ? ' ni Barbares' : ''} : victoire en alliance, ou continuer seul.`;
+/** Phrase de la fin au chrono (`playTime` : avec la durée réelle). */
+export const timeLimitText = ({ playTime = false } = {}) =>
+  `Sinon, au bout de ${fullYears()} ans (fin le ${formatDate(R().gameDays.normal)}${playTime ? `, ${fullPlayTime()}` : ''}), le classement 🏆 décide.`;
+/** « Le but du jeu », très court (1re bulle du tutoriel). */
+export const goalShort = () => 'Le but : conquérir tout Arken';
+/** « Le but du jeu », une phrase (introduction, tutoriel V20). */
 export const goalText = (map = null, state = null) =>
-  `Le but : conquérir tout Arken (${conquestScope(map, state)}), ou être premier au classement 🏆 au bout de ${fullYears()} ans.`;
-/** Aide « Fin de partie » complète. */
+  `${goalShort()} (${conquestScope(map, state)}), ou être premier au classement 🏆 au bout de ${fullYears()} ans.`;
+/** Aide « Fin de partie » complète (≤ 280 caractères : règle des aides). */
 export const endgameHelpText = (map = null, state = null) =>
-  `${soloVictoryText(map, state)} ${allianceVictoryText(map, state)} ${timeLimitText()} Votre nation n’a plus aucune province ni armée : défaite.`;
+  `${soloVictoryText(map, state)} ${allianceVictoryText(map, state)} ${timeLimitText()}`;
 /**
  * V19.6 : « Il reste N provinces à conquérir pour gagner » (événement 'victory-remaining' de realtime/end.js : la nation tient
  * les capitales ou est la dernière debout, mais pas tout le territoire). { title, text, short, tone, icon, mine }.

@@ -162,7 +162,8 @@ export function moveDestinations(fromId){
   const direct=legalDestinations(map,state,fromId).map(x=>x.id);
   if(isTutorial(state))return new Set(direct);
   const owner=state.provinces[fromId]?.ownerId,nationId=owner===state.playerNationId?owner:state.playerNationId;
-  return new Set([...direct,...safeEngine(()=>reachableProvinces(map,state,nationId,fromId),new Set())]);
+  // V19.6 : aussi les provinces qu'on n'atteint qu'en traversant une autre nation (la fenêtre d'envoi prévient de la guerre).
+  return new Set([...direct,...safeEngine(()=>reachableProvinces(map,state,nationId,fromId,{allowWar:state.mode==='realtime'}),new Set())]);
 }
 function destinations(){
   // V17.18 : redirection d'une armée en route : provinces atteignables depuis l'endroit où elle se trouve.

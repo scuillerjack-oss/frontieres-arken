@@ -208,7 +208,7 @@ test('V17.13 : interface — destinations lointaines vertes, itinéraire affich�
   assert.match(view, /if\(isTutorial\(state\)\)return new Set\(direct\)/); // le tutoriel garde les seules voisines
   assert.match(view, /world\.append\(rallyLayer\(\)\)/);
   assert.match(sheet, /Itinéraire en un seul ordre/);
-  assert.match(sheet, /queueRouteOrder\(state,map,\{nationId:state\.playerNationId,fromId,toId,units,warships\}\)/);
+  assert.match(sheet, /queueRouteOrder\(state,map,\{nationId:state\.playerNationId,fromId,toId,units,warships,allowWar:crossings\.length>0\}\)/); // V19.6 : traversées acceptées
   assert.match(sheet, /Point de rassemblement avec/);
 });
 test('V17.13 (relecture) : ordre du joueur annulé au départ (origine perdue) → l’allié ne part pas seul', () => {

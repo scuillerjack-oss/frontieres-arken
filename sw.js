@@ -89,6 +89,7 @@ const ASSETS=[
   './src/domain/mystery-island.js',
   './src/domain/barbarians.js',
   './src/domain/barbarian-texts.js',
+  './src/domain/victory-texts.js',
   './src/domain/passage.js',
   './src/domain/nations.js',
   './src/domain/profile.js',

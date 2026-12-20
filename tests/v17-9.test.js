@@ -74,7 +74,7 @@ test('tutoriel : étapes courtes, une idée chacune, dans l’ordre des thèmes,
   assert.match(text('famine'), new RegExp(`${R.food.famineDesertPct} % de l’armée déserte chaque jour`));
   assert.match(text('ile'), /phare 🗼/);
   assert.match(text('classement'), new RegExp(`${R.ranking.province} par province, \\+${R.ranking.capital} par capitale`));
-  assert.match(text('fin'), /31 décembre 2046/); assert.match(text('fin'), /5 capitales/); assert.match(text('fin'), /victoire en alliance/); // V17.20
+  assert.match(text('fin'), /31 décembre 2046/); assert.match(text('fin'), /tout le territoire/); /* V19.6 */ assert.match(text('fin'), /victoire en alliance/); // V17.20
   assert.match(text('cadeau'), /🎁/); assert.match(text('cadeau'), /Jamais pendant le tutoriel/);
 });
 

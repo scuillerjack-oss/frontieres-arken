@@ -40,6 +40,8 @@ export const MAP_MODULES_V18 = Object.freeze(['src/map/maps.js', 'src/map/arken-
 /** V19 : Barbares — modules du domaine (purs), de présentation (purs) et de la carte des Terres sauvages (lus par tests/v19-barbares.test.js). */
 export const DOMAIN_MODULES_V19 = Object.freeze(['src/domain/barbarians.js', 'src/domain/barbarian-texts.js']);
 export const PRESENTATION_MODULES_V19 = Object.freeze(['src/presentation/barbarians-view.js']);
+/** V19.6 : textes des fins de partie (but du jeu, aide, tutoriel). */
+export const DOMAIN_MODULES_V19_6 = Object.freeze(['src/domain/victory-texts.js']);
 export const MAP_MODULES_V19 = Object.freeze(['src/map/arken-v19-continent.js', 'src/map/arken-v19-continent-data.js', 'src/map/arken-v191-continent.js', 'src/map/arken-v191-continent-data.js']); // V19.1 : l'anneau
 
 function group(dir, names, first) {

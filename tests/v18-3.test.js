@@ -46,7 +46,7 @@ test('V18.3 : une bulle = au plus 2 phrases courtes, « quoi + pourquoi », sans
     }
     if (st.goal) assert.ok(st.goal.length <= 125, `${st.id} : objectif court`);
   }
-  assert.match(tutorialText('bienvenue'), /5 capitales/);
+  assert.match(tutorialText('bienvenue'), /conquérir tout Arken/); // V19.6 : victoire solo = tout le territoire
   for (const id of ['banque', 'ferme', 'recruter', 'renfort', 'pause']) assert.match(tutorialText(id), /:|de quoi|pour/, `${id} : un pourquoi`);
 });
 
