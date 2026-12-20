@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { LAND_UNIT_TYPES, RECRUIT_ORDER, RULES } from '../src/domain/constants.js';
 import * as E from '../src/domain/game-engine.js';
 import { provinceForce, regimentStats, resolveBattle, totalHp } from '../src/domain/combat.js';
-import { aiRecruitType, armyGoldByType } from '../src/domain/engine/ai.js';
+import { aiRecruitType, armyGoldByType, recruitMixOf } from '../src/domain/engine/ai.js';
 import { foodConsumption, foodProduction, rationOf } from '../src/domain/realtime/food.js';
 import { decodeRealtimeSave } from '../src/persistence/save-codec.js';
 import { continentMapV191, mapOfState } from '../src/map/maps.js';
@@ -37,9 +37,11 @@ test('V19.5 : menu Recruter — chaque ligne nettement plus forte (PV et dégât
     assert.ok(effHp(b) > effHp(a), `PV moyens (multiplicateurs) : ${b} ${Math.round(effHp(b))} > ${a} ${Math.round(effHp(a))}`);
     assert.ok(effDmg(b) > effDmg(a), `dégâts moyens (multiplicateurs) : ${b} ${Math.round(effDmg(b))} > ${a} ${Math.round(effDmg(a))}`);
   }
-  // Le navire de guerre reste en bas, le plus cher et le plus fort par unité.
-  assert.equal(RECRUIT_ORDER.at(-1), 'warship');
-  assert.ok(U('warship').cost > U('armor').cost && C('warship').hp > C('armor').hp && C('warship').damage > C('armor').damage);
+  // Le blindé (élite) est tout en bas, le plus cher de tout le menu ; le navire de guerre (mer seulement) juste au-dessus.
+  assert.equal(RECRUIT_ORDER.at(-1), 'armor');
+  assert.equal(RECRUIT_ORDER.at(-2), 'warship');
+  assert.ok(U('armor').cost > U('warship').cost && U('warship').cost > U('artillery').cost);
+  assert.ok(C('armor').damage > C('warship').damage, 'le blindé frappe plus fort qu\'un navire');
 });
 
 test('V19.5 : chiffres décidés — fantassins inchangés, blindés la troupe la plus puissante', () => {
@@ -47,7 +49,7 @@ test('V19.5 : chiffres décidés — fantassins inchangés, blindés la troupe l
   assert.deepEqual(lot('infantry'), [20, 200, 100]);
   assert.deepEqual(lot('cavalry'), [25, 230, 115]);
   assert.deepEqual(lot('artillery'), [30, 280, 170]);
-  assert.deepEqual(lot('armor'), [50, 340, 220]);
+  assert.deepEqual(lot('armor'), [80, 550, 350]);
   // Spécificités gardées : cavalerie plus rapide, multiplicateurs, usine requise.
   assert.ok(RULES.realtime.durations.cavalryLand < RULES.realtime.durations.land);
   assert.equal(mult('cavalry', 'artillery'), 2); assert.equal(mult('armor', 'cavalry'), 2); assert.equal(mult('artillery', 'infantry'), 1.5);
@@ -91,26 +93,36 @@ test('V19.5 : l\'IA choisit sa recrue aux prix des règles — type en retard su
   assert.equal(aiRecruitType(s, id, true, U('artillery').cost - 1, { heavy: true }), null);
   assert.equal(aiRecruitType(s, id, true, U('infantry').cost), 'infantry');
   assert.equal(aiRecruitType(s, id, true, U('infantry').cost - 1), null);
+  // Bêta du 20/12 : hors menace, l'IA ÉPARGNE pour la troupe qui lui manque au lieu de racheter des fantassins.
+  if (withFactory !== 'infantry') assert.equal(aiRecruitType(s, id, true, U(withFactory).cost - 1, { save: true }), null);
+  assert.equal(aiRecruitType(s, id, true, 10000, { save: true }), withFactory);
+  // Conquérant et Bâtisseur visent plus de troupes lourdes ; plusieurs usines selon le caractère.
+  for (const n of ['conquerant', 'batisseur']) assert.ok(recruitMixOf(n).armor > RULES.ai.recruitMix.armor && recruitMixOf(n).infantry < RULES.ai.recruitMix.infantry);
+  assert.equal(recruitMixOf('heros'), RULES.ai.recruitMix);
+  assert.ok(RULES.ai.factoryTarget.conquerant >= 2 && RULES.ai.factoryTarget.batisseur >= 2);
   // Plus de règle en dur dans l'IA : aucun type de troupe imposé au recrutement ordinaire.
   const src = read('src/domain/engine/ai.js');
   assert.doesNotMatch(src, /type: *factory && state\.turn % 3 === 0 \? 'armor'/);
   assert.doesNotMatch(src, /RULES\.units\.armor\.cost \+ 40/);
 });
 
-test('V19.5 : partie d\'IA de 3 ans — les IA recrutent les 4 troupes terrestres, famine rare', () => {
+test('V19.5 : partie d\'IA de 3 ans — les IA recrutent les 4 troupes terrestres, plusieurs usines, famine rare', () => {
   const s = E.createRealtimeGame({ map: continentMapV191, playerNationId: 'valmorne', seed: 'v195-trois-ans' });
   for (const id of NATIONS) s.controllers[id] = 'ai';
   E.advanceDays(s, continentMapV191, 1095);
   const got = new Set(s.events.filter(e => e.type === 'production-complete' && e.kind === 'unit').map(e => e.productionType));
   for (const k of LAND) assert.ok(got.has(k), `recrues livrées : ${[...got].join(', ')}`);
+  // Bêta du 20/12 : les IA construisent plus d'une usine (avant : une seule par nation, Bâtisseur en paix excepté).
+  const factories = NATIONS.map(id => Object.values(s.provinces).filter(p => p.ownerId === id && p.buildings.factory).length);
+  assert.ok(factories.filter(n => n >= 2).length >= 2, `usines par nation au bout de 3 ans : ${factories.join(', ')}`);
   const hungry = NATIONS.filter(id => !s.nations[id].eliminated && s.nations[id].food?.famine);
   assert.ok(hungry.length <= 1, `famine au bout de 3 ans : ${hungry.join(', ')}`);
 });
 
-test('V19.5 : départ du temps réel — 4 blindés à la capitale, vivres de départ comme avant (aucune famine la 1re saison)', () => {
+test('V19.5 : départ du temps réel — 3 blindés d\'élite à la capitale, vivres de départ comme avant (aucune famine la 1re saison)', () => {
   const s = E.createRealtimeGame({ map: continentMapV191, playerNationId: 'valmorne', seed: 'v195-depart' });
   const cap = s.provinces[s.nations.valmorne.capitalId];
-  assert.deepEqual({ ...cap.units }, { infantry: 200, cavalry: 10, armor: 4, artillery: 2 });
+  assert.deepEqual({ ...cap.units }, { infantry: 200, cavalry: 10, armor: 3, artillery: 2 });
   for (const id of NATIONS) {
     const deficit = (foodConsumption(s, id) - foodProduction(s, id)) / 100;
     // V19.1 : 1 500 vivres de réserve, déficit de départ 11,4 / jour (≈ 130 jours) ; V19.5 : au plus 10 / jour (≥ 150 jours).
@@ -140,7 +152,7 @@ test('V19.5 : textes — aucun chiffre de troupe écrit en dur, vivres lus dans 
   assert.doesNotMatch(sheet, /blindé = 240 PV/);
   assert.match(sheet, /RULES\.combat\.units\.armor\.hp/);
   const food = GUIDE.find(g => g.id === 'food');
-  assert.match(food.text, /1 vivre par jour pour 6,5 or de troupes/);
+  assert.match(food.text, /1 vivre par jour pour 7 or de troupes/);
   const recruit = GUIDE.find(g => g.id === 'recruit');
   assert.ok(recruit.text.includes(`${U('infantry').amount} fantassins`));
 });

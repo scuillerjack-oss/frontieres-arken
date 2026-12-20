@@ -68,20 +68,20 @@ export const REALTIME_RULES = freezeDeep({
   // plus (29 %, la moins éliminée). Le bonus juste compense donc les 4 autres : un peu d'or de départ (`gold`), le plus pour
   // les deux nations les moins gagnantes (des fantassins aux ports rendaient tous les débarquements plus durs). Mesures :
   // docs/V17 « V17.17 ».
-  // V19.5 : capitale du temps réel = 4 blindés (START_UNITS : 6) — le blindé passe de 30 à 50 or et de 240 PV / 120 dégâts à
-  // 340 / 220 : 4 blindés V19.5 pèsent autant que 6 d'avant (1 360 PV / 880 dégâts contre 1 440 / 720) pour presque la même
-  // valeur en or (200 contre 180), donc presque les mêmes vivres. Avec 6 blindés, les 5 nations connaissaient la famine la
-  // 1re année (mesuré : docs/V19.5-cahier-des-charges.md).
-  start: { capital: { infantry: 200, cavalry: 10, armor: 4, artillery: 2 }, province: null, nation: { 'roc-epine': { gold: 5 }, noireflamme: { gold: 45 }, oroel: { gold: 30 }, aurel: { gold: 15 } } },
+  // V19.5 : capitale du temps réel = 3 blindés (START_UNITS : 6) — le blindé devient une unité d'élite : 80 or (avant 30),
+  // 550 PV / 350 dégâts (avant 240 / 120). 3 blindés V19.5 pèsent plus que 6 d'avant (1 650 PV / 1 050 dégâts contre 1 440 / 720)
+  // pour une valeur en or proche (240 contre 180), donc des vivres de départ proches. Avec 6 blindés (480 or de troupes en plus),
+  // les 5 nations connaissaient la famine la 1re année (mesuré : docs/V19.5-cahier-des-charges.md).
+  start: { capital: { infantry: 200, cavalry: 10, armor: 3, artillery: 2 }, province: null, nation: { 'roc-epine': { gold: 5 }, noireflamme: { gold: 45 }, oroel: { gold: 30 }, aurel: { gold: 15 } } },
   // §3 Économie (coûts inchangés) : revenus « par mois » affichés = revenu par tour ÷ 2
   // V17.9b : revenus par mois (30 jours) = revenu par tour × 30 ÷ incomeDays (50) — affichés tels quels par l'interface.
   income: { perMonth: { province: 2.4, bank: 3, factory: 1.8, port: 1.2, islandBank: 6 }, recapEveryDays: 30 },
   // §4 Nourriture (V17.4) — tout en centièmes de vivre dans le moteur
-  // V19.5 : 1 vivre pour 6,5 or de troupes (avant 6) — les cavaliers, l'artillerie et les blindés coûtent plus cher : sans cela, la
-  // capitale de départ mangeait 7 vivres / jour de plus et les 5 nations connaissaient la famine la 1re année (mesuré, cahier V19.5).
+  // V19.5 : 1 vivre pour 7 or de troupes (avant 6) — cavaliers, artillerie et blindés coûtent plus cher (la consommation suit le
+  // prix) : sans cela, la capitale de départ mangeait plus et les 5 nations connaissaient la famine la 1re année (mesuré, cahier V19.5).
   food: {
     hundredths: 100, provinceDaily: 22, islandDaily: 0, farmDaily: 12, farmMax: 5, farmCosts: [20, 25, 30, 35, 40], farmDays: 60,
-    goldPerRation: 6.5, startReserve: 1500, granaryDays: 60, alertDays: 10, alertRepeatDays: 30,
+    goldPerRation: 7, startReserve: 1500, granaryDays: 60, alertDays: 10, alertRepeatDays: 30,
     famineFireFactor: .7, famineDesertPct: 1, noFaminePointDays: 50,
     aiTargetMargin: 1.1, aiGoldReserve: 10, aiReserveDays: 15, aiFarmParallel: 2
   },

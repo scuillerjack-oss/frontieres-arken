@@ -47,17 +47,27 @@ export function armyGoldByType(state, nationId) {
   for (const o of state.orders || []) if (o.kind === 'recruitment' && o.status === 'pending' && o.nationId === nationId && LAND_UNIT_TYPES.includes(o.type)) out[o.type] += (o.amount || 0) * unitGold(o.type);
   return out;
 }
+/** V19.5 : mélange visé par l'IA selon le caractère de son dirigeant (RULES.ai.recruitMixBy, sinon RULES.ai.recruitMix). */
+export const recruitMixOf = nature => RULES.ai.recruitMixBy?.[nature] || RULES.ai.recruitMix;
 /**
- * V19.5 (Jack : toutes les troupes doivent servir) : troupe terrestre que l'IA recrute — celle dont la part (en or) de son
- * armée est la plus en retard sur RULES.ai.recruitMix, parmi celles qu'elle peut payer avec `budget` (usine : artillerie et
- * blindés). `heavy` : seulement les troupes d'usine. Égalité : la moins chère (ordre du menu Recruter). null si rien n'est payable.
+ * V19.5 (Jack : toutes les troupes doivent servir ; bêta du 20/12 : « les IA font très peu de blindés ») : troupe terrestre que
+ * l'IA recrute — celle dont la part (en or) de son armée est la plus en retard sur son mélange visé (recruitMixOf), parmi les
+ * troupes permises (usine : artillerie et blindés ; `heavy` : seulement celles-là). Égalité : la moins chère (ordre du menu).
+ * Si cette troupe coûte plus que `budget` : `save` → null (l'IA ÉPARGNE pour elle au lieu de racheter des fantassins : avant,
+ * elle dépensait chaque 20 or et n'atteignait jamais le prix d'un blindé) ; sinon la plus en retard parmi celles qu'elle peut payer.
  */
-export function aiRecruitType(state, nationId, factory, budget, { heavy = false } = {}) {
-  const mix = RULES.ai.recruitMix, have = armyGoldByType(state, nationId);
-  const types = RECRUIT_ORDER.filter(k => LAND_UNIT_TYPES.includes(k) && mix[k] > 0 && (!RULES.units[k].requiresFactory || factory) && (!heavy || RULES.units[k].requiresFactory) && RULES.units[k].cost <= budget);
+export function aiRecruitType(state, nationId, factory, budget, { heavy = false, save = false, nature = null } = {}) {
+  const mix = recruitMixOf(nature), have = armyGoldByType(state, nationId);
+  const types = RECRUIT_ORDER.filter(k => LAND_UNIT_TYPES.includes(k) && mix[k] > 0 && (!RULES.units[k].requiresFactory || factory) && (!heavy || RULES.units[k].requiresFactory));
   if (!types.length) return null;
   const wanted = types.reduce((n, k) => n + mix[k], 0), total = types.reduce((n, k) => n + have[k], 0) + 1;
-  return types.reduce((best, k) => (mix[k] / wanted - have[k] / total > mix[best] / wanted - have[best] / total + 1e-9 ? k : best), types[0]);
+  const lag = k => mix[k] / wanted - have[k] / total;
+  const pick = list => list.reduce((best, k) => (lag(k) > lag(best) + 1e-9 ? k : best), list[0]);
+  const best = pick(types);
+  if (RULES.units[best].cost <= budget) return best;
+  if (save) return null;
+  const affordable = types.filter(k => RULES.units[k].cost <= budget);
+  return affordable.length ? pick(affordable) : null;
 }
 
 // --- V11 : personnalités (docs/V11-contrat.md, src/domain/leaders.js) ----------------------------------------
@@ -474,6 +484,17 @@ function aiPlan(state, map, nationId) {
   const conqRt = isRealtime(state) && nature === 'conquerant' && arch === 'conquerant';
   const saving = hungry || (warlike && base && ships < (arch === 'conquerant' && !isRealtime(state) ? 3 : conqRt ? PERS().conquerant.saveShips : 2) && !owned.some(p => landThreat(map, state, nationId, p.id) > 0));
   if (!factory && treasury() >= RULES.buildings.factory.cost) queueConstruction(state, { nationId, provinceId:source.id, type:'factory' });
+  // V19.5 (bêta de Jack du 20/12 : « les autres nations construisent très peu d'usines ») : une seule usine avant (sauf le
+  // Bâtisseur en paix) ; désormais, selon le caractère, RULES.ai.factoryTarget usines (capitale et provinces les plus sûres
+  // d'abord), quand le trésor le permet et sans épargne en cours. Les usines rapportent aussi de l'or (RULES.factoryIncome).
+  const factoryGoal = RULES.ai.factoryTarget?.[nature] || 1;
+  if (factory && !saving && !hungry && owned.length >= RULES.ai.factoryMinProvinces) {
+    const have = owned.filter(p => hasOrQueued(state, p.id, 'factory')).length;
+    const cap = state.nations[nationId].capitalId;
+    const at = owned.filter(p => !hasOrQueued(state, p.id, 'factory') && !isMysteryIsland(p.id) && !isBarbarianProvince(state, p.id))
+      .sort((a, b) => Number(b.id === cap) - Number(a.id === cap) || landThreat(map, state, nationId, a.id) - landThreat(map, state, nationId, b.id) || a.id.localeCompare(b.id))[0];
+    if (have < factoryGoal && at && treasury() >= RULES.buildings.factory.cost + RULES.ai.factoryReserve) { if (queueConstruction(state, { nationId, provinceId: at.id, type: 'factory' }).ok) reputation(state, nationId).builds++; }
+  }
   const banks = nature === 'batisseur' ? owned : owned.filter(p => p.id !== source.id);
   const bankProvince = banks.find(p => !hasOrQueued(state, p.id, 'bank'));
   if (bankProvince && !saving && treasury() >= RULES.buildings.bank.cost + (warlike ? 40 : 0)) { if (queueConstruction(state, { nationId, provinceId:bankProvince.id, type:'bank' }).ok) reputation(state, nationId).builds++; }
@@ -507,9 +528,11 @@ function aiPlan(state, map, nationId) {
   const recruit = !saving && canRecruit && !calmBuilder;
   // V19.5 : l'IA recrute TOUTES les troupes (avant : fantassins, et un blindé une fois sur 3) — elle complète le type le plus
   // en retard sur son mélange visé (RULES.ai.recruitMix), aux prix des règles (aucun prix écrit en dur : aiRecruitType).
-  if (recruit && treasury() >= RULES.units.infantry.cost) { const type = aiRecruitType(state, nationId, Boolean(factory), treasury()); if (type) queueRecruitment(state, { nationId, provinceId: source.id, type }); }
+  // Elle épargne pour la troupe qui lui manque (bêta du 20/12) : une armée ennemie en route vers elle est traitée à part, par
+  // les renforts et les recrues d'urgence (realtime/ai-schedule.js), qui ne dépendent pas de cette épargne.
+  if (recruit && treasury() >= RULES.units.infantry.cost) { const type = aiRecruitType(state, nationId, Boolean(factory), treasury(), { save: true, nature }); if (type) queueRecruitment(state, { nationId, provinceId: source.id, type }); }
   // V19.5 : lots « lourds » en plus (avant : blindés seulement) = la troupe d'usine la plus en retard (artillerie ou blindés).
-  const heavy = () => aiRecruitType(state, nationId, true, treasury() - RULES.ai.heavyReserve, { heavy: true });
+  const heavy = () => aiRecruitType(state, nationId, true, treasury() - RULES.ai.heavyReserve, { heavy: true, save: true, nature });
   if (arch === 'conquerant' && recruit && factory) { const type = heavy(); if (type) queueRecruitment(state, { nationId, provinceId: source.id, type }); }
   // V15.3 : le trésor accumulé du Bâtisseur réveillé part en blindés ; en Difficile, toutes les IA dépensent mieux leur trésor.
   // V17.5b (temps réel) : le Conquérant arme davantage (extraLots blindés de plus quand le trésor le permet).

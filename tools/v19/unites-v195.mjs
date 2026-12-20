@@ -59,7 +59,11 @@ async function travail() {
           m.barb[e.type === 'conquest' ? 'won' : 'lost']++;
       }
       m.idx = s.events.length;
-      if (day === 5 * 365) m.army5 = { ia: armyValue(s, 'ia'), joueur: armyValue(s, 'joueur') };
+      if (day === 5 * 365) {
+        m.army5 = { ia: armyValue(s, 'ia'), joueur: armyValue(s, 'joueur') };
+        const alive = Object.keys(s.nations).filter(id => id !== s.playerNationId && !s.nations[id].eliminated);
+        m.factories5 = alive.map(id => Object.values(s.provinces).filter(p => p.ownerId === id && p.buildings?.factory).length);
+      }
       m.last = s;
     };
     const t = performance.now();
@@ -69,7 +73,7 @@ async function travail() {
     const won = (g.reason === 'capitals' || g.reason === 'last-nation' || g.reason === 'turn-limit' || g.reason === 'peace') ? g.winnerId === nation : g.reason === 'alliance';
     const fam = g.famine || {};
     out.push({ i, nation, reason: g.reason, winner: g.winnerId, won, endDay: g.endDay, rank: g.playerRank, error: g.error, ms: Math.round(performance.now() - t),
-      recruits: m.recruits, army5: m.army5, armyEnd: m.last ? { ia: armyValue(m.last, 'ia'), joueur: armyValue(m.last, 'joueur') } : null, barb: m.barb,
+      recruits: m.recruits, army5: m.army5, factories5: m.factories5 || [], armyEnd: m.last ? { ia: armyValue(m.last, 'ia'), joueur: armyValue(m.last, 'joueur') } : null, barb: m.barb,
       famineIa: Object.entries(fam).filter(([id]) => id !== nation).map(([, f]) => f.days), famineJoueur: fam[nation]?.days || 0 });
   }
   writeFileSync(opt('sortie'), JSON.stringify(out));
@@ -102,7 +106,7 @@ async function chef() {
   const file = join(HERE, `resultats-${tag}.json`);
   writeFileSync(file, JSON.stringify({ date: new Date().toISOString().slice(0, 10), version: JSON.parse(readFileSync(join(HERE, '../../package.json'), 'utf8')).version, secondes: Math.round((Date.now() - t0) / 1000), resultats }, null, 1));
   console.error(`écrit ${file}`);
-  for (const [k, r] of Object.entries(resultats)) console.log(k.padEnd(28), JSON.stringify({ g: r.joueur.gagne, el: r.joueur.elimine, dur: r.duree, recruesIA: r.recruesIA, armee5IA: r.armee5IA, recruesJ: r.recruesJoueur, fam: r.famine, barb: r.barbaresIA, err: r.erreurs }));
+  for (const [k, r] of Object.entries(resultats)) console.log(k.padEnd(28), JSON.stringify({ g: r.joueur.gagne, el: r.joueur.elimine, dur: r.duree, recruesIA: r.recruesIA, armee5IA: r.armee5IA, recruesJ: r.recruesJoueur, usines: r.usinesIA5ans, fam: r.famine, barb: r.barbaresIA, err: r.erreurs }));
 }
 
 function shares(list) {
@@ -123,6 +127,7 @@ function resume(games) {
     recruesIA: shares(ok.map(g => g.recruits?.ia)), recruesJoueur: shares(ok.map(g => g.recruits?.joueur)),
     orRecruesIAParPartie: Math.round(mean(ok.map(g => Object.values(g.recruits?.ia || {}).reduce((a, b) => a + b, 0)))),
     armee5IA: shares(ok.map(g => g.army5?.ia)), armeeFinIA: shares(ok.map(g => g.armyEnd?.ia)),
+    usinesIA5ans: round(mean(ok.flatMap(g => g.factories5 || [])), 2),
     famine: { iaNationsPct: round(100 * fi.filter(d => d > 0).length / Math.max(1, fi.length)), iaJoursMoyens: round(mean(fi), 0), joueurPct: pct(g => g.famineJoueur > 0), joueurJoursMoyens: round(mean(ok.map(g => g.famineJoueur)), 0) },
     barbaresIA: (() => { const w = ok.reduce((a, g) => a + (g.barb?.won || 0), 0), l = ok.reduce((a, g) => a + (g.barb?.lost || 0), 0); return { prises: w, repoussees: l, perduesPct: round(100 * l / Math.max(1, w + l)) }; })(),
     fins: ok.reduce((o, g) => (o[g.reason] = (o[g.reason] || 0) + 1, o), {})

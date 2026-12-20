@@ -8,8 +8,11 @@ import { root } from './helpers/sources.js';
 
 const C = RULES.combat.units, U = RULES.units;
 test('V17.15 : recrutement du moins puissant au plus puissant, et du moins cher au plus cher', () => {
-  assert.deepEqual(RECRUIT_ORDER, ['infantry', 'cavalry', 'artillery', 'armor', 'warship']);
-  const perUnit = RECRUIT_ORDER.map(k => ({ k, hp: C[k].hp, dmg: C[k].damage, price: U[k].cost / U[k].amount }));
+  // V19.5 : le blindé (unité d'élite, 80 or) passe en bas, après le navire (65 or) ; l'ordre de puissance vaut pour les troupes
+  // terrestres (le navire ne se bat qu'en mer : tests/v19-5-unites.test.js), l'ordre des prix pour toutes.
+  assert.deepEqual(RECRUIT_ORDER, ['infantry', 'cavalry', 'artillery', 'warship', 'armor']);
+  for (let i = 1; i < RECRUIT_ORDER.length; i++) assert.ok(U[RECRUIT_ORDER[i]].cost > U[RECRUIT_ORDER[i - 1]].cost, `${RECRUIT_ORDER[i]} plus cher (lot)`);
+  const perUnit = RECRUIT_ORDER.filter(k => k !== 'warship').map(k => ({ k, hp: C[k].hp, dmg: C[k].damage, price: U[k].cost / U[k].amount }));
   for (let i = 1; i < perUnit.length; i++) {
     const a = perUnit[i - 1], b = perUnit[i];
     assert.ok(b.hp > a.hp && b.dmg > a.dmg, `${b.k} plus puissant que ${a.k}`);
