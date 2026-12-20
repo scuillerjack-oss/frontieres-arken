@@ -224,7 +224,10 @@ function warTargets(state, map, id, arch) {
       // V19.2 (Jack, 15/12 : sans plafond d'alliances, c'est sa logique qui doit éviter les parties figées) : quand toutes les
       // nations à sa portée sont protégées (alliances entre les autres), il ne renonce pas — il vise celles dont le protecteur ne
       // pèse pas plus de guardedFallback × sa force.
-      if (rt && !open.length && PERS().conquerant.guardedFallback) open = free.filter(n => !guardedAt(PERS().conquerant.guardedFallback)(n));
+      // Seulement après guardedIdlePeriods périodes sans aucune guerre (une partie figée), pas à chaque décision.
+      if (rt) { if (alive.some(n => pairWar(state, id, n))) mem.idleSince = null; else mem.idleSince ??= state.turn; }
+      if (rt && !open.length && PERS().conquerant.guardedFallback && state.turn - (mem.idleSince ?? state.turn) >= PERS().conquerant.guardedIdlePeriods)
+        open = free.filter(n => !guardedAt(PERS().conquerant.guardedFallback)(n));
       const prey = open
         .sort((a, b) => Number(fromBase(b)) - Number(fromBase(a)) || perceivedStrength(state, map, id, a) - perceivedStrength(state, map, id, b) || a.localeCompare(b));
       if (rt) {

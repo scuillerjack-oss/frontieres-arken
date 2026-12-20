@@ -133,7 +133,7 @@ test('V17.17 Bâtisseur : construire reste sa priorité (pas de nation dangereus
 test('V17.17 Conquérant : il ne s’attaque pas à une nation protégée par un allié plus fort que lui ; au plus un allié', () => {
   assert.ok(P.conquerant.avoidGuarded > 0 && P.conquerant.maxAllies >= 0);
   const src = readSource('src/domain/engine/ai.js');
-  assert.match(src, /const guarded = n => rt && PERS\(\)\.conquerant\.avoidGuarded/);
+  assert.match(src, /const guarded = guardedAt\(PERS\(\)\.conquerant\.avoidGuarded\)/); // V19.2 : guardedAt(k)
   assert.match(readSource('src/domain/engine/ai-naval.js'), /bold \? P\.maxInvasions : 2/);
 });
 
