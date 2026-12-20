@@ -863,3 +863,18 @@ body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{left:auto;right:6px;widt
 .recruit-row .lot-stats .ls-hp{color:#8ff0a3}.recruit-row .lot-stats .ls-atk{color:#ffb29a}
 .recruit-row .lot-stats small{display:inline;font:600 .68rem system-ui,sans-serif;color:#c3d3db}
 .recruit-row .lot-stats .ls-cost{color:#ffd867}
+/* V19.4 (bêta du 20/12) — Ce qui est EN COURS dans la province : recrutements et constructions, jours restants. */
+#sheetInfo .projects-chip{width:100%;display:grid;gap:3px;border-color:#e2bf73;background:#1b2f2a}
+.projects-chip>b{color:#ffd867;font-size:.8rem}
+.project-line{display:grid;gap:2px;font-size:.84rem;font-weight:600}
+.project-bar{display:block;height:5px;border-radius:3px;background:#0a1c24;overflow:hidden}.project-bar i{display:block;height:100%;background:#e2bf73}
+/* V19.4 (bêta du 20/12) — bouton 🎯 Missions (comme Journal / Classement) et fenêtre des 5 missions du jour. */
+#missionsBtn{display:none}
+body.rt-on #missionsBtn{display:flex;flex:1;position:relative;color:#ffe9b8;background:#123142;border:1.5px solid #8c7449;gap:6px;padding:6px 6px;font-size:.95rem}
+#missionsCount{font-size:.62rem;font-weight:800;color:#07151d;background:#e2bf73;border-radius:9px;padding:0 5px;line-height:1.35}
+#missionsCount[data-all="1"]{background:#62ed99}
+#missionsBody .mission{grid-template-columns:1fr auto}
+#missionsBody .mission-progress{border-color:#e2bf73}
+.mission-side{display:grid;justify-items:end;gap:2px}
+.mission-state{font-size:.78rem;font-weight:800;color:#c3d3db}.mission-done .mission-state{color:#62ed99}.mission-progress .mission-state{color:#ffd867}
+.missions-summary{margin:4px 0 10px}

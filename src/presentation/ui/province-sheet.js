@@ -20,6 +20,7 @@ import { truceWarning } from '../truce-warning.js';
 import { isTutorial, moveEvents } from '../tutorial.js';
 import { departuresText, provinceTroopBreakdown, provinceTroopView } from '../vision-view.js';
 import { frNumber, troopSheetView } from '../troop-sheet-view.js';
+import { projectsChipsHtml, provinceProjects } from '../projects-view.js';
 import { MYSTERY_ISLAND_ID, islandSheetView } from '../mystery-island-view.js';
 import { barbarianSheetView, isBarbarianProvince, isWildLand, wildYieldText } from '../barbarians-view.js';
 import { $, buildingNames, icons, nation, province, toast, unitKeys } from './base.js';
@@ -53,7 +54,8 @@ export function selectProvince(id){
   tutorial('province-sheet','Inspecter une province','Propriétaire, bâtiments, troupes connues et actions possibles : tout est sur cette fiche.');
 }
 export function showProvinceSheet(){
-  if(!selected)return;if(sheetMode==='troops')return showTroopSheet(); // V19.4 : fiche « Troupes » ouverte par la pastilleconst definition=province(selected),p=state.provinces[selected],mine=p.ownerId===state.playerNationId,relation=relationWithPlayer(state,p.ownerId),forces=compactForces(state,map,selected);
+  if(!selected)return;if(sheetMode==='troops')return showTroopSheet(); // V19.4 : fiche « Troupes » ouverte par la pastille
+  const definition=province(selected),p=state.provinces[selected],mine=p.ownerId===state.playerNationId,relation=relationWithPlayer(state,p.ownerId),forces=compactForces(state,map,selected);
   const island=selected===MYSTERY_ISLAND_ID?islandSheetView(state,map,state.playerNationId,id=>nation(id).short,id=>province(id).name):null; // V16.2
   // V19 : province tenue par les Barbares — garnison, terres fertiles, « Attaquer » et « ＋ Grouper » depuis vos provinces voisines.
   const barb=!island&&isBarbarianProvince(state,selected)?barbarianSheetView(state,map,selected,id=>availableForces(state,id,state.playerNationId)):null;
@@ -103,7 +105,7 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   // V16.2 : fiche « Île mystérieuse » — garnison (toujours visible), super banque, routes, co-propriétaire ; seulement « Déplacer ».
   const islandChips=island?island.chips.map(t=>`<span class="info-chip island-chip">${rtOn()?realtimeText(t):t}</span>`).join(''):''; // V17.3 : jours / mois en temps réel
   setSheetHtml($('#sheetInfo'),island?`${islandChips}${rallyChips}${forcesHtml}${leavingChip}${shipChip}${mineChip}${naval}${island.canDiplo&&!mine?nationChips(p.ownerId):''}`
-    :`${allyChip}<span class="info-chip">${structures}</span>${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${isWildLand(state,selected)?`<span class="info-chip food-chip">${wildYieldText(state,selected)}</span>`:''}${forcesHtml}${leavingChip}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`);
+    :`${allyChip}<span class="info-chip">${structures}</span>${mine?safeEngine(()=>projectsChipsHtml(provinceProjects(state,selected)),''):''}${fortChip}${bombardChips}${balloonChips}${rallyChips}${yieldChip}${mine?foodChip:''}${isWildLand(state,selected)?`<span class="info-chip food-chip">${wildYieldText(state,selected)}</span>`:''}${forcesHtml}${leavingChip}${shipChip}${mineChip}${guestChips}${naval}${mine?'':nationChips(p.ownerId)}`);
   // V13.3 (Jack) : un seul bouton pour parler à un dirigeant — « Échanger publiquement » est dans la Diplomatie.
   const actions=island?[...(island.canMove?[['move',mine?'Déplacer / Débarquer':'Déplacer mes troupes']]:[]),...(island.canDiplo?[['diplo','Diplomatie']]:[])]:mine?[['move','Déplacer / Attaquer'],['recruit','Recruter'],['build','Construire'],...(canBombardFrom(state,map,selected)?[['bombard','💥 Bombarder']]:[])]:mineHere?[lockLeft&&!early&&!lock.free?['move',`🔒 Bloquées encore ${dayWord(lockLeft)}`,true]:['move','Déplacer mes troupes'],['diplo','Diplomatie']]:[['diplo','Diplomatie']];
   // V17.18 (Jack, 01/12/2026, 8 h 06) : point de rassemblement ⚑ sans allié — « attaque groupée » (ou rassemblement chez soi).
@@ -148,6 +150,7 @@ export function showTroopSheet(){
     if(v.total.wounded>0)html+=`<span class="info-chip wounded-chip">🩹 Blessés : ${frNumber(v.total.wounded)} PV à guérir · ils tirent moins fort, ils guérissent au repos</span>`;
     if(v.kind==='own'&&v.leaving)html+=`<span class="info-chip leaving-chip">${safeEngine(()=>departuresText(provinceTroopBreakdown(state,id,state.playerNationId),{province:x=>province(x).name},d=>rtOn()?dateText(d):`tour ${d}`),`➜ ${v.leaving} en partance`)}</span>`;
     else if(v.kind==='own'&&v.total.count)html+=`<span class="info-chip">Libres de partir : <b>${frNumber(v.free)}</b></span>`;
+    if(v.kind==='own')html+=safeEngine(()=>projectsChipsHtml(provinceProjects(state,id).filter(x=>x.kind==='unit')),''); // V19.4 (20/12) : recrues en formation
     if(v.mine){html+=`<h3 class="troop-sub">🟢 Vos troupes ici</h3>${troopStatsHtml(v.mine,false,'Vos troupes')}`;if(v.leaving)html+=`<span class="info-chip leaving-chip">➜ ${frNumber(v.leaving)} en partance · libres : ${frNumber(v.free)}</span>`;}
     for(const a of v.allies)html+=`<span class="info-chip ally-chip">🤝 ${nation(a.nationId).short} : ${frNumber(a.count)} troupes stationnées ici (${a.text}) · elles défendent la province</span>`;
     if(v.approx)html+='<small class="sea-note">Garnison barbare : chiffres arrondis, comme sur la pastille.</small>';

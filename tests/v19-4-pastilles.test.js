@@ -220,3 +220,62 @@ test('V19.4 : modules purs déclarés (cache hors ligne, liste des sources) et s
   }
   assert.ok(readSource('app.js').includes('showTroopSheet'));
 });
+
+// --- 7. Bêta du 20/12 : ce qui est EN COURS dans la province, bouton 🎯 Missions -------------------------------------------
+import { provinceProjects, projectsChipsHtml } from '../src/presentation/projects-view.js';
+import { missionsPanelHtml, missionsBadge, missionState } from '../src/presentation/missions-view.js';
+import { createProfile as freshProfile, addMissionProgress, dailyMissions } from '../src/domain/profile.js';
+
+test('V19.4 (20/12) : la fiche d\'une province montre les recrutements et constructions EN COURS (quantité, niveau, jours restants sur la durée)', () => {
+  const s = game(), D = RULES.realtime.durations;
+  s.provinces.c01.buildings.fort = 1;
+  s.productionQueue.push({ kind: 'unit', type: 'armor', provinceId: 'c01', nationId: ME, amount: 2, remaining: 41, cost: 0, startDay: s.day });
+  s.productionQueue.push({ kind: 'unit', type: 'infantry', provinceId: 'c01', nationId: ME, amount: 40, remaining: 12, cost: 0, startDay: s.day });
+  s.productionQueue.push({ kind: 'building', type: 'fort', provinceId: 'c01', nationId: ME, amount: 1, remaining: 25, cost: 0, startDay: s.day });
+  s.productionQueue.push({ kind: 'unit', type: 'infantry', provinceId: 'c01', nationId: 'roc-epine', amount: 99, remaining: 5, cost: 0 }); // pas à moi : jamais montré
+  const list = provinceProjects(s, 'c01', ME);
+  assert.deepEqual(list.map(x => x.text), [
+    `⏳ 40 fantassins en formation : encore 12 j sur ${D.units.infantry} j`,
+    `🏗 Forteresse niveau 2 en construction : encore 25 j sur ${D.buildings.fort} j`,
+    `⏳ 2 blindés en formation : encore 41 j sur ${D.units.armor} j`]);
+  assert.match(projectsChipsHtml(list), /<b>En cours<\/b>/);
+  assert.equal(projectsChipsHtml([]), '');
+  // une commande du jour pas encore mise en chantier est annoncée aussi
+  s.orders.push({ id: 'o-194', kind: 'construction', type: 'farm', provinceId: 'c02', nationId: ME, status: 'pending', duration: 1 });
+  assert.deepEqual(provinceProjects(s, 'c02', ME).map(x => x.text), [`🏗 Ferme niveau ${(s.provinces.c02.buildings.farm || 0) + 1} en construction : commandé, démarre au prochain jour (${D.buildings.farm} j)`]);
+  // suit le moteur : un jour plus tard, un jour de moins
+  E.advanceDays(s, continentMapV191, 1);
+  assert.match(provinceProjects(s, 'c01', ME)[0].text, /encore 11 j sur/);
+  const ps = read('src/presentation/ui/province-sheet.js');
+  assert.match(ps, /\$\{mine\?safeEngine\(\(\)=>projectsChipsHtml\(provinceProjects\(state,selected\)\),''\):''\}/);
+  assert.match(ps, /projectsChipsHtml\(provinceProjects\(state,id\)\.filter\(x=>x\.kind==='unit'\)\)/); // fiche Troupes : recrues en formation
+});
+
+test('V19.4 (20/12) : bouton 🎯 Missions comme Journal — les 5 missions du jour, état (à faire / en cours / réussie) et progression', () => {
+  const date = '2026-12-20', p = freshProfile(), list = dailyMissions(date);
+  assert.equal(list.length, 5);
+  let html = missionsPanelHtml(p, date);
+  assert.equal((html.match(/data-mission=/g) || []).length, 5);
+  assert.equal((html.match(/data-mission-state="todo"/g) || []).length, 5);
+  assert.equal(missionsBadge(p, date).text, '0/5');
+  const first = list.find(m => !m.ad);
+  addMissionProgress(p, date, { [first.metric]: first.target });
+  const second = list.find(m => !m.ad && m.metric !== first.metric && m.target > 1);
+  if (second) addMissionProgress(p, date, { [second.metric]: 1 });
+  html = missionsPanelHtml(p, date);
+  assert.match(html, new RegExp(`data-mission="${first.id}" data-mission-state="done"`));
+  assert.match(html, /✔ Réussie/);
+  if (second) assert.match(html, new RegExp(`data-mission="${second.id}" data-mission-state="progress"`));
+  assert.equal(missionsBadge(p, date).text, '1/5');
+  assert.equal(missionState({ done: false, progress: 0 }), 'todo');
+  const index = read('index.html'), ui = read('src/presentation/ui/boosts-ui.js');
+  assert.match(index, /<button id="missionsBtn" aria-label="Missions du jour"><i aria-hidden="true">🎯<\/i><span>Missions<\/span>/);
+  assert.ok(index.indexOf('id="missionsBtn"') < index.indexOf('id="journalBtn"'), 'à côté du Journal');
+  assert.match(index, /<dialog id="missionsDialog"/);
+  assert.match(ui, /\$\('#missionsBtn'\)\?\.addEventListener\('click',openMissions\)/);
+  assert.match(ui, /syncMissionsButton\(\);\n\}/); // le compteur suit chaque mission accomplie
+});
+
+test('V19.4 : régression — la fiche du territoire s\'ouvre après la fiche Troupes (la ligne de dispatch ne mange pas les déclarations)', () => {
+  assert.match(read('src/presentation/ui/province-sheet.js'), /if\(sheetMode==='troops'\)return showTroopSheet\(\);[^\n]*\n  const definition=province\(selected\),p=state\.provinces\[selected\]/);
+});

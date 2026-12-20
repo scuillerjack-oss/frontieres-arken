@@ -152,6 +152,8 @@ const ASSETS=[
   './src/presentation/vision-view.js',
   './src/presentation/map-touch.js',
   './src/presentation/troop-sheet-view.js',
+  './src/presentation/projects-view.js',
+  './src/presentation/missions-view.js',
   './src/state/create-game-state.js'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
