@@ -268,7 +268,8 @@ test('V17.18 IA : une attaque devenue sans objet (cible devenue alliée) est red
 
 test('V17.18 IA : les dirigeants IA redirigent pendant une vraie partie, sans erreur ni troupe perdue', () => {
   let redirects = 0, failed = 0;
-  for (const seed of ['ia-1', 'ia-2', 'ia-3']) {
+  // V19.5 : graines « ia-5 » ajoutée (avec les unités rééquilibrées, ia-1 à ia-3 ne redirigent plus dans ces 900 jours).
+  for (const seed of ['ia-1', 'ia-2', 'ia-3', 'ia-5']) {
     const s = createRealtimeGame({ map, playerNationId: ME, seed });
     s.controllers[ME] = 'ai';
     days(s, 900);
