@@ -76,7 +76,7 @@ function fakeAudio({ minimal = false } = {}) {
     constructor() { this.state = 'running'; this.currentTime = 0; this.sampleRate = 8000; this.destination = {}; this.started = 0; this.disconnected = 0; this.gains = []; this.live = []; made.push(this); }
     createOscillator() { return node(this); } createGain() { const g = node(this); this.gains.push(g); return g; }
     createBufferSource() { return node(this); }
-    createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; }
+    createBuffer(c, n) { this.buffers = (this.buffers || 0) + 1; return { getChannelData: () => new Float32Array(n) }; }
     resume() { this.state = 'running'; return Promise.resolve(); } suspend() { this.state = 'suspended'; return Promise.resolve(); }
   }
   if (!minimal) { Fake.prototype.createBiquadFilter = function () { return node(this); }; Fake.prototype.createConvolver = function () { return node(this); }; }
@@ -131,14 +131,23 @@ test('moteur : l’ambiance n’est relue qu’entre deux sections, et passe à 
 });
 test('moteur : réglage coupé = fondu de sortie ; arrière-plan = coupure ; retour = reprise', () => {
   const { Fake, made } = fakeAudio(), settings = { music: true, sfx: true }; let hidden = false;
-  const { engine, timers } = engineWith(Fake, settings, { isHidden: () => hidden });
+  const delayed = [];
+  const { engine, timers } = engineWith(Fake, settings, { isHidden: () => hidden, later: (f, ms) => delayed.push({ f, ms }) });
   engine.unlock(); const bus = made[0].gains[0];
   settings.music = false; engine.syncMusic();
   assert.equal(engine.status.music, false); assert.equal(timers.size, 0);
   assert.equal(bus.gain.events.at(-1)[1], .0001, 'le volume descend en douceur');
+  assert.equal(delayed.length, 1, 'débranchement après le fondu, par la minuterie fournie au moteur');
+  const before = made[0].disconnected; delayed[0].f(); assert.equal(made[0].disconnected, before + 1);
   settings.music = true; engine.syncMusic(); assert.ok(engine.status.music);
   hidden = true; engine.background(); assert.equal(engine.status.music, false); assert.equal(made[0].state, 'suspended'); assert.equal(timers.size, 0);
   hidden = false; engine.foreground(); assert.ok(engine.status.music); assert.equal(made[0].state, 'running');
+});
+test('moteur : réverbération calculée une seule fois par contexte (pub, retour au premier plan)', () => {
+  const { Fake, made } = fakeAudio(), { engine } = engineWith(Fake, { music: true, sfx: true }, { later: () => {} });
+  engine.unlock(); assert.equal(made[0].buffers, 1); assert.ok(engine.status.reverbCached);
+  for (let i = 0; i < 3; i++) { engine.hold(true); engine.hold(false); engine.background(); engine.foreground(); }
+  assert.ok(engine.status.music); assert.equal(made[0].buffers, 1, 'pas de nouveau calcul');
 });
 test('moteur : audio bloqué ou absent → aucune erreur', () => {
   for (const Ctor of [undefined, null, class { constructor() { throw new Error('bloqué'); } }]) {

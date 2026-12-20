@@ -7,6 +7,7 @@ import {
 import { showRewardedAd } from '../ads.js';
 import { quietDuring } from './audio.js';
 import { boostScreenHtml } from '../boosts-screen.js';
+import { missionsBadge, missionsPanelHtml } from '../missions-view.js';
 import { initPlay } from '../play.js';
 import { todayLocal } from '../profile-storage.js';
 import { BILLING_ENABLED, purchase, restorePurchases } from '../store.js';
@@ -31,8 +32,15 @@ export async function startPlay(){
 export function trackMissions(events){
   const r=missionDeltas(events,state.playerNationId);if(!Object.values(r).some(Boolean))return; // V17.9 : rien à compter (appelée chaque jour en temps réel)
   const res=addMissionProgress(profile,todayLocal(),r);saveMyProfile();
-  if(res.completed.length)setTimeout(()=>toast(`Mission accomplie : ${res.completed.map(m=>m.label).join(' · ')}${res.tokens?` — 5/5 : +${res.tokens} jeton !`:''}`),400);
+  if(res.completed.length)setTimeout(()=>toast(`Mission accomplie : ${res.completed.map(m=>m.label).join(' · ')}${res.tokens?` — 5/5 : +${res.tokens} jeton !`:''} · 🎯 Missions`),400);
+  syncMissionsButton();
 }
+// V19.4 (bêta de Jack du 20/12/2026) : bouton 🎯 Missions (à côté du Journal) — les 5 missions du jour, leur état et leur
+// progression (missions-view.js). Avant, on voyait « Mission accomplie » sans jamais voir la liste pendant la partie.
+export function syncMissionsButton(){const b=$('#missionsCount');if(!b)return;const m=missionsBadge(profile,todayLocal());b.textContent=m.text;b.dataset.all=m.done>=m.total?'1':'0';}
+export function openMissions(){$('#missionsBody').innerHTML=missionsPanelHtml(profile,todayLocal());syncMissionsButton();if(!$('#missionsDialog').open)$('#missionsDialog').showModal();}
+$('#missionsBtn')?.addEventListener('click',openMissions);
+syncMissionsButton();
 export function openBoosts(){
   const inGame=!$('#gameScreen').hidden&&Boolean(state);
   $('#boostBody').innerHTML=boostScreenHtml(profile,todayLocal(),{inGame});

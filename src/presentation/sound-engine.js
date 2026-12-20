@@ -51,9 +51,9 @@ export function scheduleNote(c, dest, t0, note, beatS) {
   return nodes;
 }
 
-export function createSoundEngine({ getContextClass, settings, isHidden = () => false, mood = () => 'peace', seed = Date.now(), setTimer = (f, ms) => setInterval(f, ms), clearTimer = id => clearInterval(id) }) {
+export function createSoundEngine({ getContextClass, settings, isHidden = () => false, mood = () => 'peace', seed = Date.now(), later = (f, ms) => { const id = setTimeout(f, ms); id?.unref?.(); return id; }, setTimer = (f, ms) => setInterval(f, ms), clearTimer = id => clearInterval(id) }) {
   let ctx = null, broken = false, unlocked = false, held = false, voices = 0, musicVoices = 0, musicBus = null, musicIn = null, timer = null, nextAt = 0, noiseBuffer = null;
-  let composer = null, section = null, barIndex = 0, currentMood = 'peace';
+  let composer = null, section = null, barIndex = 0, currentMood = 'peace', reverb = null; // reverb : { c, ir } en cache par contexte
   const safe = (f, fallback) => { try { return f(); } catch { return fallback; } };
   const quiet = promise => { try { promise?.catch?.(() => {}); } catch {} };
   const setting = key => safe(() => Boolean(settings()?.[key]), false);
@@ -97,7 +97,7 @@ export function createSoundEngine({ getContextClass, settings, isHidden = () => 
     // Réglage coupé : fondu de sortie ; arrière-plan : coupure immédiate (le contexte est suspendu de toute façon).
     if (fade && running()) safe(() => {
       const t = ctx.currentTime; bus.gain.setValueAtTime(bus.gain.value || MUSIC_GAIN, t); bus.gain.linearRampToValueAtTime(.0001, t + FADE_OUT_S);
-      const id = setTimeout(() => safe(() => bus.disconnect()), FADE_OUT_S * 1000 + 100); id?.unref?.();
+      later(() => safe(() => bus.disconnect()), FADE_OUT_S * 1000 + 100); // minuterie fournie au moteur (testable)
     }); else safe(() => bus.disconnect());
   }
   function buildMusicBus(c) {
@@ -107,9 +107,13 @@ export function createSoundEngine({ getContextClass, settings, isHidden = () => 
     // Filtre doux (rien de strident) puis petite réverbération ; si le navigateur refuse l'un des deux, la musique joue sans.
     safe(() => { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = REVERB.master; lp.connect(bus); input = lp; });
     safe(() => {
-      const conv = c.createConvolver(), wet = c.createGain(), ir = c.createBuffer(2, Math.floor(c.sampleRate * REVERB.seconds), c.sampleRate);
-      for (let ch = 0; ch < 2; ch++) ir.getChannelData(ch).set(reverbImpulse(c.sampleRate, ch));
-      conv.buffer = ir; wet.gain.value = REVERB.wet; input.connect(conv); conv.connect(wet); wet.connect(bus);
+      if (reverb?.c !== c) { // calculée une fois par AudioContext, réutilisée après une pub ou un retour au premier plan
+        const ir = c.createBuffer(2, Math.floor(c.sampleRate * REVERB.seconds), c.sampleRate);
+        for (let ch = 0; ch < 2; ch++) ir.getChannelData(ch).set(reverbImpulse(c.sampleRate, ch));
+        reverb = { c, ir };
+      }
+      const conv = c.createConvolver(), wet = c.createGain();
+      conv.buffer = reverb.ir; wet.gain.value = REVERB.wet; input.connect(conv); conv.connect(wet); wet.connect(bus);
     });
     return { bus, input };
   }
@@ -165,7 +169,7 @@ export function createSoundEngine({ getContextClass, settings, isHidden = () => 
     foreground() { if (isHidden() || held || !unlocked) return; engine.resume(); engine.syncMusic(); },
     /** Publicité : silence le temps qu'elle dure. */
     hold(on) { held = Boolean(on); if (held) engine.background(); else engine.foreground(); },
-    get status() { return { created: Boolean(ctx), state: ctx?.state ?? null, music: Boolean(musicBus), mood: currentMood, section: section?.id ?? null, broken, voices, musicVoices }; }
+    get status() { return { created: Boolean(ctx), state: ctx?.state ?? null, music: Boolean(musicBus), mood: currentMood, section: section?.id ?? null, broken, voices, musicVoices, reverbCached: Boolean(reverb) }; }
   };
   return engine;
 }
