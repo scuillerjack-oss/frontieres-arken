@@ -107,3 +107,7 @@ vidéo/GIF du chapitre 3 (caméra qui bouge, point pulsant). Relecture indépend
   la caméra qui glisse de Valmorne à Marche-Sud puis au groupe).
 - Défauts trouvés au parcours et corrigés : la phrase de la bulle était cachée dans les fenêtres (règle paysage de la V17.9 : seule
   la mission se cache désormais) ; une 2e fenêtre de proposition s'ouvrait après le Oui ; port vidé par le groupe → convoi impossible.
+- Relecture indépendante (rien de bloquant), retouches : le bandeau du temps affiche la vraie vitesse du tutoriel (« TUTORIEL · 4 J/S »,
+  `daysPerSecond`) ; ce que disaient les anciennes bulles longues reste dans l'aide « ? » (nouvelles entrées `build-more`, `joint`,
+  `help-lock`, `rupture` ; fin de partie déjà dans `endgame`) ; le point d'une bulle de vraie partie disparaît à sa fermeture
+  (`clearTipTarget`). `npm test` : 1235/1235.

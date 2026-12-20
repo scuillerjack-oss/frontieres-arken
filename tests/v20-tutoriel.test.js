@@ -199,3 +199,18 @@ test('V20 : version 20.0.0, cahier rempli', () => {
   assert.equal(JSON.parse(read('package.json')).version, '20.0.0');
   assert.match(read('docs/V20-tutoriel-carte-cahier-des-charges.md'), /## Réalisé\n- /);
 });
+
+test('V20 relecture : vraie vitesse du tutoriel au bandeau ; rien de perdu des anciennes bulles (aide « ? ») ; point de bulle retiré à la fermeture', async () => {
+  const rt = readSource('src/presentation/ui/realtime-ui.js');
+  assert.match(rt, /inTutorial\(\) \? `TUTORIEL · \$\{daysPerSecond\(clock\)\} J\/S`/); assert.doesNotMatch(rt, /TUTORIEL · 1 J\/S/);
+  const { TUTORIAL_GUIDE } = await import('../src/presentation/guide-input.js');
+  const g = id => TUTORIAL_GUIDE.find(x => x.id === id)?.text || '';
+  assert.match(g('build-more'), /payé tout de suite et livré après sa durée/); assert.match(g('build-more'), /cache aussi vos troupes/); assert.match(g('build-more'), /artillerie/);
+  assert.match(g('help-lock'), new RegExp(`${R.helpMission.days} jours`)); assert.match(g('help-lock'), /Trahir/);
+  assert.match(g('joint'), /Attaque avec moi/); assert.match(g('joint'), /le même jour/);
+  assert.match(g('rupture'), new RegExp(`${R.breakGrace.seconds} secondes`)); assert.match(g('rupture'), /combattre sur place/); assert.match(g('rupture'), /Traître/);
+  assert.match(g('endgame'), /20 ans/); assert.match(g('endgame'), /victoire en alliance/);
+  const tu = flatSource('src/presentation/ui/tutorials.js');
+  assert.match(tu, /export function clearTipTarget\(\)\{clearTimeout\(tipTimer\);tipEl\?\.classList\.remove\('tuto-target'\);tipEl=null;\}/);
+  assert.match(tu, /if\(b\.hidden\)clearTipTarget\(\);/);
+});

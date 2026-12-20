@@ -21,7 +21,7 @@ import {
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { seaFatePopups } from '../alliances-view.js';
 import {
-  createDayClock, createSaveGate, dueDays, isClockRunning, setClockPaused, setClockSpeed, syncClockHolds, wantSave
+  createDayClock, createSaveGate, daysPerSecond, dueDays, isClockRunning, setClockPaused, setClockSpeed, syncClockHolds, wantSave
 } from '../realtime-clock.js';
 import {
   arrivalText, compositionText, dateText, durationText, eventBanners, famineReminder, incomingBanners, monthlyIncomeText, proposalBanners, seaBanners,
@@ -427,7 +427,7 @@ function drawDock() {
   if (key === lastDock) return;
   lastDock = key;
   $('#rtDateText').textContent = dateText(state.day);
-  $('#rtSpeedTag').textContent = paused ? 'EN PAUSE' : !running ? 'ARRÊTÉ' : inTutorial() ? 'TUTORIEL · 1 J/S' : fast ? '×2' : '×1';
+  $('#rtSpeedTag').textContent = paused ? 'EN PAUSE' : !running ? 'ARRÊTÉ' : inTutorial() ? `TUTORIEL · ${daysPerSecond(clock)} J/S` : fast ? '×2' : '×1';
   dock.classList.toggle('paused', paused); dock.classList.toggle('fast', fast && !paused);
   $('#rtPlay').setAttribute('aria-pressed', String(!paused && !fast)); $('#rtPause').setAttribute('aria-pressed', String(paused));
   $('#rtFast').setAttribute('aria-pressed', String(!paused && fast)); $('#rtFast').classList.toggle('locked', !isPremium());

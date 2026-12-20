@@ -39,6 +39,10 @@ let tipEl=null,tipTimer=0;
 export function tip(id){const t=TUTORIAL_TIPS[id];if(!t)return false;const shown=tutorial(`tip-${id}`,t.title,t.text)===true;
   if(shown&&t.target){const el=document.querySelector(t.target);if(el&&el.getClientRects().length){tipEl?.classList.remove('tuto-target');tipEl=el;el.classList.add('tuto-target');clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tipEl?.classList.remove('tuto-target');tipEl=null;},8000);}}
   return shown;}
+/** V20 (relecture) : la bulle fermée (« Compris »), le point de la bulle contextuelle disparaît aussitôt. */
+export function clearTipTarget(){clearTimeout(tipTimer);tipEl?.classList.remove('tuto-target');tipEl=null;}
+{const ok=document.getElementById('tutorialOk');ok?.addEventListener('click',clearTipTarget);
+  const b=document.getElementById('tutorialBubble');if(b&&typeof MutationObserver==='function')new MutationObserver(()=>{if(b.hidden)clearTipTarget();}).observe(b,{attributes:true,attributeFilter:['hidden']});}
 // V11 (testeur V10) : la bulle du tutoriel ne doit jamais couvrir les boutons de la fiche de province.
 // Fiche ouverte → la bulle passe en haut de l'écran, sous la barre d'état du jeu ; sinon elle reste en bas.
 // V17.18.1 (équipe V17.18) : bandeau de déplacement / « Rediriger » / sélection multiple affiché → la bulle passe JUSTE SOUS le
