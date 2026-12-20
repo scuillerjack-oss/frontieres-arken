@@ -11,6 +11,7 @@
 //  - Sauvegarde DISTINCTE : `frontieres-arken-tutoriel-save`. La clé de la vraie partie (SAVE_KEY) n'est jamais lue ni
 //    écrite par le tutoriel. Une ancienne partie de tutoriel au tour par tour (V14.3) n'est pas reprise (`TUTO_VERSION`).
 //  - Remplace le tutoriel au tour par tour de la V14.3 et le mini tuto de la V13.4.
+import { allianceVictoryText, goalText, soloVictoryText, timeLimitText } from '../domain/victory-texts.js';
 import { RULES } from '../domain/constants.js';
 import { createRealtimeGame } from '../domain/realtime/create.js';
 import { landTravelDays } from '../domain/realtime/marches.js';
@@ -165,7 +166,7 @@ export const TUTO_LAST_REQUIRED = TUTORIAL_CHAPTERS.findLastIndex(c => c.require
 export const TUTORIAL_STEPS = Object.freeze([
   // Chapitre 1 — Premiers pas
   { id: 'bienvenue', chapter: 0, theme: 'carte', title: 'Bienvenue', on: 'ok', next: 'C’est parti ›', targets: [],
-    text: 'Vous dirigez Valmorne. Le but : tenir les 5 capitales d’Arken, en apprenant ici pas à pas, en jouant.' },
+    text: `Vous dirigez Valmorne. ${goalText()} Ici, vous apprenez pas à pas, en jouant.` }, // V19.6 : but commun (victory-texts.js)
   { id: 'defiler', chapter: 0, theme: 'carte', title: 'La carte', on: 'pan', targets: [],
     text: 'La carte n’a pas de bord : sortez à droite, vous revenez par la gauche. Deux doigts (ou + / −) pour zoomer.',
     goal: 'Faites glisser la carte du doigt.' },
@@ -258,7 +259,7 @@ export const TUTORIAL_TIPS = Object.freeze({
   'invasion': { title: 'Invasion barbare', text: `Les Barbares frappent la nation qui domine nettement le classement, ${R.barbarians.invasion.noticeDays} jours après le préavis. Renforcez la province visée (🪓 sur la carte) : repoussée, la horde rentre chez elle.` },
   'ile': { title: 'L’île mystérieuse', text: 'Une garnison neutre garde une super banque. Qui la prend gagne aussi un 2e ballon, et son phare 🗼 lui montre toute flotte qui s’approche.' },
   'classement': { title: 'Le classement 🏆', text: `Points : ${R.ranking.province} par province, +${R.ranking.capital} par capitale, et des points pour les troupes, le trésor et les jours sans famine. Mis à jour tous les ${R.ranking.refreshEveryDays} jours.` },
-  'fin': { title: 'La fin de la partie', text: `5 capitales tenues (ou seul en jeu) : victoire totale (super-continent : après avoir soumis toutes les terres barbares). Plus que vous et vos alliés, sans guerre ${R.end.allianceDays} jours : victoire en alliance, ou continuer. Sinon, au bout de 20 ans (31 décembre 2046, environ 2 h), le classement 🏆 désigne le vainqueur.` },
+  'fin': { title: 'La fin de la partie', text: `${soloVictoryText()} ${allianceVictoryText()} ${timeLimitText()}` }, // V19.6
   'cadeau': { title: 'La 🎁', text: `Une 🎁 apparaît parfois à gauche de la carte : une courte pub, si vous voulez, contre un mois de revenus (${R.ads.rewardMinGold} or au moins). Jamais pendant le tutoriel.` }
 });
 /** Texte d'une étape ou d'une bulle contextuelle (tests, aide). */

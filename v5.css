@@ -840,3 +840,7 @@ body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{left:auto;right:6px;widt
 .horde-notice text{font-size:30px;text-anchor:middle}
 /* V19.1 — Victoire en attente des Barbares : les dernières terres barbares à soumettre clignotent (liseré orange). */
 .highlights .outline.barbarian-last{stroke:#ff9d2e;stroke-width:calc(26px * var(--line,1));animation:v9pulse 1.1s ease-in-out infinite}
+
+/* V19.6 : guerre avec les Barbares (fiche) et avertissement de guerre d’un trajet */
+.info-chip.barbarian-war{border-color:#ff3b30;color:#ffb3ad;background:#3a1010;font-weight:700}
+.crossing-warn{border:1px solid #ff3b30;background:#3a1010;color:#ffd2ce;border-radius:8px;padding:7px 9px;font-size:.78rem}

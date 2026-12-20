@@ -60,7 +60,7 @@ async function travail() {
     let g;
     try { g = playBattery(`v19-${difficulty}-${profil}-${i}`, { player: true, nation, difficulty, invariants: false, saveChecks: 0, onDay, ...PROFILS[profil] }); }
     catch (err) { out.push({ i, nation, error: String(err) }); continue; }
-    const won = (g.reason === 'capitals' || g.reason === 'last-nation' || g.reason === 'turn-limit' || g.reason === 'peace') ? g.winnerId === nation : g.reason === 'alliance';
+    const won = (g.reason === 'conquest' || g.reason === 'capitals' || g.reason === 'last-nation' || g.reason === 'turn-limit' || g.reason === 'peace') ? g.winnerId === nation : g.reason === 'alliance';
     out.push({ i, nation, reason: g.reason, winner: g.winnerId, won, endDay: g.endDay, rank: g.playerRank, error: g.error, ms: Math.round(performance.now() - t),
       attacks: m.attacks, firstTake: m.firstTake, wildOwned: m.wildOwned, blocked: m.blocked, wildLeft: m.wildLeft, invasions: (m.history || []).filter(h => !h.postponed), postponed: (m.history || []).filter(h => h.postponed).length });
   }

@@ -2,7 +2,7 @@
 
 import { gameLengthOf } from '../../domain/game-length.js';
 import { RULES } from '../../domain/constants.js';
-import { barbariansBlockingVictory, formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations } from '../../domain/game-engine.js';
+import { victoryBlockers, formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations } from '../../domain/game-engine.js';
 import { isTutorial } from '../tutorial.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { allyBlockedTarget } from '../ceasefire-view.js';
@@ -238,7 +238,7 @@ export function render(){
   if(SHOW_SEA_LINES)map.seaLanes.forEach(lane=>routeLayer.push(seaLane(lane)));
   // V17.11 : les 10 routes arrivent au centre de l'île mystérieuse (rien ne s'y construit) : pas de pastille de port sur l'île.
   map.provinces.filter(d=>d.port&&!d.neutral).forEach(d=>routeLayer.push(portMarker(d)));
-  const lastWild=new Set(safeEngine(()=>barbariansBlockingVictory(state,state.playerNationId),[])); // V19.1 : terres barbares qui retiennent la victoire du joueur
+  const lastWild=new Set(safeEngine(()=>victoryBlockers(state,state.playerNationId),[])); // V19.1 : terres barbares qui retiennent la victoire du joueur (V19.6 : toutes les provinces qui restent à prendre)
   for(const d of map.provinces){
     const p=state.provinces[d.id],diploState=relationWithPlayer(state,p.ownerId),classes=['province'];
     if(selected===d.id)classes.push('selected');

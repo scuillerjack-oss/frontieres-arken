@@ -65,3 +65,16 @@ export const troopCount = units => LAND_UNIT_TYPES.reduce((n, k) => n + (Number(
 export const roughly = n => Math.max(0, Math.round((Number(n) || 0) / 50) * 50);
 /** Facteur de vivres d'une province pour son propriétaire : 3 sur une terre sauvage, 1 ailleurs. */
 export const foodFactorOf = (state, provinceId) => isWildLand(state, provinceId) ? B().foodFactor : 1;
+/**
+ * V19.6 (bêta de Jack du 20/12/2026 : « si un des dirigeants ou le joueur attaque les barbares, il rentre en guerre avec eux,
+ * ça se rougit, et une fois en guerre avec les barbares il n'y a pas d'alliance possible ») : nations en guerre avec les
+ * Barbares — celles qui ont attaqué une terre barbare, et celles qu'une invasion a frappées. Guerre sans fin (ni paix, ni
+ * trêve, ni alliance : les Barbares ne sont pas une nation). Mémoire : state.barbarians.wars (triée), créée à la volée.
+ */
+export const atWarWithBarbarians = (state, nationId) => hasBarbarians(state) && Boolean(nationId) && (state.barbarians.wars || []).includes(nationId);
+export function enterBarbarianWar(state, nationId) {
+  if (!hasBarbarians(state) || !nationId || !state.nations?.[nationId] || atWarWithBarbarians(state, nationId)) return false;
+  state.barbarians.wars = [...(state.barbarians.wars || []), nationId].sort();
+  state.events?.push({ turn: state.turn, type: 'barbarian-war', nationId, ...(Number.isFinite(state.day) ? { day: state.day } : {}) });
+  return true;
+}

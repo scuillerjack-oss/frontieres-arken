@@ -121,7 +121,7 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
 function showBarbarianSheet(definition,barb){
   $('#sheetKicker').textContent=barb.kicker;$('#sheetTitle').textContent=definition.name;
   const troops=provinceTroopView(state,map,selected);
-  setSheetHtml($('#sheetInfo'),barb.chips.map(t=>`<span class="info-chip island-chip barbarian-chip">${t}</span>`).join('')+(troops.known?`<span class="info-chip regiment"><b>${troops.text}</b></span>`:''));
+  setSheetHtml($('#sheetInfo'),barb.chips.map(t=>`<span class="info-chip island-chip barbarian-chip${t.startsWith('⚔ EN GUERRE')?' barbarian-war':''}">${t}</span>`).join('')+(troops.known?`<span class="info-chip regiment"><b>${troops.text}</b></span>`:''));
   const source=barb.sources.find(id=>LAND_UNIT_TYPES.some(k=>availableForces(state,id,state.playerNationId)[k]>0));
   const mineAny=Object.keys(state.provinces).some(id=>state.provinces[id].ownerId===state.playerNationId&&LAND_UNIT_TYPES.some(k=>availableForces(state,id,state.playerNationId)[k]>0));
   const actions=[...(source?[['attack','⚔ Attaquer']]:[]),...(rtOn()&&!isTutorial(state)&&mineAny?[['group','＋ Grouper']]:[])];
