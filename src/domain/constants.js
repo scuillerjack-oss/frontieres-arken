@@ -21,7 +21,10 @@ export const BUILDING_TYPES = Object.freeze(['bank', 'factory', 'fort', 'port', 
 // Troupes de départ (create-game-state.js) : la capitale, et chacune des 3 autres provinces d'une nation.
 // V16.2 : la garnison de l'île mystérieuse en dérive (mystery-island.js).
 export const START_UNITS = Object.freeze({
-  capital: Object.freeze({ infantry: 200, cavalry: 10, armor: 6, artillery: 2 }),
+  // V19.5 : 3 blindés (avant 6) — le blindé devient une unité d'élite (80 or, 550 PV / 350 dégâts ; avant 30 or, 240 / 120) :
+  // 3 blindés V19.5 pèsent plus que 6 d'avant (1 650 PV / 1 050 dégâts contre 1 440 / 720) pour une valeur proche (240 or
+  // contre 180), donc des vivres de départ proches (avec 6, 480 or de blindés : famine la 1re année, cahier V19.5).
+  capital: Object.freeze({ infantry: 200, cavalry: 10, armor: 3, artillery: 2 }),
   province: Object.freeze({ infantry: 40, cavalry: 0, armor: 0, artillery: 0 })
 });
 

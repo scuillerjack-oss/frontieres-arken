@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LAND_UNIT_TYPES, RECRUIT_ORDER, RULES } from '../src/domain/constants.js';
+import { LAND_UNIT_TYPES, RECRUIT_ORDER, RULES, START_UNITS } from '../src/domain/constants.js';
 import * as E from '../src/domain/game-engine.js';
 import { provinceForce, regimentStats, resolveBattle, totalHp } from '../src/domain/combat.js';
 import { aiRecruitType, armyGoldByType, recruitMixOf } from '../src/domain/engine/ai.js';
@@ -82,7 +82,7 @@ test('V19.5 : l\'IA choisit sa recrue aux prix des règles — type en retard su
   const id = 'roc-epine', mix = RULES.ai.recruitMix;
   assert.ok(LAND.every(k => mix[k] > 0), 'toutes les troupes terrestres sont dans le mélange de l\'IA');
   const have = armyGoldByType(s, id);
-  assert.equal(have.armor, RULES.realtime.start.capital.armor * U('armor').cost);
+  assert.equal(have.armor, START_UNITS.capital.armor * U('armor').cost);
   // Départ : beaucoup de fantassins, peu de cavaliers → sans usine, la cavalerie ; avec une usine, la troupe la plus en retard.
   assert.equal(aiRecruitType(s, id, false, 1000), 'cavalry');
   const withFactory = aiRecruitType(s, id, true, 1000);
