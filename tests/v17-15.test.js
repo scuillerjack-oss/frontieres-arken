@@ -20,9 +20,9 @@ test('V17.15 : recrutement du moins puissant au plus puissant, et du moins cher 
   }
   assert.match(readFileSync(join(root, 'src/presentation/ui/province-sheet.js'), 'utf8'), /sort\(\(\[a\],\[b\]\)=>RECRUIT_ORDER\.indexOf\(a\)-RECRUIT_ORDER\.indexOf\(b\)\)/);
 });
-test('V17.15 : artillerie plus puissante, même prix (90 PV, 110 dégâts, 25 or)', () => {
-  assert.deepEqual(C.artillery, { hp: 90, damage: 110 });
-  assert.equal(U.artillery.cost, 25);
+test('V17.15 : artillerie plus puissante (V19.5 : 280 PV, 170 dégâts, 30 or ; V17.15 : 90 / 110 / 25)', () => {
+  assert.deepEqual(C.artillery, { hp: 280, damage: 170 });
+  assert.equal(U.artillery.cost, 30);
 });
 test('V17.15 : vitesse — le ×2 d’avant devient la normale (1 jour / s), le ×2 vaut l’ancien ×4 (0,5 s)', () => {
   assert.equal(RULES.realtime.clock.msPerDay, 1000);

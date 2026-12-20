@@ -127,7 +127,9 @@ test('annonces : seulement ce que le joueur sait, par nation, « Rien de connu �
   // Tout ce qui est annoncé vient d'un événement connu du joueur.
   const known = last.filter(e => eventKnownToPlayer(s, map, e));
   assert.ok(count >= 1 && count <= known.length);
-  assert.equal(news.aurel[0].provinceId, 'p06', 'province concernée gardée pour la surligner');
+  // V19.5 : la partie de cette graine a changé (unités rééquilibrées) — on vérifie la règle sur la première annonce qui touche une province.
+  const withProvince = FIVE.flatMap(id => news[id]).find(item => item.provinceId);
+  assert.ok(withProvince && map.provinces.some(p => p.id === withProvince.provinceId), 'province concernée gardée pour la surligner');
   // Un événement inconnu ne sort jamais : on cache tout au joueur → plus rien.
   const blind = { ...s, events: s.events.map(e => ({ ...e, type: e.type === 'conquest' ? 'tension' : e.type })) };
   for (const id of FIVE) for (const item of nationAnnouncements(blind, map)[id]) assert.ok(!/prend la province/.test(item.text));
