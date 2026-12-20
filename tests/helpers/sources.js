@@ -42,6 +42,9 @@ export const DOMAIN_MODULES_V19 = Object.freeze(['src/domain/barbarians.js', 'sr
 export const PRESENTATION_MODULES_V19 = Object.freeze(['src/presentation/barbarians-view.js']);
 export const MAP_MODULES_V19 = Object.freeze(['src/map/arken-v19-continent.js', 'src/map/arken-v19-continent-data.js', 'src/map/arken-v191-continent.js', 'src/map/arken-v191-continent-data.js']); // V19.1 : l'anneau
 
+/** V19.4 : pastille touchable — modules de présentation purs (lus par tests/v19-4-pastilles.test.js : sans DOM, en cache hors ligne). */
+export const PRESENTATION_MODULES_V19_4 = Object.freeze(['src/presentation/map-touch.js', 'src/presentation/troop-sheet-view.js', 'src/presentation/projects-view.js', 'src/presentation/missions-view.js']);
+
 function group(dir, names, first) {
   const present = readdirSync(join(root, dir)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
   if (present.join() !== [...names].sort().join()) throw new Error(`${dir} : liste à tenir à jour dans tests/helpers/sources.js`);

@@ -220,3 +220,10 @@ body.rt-on nav.bottom-bar #rankBtn i{font-size:1.2rem}
   #endDialog>section>.confirm-actions{display:contents}
   #endDialog .confirm-actions button,#endDialog .end-map{margin:8px 0 0;min-height:44px}
 }
+/* V19.4 : 🎯 Missions dans la bande de droite, comme Journal, Échanges et Classement. */
+@media (orientation:landscape) and (max-height:560px){
+body.rt-on nav.bottom-bar #missionsBtn{flex:0 0 auto;flex-direction:column;gap:1px;padding:4px 2px;background:#071722e6;border:1.5px solid #8c7449}
+body.rt-on nav.bottom-bar #missionsBtn span{font-size:.6rem;font-weight:700}
+body.rt-on nav.bottom-bar #missionsBtn i{font-size:1.2rem}
+body.rt-on nav.bottom-bar #missionsCount{position:absolute;top:-6px;right:-4px}
+}
