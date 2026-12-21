@@ -73,6 +73,29 @@ for (const id of ['s38', 's46', 's35']) {
     await page.waitForTimeout(600);
     sheets[id] = await page.evaluate(() => ({ kicker: document.querySelector('#sheetKicker')?.textContent, title: document.querySelector('#sheetTitle')?.textContent, info: document.querySelector('#sheetInfo')?.textContent?.slice(0, 300), actions: [...document.querySelectorAll('#sheetActions button')].map(b => b.textContent) }));
     await shot(`fiche-${id}`);
+    if (id === 's46' && await page.$('#provinceSheet [data-sheet-action="attack"]')) {
+      // Débarquement depuis l'île de Solmara : fenêtre des forces, envoi, puis le temps avance (convoi en mer).
+      await page.click('#provinceSheet [data-sheet-action="attack"]');
+      await page.waitForTimeout(700);
+      await shot('attaque-ile');
+      const dlg = await page.evaluate(() => ({ title: document.querySelector('dialog[open] h2')?.textContent, body: document.querySelector('dialog[open]')?.textContent?.slice(0, 400) }));
+      console.log('attaque', JSON.stringify(dlg), JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('dialog[open] button')].map(b => `${b.className}|${b.textContent}`))));
+      await page.click('dialog[open] button.primary').catch(e => console.log('pas de bouton', String(e).slice(0, 80)));
+      await page.waitForTimeout(600);
+      console.log('après envoi', JSON.stringify(await page.evaluate(() => ({ toast: document.querySelector('#toast')?.textContent, dlg: [...document.querySelectorAll('dialog[open]')].map(d => d.id + ':' + d.textContent.slice(0, 160)), transports: window.__arkenState?.transports?.length }))));
+      await shot('confirmer');
+      await page.click('#actionDialog[open] button.primary').catch(e => console.log('pas de confirmation', String(e).slice(0, 80)));
+      await page.waitForTimeout(400);
+      await closeDialogs();
+      await page.click('#rtPlay').catch(() => {});
+      await page.waitForTimeout(9000);
+      await page.click('#rtPause').catch(() => {});
+      await page.click('#closeSheet').catch(() => {});
+      const conv = await page.evaluate(() => ({ date: document.querySelector('#rtDateText')?.textContent, units: document.querySelectorAll('.rt-units .unit-body').length, tags: [...document.querySelectorAll('.unit-tag')].map(t => t.textContent) }));
+      console.log('convoi', JSON.stringify(conv));
+      await shot('convoi');
+      await closeDialogs();
+    }
     await page.evaluate(() => document.querySelector('#provinceSheet [data-close], #provinceSheet .close, #closeSheet')?.click()).catch(() => {});
     await page.waitForTimeout(300);
   }

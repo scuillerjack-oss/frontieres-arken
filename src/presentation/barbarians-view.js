@@ -4,7 +4,7 @@ import { LAND_UNIT_TYPES, RULES } from '../domain/constants.js';
 import { formatDate } from '../domain/realtime/clock.js';
 import { seaDestinations } from '../domain/engine/sea-routes.js';
 import { guardianProvinces, isGuardianHeld, isSanctuary, yearsOfDay } from '../domain/guardians.js';
-import { BARBARIANS_NAME, WILD_NAME, atWarWithBarbarians, barbariansLeft, isBarbarianProvince, isWildLand, roughly, troopCount } from '../domain/barbarians.js';
+import { BARBARIANS_NAME, WILD_NAME, atWarWithBarbarians, barbariansLeft, hordeProvinces, isBarbarianProvince, isWildLand, roughly, troopCount } from '../domain/barbarians.js';
 
 const B = () => RULES.realtime.barbarians;
 const F = () => RULES.realtime.food;
@@ -50,7 +50,9 @@ export function barbarianSheetView(state, map, provinceId, available = () => ({}
     atWarWithBarbarians(state, me) ? '⚔ EN GUERRE avec les Barbares : ni paix, ni trêve, ni alliance possible' : '⚔ Pas de diplomatie avec les Barbares : les attaquer, c’est entrer en guerre avec eux pour toujours (ni paix ni alliance)',
     `Prenez-les par la force, seul ou à plusieurs (＋ Grouper, ⚑). Venez nombreux : une attaque repoussée rentre chez elle`,
     // V19.6 : la victoire solo demande tout le territoire, terres barbares comprises.
-    `🏁 Victoire solo : tout le territoire, terres barbares comprises (encore ${barbariansLeft(state)} ${barbariansLeft(state) > 1 ? 'terres barbares' : 'terre barbare'})`,
+    // V22 : sur la super-carte, les Gardiens à part (ce ne sont pas des Barbares).
+    (() => { const n = hordeProvinces(state).length, g = guardianProvinces(state).length;
+      return `🏁 Victoire solo : tout le territoire, terres barbares comprises (encore ${n} ${n > 1 ? 'terres barbares' : 'terre barbare'}${g ? `, et ${g} ${g > 1 ? 'provinces' : 'province'} des Gardiens` : ''})`; })(),
     inv && inv.phase !== 'return' ? `🪓 Une horde est en campagne contre ${map.nations.find(n => n.id === inv.targetId)?.short || '?'} (${troopCount(inv.units)} guerriers)` : '',
     sources.length ? '' : d?.isle ? '⛵ Île barbare : on y débarque depuis un point de port relié (votre île, une île voisine prise)' : '🧭 Aucune de vos provinces ne touche celle-ci : un ordre lointain passe par vos provinces et celles de vos alliés'
   ].filter(Boolean);
