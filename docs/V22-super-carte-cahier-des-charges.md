@@ -90,10 +90,122 @@ Module pur `src/domain/guardians.js`, réglages `RULES.realtime.guardians`.
    maître, un seul nom « ÎLE MYSTÉRIEUSE », pastilles violettes pour les Gardiens, mer intérieure plus claire que l'océan.
 
 ## Batterie (`tools/v22/supercarte.mjs`, Normal, joueur simulé + 4 IA, parties complètes de 30 ans)
-_Section remplie à la fin de la batterie (voir Réalisé)._
+Résultats bruts : `tools/v22/resultats-v22-final.json` (**300 parties**, 100 par profil, 20 par nation de départ, 0 erreur ; code
+de la V22 avant l'intégration de main, qui n'a apporté que le tutoriel V20). Bruit : ± 10 points à 100 parties, ± 22 à 20.
+Essai préalable (60 parties, horde à 40 %) : `tools/v22/resultats-v22-essai1.json`.
 
-## Réalisé
-_Voir la fin du fichier._
+| Profil | Victoires du joueur | Éliminé | Rang moyen | Fins | Invasions / partie | Provinces perdues / invasion (> 4) |
+|---|---|---|---|---|---|---|
+| Fonceur | **91 %** | 0 % | 1,19 | 100 % au chrono | 1,95 | 3,0 (11,8 %) |
+| Bâtisseur | **22 %** | 0 % | 2,94 | 100 % au chrono | 0,94 | 3,0 (24,5 %) |
+| Opportuniste | **35 %** | 1 % | 2,38 | 99 % au chrono | 1,77 | 2,4 (18,1 %) |
+
+- **Durée** : toutes les parties vont au bout des 30 ans (fin au classement) ; **aucune victoire par conquête** (tout le territoire
+  = 48 provinces dont 13 terres muettes et 10 îles) ni en alliance. Le joueur simulé « fonceur » ne sait pas finir les îles (script
+  terrestre) : amélioré en fin de chantier (débarquements, voir « Fonceur et la mer »), sans que ça suffise. **Point n° 1 à juger par
+  Jack** : 30 ans suffisent-ils à un vrai joueur pour tout prendre ?
+- **Invasions** (horde × 0,6 sur cette carte) : 0,9 à 2 par partie, cible = 1re au classement 100 %, 2,4 à 3 provinces perdues en
+  moyenne. Avec la horde à 40 % (essai) : 4,6 à 4,9 provinces et plus de 4 dans 31 à 60 % des invasions → réglage × 0,6.
+- **Îles barbares** : au moins une prise dans 99 à 100 % des parties, 1re prise médiane **2,6 à 3 ans** ; 3,5 à 4,3 tenues à la fin.
+- **Île des Gardiens** : au moins une province prise dans **60 à 97 %** des parties (fonceur 97, bâtisseur 90, opportuniste 60),
+  1re prise médiane **6,7 à 7,9 ans** ; par le joueur 7 à 53 % ; provinces tenues à la fin 0,8 à 2,7 sur 3 ; les 3 dans 4 à 88 %.
+- **IA contre les terres muettes** : 0 à 0,2 % d'attaques perdues (la règle 1,5 × la garnison tient, sur terre comme par la mer).
+
+### Équité par nation de départ (60 parties par nation, 3 profils)
+| Nation | Fonceur | Bâtisseur | Opportuniste | Moyenne | Rang moyen |
+|---|---|---|---|---|---|
+| Valmorne | 95 % | 35 % | 40 % | 56,7 % | 1,92 |
+| Roc-Épine | 95 % | 15 % | 25 % | 45 % | 2,42 |
+| Noireflamme | 100 % | 15 % | 25 % | 46,7 % | 2,07 |
+| Oroël | 95 % | 25 % | 40 % | 53,3 % | 2,27 |
+| Solmara | 70 % | 20 % | 45 % | 45 % | 2,18 |
+
+Lecture : écart de 45 à 57 % pour un bruit de ± 13 points à 60 parties, et aucun ordre stable d'un profil à l'autre (Solmara la
+plus basse en fonceur, la plus haute en opportuniste). La carte est symétrique par construction : **pas de bonus de position**
+(`RULES.mapPositionBonus` n'a pas d'entrée pour la super-carte ; bonus de nation habituels, dont « Marins du Nord » d'Oroël, utile ici).
+
+### Équité de la mer (mesurée par les tests, identique pour les 5 nations)
+| Par nation | Valeur |
+|---|---|
+| Port → son île | 1 route, 40 jours |
+| Son île → îles barbares | 2 îles, 40 jours chacune (80 jours depuis le port) |
+| Son île → île des Gardiens | 1 province, 40 jours (80 depuis le port) |
+| Son île → île d'une nation voisine | par une île barbare : 80 jours (120 depuis le port) |
+| Bandes barbares au contact | 2 (aucune place forte) |
+
+### Fonceur et la mer
+Le joueur simulé « fonceur » (stratégie de Jack, `tools/v18/fonceur.mjs`) ne prenait que par la terre : il s'arrêtait devant les îles
+(une nation réduite à son île n'était plus une proie). Corrigé : quand rien n'est à prendre par la terre, il débarque (marge 1,2) ou
+rassemble ses troupes vers le point de départ. **Mesure de contrôle** (`tools/v22/resultats-v22-fonceur-mer.json`, 40 parties, code
+final) : 90 % de victoires, 0 % éliminé, **toujours 100 % au chrono** — le script ne finit toujours pas les dernières îles (il
+disperse ses débarquements) ; Gardiens pris dans 80 % des parties (médiane 7,6 ans), îles barbares 95 % (2,9 ans). La batterie ne
+peut donc pas dire si un humain gagne « tout le territoire » en 30 ans : c'est à la bêta de le dire. Le rassemblement de l'IA vers un
+port pris sur le continent (ses voisines le nourrissent) a été ajouté après la batterie des 300 parties ; il est compris dans ces 40.
+
+## Réalisé (21-22/12/2026)
+### Fichiers
+- Carte : `tools/carte/supercarte-v22.py` (générateur, contrôles d'équité ; `--controle` → `tools/carte/controle-v22.png`),
+  `assets/carte-arken-v22-supercarte.jpg` (2739 × 2850, 470 Ko), `assets/supercarte-ocean.jpg`, `src/map/arken-v22-supercarte-data.js`
+  (généré), `src/map/arken-v22-supercarte.js` ; registre `src/map/maps.js` (3e choix du menu), `src/map/validate-map.js`
+  (`provincesPerNation`, provinces des Gardiens).
+- Moteur (sans DOM) : `src/domain/guardians.js`, `src/domain/map-scale.js`, `src/domain/engine/ai-sea-lands.js` ; `barbarians.js`
+  (Gardiens dans l'état des Barbares, `hordeProvinces`, `isHordeLand`, garnisons et horde propres à la carte), `realtime/invasions.js`
+  (Barbares seuls, croissance des Gardiens chaque 1er janvier), `realtime/battles.js` (pas de guerre avec les Barbares en attaquant les
+  Gardiens), `engine/income.js` (super banque), `realtime/clock.js` + `realtime/create.js` + `game-length.js` (`state.gameDays`),
+  `realtime/end.js` (Gardiens comptés à part dans « il reste N provinces »), `engine/coalition.js`, `engine/ai.js`, `leaders.js`,
+  `realtime/personalities.js` (seuils à l'échelle), `palmares.js`, `victory-texts.js`, `barbarian-texts.js`, `engine/journal.js` +
+  `engine/shared.js` (combats contre « Gardiens de l'île », pas « Barbares »), `state/create-game-state.js`.
+- Interface : menu (durée qui suit la carte), `map-touch.js` (`viewScale` par carte), `map-am3-view.js` (nom « ÎLE MYSTÉRIEUSE »,
+  pas de nom sur les petites îles barbares, pastille `guardian`, noms des nations découpés par terres reliées), `ui/map-view.js`
+  (ville et couleur des Gardiens, pas d'ancre sur les îles sans maître), `barbarians-view.js` (fiche des Gardiens, attaque depuis un
+  point de port), `ui/province-sheet.js`, `ui/base.js`, `guide-input.js` (aides « La super-carte », « Les Gardiens de l'île »,
+  « Routes maritimes », « Les Barbares », « Fin de partie » de la carte), `alliances-view.js` (introduction), `tutorial.js` (bulle
+  « gardiens », format V20), `ui/tutorials.js` (bulle « fin » de la carte), `ranking-view.js`, `palmares-view.js`, `coalition-view.js`, `v5.css`.
+- Hors ligne : `sw.js` (modules, carte, océan). Batterie : `tools/v22/supercarte.mjs`, `tools/v17/batterie-v17.9b.mjs`
+  (`--carte=supercarte`), `tools/v18/fonceur.mjs` (la mer). Parcours Chrome : `tools/v22/parcours-playwright.mjs`.
+
+### Sauvegardes
+Nouvelle carte = nouvel identifiant (`arken-v22-supercarte`) et nouveaux identifiants de provinces (`s01`…`s48`) ; champs nouveaux
+écrits seulement sur cette carte (`gameDays`, `provincesPerNation`, `barbarians.guardians`, `barbarians.sanctuary`,
+`barbarians.hordeScale`). Les parties des îles et du super-continent ne changent pas (tests : aucun champ nouveau, chrono 20 ans).
+
+### Tests
+`tests/v22-supercarte.test.js` (18 tests) : carte valide (48 provinces, identifiants sans collision, voisinages symétriques,
+capitale entourée, 2 voisines et 2 bandes par nation, îles d'un seul tenant), mer équitable (même graphe et mêmes durées pour les 5
+nations, 40 jours partout, chaque île barbare à une route de 2 nations, les 3 provinces des Gardiens couvrent les 5 nations), marches
+~20 jours, seuils tactiles dépassés (surface touchable ≥ 1,5 × le seuil), registre et sauvegarde, départ (garnisons, chrono 30 / 10 ans,
+autres cartes inchangées), seuils à l'échelle (pas de coalition au départ), croissance des Gardiens (forteresse, banque, plafond),
+pas d'invasion depuis l'île, pas de guerre avec les Barbares, super banque, victoire « tout le territoire » qui exige les Gardiens,
+IA par la mer (attaque et rassemblement), 6 ans de partie entre IA, textes (30 ans, aides, introduction, bulle), carte à l'écran
+(pastille violette, un nom « ÎLE MYSTÉRIEUSE », un nom par bande), fiche des Gardiens, journal (« Gardiens », pas « Barbares »),
+fichiers hors ligne et pureté. Tests adaptés : `v18-continent` (3 cartes au menu), `v18-3` (bulle « fin »), `v17-11` (ancres),
+versions → 22.0.0.
+
+### Vérifié dans Chrome mobile simulé (Playwright, 915 × 412, tactile, `dist/` sous `/frontieres-arken/`)
+Menu (3 cartes, « 30 ans » / « Courte · 10 ans », fin le 31/12/2056) ; nouvelle partie Solmara sur la super-carte : 48 provinces,
+5 noms de nations + 5 « TERRES SAUVAGES » + « ÎLE MYSTÉRIEUSE », 3 pastilles violettes, 10 ancres (les îles sans maître n'en ont
+pas) ; dézoom complet (monde entier, océan seul autour) ; zoom moyen ; fiche du Sanctuaire (garnison ≈250, croissance, super banque,
+pas de guerre avec les Barbares, victoire) ; fiche de l'Île aux Crânes (barbare) avec « ⚔ Attaquer » depuis l'Île du Soleil ;
+débarquement réel (« Préparer un débarquement », 40 jours, confirmation) puis le temps avance : le convoi ⛵ est en mer (« 32 j ») ;
+aide (« La super-carte », « Les Gardiens de l'île », « Les Barbares », « Routes maritimes »…). Aucune erreur de script (seul
+`/favicon.ico` absent du serveur local).
+Captures (`docs/assets/`) : `v22-menu-915x412.jpg`, `v22-introduction-915x412.jpg`, `v22-lancement-915x412.jpg`,
+`v22-dezoom-915x412.jpg`, `v22-zoom-moyen-915x412.jpg`, `v22-fiche-s38-915x412.jpg` (Sanctuaire), `v22-fiche-s46-915x412.jpg`
+(île barbare), `v22-attaque-ile-915x412.jpg`, `v22-confirmer-915x412.jpg`, `v22-convoi-915x412.jpg`, `v22-fiche-s35-915x412.jpg`
+(île de Solmara), `v22-aide-915x412.jpg`.
+
+### À faire valider par Jack (bêta)
+1. **La forme** : un continent en anneau autour de la Mer intérieure (imposé par l'équité stricte qu'il a demandée : 5 parts
+   identiques). Lisible et propre au téléphone ? Trop « rond » (souvenir de la « pizza » de la V18) ?
+2. **30 ans** : toutes les parties simulées vont au chrono, aucune conquête totale (48 provinces dont 13 terres muettes et 10 îles).
+   Un vrai joueur y arrive-t-il ? Sinon : moins de terres muettes, Gardiens moins forts en fin de partie, ou 35-40 ans.
+3. **Partie courte à 10 ans** (même rapport que 20 / 7) : à confirmer.
+4. **Les Gardiens** : 150 au départ, × 5 en 20 ans, forteresse 3 en 2043 ; requis pour gagner seul. Pris en médiane vers 7-8 ans.
+   Bon rythme ? Super banque +3 or / mois par province (+6 au Sanctuaire) : assez « gros » ?
+5. **Le fonceur gagne 91 % au classement** (bâtisseur 22 %, opportuniste 35 %) : le jeu est-il trop facile en attaquant sans
+   relâche sur cette carte ? (sur l'anneau de la V19.1 : 29 % de victoires et 46 % éliminé). Levier possible : marge d'attaque des IA
+   propre à la carte.
+6. La répartition 2-2-1 des routes vers l'île des Gardiens (Valmorne seule face au Sanctuaire) : équitable à l'usage ?
 
 ## Reprise
 - Si une session reprend ce chantier : branche `v22-super-carte` ; batterie `node tools/v22/supercarte.mjs --n=100 --processus=2

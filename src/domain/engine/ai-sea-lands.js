@@ -24,13 +24,17 @@ const sailingTo = (state, nationId, toId) => (state.transports || []).some(t => 
 const owns = (state, nationId, id) => state.provinces[id]?.ownerId === nationId;
 const garrisonValue = (state, id) => combatValue(provinceForce(state.provinces[id]));
 
-/** Routes « point de port à soi → terre muette » : [{ from, to, via }], la moins gardée d'abord. */
-export function seaWildOptions(state, map, nationId) {
-  if (!hasBarbarians(state)) return [];
-  const mute = new Set(barbarianProvinces(state));
-  if (!mute.size) return [];
+/**
+ * Routes « point de port à soi → terre muette » : [{ from, to, via }], la moins gardée d'abord. `isTarget` (facultatif) : autre
+ * choix de cibles (le joueur simulé de la batterie y ajoute les provinces de la nation qu'il vise).
+ */
+export function seaWildOptions(state, map, nationId, isTarget = null) {
+  if (!isTarget && !hasBarbarians(state)) return [];
+  const mute = new Set(hasBarbarians(state) ? barbarianProvinces(state) : []);
+  const ok = isTarget || (id => mute.has(id));
+  if (!isTarget && !mute.size) return [];
   return map.provinces.filter(d => owns(state, nationId, d.id) && d.port)
-    .flatMap(d => seaDestinations(map, d.id).filter(x => mute.has(x.id)).map(x => ({ from: d.id, to: x.id, via: x.via })))
+    .flatMap(d => seaDestinations(map, d.id).filter(x => ok(x.id)).map(x => ({ from: d.id, to: x.id, via: x.via })))
     .sort((a, b) => garrisonValue(state, a.to) - garrisonValue(state, b.to) || a.to.localeCompare(b.to) || a.from.localeCompare(b.from));
 }
 /** Escorte : les navires disponibles si une flotte ennemie peut frapper sur la route ; null si dangereux et sans navire. */
@@ -40,11 +44,12 @@ function escortFor(state, map, nationId, from, via) {
   return ships > 0 ? ships : null;
 }
 /** Attaques par la mer de la décision du jour (au plus une). Renvoie 1 si un débarquement est lancé. */
-export function aiSeaWildAttacks(state, map, nationId, { launched = 0, quota = 1, finishing = false } = {}) {
-  if (!hasBarbarians(state) || state.tutorialMode || (!finishing && launched >= quota)) return 0;
-  if (dangerousWar(state, map, nationId) || state.nations[nationId]?.food?.famine) return 0;
-  const margin = A().margin;
-  for (const x of seaWildOptions(state, map, nationId)) {
+export function aiSeaWildAttacks(state, map, nationId, { launched = 0, quota = 1, finishing = false, isTarget = null, margin: m = null } = {}) {
+  if ((!isTarget && !hasBarbarians(state)) || state.tutorialMode || (!finishing && launched >= quota)) return 0;
+  // (le joueur simulé, `isTarget`, décide seul : ni prudence de guerre ni famine)
+  if (!isTarget && (dangerousWar(state, map, nationId) || state.nations[nationId]?.food?.famine)) return 0;
+  const margin = m ?? A().margin;
+  for (const x of seaWildOptions(state, map, nationId, isTarget)) {
     if (pendingTo(state, nationId, x.to) || sailingTo(state, nationId, x.to)) continue;
     const warships = escortFor(state, map, nationId, x.from, x.via);
     if (warships === null) continue;
@@ -59,8 +64,8 @@ export function aiSeaWildAttacks(state, map, nationId, { launched = 0, quota = 1
  * troupes y arrivent par la mer depuis le port du continent (convoi de 40 jours), et le port reçoit celles d'une voisine.
  * Au plus un convoi et une marche par décision. Renvoie true si un ordre est donné.
  */
-export function stageToSea(state, map, nationId) {
-  const options = seaWildOptions(state, map, nationId);
+export function stageToSea(state, map, nationId, isTarget = null) {
+  const options = seaWildOptions(state, map, nationId, isTarget);
   if (!options.length || dangerousWar(state, map, nationId)) return false;
   const best = options[0], need = A().margin * garrisonValue(state, best.to) * 1.1;
   const at = best.from, have = combatValue({ units: availableForces(state, at) }) + incoming(state, nationId, at);
@@ -68,8 +73,10 @@ export function stageToSea(state, map, nationId) {
   // Seulement si la cible est à sa portée : ce qui est libre au port, chez ses voisines et déjà sur place suffit. Sinon rien
   // (des troupes bloquées sur une île sans cible prenable ne servent à personne).
   const feedersAll = map.provinces.filter(d => owns(state, nationId, d.id) && d.id !== at && seaDestinations(map, d.id).some(x => x.id === at)).map(d => d.id);
-  const pool = feedersAll.reduce((v, f) => v + combatValue({ units: availableForces(state, f) }) + (map.provinces.find(d => d.id === f)?.landConnections || [])
-    .filter(id => owns(state, nationId, id) && !(landThreat(map, state, nationId, id) > 0)).reduce((w, id) => w + .8 * combatValue({ units: availableForces(state, id) }), 0), 0);
+  const landPool = id => (map.provinces.find(d => d.id === id)?.landConnections || [])
+    .filter(n => owns(state, nationId, n) && !(landThreat(map, state, nationId, n) > 0)).reduce((w, n) => w + .8 * combatValue({ units: availableForces(state, n) }), 0);
+  // Point de départ sur le continent (un port pris) : ses voisines par la terre le nourrissent directement.
+  const pool = feedersAll.reduce((v, f) => v + combatValue({ units: availableForces(state, f) }) + landPool(f), 0) + landPool(at);
   if (have + pool < need) return false;
   const ok = (from, to) => {
     if (landThreat(map, state, nationId, from) > 0 || pendingTo(state, nationId, to) || sailingTo(state, nationId, to)) return false;
@@ -83,8 +90,8 @@ export function stageToSea(state, map, nationId) {
   const feeders = map.provinces.filter(d => owns(state, nationId, d.id) && d.id !== at && seaDestinations(map, d.id).some(x => x.id === at)).map(d => d.id).sort();
   let sent = false;
   for (const f of feeders) if (ok(f, at)) { sent = true; break; }
-  // 2. Une province voisine de ce port lui envoie ses troupes (par la terre) : la prochaine traversée sera plus grosse.
-  for (const f of feeders) {
+  // 2. Une province voisine de ce port (ou du point de départ, s'il est sur le continent) lui envoie ses troupes (par la terre).
+  for (const f of [...feeders, at]) {
     const near = (map.provinces.find(d => d.id === f)?.landConnections || []).filter(id => owns(state, nationId, id)).sort();
     for (const n of near) if (ok(n, f)) return true;
   }
