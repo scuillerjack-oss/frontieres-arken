@@ -139,8 +139,9 @@ test('V17.17 Conquérant : il ne s’attaque pas à une nation protégée par un
 
 // --- Traître : propose des alliances, puis les rompt lui-même --------------------------------------------------------
 test('V17.17 Traître : il propose des alliances qu’il rompt lui-même ensuite (trahison), sur parties simulées', () => {
+  // V19.2 : plus jamais d'alliance avec son traître (une trahison par paire) → moins de cycles : 8 parties au lieu de 4.
   let proposedThenBroken = 0, games = 0;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     const s = E.createRealtimeGame({ map, playerNationId: ME, seed: `traitre-${i}`, gameLength: 40 });
     for (const id of NATIONS) s.controllers[id] = 'ai';
     let traitors = [];
@@ -163,7 +164,8 @@ test('V17.17 Traître : il propose des alliances qu’il rompt lui-même ensuite
     }
     games++;
   }
-  assert.ok(proposedThenBroken >= 2, `alliances proposées puis rompues par le Traître : ${proposedThenBroken} sur ${games} parties`);
+  // V19.2 : une trahison par paire, et seulement s'il peut frapper (« une trahison, c'est une attaque ») : 1 sur 8 parties de 1 500 jours.
+  assert.ok(proposedThenBroken >= 1, `alliances proposées puis rompues par le Traître : ${proposedThenBroken} sur ${games} parties`);
 });
 
 test('V17.17 Traître : son coup porté, il se fait oublier (demande la paix), pour courtiser une nouvelle victime', () => {

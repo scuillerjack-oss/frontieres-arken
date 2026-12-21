@@ -85,7 +85,7 @@ function openWar(state, attacker, defender, reason) {
   if (wasAllied) {
     state.events.push({ turn: state.turn, type: 'betrayal', nationId: attacker, target: defender });
     // V19.2 (Jack, 21/12) : une alliance trahie ne se renoue plus jamais dans la partie (leaders.js, betrayedPair).
-    ((state.diplomacy.betrayals ||= {}))[`${attacker}>${defender}`] = state.turn;
+    if (state.mode === 'realtime') (state.diplomacy.betrayals ||= {})[`${attacker}>${defender}`] = state.turn;
     reputation(state, attacker).betrayals++;
     if (state.controllers?.[attacker] === 'ai' && archetypeOf(state, attacker) === 'traitre') reveal(state, attacker, 'betrayal');
   } else if (truce) {

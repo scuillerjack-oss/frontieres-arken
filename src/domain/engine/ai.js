@@ -718,7 +718,7 @@ function traitorPrepare(state, nationId, map) {
   const r = queueDiplomaticOrder(state, { nationId, target: mark, action: 'break' });
   // V19.2 (Jack, 21/12 : « une trahison, c'est une attaque ») : seulement s'il a une armée qui peut frapper sa marque tout de suite ;
   // sinon pas de guerre (traitorStrike annule la rupture sans invasion : il garde son masque).
-  if (r.ok && state.turn >= mem.strikeTurn + 6 && (!map || canStrikeNow(state, map, nationId, mark) === 'army')) state.orders.find(o => o.id === r.orderId).war = true;
+  if (r.ok && state.turn >= mem.strikeTurn + 6 && (!isRealtime(state) || canStrikeNow(state, map, nationId, mark) === 'army')) state.orders.find(o => o.id === r.orderId).war = true;
 }
 /** V17.19 : les troupes de `nationId` stationnées dans `provinceId` prendraient-elles la province (garnison réelle × marge) ? */
 function insideWins(state, nationId, provinceId, margin) {
