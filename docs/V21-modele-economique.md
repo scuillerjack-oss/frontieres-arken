@@ -137,7 +137,14 @@ Lecture honnête :
   partie), champs `game` et `rewardedGames` ; profils existants conservés (jetons, atouts, achats, Premium).
 - `src/presentation/rewards-view.js` (nouveau, pur) : fenêtre de choix. Textes : aide 🎁, nouvelles aides « Missions 🎯 » et
   « Publicités », bulle 🎁, écrans Missions et Atouts.
+- Missions : un bâtiment gratuit compte pour « Lancer N constructions » ; les fantassins offerts ne comptent pas comme un recrutement.
 - `tools/v21/economie-v21.mjs` et `tests/v21-economie.test.js` ; projection V17 figée (historique).
+- Main intégrée (V19.3, PR #79). Version 21.0.0.
+- Vérifié dans un Chrome mobile simulé (Playwright, 915×412, `?pub-test=60`) : nouvelle partie → Recruter tout de suite =
+  aucune pub ; 11 min de jeu sans toucher l'écran = aucune pub ; puis Recruter = pub de test, puis la fenêtre Recrutement
+  s'ouvre ; Construire juste après = pas de pub (10 min) ; 🎁 → 4 choix → « or » = +10 or au trésor ; 2e 🎁 5 min plus tard →
+  « bâtiment » → bouton « 🎁 Gratuit » → banque construite tout de suite, mission « Lancer 3 constructions » à 1/3 ;
+  écran 🎯 Missions : les 5 missions de la partie (la mission pub réussie grâce à la 🎁). Aucune erreur de page.
 
 ## Reprise
 

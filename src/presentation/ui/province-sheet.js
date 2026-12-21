@@ -27,9 +27,10 @@ import { $, buildingNames, icons, nation, province, toast, unitKeys } from './ba
 import { farmCardText, provinceFoodLine } from '../food-view.js';
 import { balloonBuildCard, balloonSheetChips, bindBalloonBuild, bindBalloonChips } from './balloon-ui.js';
 import { openDiplomacy } from './diplomacy-screen.js';
-import { actionAd } from './ad-ui.js'; // V21 : pub imposée déclenchée seulement par Recruter / Construire
+import { actionAd } from './ad-ui.js';
+import { trackMissions } from './boosts-ui.js'; // V21 : un bâtiment gratuit compte pour « Lancer N constructions » // V21 : pub imposée déclenchée seulement par Recruter / Construire
 import { moveDestinations, render } from './map-view.js';
-import { groupHooks, groupSel, moveSource, redirectPick, redirecting, selected, setGroupSel, setMoveSource, setRedirecting, setSelected, state } from './session.js';
+import { groupHooks, groupSel, moveSource, redirectPick, redirecting, save, selected, setGroupSel, setMoveSource, setRedirecting, setSelected, state } from './session.js';
 import { nationChips, openTalkCompose, safeEngine } from './talk-screen.js';
 import { placeTutorial, tip, tuto, tutorial } from './tutorials.js';
 import { arrivalText, dateText, durationText, landMarchText, monthlyIncomeText, productionDays, realtimeText, seaDays } from '../realtime-view.js';
@@ -358,7 +359,7 @@ function openBuild(){
 class="prereq">⚠ ${x.reason}</small>`:''}</span><button data-build="${x.type}" ${x.reason?'disabled':''}>Vérifier</button>${freeLeft&&x.freeOk?`<button class="free-build" data-free-build="${x.type}">🎁 Gratuit</button>`:''}</div>`).join('')}${balloonBuildCard(where)}</div>`);
   bindBalloonBuild(where,showProvinceSheet); // V16.1 : ballon d'observation (usine requise)
   document.querySelectorAll('[data-free-build]').forEach(button=>button.onclick=()=>{const type=button.dataset.freeBuild;const r=placeRewardBuilding(state,{nationId:state.playerNationId,provinceId:where,type});
-    if(!r.ok)return toast(r.error);$('#actionDialog').close();render();showProvinceSheet();toast(`🎁 ${buildingNames[type]} : construit tout de suite, gratuitement`);});
+    if(!r.ok)return toast(r.error);trackMissions(state.events.slice(-2));save();$('#actionDialog').close();render();showProvinceSheet();toast(`🎁 ${buildingNames[type]} : construit tout de suite, gratuitement`);});
   document.querySelectorAll('[data-build]').forEach(button=>button.onclick=()=>{const type=button.dataset.build,item=items.find(x=>x.type===type);if(!item||item.reason)return;
     confirmationModal('Confirmer la construction',
     `<div class="order-detail"><span>Action : construire ${buildingNames[type]}</span><span>Province : ${province(where).name}</span><span>Quantité : 1 bâtiment (${dur(item.turns,productionDays('building',type,item.turns))})</span><span>\

@@ -133,6 +133,7 @@ test('V21 récompenses : 4 au choix, calibrées sur un mois de revenus, seulemen
   const cap = s.nations[ME].capitalId, inf = s.provinces[cap].units.infantry || 0;
   const tr = E.applyReward(s, ME, 'troops', { incomePerTurn: income, rewarded: true });
   assert.equal(tr.provinceId, cap); assert.equal(s.provinces[cap].units.infantry, inf + tr.infantry);
+  assert.equal(missionDeltas(s.events.slice(-1), ME).infantry, 0, 'troupes offertes : pas un recrutement (missions)');
   // Rien dans le profil : la récompense est dans la partie (state.rewards), donc perdue à la partie suivante.
   assert.equal(s.rewards[ME].taken, 2);
   assert.equal(game('autre').rewards, undefined);

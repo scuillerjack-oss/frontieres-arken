@@ -292,6 +292,7 @@ export function missionDeltas(events = [], nationId) {
     switch (e.type) {
       case 'turn-start': case 'month-played': d.turns++; break; // V17.9 : en temps réel, un mois de jeu joué
       case 'production-complete':
+        if (e.reward) break; // V21 : fantassins offerts par une 🎁 : ce n'est pas un recrutement
         if (e.nationId === nationId && e.kind === 'unit' && e.productionType === 'infantry') d.infantry += int(e.amount);
         if (e.nationId === nationId && e.kind === 'unit' && e.productionType === 'cavalry') d.cavalry += int(e.amount);
         break;
