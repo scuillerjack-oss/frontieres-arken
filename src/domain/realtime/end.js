@@ -1,8 +1,12 @@
 // V17.8 — Fins de partie du temps réel (docs/V17-cahier-des-charges.md §9.1), vérifiées chaque jour par advanceDay.
 // Module pur, déterministe, sans DOM.
 //
-// 1. Conquête du monde → victoire immédiate : une nation tient les 5 capitales (règle V10) — 'capitals' — ou elle est la
-//    seule nation non éliminée — 'last-nation'. L'île mystérieuse n'est pas exigée (cahier : capitales ou dernière nation).
+// 1. Conquête du monde → victoire immédiate. V19.6 (bêta de Jack du 20/12/2026 : « pour avoir la victoire totale lorsqu'on
+//    choisit victoire solo, il faut conquérir le territoire en entier ou atteindre les 20 ans ») : une nation tient TOUTES les
+//    provinces de la carte (celles des nations ET les terres barbares sur une carte qui en a) — 'conquest'. L'île mystérieuse
+//    (garnison neutre, carte des îles) n'est pas exigée. Avant la V19.6 : 5 capitales ('capitals') ou dernière nation debout
+//    ('last-nation') suffisaient — d'où une « victoire solo » donnée alors qu'un autre dirigeant tenait encore 3 provinces.
+//    Ces deux raisons ne sont plus produites en temps réel (les écrans les lisent encore pour les parties finies avant).
 // 2. Défaite : le joueur est éliminé — 'player-eliminated'.
 // 3. Fin du temps : le dernier jour (31 décembre 2041 ; partie courte : 31 décembre 2033) — 'turn-limit' (nom gardé :
 //    palmarès et titres le lisent) → le classement à points désigne le vainqueur.
@@ -29,6 +33,7 @@ import { RULES } from '../constants.js';
 import { barbarianProvinces, barbariansLeft, hasBarbarians } from '../barbarians.js';
 import { pairTreaty, pairWar } from '../engine/shared.js';
 import { capitalsVictor } from '../engine/turn.js';
+import { isMysteryIsland } from '../mystery-island.js';
 import { gameDaysOf, isRealtime } from './clock.js';
 import { countFamineDay, isRankingDay, refreshRanking } from './ranking.js';
 
@@ -149,7 +154,7 @@ export function endRealtimeGame(state, reason, winnerId = null) {
   const ranking = refreshRanking(state).rows;
   const o = endOfferOf(state); o.offerDay = null;
   state.gameOver = { reason, turn: state.turn, day: state.day, winnerId: winnerId || ranking[0].nationId, ranking, scoring: 'points' };
-  if (hasBarbarians(state) && ['capitals', 'last-nation', 'alliance'].includes(reason)) state.gameOver.barbariansSubdued = true; // V19.1
+  if (hasBarbarians(state) && ['conquest', 'capitals', 'last-nation', 'alliance'].includes(reason)) state.gameOver.barbariansSubdued = true; // V19.1
   state.events.push({ turn: state.turn, type: 'game-over', reason, winnerId: state.gameOver.winnerId, nationId: state.gameOver.winnerId, day: state.day });
   return state.gameOver;
 }
@@ -178,12 +183,49 @@ export function noteBarbariansLeft(state, nationId, why, allies = []) {
   state.barbarians.remaining = { nationId, left: ids.length, why, day: state.day };
   state.events.push({ turn: state.turn, type: 'barbarian-remaining', nationId, why, left: ids.length, provinceIds: ids, allies: [...allies], day: state.day, public: true });
 }
-/** V19.1 : provinces barbares qui empêchent encore `nationId` de gagner (vide si sa victoire n'attend pas les Barbares). */
+// --- V19.6 : victoire solo = tout le territoire ------------------------------------------------------------------------
+/** Provinces à conquérir pour la victoire solo : toutes sauf l'île mystérieuse (neutre, jamais exigée). */
+const conquestProvinces = state => Object.keys(state.provinces).filter(id => !isMysteryIsland(id)).sort();
+/** V19.6 : provinces que `nationId` ne tient pas encore (nations et terres barbares) ; vide = conquête totale. */
+export const provincesLeftToConquer = (state, nationId) => conquestProvinces(state).filter(id => state.provinces[id].ownerId !== nationId);
+/** V19.6 : nation qui tient tout le territoire (victoire solo 'conquest'), sinon null. */
+export function conquestVictor(state) {
+  const ids = conquestProvinces(state), owner = ids.length ? state.provinces[ids[0]].ownerId : null;
+  return owner && state.nations[owner] && !state.nations[owner].eliminated && ids.every(id => state.provinces[id].ownerId === owner) ? owner : null;
+}
+/**
+ * V19.6 : la nation est « aux portes » de la victoire solo — elle tient les 5 capitales ou c'est la dernière nation debout
+ * (anciennes conditions) — mais il lui reste des provinces à prendre. Message « Il reste N provinces à conquérir pour
+ * gagner » (événement 'victory-remaining', public, une fois par changement de la nation ou du nombre ; mémoire :
+ * state.victoryRemaining). Renvoie la nation concernée ou null.
+ */
+function nearSoloVictor(state) {
+  const victor = capitalsVictor(state), alive = aliveNations(state);
+  return victor && state.nations[victor] && !state.nations[victor].eliminated ? victor : alive.length === 1 ? alive[0] : null;
+}
+export function noteVictoryLeft(state, nationId) {
+  if (!nationId) { if (state.victoryRemaining) delete state.victoryRemaining; return; }
+  const ids = provincesLeftToConquer(state, nationId), r = state.victoryRemaining;
+  if (!ids.length || (r && r.nationId === nationId && r.left === ids.length)) return;
+  const barbarians = ids.filter(id => state.provinces[id].ownerId == null).length;
+  state.victoryRemaining = { nationId, left: ids.length, day: state.day };
+  state.events.push({ turn: state.turn, type: 'victory-remaining', nationId, why: capitalsVictor(state) === nationId ? 'capitals' : 'last-nation', left: ids.length, barbarians, provinceIds: ids, day: state.day, public: true });
+}
+/**
+ * Provinces qui empêchent encore `nationId` de gagner (liseré orange pour le joueur) : vide si sa victoire n'est pas proche.
+ * V19.6 : victoire solo (5 capitales tenues ou dernière nation debout) → toutes les provinces qu'il ne tient pas encore ;
+ * victoire en alliance (joueur seul avec ses alliés) → les terres barbares restantes (V19.1).
+ */
+export function victoryBlockers(state, nationId) {
+  if (!nationId || state.gameOver || !state.nations?.[nationId] || state.nations[nationId].eliminated) return [];
+  if (nearSoloVictor(state) === nationId) return provincesLeftToConquer(state, nationId);
+  if (hasBarbarians(state) && nationId === state.playerNationId && allianceGroup(state)) return barbarianProvinces(state);
+  return [];
+}
+/** V19.1 (gardé) : provinces barbares parmi celles qui retiennent la victoire de `nationId`. */
 export function barbariansBlockingVictory(state, nationId) {
-  if (!hasBarbarians(state) || !nationId || state.gameOver) return [];
-  const alive = aliveNations(state), ids = barbarianProvinces(state);
-  const allianceOk = nationId === state.playerNationId && Boolean(allianceGroup(state));
-  return ids.length && (capitalsVictor(state) === nationId || (alive.length === 1 && alive[0] === nationId) || allianceOk) ? ids : [];
+  if (!hasBarbarians(state)) return [];
+  return victoryBlockers(state, nationId).filter(id => state.provinces[id]?.ownerId == null);
 }
 /**
  * Fin de journée (advanceDay, étape 8) : jours de famine, jour d'élimination, fins 1 à 3, suivi de la paix générale,
@@ -194,14 +236,15 @@ export function dailyEnd(state, events = []) {
   countFamineDay(state);
   for (const n of Object.values(state.nations)) if (n.eliminated && !Number.isFinite(n.eliminatedDay)) n.eliminatedDay = state.day;
   if (state.gameOver) return state.gameOver;
-  const victor = capitalsVictor(state), alive = aliveNations(state), me = state.playerNationId;
+  const me = state.playerNationId;
   const playerOut = state.controllers?.[me] === 'human' && state.nations[me]?.eliminated;
-  const left = barbariansLeft(state); // V19.1 : tant qu'il reste des Barbares, pas de victoire par conquête
-  if (victor && !left) return endRealtimeGame(state, 'capitals', victor);
+  // V19.6 : victoire solo = tout le territoire (terres barbares comprises) ; plus de victoire aux 5 capitales ni à la
+  // « dernière nation debout » tant qu'une province reste à prendre.
+  const victor = conquestVictor(state);
+  if (victor) return endRealtimeGame(state, 'conquest', victor);
   if (playerOut) return endRealtimeGame(state, 'player-eliminated');
-  if (alive.length === 1 && !left) return endRealtimeGame(state, 'last-nation', alive[0]);
-  if (victor || alive.length === 1) noteBarbariansLeft(state, victor || alive[0], victor ? 'capitals' : 'last-nation');
-  else if (hasBarbarians(state) && state.barbarians.remaining && !onlyPlayerAndAllies(state)) state.barbarians.remaining = null;
+  noteVictoryLeft(state, nearSoloVictor(state));
+  if (hasBarbarians(state) && state.barbarians.remaining && !onlyPlayerAndAllies(state)) state.barbarians.remaining = null;
   if (state.day >= gameDaysOf(state)) return endRealtimeGame(state, 'turn-limit');
   // V17.20 : la victoire en alliance passe avant la paix générale (qui n'est plus proposée au joueur dans cette situation).
   const group = updateAlliance(state, events);

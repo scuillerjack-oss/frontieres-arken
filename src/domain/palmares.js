@@ -20,14 +20,14 @@ export const FULL_LENGTHS = Object.freeze([DEFAULT_GAME_LENGTH, RULES.realtime.g
 /**
  * V18.0.1 (décision de Jack du 07/12/2026) : une victoire rapporte des jetons d'atout, une seule fois par partie (même mémoire
  * `counted` que le palmarès : rouvrir l'écran de fin ou recharger une partie finie ne redonne rien) ; jamais en tutoriel.
- * Victoire totale (cinq capitales / dernière nation) : 2 jetons ; victoire en alliance : 1 jeton. Rien en défaite, au chrono
+ * Victoire totale (V19.6 : tout le territoire — avant : cinq capitales / dernière nation) : 2 jetons ; victoire en alliance : 1 jeton. Rien en défaite, au chrono
  * ni à la paix générale. Repère : 1 jeton par jour de missions réussies ; une victoire demande une partie entière (~2 h).
  */
 export const VICTORY_TOKENS = Object.freeze({ total: 2, alliance: 1 });
 export function victoryTokensOf(f) {
   if (!f.won) return 0;
   if (f.reason === 'alliance') return VICTORY_TOKENS.alliance;
-  return f.reason === 'capitals' || f.reason === 'last-nation' ? VICTORY_TOKENS.total : 0;
+  return ['conquest', 'capitals', 'last-nation'].includes(f.reason) ? VICTORY_TOKENS.total : 0;
 }
 export const isFullLength = length => FULL_LENGTHS.includes(length);
 
@@ -37,7 +37,7 @@ export const TITLES = Object.freeze([
   { id: 'premiere-couronne', name: 'Première couronne', text: 'Gagner une partie.', earned: f => f.won },
   { id: 'longue-marche', name: 'Longue marche', text: 'Aller au bout d’une partie complète.', earned: f => f.reason === 'turn-limit' && isFullLength(f.length) },
   { id: 'vif-eclair', name: 'Vif comme l’éclair', text: 'Gagner une partie courte.', earned: f => f.won && !isFullLength(f.length) },
-  { id: 'maitre-arken', name: 'Maître d’Arken', text: 'Conquérir Arken : tenir les cinq capitales, ou rester la dernière nation debout.', earned: f => f.won && (f.reason === 'capitals' || f.reason === 'last-nation') },
+  { id: 'maitre-arken', name: 'Maître d’Arken', text: 'Conquérir Arken : tenir tout le territoire.', earned: f => f.won && ['conquest', 'capitals', 'last-nation'].includes(f.reason) },
   // V17.20 : la victoire en alliance remplace la paix générale pour le joueur (toutes les nations restantes à ses côtés).
   { id: 'paix-arken', name: 'Paix d’Arken', text: 'Finir une partie en paix avec toutes les nations restantes (victoire en alliance ou paix générale).', earned: f => f.reason === 'peace' || f.reason === 'alliance' },
   { id: 'cinq-bannieres', name: 'Cinq bannières', text: 'Gagner avec chacune des cinq nations.', earned: (f, p) => NATION_IDS.every(id => p.winsByNation[id] > 0) },
@@ -108,7 +108,7 @@ export function recordFinishedGame(profile, state) {
   if (f.won) {
     p.wins = int(p.wins + 1);
     if (f.reason === 'alliance') p.winsAlliance = int(p.winsAlliance + 1);
-    else if (f.reason === 'capitals' || f.reason === 'last-nation') p.winsTotal = int(p.winsTotal + 1);
+    else if (['conquest', 'capitals', 'last-nation'].includes(f.reason)) p.winsTotal = int(p.winsTotal + 1);
     if (f.nationId in p.winsByNation) p.winsByNation[f.nationId]++;
     p.winsByDifficulty[f.difficulty]++;
     if (f.realtime) { if (f.day && (!p.fastestWinDays || f.day < p.fastestWinDays.day)) p.fastestWinDays = { day: f.day, nationId: f.nationId, length: f.length }; }

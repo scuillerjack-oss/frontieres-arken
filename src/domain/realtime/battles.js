@@ -20,11 +20,13 @@ import { fortBonusFactor } from '../boosts.js';
 import { RULES } from '../constants.js';
 import { hasPassage, guestsAt, stationedForce } from '../passage.js';
 import { isMysteryIsland, NEUTRAL_KEY } from '../mystery-island.js';
+import { enterBarbarianWar, isBarbarianProvince } from '../barbarians.js';
 import { fightAssault, fightEvent, lossCount, onCapture, unitCount } from '../engine/battles.js';
 import { fortBreach } from '../engine/bombard.js';
 import { dockEscort, stampConvoy, turnBack } from '../engine/convoys.js';
 import { pairWar, treatiesKey } from '../engine/shared.js';
 import { createMarch } from './marches.js';
+import { continueRoute, routeFields } from './itinerary.js';
 import { fireFactorFor } from './food.js';
 
 const B = RULES.realtime.battle;
@@ -63,6 +65,8 @@ export function joinBattle(state, toId, groups, day = state.day) {
   if (!target) return null;
   groups = groups.filter(g => g.nationId !== target.ownerId && !isEmpty(normalizeForce(g.force)));
   if (!groups.length) return null;
+  // V19.6 : attaquer une terre barbare = entrer en guerre avec les Barbares (pour toujours : ni paix ni alliance).
+  if (target.ownerId == null && isBarbarianProvince(state, toId)) for (const g of groups) enterBarbarianWar(state, g.nationId);
   let b = battleAt(state, toId);
   const fresh = !b;
   if (!b) {
@@ -83,6 +87,9 @@ export function joinBattle(state, toId, groups, day = state.day) {
       b.attackers.sort((x, y) => x.nationId.localeCompare(y.nationId));
     }
     writeEntry(e, mergeForce(entryForce(e), g.force));
+    // V19.6 : traversée — l'armée qui attaque une étape de son itinéraire garde la suite du chemin (reprise après la prise).
+    const carrier = (g.marches || []).find(m => Array.isArray(m.route) && m.route.length && m.crossings);
+    if (carrier && !e.route) Object.assign(e, routeFields(carrier));
     for (const id of g.originIds || []) if (!e.originIds.includes(id)) e.originIds.push(id);
     for (const id of g.retreatTo || g.originIds || []) if (!e.retreatTo.includes(id)) e.retreatTo.push(id);
     if (c && !e.convoy) e.convoy = { id: c.id, nationId: c.nationId, fromId: c.fromId, toId: c.toId, via: c.via, lane: c.lane, turns: Number(c.backTurns) > 0 ? Number(c.backTurns) : c.turns, ...(c.allyPort ? { allyPort: c.allyPort } : {}) };
@@ -198,6 +205,8 @@ function assault(state, map, b, fought, day) {
   if (res.captured) {
     onCapture(state, b.provinceId, res.winnerId, ctx.defender);
     const winner = b.attackers.find(e => e.nationId === res.winnerId);
+    // V19.6 : traversée prise — toutes les troupes repartent le lendemain vers l'étape suivante (aucune garnison laissée).
+    if (winner?.route?.length) continueRoute(state, map, winner, b.provinceId, provinceForce(target));
     if (winner?.mode === 'landing' && winner.convoy) dockEscort(state, map, b.provinceId, winner.nationId, winner.convoy.fromId, winner.convoy.lane || [winner.convoy.fromId, winner.convoy.via].sort().join('|'), winner.convoy.turns);
   }
   const staying = new Set([res.winnerId, ctx.partner?.id].filter(Boolean));

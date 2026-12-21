@@ -1,3 +1,4 @@
+import { endgameHelpText } from '../domain/victory-texts.js';
 import { LAND_UNIT_TYPES, RULES } from '../domain/constants.js';
 import { fortReductionPct } from '../domain/combat.js';
 import { MYSTERY_HELP } from './mystery-island-view.js';
@@ -32,7 +33,8 @@ export const TUTORIAL_GUIDE = Object.freeze([
   // V19.0.1 (règle de Jack du 14/12/2026 : troupes ennemies qui se croisent, sur terre ou en mer → combat automatique, sans bonus).
   { id:'seaclash', title:'Rencontres en mer', text:'Deux convois ennemis qui se croisent se battent toujours, sans bonus pour personne : les navires tirent, et les troupes à bord se battent entre elles, même sans navire de guerre. Convoi neutre croisé : pause et question « Engager le combat ? ». Convoi allié : rien.' },
   // V17.20 : 20 ans au plus (le chrono n'est qu'un garde-fou) ; victoire en alliance.
-  { id:'endgame', title:'Fin de partie', text:`Une partie dure au plus 20 ans (fin le 31 décembre 2046) ; la courte, 7 ans. 5 capitales tenues (ou seul en jeu) : victoire totale. Plus que vous et vos alliés, sans guerre 15 jours : victoire en alliance, ou continuer. Au dernier jour, le classement 🏆 désigne le vainqueur.` },
+  // V19.6 : victoire solo = tout le territoire (texte commun : domain/victory-texts.js, aucun chiffre en dur).
+  { id:'endgame', title:'Fin de partie', text: endgameHelpText() },
   { id:'ranking', title:'Classement 🏆', text:`${RT.ranking.province} points par province, +${RT.ranking.capital} par capitale, 1 point par ${RT.ranking.troopGoldPerPoint} or de troupes et de trésor, 1 par ${RT.ranking.noFamineDaysPerPoint} jours sans famine. Mis à jour tous les ${RT.ranking.refreshEveryDays} jours.` },
   { id:'coalition', title:'Coalition', text:`Une nation qui tient ${RULES.coalition.formProvinces} provinces, avec ${RULES.coalition.formLead} d’avance sur la deuxième, déclenche une coalition : selon leur caractère, les dirigeants IA se liguent contre elle, vous compris si c’est vous. Elle prend fin à ${RULES.coalition.dissolveProvinces} provinces ou moins.` },
   { id:'balloon', title:'Ballon d’observation', text:`Construit dans une province avec usine (${RULES.balloon.cost} or, ${DUR.balloon} jours), un seul à la fois. Touchez 🎈 pour l’envoyer : ${DUR.balloonHop} jours par île, il montre tout de l’île survolée. La nation survolée le voit et peut l’abattre, sans guerre.` },
@@ -94,7 +96,8 @@ export function guideForMap(m) {
   out.splice(out.findIndex(x => x.id === 'map') + 1, 0, CONTINENT_GUIDE);
   if (m.wild) out.splice(out.findIndex(x => x.id === 'continent') + 1, 0, Object.freeze({ ...BARBARIANS_GUIDE, text: barbarianHelpText(m) })); // V19 : Terres sauvages (V19.1 : texte de la carte jouée)
   // V19.1 : pas de victoire par conquête tant qu'il reste des Barbares (fin de partie).
-  if (m.wild) { const i = out.findIndex(x => x.id === 'endgame'); if (i >= 0) out[i] = Object.freeze({ ...out[i], text: `${out[i].text} Ici, tant qu’il reste une terre barbare, ni victoire totale ni victoire en alliance : soumettez-les toutes.` }); }
+  // V19.6 : texte de la carte jouée (terres barbares comprises dans « tout le territoire »).
+  if (m.wild) { const i = out.findIndex(x => x.id === 'endgame'); if (i >= 0) out[i] = Object.freeze({ ...out[i], text: endgameHelpText(m) }); }
   return Object.freeze(out);
 }
 /** Une aide de la carte jouée, par identifiant (null si elle n'existe pas sur cette carte). */

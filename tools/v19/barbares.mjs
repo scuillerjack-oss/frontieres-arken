@@ -49,7 +49,8 @@ async function travail() {
           if (won && m.firstTake === null) m.firstTake = day;
         }
         // V19.1 : victoire retenue par les Barbares (5 capitales / dernière nation / alliance, mais des terres barbares restent).
-        if (e.type === 'barbarian-remaining') { if (!m.blocked) m.blocked = { day, nationId: e.nationId, why: e.why, left: e.left }; m.blocked.lastLeft = e.left; }
+        // V19.6 : victoire solo retenue (capitales / dernière nation, mais pas tout le territoire) : 'victory-remaining'.
+        if (e.type === 'barbarian-remaining' || e.type === 'victory-remaining') { if (!m.blocked) m.blocked = { day, nationId: e.nationId, why: e.why, left: e.left }; m.blocked.lastLeft = e.left; }
       }
       m.idx = s.events.length;
       m.wildOwned = s.barbarians.wild.filter(id => s.provinces[id].ownerId).length;
@@ -60,9 +61,9 @@ async function travail() {
     let g;
     try { g = playBattery(`v19-${difficulty}-${profil}-${i}`, { player: true, nation, difficulty, invariants: false, saveChecks: 0, onDay, ...PROFILS[profil] }); }
     catch (err) { out.push({ i, nation, error: String(err) }); continue; }
-    const won = (g.reason === 'capitals' || g.reason === 'last-nation' || g.reason === 'turn-limit' || g.reason === 'peace') ? g.winnerId === nation : g.reason === 'alliance';
+    const won = (g.reason === 'conquest' || g.reason === 'capitals' || g.reason === 'last-nation' || g.reason === 'turn-limit' || g.reason === 'peace') ? g.winnerId === nation : g.reason === 'alliance';
     out.push({ i, nation, reason: g.reason, winner: g.winnerId, won, endDay: g.endDay, rank: g.playerRank, error: g.error, ms: Math.round(performance.now() - t),
-      attacks: m.attacks, firstTake: m.firstTake, wildOwned: m.wildOwned, blocked: m.blocked, wildLeft: m.wildLeft, invasions: (m.history || []).filter(h => !h.postponed), postponed: (m.history || []).filter(h => h.postponed).length });
+      attacks: m.attacks, firstTake: m.firstTake, wildOwned: m.wildOwned, blocked: m.blocked, wildLeft: m.wildLeft, invasions: (m.history || []).filter(h => !h.postponed), postponed: (m.history || []).filter(h => h.postponed).length, noBorder: (m.history || []).filter(h => h.blocked === 'no-border').length });
   }
   writeFileSync(opt('sortie'), JSON.stringify(out));
 }
@@ -94,7 +95,7 @@ async function chef() {
   const file = join(HERE, `resultats-${tag}.json`);
   writeFileSync(file, JSON.stringify({ date: new Date().toISOString().slice(0, 10), version: JSON.parse(readFileSync(join(HERE, '../../package.json'), 'utf8')).version, secondes: Math.round((Date.now() - t0) / 1000), resultats }, null, 1));
   console.error(`écrit ${file}`);
-  for (const [k, r] of Object.entries(resultats)) console.log(k.padEnd(32), JSON.stringify({ g: r.joueur.gagne, el: r.joueur.elimine, dur: r.duree.victoiresMoyenneAns, inv: r.invasions.parPartie, cible1: r.invasions.cibleEnTetePct, perdues: r.invasions.provincesPerduesMoyenne, plus4: r.invasions.plusDe4Pct, iaPerdues: r.barbares.iaAttaquesPerduesPct, prise6ans: r.barbares.priseSiPlusDe6AnsPct, retenue: r.retenue.pct, chronoRetenue: r.retenue.finChronoPct, fins: r.fins, err: r.erreurs }));
+  for (const [k, r] of Object.entries(resultats)) console.log(k.padEnd(32), JSON.stringify({ g: r.joueur.gagne, el: r.joueur.elimine, dur: r.duree.victoiresMoyenneAns, inv: r.invasions.parPartie, cible1: r.invasions.cibleEnTetePct, perdues: r.invasions.provincesPerduesMoyenne, plus4: r.invasions.plusDe4Pct, iaPerdues: r.barbares.iaAttaquesPerduesPct, prise6ans: r.barbares.priseSiPlusDe6AnsPct, retenue: r.retenue.pct, sansFrontiere: r.invasions.bloqueesSansFrontiere, dureeMed: r.duree.medianeAns, chronoRetenue: r.retenue.finChronoPct, fins: r.fins, err: r.erreurs }));
 }
 
 function resume(games) {
@@ -107,7 +108,7 @@ function resume(games) {
     parties: games.length, erreurs: games.length - ok.length + ok.filter(g => g.reason === 'erreur').length,
     joueur: { gagne: pct(g => g.won), elimine: pct(g => g.reason === 'player-eliminated'), rangMoyen: round(mean(ok.map(g => g.rank || 5)), 2) },
     duree: { medianeAns: round(median(ok.map(g => g.endDay)) / 365), victoiresMoyenneAns: round(mean(wins.map(g => g.endDay)) / 365, 2), victoiresMedianeAns: round(median(wins.map(g => g.endDay)) / 365, 1) },
-    invasions: { total: inv.length, parPartie: round(inv.length / n, 2), reportsParPartie: round(mean(ok.map(g => g.postponed || 0)), 2), cibleEnTetePct: round(100 * inv.filter(h => h.topAtLaunch).length / Math.max(1, inv.length)),
+    invasions: { total: inv.length, parPartie: round(inv.length / n, 2), reportsParPartie: round(mean(ok.map(g => g.postponed || 0)), 2), bloqueesSansFrontiere: ok.reduce((x, g) => x + (g.noBorder || 0), 0), bloqueesSansFrontiereParPartie: round(mean(ok.map(g => g.noBorder || 0)), 2), cibleEnTetePct: round(100 * inv.filter(h => h.topAtLaunch).length / Math.max(1, inv.length)),
       cibleJoueurPct: round(100 * inv.filter(h => ok.some(g => g.invasions?.includes(h) && g.nation === h.targetId)).length / Math.max(1, inv.length)),
       provincesPerduesMoyenne: round(mean(done.map(h => h.taken.length)), 2), plusDe4Pct: round(100 * done.filter(h => h.taken.length > 4).length / Math.max(1, done.length)),
       zeroPct: round(100 * done.filter(h => !h.taken.length).length / Math.max(1, done.length)),
