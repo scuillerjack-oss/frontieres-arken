@@ -249,7 +249,8 @@ export function render(){
   // l'île mystérieuse, routes lointaines) ; les convois restent visibles comme icônes et les durées restent écrites.
   if(SHOW_SEA_LINES)map.seaLanes.forEach(lane=>routeLayer.push(seaLane(lane)));
   // V17.11 : les 10 routes arrivent au centre de l'île mystérieuse (rien ne s'y construit) : pas de pastille de port sur l'île.
-  map.provinces.filter(d=>d.port&&!d.neutral).forEach(d=>routeLayer.push(portMarker(d)));
+  // V22 (super-carte) : pas d'ancre sur les îles sans maître (îles barbares, île des Gardiens) : moins de fouillis dans la Mer intérieure.
+  map.provinces.filter(d=>d.port&&!d.neutral&&state.provinces[d.id]?.ownerId!=null).forEach(d=>routeLayer.push(portMarker(d)));
   const lastWild=new Set(safeEngine(()=>victoryBlockers(state,state.playerNationId),[])); // V19.1 : terres barbares qui retiennent la victoire du joueur (V19.6 : toutes les provinces qui restent à prendre)
   for(const d of map.provinces){
     const p=state.provinces[d.id],diploState=relationWithPlayer(state,p.ownerId),classes=['province'];

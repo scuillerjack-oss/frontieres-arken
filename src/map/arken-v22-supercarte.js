@@ -33,8 +33,8 @@ export const supercarteMap = Object.freeze({
   // Départ : même trésor pour tous (les 5 parts sont identiques : pas de « bonus juste » des îles).
   realtimeStart: Object.freeze({ nation: Object.freeze({}) }),
   nations,
-  // Garnisons barbares de départ : bandes × 0,8 (200), îles barbares × 0,6 (150) — réglées par la batterie (cahier V22).
-  wild: Object.freeze({ ...D.wild, ring: true, garrisonScale: .8, isleScale: .6 }),
+  // Garnisons barbares de départ : bandes × 0,8 (200), îles barbares × 0,6 (150) ; horde des invasions × 0,6 — réglés par la batterie (cahier V22).
+  wild: Object.freeze({ ...D.wild, ring: true, garrisonScale: .8, isleScale: .6, hordeScale: .6 }), // horde × 0,6 (batterie : cahier V22)
   guardians: Object.freeze({ ...D.guardians }),
   seaName: D.seaName,
   ring: Object.freeze([...D.ring]),

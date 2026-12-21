@@ -95,7 +95,7 @@ export function guardianSheetView(state, map, provinceId, available = () => ({})
   const chips = [
     `👁 ${sanctuary ? 'Sanctuaire des Gardiens' : 'Terre des Gardiens'} : garnison d’environ ${roughly(count)} gardiens, toujours visible${p.buildings.fort ? ` · 🏰 forteresse niveau ${p.buildings.fort}` : ''}${p.buildings.bank ? ' · 🏦 banque' : ''}`,
     `📈 Faibles au début, ils se renforcent chaque année : +${G.growthPct} % (au plus ${roughly(cap)} gardiens)${next ? `, forteresse niveau ${next[1]} en ${RULES.realtime.startDate.year + next[0]}` : ''}`,
-    `💰 Super banque : +${perMonth(bank)} or / mois pour qui tient cette province${sanctuary ? ' (le Sanctuaire : le double)' : ''}, en plus de ses bâtiments`,
+    `💰 Super banque : +${perMonth(bank)} or / mois pour qui tient cette province${sanctuary ? ' (le double des 2 autres provinces de l’île)' : ` (le Sanctuaire : +${perMonth(G.sanctuaryBank)})`}, en plus de ses bâtiments`,
     '🕊 Les Gardiens n’envahissent personne et ne font pas de diplomatie : les attaquer n’est pas une guerre avec les Barbares',
     sources.length ? 'Prenez-la par la force (＋ Grouper, ⚑). Venez nombreux : une attaque repoussée rentre chez elle' : '⛵ On y débarque depuis un point de port relié (votre île face à votre port)',
     `🏁 Victoire solo : tout le territoire, île des Gardiens comprise (encore ${left} ${left > 1 ? 'provinces' : 'province'} des Gardiens)`

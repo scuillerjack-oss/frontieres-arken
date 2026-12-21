@@ -65,6 +65,7 @@ export function newBarbariansState(map, state) {
     wild: wild.map(p => p.id).sort(),
     lands: Object.fromEntries([...wild.map(p => [p.id, startGarrison(p.stronghold, f * wildScale(map, p))]), ...guards.map(p => [p.id, guardianGarrison(p.sanctuary, f)])]),
     strongholds: wild.filter(p => p.stronghold).map(p => p.id).sort(),
+    ...(Number(map?.wild?.hordeScale) && map.wild.hordeScale !== 1 ? { hordeScale: map.wild.hordeScale } : {}),
     ...(guards.length ? { guardians: guards.map(p => p.id).sort(), sanctuary: guards.find(p => p.sanctuary)?.id ?? null } : {}),
     nextDay: null, notice: null, invasion: null, history: [], seq: 0, grownDay: 1
   };

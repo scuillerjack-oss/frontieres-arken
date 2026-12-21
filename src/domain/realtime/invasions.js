@@ -112,7 +112,9 @@ function homeOf(state, map, atId, fromId = null) {
 }
 /** Horde : share × la valeur de combat de l'armée de la cible, en fantassins et cavaliers, au moins minTroops troupes. */
 export function hordeFor(state, targetId) {
-  const share = I().share[state.difficulty] ?? I().share.normal, cav = I().cavalryShare;
+  // V22 : une carte peut réduire la horde (`state.barbarians.hordeScale`, écrit à la création : super-carte, armées plus grandes et
+  // plus de provinces à traverser — mesuré : 4,8 provinces perdues par invasion à 40 %).
+  const share = (I().share[state.difficulty] ?? I().share.normal) * (Number(state.barbarians?.hordeScale) || 1), cav = I().cavalryShare;
   const unit = combatValue({ units: { infantry: Math.round(1000 * (1 - cav)), cavalry: Math.round(1000 * cav) } }) / 1000 || 1;
   const n = Math.max(I().minTroops, Math.round(share * strengthOf(state, targetId) / unit));
   const cavalry = Math.round(n * cav);
