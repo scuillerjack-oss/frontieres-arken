@@ -392,7 +392,8 @@ export function acceptsAlliance(state, target, from) {
     // V17.17 (temps réel) : il veut la carte — au plus `maxAllies` allié à la fois (chaque alliance lui retire une proie).
     // V19.2 (Jack, 15/12 : pas de plafond d'alliances, mais l'intérêt réel de l'alliance) : en temps réel, le Conquérant n'accepte
     // qu'une alliance utile à ses conquêtes (conquerorAllianceUseful) ; ailleurs, règle d'avant.
-    case 'conquerant': return t < 25 && (state.mode === 'realtime' ? conquerorAllianceUseful(state, target, from)
+    // V19.2 (3e relecture) : comme le Héros et le Bâtisseur, il ne réaccepte pas un Traître démasqué.
+    case 'conquerant': return t < 25 && !fromRevealedTraitor && (state.mode === 'realtime' ? conquerorAllianceUseful(state, target, from)
       : strengthOf(state, from) >= strengthOf(state, target) && !(aliveNations(state).filter(n => n !== target && allied(state, target, n)).length >= (RULES.realtime?.ai?.personality?.conquerant?.maxAllies ?? 9)));
     default: return true;
   }

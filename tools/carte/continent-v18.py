@@ -282,6 +282,102 @@ for _ in range(2):
 full_fixed = connected_fix(np.where(land, full, -1).copy(), land, 20)
 full = np.where(land, full_fixed, -1)
 
+
+# --- 3 bis. V19.4 (bêta de Jack du 15/12/2026 : « la capitale de Valmorne est très petite : cliquer dessus pour construire ou
+#     recruter, c'est petit et chiant ») : les plus petites provinces sont agrandies au détriment de leurs voisines de la MÊME
+#     nation. Rien d'autre ne change : côte, frontières entre nations, voisinages (aucun pixel pris à moins de GROW_BUFFER pixels de
+#     la mer ou d'une autre nation ; voisinages vérifiés), chaque province d'un seul tenant. Les repères (centres) sont figés plus bas : mêmes durées
+#     de marche, mêmes positions des armées en route dans les sauvegardes. docs/V19.4-cahier-des-charges.md.
+GROW_TARGET = .72    # aire visée : 72 % de l'aire médiane des 20 provinces
+DONOR_FLOOR = .78    # une voisine ne descend jamais sous 78 % de l'aire médiane
+GROW_BUFFER = 30     # pixels gardés intacts près de la mer et des autres nations
+GROW_REPORT = []
+
+
+def grow_small(lab):
+    lab = lab.copy()
+    areas = np.bincount(lab[lab >= 0], minlength=20).astype(int)
+    med = float(np.median(areas))
+    target, floor = GROW_TARGET * med, DONOR_FLOOR * med
+    k3 = np.ones((3, 3), np.uint8)
+    kx = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], np.uint8)
+    for i in [int(x) for x in np.argsort(areas)]:
+        if areas[i] >= target:
+            continue
+        before = int(areas[i])
+        nat = i // 4
+        ys, xs = np.nonzero(np.isin(lab, range(nat * 4, nat * 4 + 4)))
+        y0, y1, x0, x1 = max(0, ys.min() - 20), ys.max() + 21, max(0, xs.min() - 20), xs.max() + 21
+        sub = lab[y0:y1, x0:x1]   # vue : les changements vont directement dans `lab`
+        donors = [j for j in range(nat * 4, nat * 4 + 4) if j != i]
+        group = [nat * 4 + q for q in range(4)]
+        # Zone permise : loin (GROW_BUFFER) de la mer et de tout ce qui n'est pas de la nation (frontières, côte et donc bandes
+        # sauvages inchangées) ; entre provinces de la même nation, pas de marge (sinon des « langues » restent dans la capitale).
+        allowed = distance_transform_edt(np.isin(sub, group)) > GROW_BUFFER
+        own0 = sub == i
+        alive = set(donors)
+        it = 0
+        while alive and areas[i] < target and it < 600:
+            it += 1
+            mi = (sub == i).astype(np.uint8)
+            ring = cv2.dilate(mi, k3 if it % 2 else kx).astype(bool) & ~mi.astype(bool) & allowed
+            moved = False
+            for j in sorted(alive):
+                take = ring & (sub == j)
+                n = int(take.sum())
+                if not n or areas[j] - n < floor:
+                    alive.discard(j)
+                    continue
+                trial = np.where(take, i, sub)
+                if label(trial == j)[1] != 1:   # la voisine resterait-elle d'un seul tenant ?
+                    alive.discard(j)
+                    continue
+                sub[take] = i
+                areas[i] += n
+                areas[j] -= n
+                moved = True
+            if not moved:
+                break
+        # Lissage du bord (fermeture puis ouverture, disque de rayon 9) dans la zone permise ; la province garde ses pixels d'origine.
+        disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))
+        mi = (sub == i).astype(np.uint8)
+        sm = cv2.morphologyEx(cv2.morphologyEx(mi, cv2.MORPH_CLOSE, disk), cv2.MORPH_OPEN, disk).astype(bool)
+        sm = (sm & allowed & np.isin(sub, group)) | own0
+        trial = np.where(sm, i, np.where(sub == i, -2, sub))
+        if (trial == -2).any():   # pixels rendus par l'ouverture : à la voisine de la nation la plus proche
+            _, (iy, ix) = distance_transform_edt(~np.isin(trial, donors), return_indices=True)
+            back = trial == -2
+            trial[back] = trial[iy[back], ix[back]]
+        if all(label(trial == j)[1] == 1 for j in donors) and label(trial == i)[1] == 1:
+            sub[:] = trial
+            areas = np.bincount(lab[lab >= 0], minlength=20).astype(int)
+        GROW_REPORT.append((i, before, int(areas[i]), med))
+    return lab
+
+
+def contacts(lab, k=20, min_contact=30):
+    c = np.zeros((k, k), int)
+    for a, b in ((lab[:, :-1], lab[:, 1:]), (lab[:-1, :], lab[1:, :])):
+        mm = (a >= 0) & (b >= 0) & (a != b)
+        np.add.at(c, (a[mm], b[mm]), 1)
+    return (c + c.T) >= min_contact
+
+
+full_before_growth = full.copy()
+full = grow_small(full)
+assert (contacts(full) == contacts(full_before_growth)).all(), 'V19.4 : un voisinage a changé'
+assert ((full >= 0) == (full_before_growth >= 0)).all()
+for i, a0, a1, med in GROW_REPORT:
+    print(f'V19.4 : c{i + 1:02d} agrandie {a0} → {a1} px ({a0 / med:.2f} → {a1 / med:.2f} × médiane)', file=sys.stderr)
+# Repères figés (V19.4) : le centre d'une province reste celui d'avant l'agrandissement (relu dans le JSON déjà publié de la
+# carte, s'il existe et tombe dans la province) — durées de marche et sauvegardes inchangées.
+def frozen_centers(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return {p['id']: p['center'] for p in json.load(f)['provinces']}
+    except (OSError, ValueError, KeyError):
+        return {}
+
 # --- 4. Voisinages, polygones, repères --------------------------------------------------------------------------------
 ids = [f'c{i + 1:02d}' for i in range(20)]
 contact = np.zeros((20, 20), int)
@@ -293,6 +389,7 @@ MIN_CONTACT = 30   # pixels de frontière commune (un simple coin ne fait pas un
 neighbors = {ids[i]: sorted(ids[j] for j in range(20) if contact[i, j] >= MIN_CONTACT) for i in range(20)}
 dist_in = {}
 out_provinces = []
+FROZEN18 = frozen_centers('tools/carte/arken-v18-continent-carte.json')
 sea_full = ~land
 coast_full = cv2.dilate(sea_full.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & land
 for i in range(20):
@@ -321,6 +418,10 @@ def inside(pt, poly):
     return c
 
 
+for p in out_provinces:   # V19.4 : repères figés
+    old = FROZEN18.get(p['id'])
+    if old and inside(old, p['polygon']):
+        p['center'] = list(old)
 for p in out_provinces:
     assert inside(p['center'], p['polygon']), p['id']
     for q in p['landNeighbors']:

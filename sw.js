@@ -135,6 +135,7 @@ const ASSETS=[
   './src/presentation/truce-warning.js',
   './src/presentation/tutorial.js',
   './src/presentation/sound-engine.js',
+  './src/presentation/music-score.js',
   './src/presentation/turn-animation.js',
   './src/presentation/ui/audio.js',
   './src/presentation/ui/base.js',
@@ -150,6 +151,10 @@ const ASSETS=[
   './src/presentation/ui/turn-flow.js',
   './src/presentation/ui/tutorials.js',
   './src/presentation/vision-view.js',
+  './src/presentation/map-touch.js',
+  './src/presentation/troop-sheet-view.js',
+  './src/presentation/projects-view.js',
+  './src/presentation/missions-view.js',
   './src/state/create-game-state.js'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));

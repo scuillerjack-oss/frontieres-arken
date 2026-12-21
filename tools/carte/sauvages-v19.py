@@ -157,6 +157,11 @@ for i in range(N):
     prov19.append({'id': ids19[i], **meta, 'center': [int(cyx[1]), int(cyx[0])], 'landNeighbors': nb19[ids19[i]], 'polygon': poly,
                    'coastPixels': int((coast19 & (labels32 == i)).sum()), 'area': int(m.sum()),
                    'inland': float(dist_c[labels32 == i].mean()) if i >= 20 else 0.})
+FROZEN_C = frozen_centers('tools/carte/arken-v19-continent-carte.json')   # V19.4 : repères figés (durées de marche inchangées)
+for p in prov19:
+    old = FROZEN_C.get(p['id'])
+    if old and inside(old, p['polygon']):
+        p['center'] = list(old)
 for p in prov19:
     assert inside(p['center'], p['polygon']), p['id']
     for q in p['landNeighbors']:

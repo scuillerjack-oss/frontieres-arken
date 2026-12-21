@@ -319,3 +319,18 @@ test('V19.2 (Jack, 15/12) : le Conquérant n’accepte et ne propose que des all
   assert.equal(conquerorAllianceUseful(s, C, 'oroel'), false);
   assert.equal(P.conquerant.maxAllies, 9, 'pas de plafond effectif');
 });
+
+test('V19.2 (3e relecture) : le Conquérant ne réaccepte pas un Traître démasqué (même avec un ennemi commun) ; aide « Alliés qui lâchent » juste', async () => {
+  const { acceptsAlliance } = await import('../src/domain/leaders.js');
+  const { TUTORIAL_GUIDE } = await import('../src/presentation/guide-input.js');
+  const C = 'aurel', s = withLeader('demasque', C, 'conquerant');
+  s.leaders.oroel = { archetype: 'traitre', revealed: false }; s.diplomacy.tensions = {};
+  s.diplomacy.wars.push({ participants: [C, 'valmorne'], active: true, started: 25 }, { participants: ['oroel', 'valmorne'], active: true, started: 25 });
+  assert.equal(acceptsAlliance(s, C, 'oroel'), true, 'ennemi commun : utile');
+  s.leaders.oroel.revealed = true;
+  (s.ai.aggressions ||= []).push({ attacker: 'oroel', victim: 'noireflamme', turn: 28, reason: 'betrayal' });
+  assert.equal(acceptsAlliance(s, C, 'oroel'), false, 'Traître démasqué : refusé');
+  const text = TUTORIAL_GUIDE.find(x => x.id === 'abandon').text;
+  assert.match(text, /Après un abandon, plus jamais d’alliance entre eux/);
+  assert.match(text, /rupture du Conquérant, 1 an d’attente/);
+});
