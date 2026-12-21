@@ -47,6 +47,8 @@ export const DOMAIN_MODULES_V19_6 = Object.freeze(['src/domain/victory-texts.js'
 /** V19.6.1 : partition de la musique d'ambiance (pure, sans DOM ni Web Audio ; lue par tests/v19-6-1-musique.test.js). */
 export const PRESENTATION_MODULES_V19_6_1 = Object.freeze(['src/presentation/music-score.js']);
 export const MAP_MODULES_V19 = Object.freeze(['src/map/arken-v19-continent.js', 'src/map/arken-v19-continent-data.js', 'src/map/arken-v191-continent.js', 'src/map/arken-v191-continent-data.js']); // V19.1 : l'anneau
+/** V20 : mini-carte du tutoriel (lus par tests/v20-tutoriel.test.js : en cache hors ligne). */
+export const MAP_MODULES_V20 = Object.freeze(['src/map/arken-tuto-map.js', 'src/map/arken-tuto-data.js']);
 
 /** V19.4 : pastille touchable — modules de présentation purs (lus par tests/v19-4-pastilles.test.js : sans DOM, en cache hors ligne). */
 export const PRESENTATION_MODULES_V19_4 = Object.freeze(['src/presentation/map-touch.js', 'src/presentation/troop-sheet-view.js', 'src/presentation/projects-view.js', 'src/presentation/missions-view.js']);

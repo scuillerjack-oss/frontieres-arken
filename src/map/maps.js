@@ -7,6 +7,7 @@ import { arkenV9Map, ARKEN_V9_MAP_ID } from './arken-v9-map.js';
 import { continentMap, CONTINENT_MAP_ID } from './arken-v18-continent.js';
 import { continentMapV19 } from './arken-v19-continent.js';
 import { continentMapV191 } from './arken-v191-continent.js';
+import { TUTO_MAP_ID, tutoMap } from './arken-tuto-map.js';
 
 export const ISLANDS_MAP_ID = ARKEN_V9_MAP_ID;
 export { CONTINENT_MAP_ID };
@@ -16,7 +17,9 @@ export const MAP_CHOICES = Object.freeze([
   Object.freeze({ id: ISLANDS_MAP_ID, label: 'Les îles', text: '5 îles et l’île mystérieuse au centre : ports, navires de guerre, convois et débarquements.' }),
   Object.freeze({ id: CONTINENT_MAP_ID, label: 'Super-continent', text: 'Un seul grand continent, sans port ni navire : toute la guerre se fait par la terre. Deux ou trois voisines selon la place de chaque nation, et tout autour les Terres sauvages des Barbares, à soumettre pour gagner.' })
 ]);
-const MAPS = Object.freeze({ [ISLANDS_MAP_ID]: arkenV9Map, [CONTINENT_MAP_ID]: continentMap });
+// V20 : la mini-carte du tutoriel est connue (reprise de la partie d'entraînement) mais jamais proposée au menu.
+const MAPS = Object.freeze({ [ISLANDS_MAP_ID]: arkenV9Map, [CONTINENT_MAP_ID]: continentMap, [TUTO_MAP_ID]: tutoMap });
+export { TUTO_MAP_ID, tutoMap };
 /** Carte d'un identifiant ; null si inconnu. */
 export const mapById = id => MAPS[id] || null;
 export const isKnownMapId = id => Boolean(MAPS[id]);

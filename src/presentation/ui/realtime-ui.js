@@ -21,7 +21,7 @@ import {
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { seaFatePopups } from '../alliances-view.js';
 import {
-  createDayClock, createSaveGate, dueDays, isClockRunning, setClockPaused, setClockSpeed, syncClockHolds, wantSave
+  createDayClock, createSaveGate, daysPerSecond, dueDays, isClockRunning, setClockPaused, setClockSpeed, syncClockHolds, wantSave
 } from '../realtime-clock.js';
 import {
   arrivalText, compositionText, dateText, durationText, eventBanners, famineReminder, incomingBanners, monthlyIncomeText, proposalBanners, seaBanners,
@@ -132,7 +132,7 @@ export function openUnit(token) {
   if (token.own) tip('armee-en-route'); // V18.3 : rappel, rediriger, itinéraire (anciennes étapes du tutoriel)
   unitShown = { kind: token.kind, id: token.id };
   actionModal(s.title, s.kicker.toUpperCase(), `<div class="order-detail unit-sheet"><b>${s.route}</b><span id="rtUnitEta" class="move-eta">${etaLine(etaOf(token.kind, token.id))}</span><span>📅 ${s.arrival}</span><span id="rtUnitComp">${token.known ? '👁' : '❔'} ${s.composition}</span></div>\
-<div class="confirm-actions rt-unit-actions"><button class="cancel" id="rtUnitSee">Voir l’arrivée</button>${token.redirectable ? '<button class="primary" id="rtRedirect">🧭 Rediriger</button>' : ''}${token.recallable ? '<button class="primary" id="rtRecall">Rappeler</button>' : ''}${token.own && !isTutorial(state) ? '<button class="cancel" id="rtGroup">＋ Grouper</button>' : ''}</div>\
+<div class="confirm-actions rt-unit-actions"><button class="cancel" id="rtUnitSee">Voir l’arrivée</button>${token.redirectable ? '<button class="primary" id="rtRedirect">🧭 Rediriger</button>' : ''}${token.recallable ? '<button class="primary" id="rtRecall">Rappeler</button>' : ''}${token.own ? '<button class="cancel" id="rtGroup">＋ Grouper</button>' : ''}</div>\
 ${token.redirectable ? `<p class="help-intro">${token.recallable ? 'Rappelées, les troupes font demi-tour sur place : le retour dure le temps déjà parcouru. ' : ''}Redirigées, elles partent vers une autre destination depuis l’endroit où elles sont${token.kind === 'convoy' ? ' (en mer : changement de cap)' : ''}.</p>` : ''}`);
   $('#rtUnitSee').onclick = () => { $('#actionDialog').close(); focusProvince(token.toId); };
   const b = $('#rtRecall');
@@ -167,6 +167,7 @@ function groupBanner() {
   const summary = groupSummary(groupSel.members, memberTroops), next = groupNextButton();
   $('#moveBanner').hidden = false; $('#moveBanner').classList.add('grouping'); // V18.4 : une ligne, boutons à droite
   $('#movePrompt').textContent = groupBannerText(groupSel.phase, summary);
+  $('#moveBanner').dataset.groupPhase = groupSel.phase; // V20 : le tutoriel montre la bonne étape du groupe
   if (groupSel.phase === 'pick') { next.textContent = 'Destination ›'; next.hidden = false; next.disabled = !summary.count || !summary.troops; }
   else { next.textContent = '‹ Troupes'; next.hidden = false; next.disabled = false; }
 }
@@ -265,7 +266,7 @@ function openGroupDialog(toId) {
       const r = queueGroup(state, map, { nationId: me, toId, members: engineMembers(), mode, partial: true });
       if (!r.ok) { toast(r.error); return; }
       executePendingOrders(state, map);
-      $('#actionDialog').close(); cancelMove();
+      $('#actionDialog').close(); cancelMove(); tuto(`group:${toId}`); // V20 : tutoriel (chapitre « Bouger »)
       toast(mode === 'rally' ? `⚑ ${r.legs.length} armée${r.legs.length > 1 ? 's' : ''} : toutes à ${province(toId).name} le ${formatDate(r.arriveDay)}` : `⚔ ${r.legs.length} armée${r.legs.length > 1 ? 's' : ''} en route vers ${province(toId).name}`);
       saveFor('order'); refresh();
     };
@@ -428,7 +429,7 @@ function drawDock() {
   if (key === lastDock) return;
   lastDock = key;
   $('#rtDateText').textContent = dateText(state.day);
-  $('#rtSpeedTag').textContent = paused ? 'EN PAUSE' : !running ? 'ARRÊTÉ' : inTutorial() ? 'TUTORIEL · 1 J/S' : fast ? '×2' : '×1';
+  $('#rtSpeedTag').textContent = paused ? 'EN PAUSE' : !running ? 'ARRÊTÉ' : inTutorial() ? `TUTORIEL · ${daysPerSecond(clock)} J/S` : fast ? '×2' : '×1';
   dock.classList.toggle('paused', paused); dock.classList.toggle('fast', fast && !paused);
   $('#rtPlay').setAttribute('aria-pressed', String(!paused && !fast)); $('#rtPause').setAttribute('aria-pressed', String(paused));
   $('#rtFast').setAttribute('aria-pressed', String(!paused && fast)); $('#rtFast').classList.toggle('locked', !isPremium());

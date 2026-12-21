@@ -266,10 +266,11 @@ test('V17.17 tutoriel : à jour — un port relié à toutes les nations, itiné
   // V18.3 : bulles courtes ; les détails (durées, vitesse, issue probable) sont dans les fenêtres du jeu, et les étapes de
   // lecture sont devenues des bulles contextuelles (TUTORIAL_TIPS). « Troupes détectées » : la fenêtre s'explique d'elle-même.
   assert.ok(TUTORIAL_STEPS.length < 41);
-  assert.match(tutorialText('port'), /le seul de Valmorne/); assert.match(tutorialText('port'), /toutes les nations/);
-  assert.match(tutorialText('armee-en-route'), /Un seul ordre suffit/);
-  assert.match(tutorialText('aide-bloquee'), /90 jours/); assert.match(tutorialText('aide-bloquee'), /Trahir/);
-  assert.match(tutorialText('commune'), /point de rassemblement ⚑/); assert.match(tutorialText('commune'), /le même jour/);
+  // V20 : bulles d'une phrase ; la mer et le groupe ⚑ se FONT dans le tutoriel (chapitres « Bouger » et « La mer et les alliés »).
+  assert.match(tutorialText('armee-en-route'), /rappelée ou redirigée/);
+  assert.match(tutorialText('aide-bloquee'), /90 jours/);
+  assert.match(tutorialText('commune'), /le même jour/);
+  assert.ok(TUTORIAL_STEPS.some(s => s.id === 'grouper') && TUTORIAL_STEPS.some(s => s.id === 'convoi'));
   assert.match(tutorialText('date'), /▶/);
   // Règle écrite dans le cahier et dans le code.
   assert.match(readFileSync(new URL('../docs/V17-cahier-des-charges.md', import.meta.url), 'utf8'), /chaque nouvelle version met le tutoriel à jour/i);

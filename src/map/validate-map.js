@@ -7,9 +7,11 @@ export function validateMapDefinition(map) {
   const neutral = (map?.provinces || []).filter(p => p.neutral === true && p.initialOwner == null);
   // V19 : plus les provinces des Terres sauvages (`wild: true`, sans propriétaire au départ : les Barbares), en nombre libre.
   const wild = (map?.provinces || []).filter(p => p.wild === true && p.initialOwner == null && !p.neutral);
-  if (!Array.isArray(map?.provinces) || map.provinces.length - neutral.length - wild.length !== 20 || neutral.length > 1) errors.push('expected_20_provinces');
+  // V20 : la mini-carte du tutoriel (`tutorial: true`) a 3 nations et moins de provinces ; le reste des règles s'applique.
+  const tuto = map?.tutorial === true;
+  if (!Array.isArray(map?.provinces) || (!tuto && map.provinces.length - neutral.length - wild.length !== 20) || neutral.length > 1) errors.push('expected_20_provinces');
   neutral.push(...wild);
-  if (!Array.isArray(map?.nations) || map.nations.length !== 5) errors.push('expected_5_nations');
+  if (!Array.isArray(map?.nations) || (tuto ? map.nations.length < 2 : map.nations.length !== 5)) errors.push('expected_5_nations');
   const ids = new Set((map?.provinces || []).map(p => p.id));
   if (ids.size !== (map?.provinces || []).length) errors.push('province_ids_not_unique');
   const nationIds = new Set((map?.nations || []).map(n => n.id));
@@ -22,7 +24,7 @@ export function validateMapDefinition(map) {
   }
   const owners = Object.fromEntries([...nationIds].map(id => [id, 0]));
   for (const p of map?.provinces || []) if (!neutral.includes(p)) owners[p.initialOwner]++;
-  for (const [id, count] of Object.entries(owners)) if (count !== 4) errors.push(`expected_4_provinces:${id}:${count}`);
+  for (const [id, count] of Object.entries(owners)) if (tuto ? count < 1 : count !== 4) errors.push(`expected_4_provinces:${id}:${count}`);
   for (const p of map?.provinces || []) for (const to of p.landConnections || []) {
     const reverse = map.provinces.find(x => x.id === to)?.landConnections || [];
     if (!reverse.includes(p.id)) errors.push(`asymmetric_land_connection:${p.id}:${to}`);
