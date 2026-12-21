@@ -111,3 +111,10 @@ vidéo/GIF du chapitre 3 (caméra qui bouge, point pulsant). Relecture indépend
   `daysPerSecond`) ; ce que disaient les anciennes bulles longues reste dans l'aide « ? » (nouvelles entrées `build-more`, `joint`,
   `help-lock`, `rupture` ; fin de partie déjà dans `endgame`) ; le point d'une bulle de vraie partie disparaît à sa fermeture
   (`clearTipTarget`). `npm test` : 1235/1235.
+- Intégration de main (21/12, 19.6.7 : V19.2 à V19.6) : chapitre « Bouger » par la **pastille de troupes touchable** (V19.4 :
+  `troopTapOptions.inTutorial = 'troops'`, cible `#mapWorld .troop-hit[data-troops=…]`, puis « Déplacer / Attaquer » et
+  « ＋ Grouper » de la fiche Troupes) ; **alliance dans Échanges** (V19.3 : le point montre « Échanges », puis « Oui » sur la
+  ligne « À répondre ») ; but du jeu et bulle « fin » lus dans `victory-texts.js` (V19.6 : tout le territoire) ; prix et forces
+  des unités lus dans les règles (V19.5) ; vivres de départ ramenés à ≈ +19 / jour (fermes niveau 1) : l'étape « ferme » reste
+  crédible. Version 20.0.0 gardée. Parcours Playwright complet repassé (6 chapitres, aucune étape passée de force, aucune cible
+  hors écran), captures mises à jour (+ `v20-ch3-pastille.jpg`).

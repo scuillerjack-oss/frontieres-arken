@@ -373,7 +373,7 @@ test('V17.19 tutoriel : étape « Rompre une alliance », durée de partie juste
   const step = TUTORIAL_TIPS.rupture; // V18.3 : bulle contextuelle à la 1re rupture (compte à rebours ⏳)
   assert.match(step.text, new RegExp(`${RULES.realtime.breakGrace.seconds} secondes`));
   // V20 : bulles d'une phrase (le détail de la fin de partie est dans l'aide « ? »).
-  assert.match(TUTORIAL_TIPS.fin.text, /classement 🏆/);
+  assert.match(TUTORIAL_TIPS.fin.text, /tout le territoire/); // V19.6 (classement et 20 ans : aide « Fin de partie »)
   assert.doesNotMatch(TUTORIAL_TIPS.fin.text, /3 h/);
 });
 

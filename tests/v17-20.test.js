@@ -226,7 +226,7 @@ test('V17.20 : tutoriel et aide à jour (20 ans, victoire en alliance), version 
   assert.ok(TUTO_VERSION >= 193);
   const fin = TUTORIAL_TIPS.fin.text; // V18.3 : bulle contextuelle (2e ouverture du 🏆)
   // V20 : une phrase (le détail — 20 ans, 31 décembre 2046 — est dans l'aide « Fin de partie », vérifiée ci-dessous).
-  assert.match(fin, /5 capitales/); assert.match(fin, /alliance/);
+  assert.match(fin, /tout le territoire/); // V19.6 : victory-texts.js (alliance et 20 ans : aide ci-dessous)
   assert.doesNotMatch(fin, /2041|15 ans/);
   const guide = TUTORIAL_GUIDE.find(x => x.id === 'endgame').text;
   assert.match(guide, /20 ans/); assert.match(guide, /victoire en alliance/);
