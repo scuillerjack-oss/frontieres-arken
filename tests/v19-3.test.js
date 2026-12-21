@@ -249,3 +249,18 @@ test('V19.3 × V19.2 / V19.6 : tribut, abandon d’un allié, guerre permanente 
   // Une guerre où les Barbares seraient nommés comme « nation » n'est pas annoncée (ils ne sont pas une nation de la carte).
   assert.equal(announcementLines({ events: [{ type: 'diplomacy', nationId: 'barbares', target: ME, relation: 'war', turn: 1 }], playerNationId: ME }, name, { nationIds: NATIONS }).length, 0);
 });
+
+test('V19.3 × V19.2 : une trahison réelle (moteur) = une seule ligne « Trahison », aucune proposition ni badge', async () => {
+  const E = await import('../src/domain/game-engine.js');
+  const s = game('v19-3-trahison');
+  setRelation(s, { nationId: 'oroel', target: ME, type: 'alliance' });
+  const r = E.queueDiplomaticOrder(s, { nationId: ME, target: 'oroel', action: 'break', war: true });
+  assert.ok(r.ok, r.error);
+  E.executePendingOrders(s, map);
+  assert.ok(s.events.some(e => e.type === 'betrayal' && e.nationId === ME && e.target === 'oroel'), 'trahison résolue par le moteur');
+  const lines = announcementLines(s, name, { nationIds: NATIONS }).filter(a => a.pair === ['oroel', ME].sort().join('|'));
+  const today = lines.filter(a => a.day === s.day);
+  assert.deepEqual(today.map(a => a.text), [`🗡 Vous trahissez ${name('oroel')}, votre allié : c’est la guerre.`]);
+  assert.equal(proposalLines(s, name).length, 0);
+  assert.equal(echangesBadgeCount(s), 0);
+});

@@ -12,7 +12,7 @@ import { aliveNations, allied, strengthOf } from '../leaders.js';
 import { barbarianProvinces, hasBarbarians } from '../barbarians.js';
 import { invasionFrontOf, invasionTargetOf } from '../realtime/invasions.js';
 import { noteAttack } from '../realtime/ai-schedule.js';
-import { aiAttackSlice } from './ai.js';
+import { aiAttackSlice, marchShare } from './ai.js';
 import { landThreat } from './ai-naval.js';
 import { availableForces, queueMoveOrder } from './orders.js';
 import { queueRouteOrder } from '../realtime/itinerary.js';
@@ -101,13 +101,18 @@ export function aiBarbarianAttacks(state, map, nationId, { nature, arch, launche
   if (finishing && !options.length) return farBarbarianAttack(state, map, nationId, wild, margin);
   return 0;
 }
-/** V19.1 : ordre lointain contre la terre barbare la moins gardée, depuis la province la mieux fournie (85 % de ses troupes). */
+/**
+ * V19.1 : ordre lointain contre la terre barbare la moins gardée, depuis la province la mieux fournie (85 % de ses troupes).
+ * V19.2 (relecture V19.1) : jamais depuis une province menacée par la terre (landThreat), et la capitale garde sa garde
+ * (marchShare : RULES.realtime.ai.capitalGuard), comme pour tout redéploiement de l'IA.
+ */
 function farBarbarianAttack(state, map, nationId, wild, margin) {
   if ([...wild].some(id => pendingTo(state, nationId, id) || marchingTo(state, nationId, id) || (state.marches || []).some(m => m.nationId === nationId && m.finalId === id && !m.returning))) return 0;
   const target = [...wild].sort((a, b) => troops(state, a) - troops(state, b) || a.localeCompare(b))[0];
   const need = margin * combatValue(provinceForce(state.provinces[target]));
-  const from = map.provinces.filter(p => state.provinces[p.id]?.ownerId === nationId)
-    .map(p => ({ id: p.id, units: Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, Math.floor((availableForces(state, p.id)[k] || 0) * .85)])) }))
+  const from = map.provinces.filter(p => state.provinces[p.id]?.ownerId === nationId && !(landThreat(map, state, nationId, p.id) > 0))
+    .map(p => { const available = availableForces(state, p.id), share = marchShare(state, nationId, p.id, available);
+      return { id: p.id, units: Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, Math.floor((available[k] || 0) * share)])) }; })
     .sort((a, b) => combatValue({ units: b.units }) - combatValue({ units: a.units }) || a.id.localeCompare(b.id))[0];
   if (!from || combatValue({ units: from.units }) < need) return 0;
   if (queueRouteOrder(state, map, { nationId, fromId: from.id, toId: target, units: from.units }).ok) { noteAttack(state, nationId); return 1; }

@@ -104,8 +104,9 @@ test('quota d’attaques : hors quota réservé au Conquérant et au Traître, c
   const src = readSource('src/domain/engine/ai.js');
   // V17.5b : en temps réel, quota propre au Conquérant (RULES.realtime.ai.personality.conquerant.attacks).
   // V17.19 : épuisé, le Conquérant n'a plus qu'une attaque par fenêtre (tired).
-  assert.match(src, /const quota = attackQuota\(state, isRealtime\(state\) && nature === 'conquerant' \? \(tired \? 1 : PERS\(\)\.conquerant\.attacks\) : ARCH_ATTACKS\[arch\] \|\| 1\)/);
-  assert.match(src, /launched >= quota && !\(\(arch === 'conquerant' \|\| arch === 'traitre'\) && ambitionOf/);
+  // V19.2 : quota propre au Bâtisseur (batisseur.attacks, même réveillé) ; le Traître perd ce passe-droit avec sa fenêtre (attackPaceDays).
+  assert.match(src, /const quota = attackQuota\(state, isRealtime\(state\) && nature === 'conquerant' \? \(tired \? 1 : PERS\(\)\.conquerant\.attacks\) : isRealtime\(state\) && nature === 'batisseur' \? PERS\(\)\.batisseur\.attacks \?\? ARCH_ATTACKS\[arch\] : ARCH_ATTACKS\[arch\] \|\| 1\)/);
+  assert.match(src, /launched >= quota && !\(\(arch === 'conquerant' \|\| \(arch === 'traitre' && !ownPace\)\) && ambitionOf/);
 });
 
 // --- Plan d'animation -----------------------------------------------------------------------------------------------

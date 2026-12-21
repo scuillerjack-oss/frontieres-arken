@@ -2,21 +2,21 @@
 
 import { HELP_TURNS, queueHelpRequest } from '../../domain/alliances.js';
 import { RULES } from '../../domain/constants.js';
-import { queueDiplomaticOrder, spendableTreasury } from '../../domain/game-engine.js';
+import { legalDestinations, queueDiplomaticOrder, spendableTreasury } from '../../domain/game-engine.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { helpChoices, helpPactStatus, helpPactsFor } from '../alliances-view.js';
 import {
   CEASEFIRE_STEP, ceasefireEstimate, ceasefireOrder, ceasefireRange, clampCeasefireAmount
 } from '../ceasefire-view.js';
 import { ceasefireOffers } from '../map-orders-view.js';
-import { diplomacyActions, relationWithPlayer } from '../overview-view.js';
+import { betrayalFollowUp, diplomacyActions, relationWithPlayer } from '../overview-view.js';
 import { awaitingOrder, awaitingText } from '../realtime-view.js';
 import { PASSAGE_TEXT } from '../passage-fort-view.js';
 import { truceWarning } from '../truce-warning.js';
 import { $, nation, province, toast as toast0 } from './base.js';
 import { eventPopup as eventPopup0 } from './event-popups.js';
 import { render } from './map-view.js';
-import { actionModal as actionModal0, cancelMove, confirmationModal as confirmationModal0 } from './province-sheet.js';
+import { actionModal as actionModal0, cancelMove, confirmationModal as confirmationModal0, startMoveFrom } from './province-sheet.js';
 import { state } from './session.js';
 import { escapeHtml, nationPanel, openTalkCompose, safeEngine } from './talk-screen.js';
 import { tip, tuto, tutorial } from './tutorials.js';
@@ -74,7 +74,18 @@ function confirmDiplomacy(action,target,offerLevel=.5){
     state.playerNationId)-offer.amount} or</span><span>En cas de refus : aucun débit, aucune trêve.</span></div>`:`<div class="order-detail"><span>${diplomaticExplanation(action,
     target)}</span><span>Trésor actuel : ${state.nations[state.playerNationId].treasury} or</span><span>Coût : 0 or</span></div>`;
   confirmationModal('Confirmer l’action diplomatique',details,()=>{const result=queueDiplomaticOrder(state,{nationId:state.playerNationId,target,action:action==='betray'?'break':action,offerLevel,war:action==='betray'});
-    if(!result.ok)return toast(result.error);$('#actionDialog').close();render();toast('Action diplomatique ajoutée aux ordres du tour');tuto(`${action}:${target}`);});
+    if(!result.ok)return toast(result.error);$('#actionDialog').close();render();
+    if(action==='betray'&&state.mode==='realtime'){betrayalNext(target);tuto(`${action}:${target}`);return;}
+    toast('Action diplomatique ajoutée aux ordres du tour');tuto(`${action}:${target}`);});
+}
+/** V19.2 (Jack, 21/12/2026 : « une trahison, c'est une attaque ») : la guerre est déclarée — attaquer tout de suite. */
+async function betrayalNext(target){
+  const f=betrayalFollowUp(state,state.playerNationId,target,id=>legalDestinations(map,state,id)),who=nation(target).short;
+  const inside=f.stationed.length?`<p>⚔ Vos troupes stationnées chez lui attaquent aussitôt sur place (${f.stationed.map(id=>province(id).name).join(', ')}).</p>`:'';
+  const go=await eventPopup({kicker:'TRAHISON · GUERRE',title:`⚔ Guerre contre ${who}`,cls:'proposal',
+    html:`<p>Vous rompez l’alliance et déclarez la guerre à ${who} : tout Arken le verra.</p>${inside}${f.from?`<p>Frappez vite, tant que vous savez où sont ses troupes : choisissez la province à attaquer depuis ${province(f.from).name}.</p>`:inside?'':'<p>Aucune de vos armées ne peut l’atteindre pour l’instant.</p>'}`,
+    buttons:f.from?[{label:'Choisir la province à attaquer',value:true,primary:true},{label:'Plus tard',value:false}]:[{label:'Compris',value:false,primary:true}]});
+  if(go&&f.from)startMoveFrom(f.from);
 }
 export function openDiplomacy(target=null){
   if(!target){actionModal('Diplomatie','CHOISISSEZ UN PAYS',

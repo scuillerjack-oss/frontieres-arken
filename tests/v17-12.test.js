@@ -127,7 +127,9 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
   // combat en mer de plus dans ces 400 jours, au lieu d'un « croisement sans combat »).
   // after400v195 : V19.5 (unités rééquilibrées, blindés d'élite, IA qui épargne pour ses troupes lourdes et bâtit plus d'usines ;
   // les troupes de la sauvegarde gardent leur nombre, seules leurs forces changent).
-  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v195, '400 jours plus tard : état identique, au bit près');
+  // after400v1966 : V19.6.6 = V19.5 + V19.2 (caractères des dirigeants : Conquérant qui ne s'allie que par intérêt et arme sa flotte, Traître
+  // qui ne mène plus que ses coups et ne trahit que s'il peut frapper, Bâtisseur qui n'attaque qu'une fois par 120 jours ; abandon d'un allié).
+  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v1966, '400 jours plus tard : état identique, au bit près');
 });
 
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {

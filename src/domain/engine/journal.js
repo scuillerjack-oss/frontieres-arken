@@ -18,7 +18,7 @@ export function eventKnownToPlayer(state, map, event) {
   if ([event.attacker,event.defender,event.nationId,event.target,event.newOwnerId,...(event.originIds||[]),...(event.guests||[])].includes(player)) return true;
   // V10 : tout affrontement (pris ou tenu), pillage de capitale et élimination sont publics ; le détail des pertes
   // n'est donné qu'aux nations impliquées (voir journalEntry).
-  if (['difficulty-gold', 'bombardment', 'conquest', 'battle', 'assault', 'field-battle', 'capital-plunder', 'elimination', 'interception', 'game-over', 'talk', 'betrayal', 'reveal', 'alliance-broken', 'final-turns', 'auto-war', 'hostility-war', 'coalition-formed', 'coalition-joined', 'coalition-left', 'coalition-dissolved', 'mystery-coowner-lost', 'stationed-betrayal'].includes(event.type)) return true;
+  if (['difficulty-gold', 'bombardment', 'conquest', 'battle', 'assault', 'field-battle', 'capital-plunder', 'elimination', 'interception', 'game-over', 'talk', 'betrayal', 'reveal', 'alliance-broken', 'ally-abandoned', 'final-turns', 'auto-war', 'hostility-war', 'coalition-formed', 'coalition-joined', 'coalition-left', 'coalition-dissolved', 'mystery-coowner-lost', 'stationed-betrayal'].includes(event.type)) return true;
   // V16.0 (Jack : « si jamais il y a une alliance entre deux pays quelconques, l'ensemble des nations sont au courant ») :
   // toute alliance conclue est publique.
   if (event.type === 'diplomatic-action' && event.action === 'alliance' && event.accepted === true) return true;
@@ -211,6 +211,13 @@ export function journalEntry(event, map, playerNationId = null) {
     // V13 : alliances (rupture, demandes d'aide).
     case 'alliance-broken': return { priority:4, type:'DIPLOMATIE', category:'blue', public:true,
       text:`${nationName(map,event.nationId)} rompt son alliance avec ${event.target === playerNationId ? 'vous' : nationName(map,event.target)}.` };
+    // V19.2 : abandon d'un allié en perdition, public.
+    case 'ally-abandoned': {
+      const me = playerNationId, who = event.nationId === me ? 'Vous' : nationName(map, event.nationId), gold = event.amount ? ` (tribut offert : ${event.amount} or)` : '';
+      const ally = nationName(map, event.target);
+      const left = event.target === me ? `${who} vous abandonne` : event.nationId === me ? `Vous abandonnez ${ally}` : `${who} abandonne ${ally}`;
+      const peace = event.enemy === me ? 'vous demande la paix' : `${event.nationId === me ? 'demandez' : 'demande'} la paix à ${nationName(map, event.enemy)}`;
+      return { priority:4, type:'DIPLOMATIE', category:'blue', public:true, text:`${left}, en perdition, et ${peace}${gold}.` }; }
     case 'help-answer': case 'help-broken': case 'help-ended': return { priority: event.type === 'help-ended' ? 2 : 4, type:'AIDE',
       category: event.type === 'help-broken' || (event.type === 'help-answer' && !event.accepted) ? 'help-refused' : 'help', text: helpJournalText(event, map, playerNationId) };
     // V15.1 : coalition, publique. Le journal dit la règle, jamais quoi faire.
@@ -441,7 +448,7 @@ function aggregateEntries(entries) {
 export function buildTurnJournal(state, map, fromIndex = state.lastJournalEventIndex || 0) {
   const priority = new Set(['difficulty-gold','bombardment','assault','battle-reinforced','battle-retreat','bombard-ordered','bombard-stopped','hostility-warning','hostility-war','auto-war','convoy-rerouted','stationed-recalled','station-grace','stationed-lost','final-turns','income','battle','conquest',
     'field-battle','diplomacy','diplomatic-action','ceasefire-offer','war-chest','capital-plunder','elimination','attack-cancelled','production-held','production-suspended','lighthouse','production-lost','retreat-lost','interception','convoy-arrived',
-    'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','army-redirected','redirect-failed','group-planned','group-gathered','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing','sea-ambush',
+    'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','ally-abandoned','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','army-redirected','redirect-failed','group-planned','group-gathered','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing','sea-ambush',
     'barbarian-notice','barbarian-invasion','barbarian-siege','barbarian-assault','barbarian-capture','barbarian-capital','barbarian-retreat','barbarian-growth','barbarian-remaining','barbarian-field-battle','barbarian-war','barbarian-postponed','victory-remaining']);
   const entries = aggregateEntries(state.events.slice(fromIndex).filter(e => priority.has(e.type) && (e.type !== 'movement' || e.passage) && eventKnownToPlayer(state,map,e)).map(e => journalEntry(e,map,state.playerNationId)).filter(Boolean)).sort((a,b)=>b.priority-a.priority);
   state.lastJournalEventIndex = state.events.length; state.turnJournal = entries; state.journal = entries;

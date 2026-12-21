@@ -135,6 +135,9 @@ function updateAlliance(state, events) {
 export function answerAllianceVictory(state, accept) {
   if (!allianceVictoryPending(state)) return { ok: false, error: 'Aucune victoire en alliance en attente' };
   const o = endOfferOf(state), group = allianceGroup(state) || [];
+  // V19.2 (relecture V19.1) : une offre gardée par une vieille sauvegarde alors qu'il reste des Barbares est caduque — refusée
+  // et effacée (le compteur repartira quand les Barbares seront soumis).
+  if (barbariansLeft(state)) { clearAlliance(o, ['allianceSince', 'allianceOfferDay']); return { ok: false, error: 'Il reste des Barbares : pas de victoire en alliance' }; }
   if (accept) {
     const go = endRealtimeGame(state, 'alliance', state.playerNationId);
     go.allies = group;

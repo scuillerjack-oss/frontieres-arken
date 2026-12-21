@@ -272,8 +272,10 @@ export function hordeEncounters(state, map, day = state.day) {
   state.marches = (state.marches || []).filter(m => LAND_UNIT_TYPES.some(k => (m.units?.[k] || 0) > 0) || (m.warships || 0) > 0);
   if (!troopCount(inv.units)) {
     const h = historyOf(b, inv);
+    // V19.2 (relecture V19.1) : sur le chemin du retour, la fin de campagne a déjà été annoncée (goHome) : pas de 2e message.
+    const announced = inv.phase === 'return' || Boolean(h?.outcome);
     if (h && !h.outcome) { h.outcome = 'destroyed'; h.endDay = day; }
-    state.events.push({ turn: state.turn, type: 'barbarian-retreat', nationId: target, target, provinceId: inv.toId, reason: 'destroyed', amount: 0, taken: inv.taken.length, homeId: null, public: true });
+    if (!announced) state.events.push({ turn: state.turn, type: 'barbarian-retreat', nationId: target, target, provinceId: inv.toId, reason: 'destroyed', amount: 0, taken: inv.taken.length, homeId: null, public: true });
     b.invasion = null;
   }
 }
