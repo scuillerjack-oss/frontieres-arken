@@ -20,7 +20,7 @@ import { fortBonusFactor } from '../boosts.js';
 import { RULES } from '../constants.js';
 import { hasPassage, guestsAt, stationedForce } from '../passage.js';
 import { isMysteryIsland, NEUTRAL_KEY } from '../mystery-island.js';
-import { enterBarbarianWar, isBarbarianProvince } from '../barbarians.js';
+import { enterBarbarianWar, isHordeLand } from '../barbarians.js';
 import { fightAssault, fightEvent, lossCount, onCapture, unitCount } from '../engine/battles.js';
 import { fortBreach } from '../engine/bombard.js';
 import { dockEscort, stampConvoy, turnBack } from '../engine/convoys.js';
@@ -66,7 +66,7 @@ export function joinBattle(state, toId, groups, day = state.day) {
   groups = groups.filter(g => g.nationId !== target.ownerId && !isEmpty(normalizeForce(g.force)));
   if (!groups.length) return null;
   // V19.6 : attaquer une terre barbare = entrer en guerre avec les Barbares (pour toujours : ni paix ni alliance).
-  if (target.ownerId == null && isBarbarianProvince(state, toId)) for (const g of groups) enterBarbarianWar(state, g.nationId);
+  if (target.ownerId == null && isHordeLand(state, toId)) for (const g of groups) enterBarbarianWar(state, g.nationId);
   let b = battleAt(state, toId);
   const fresh = !b;
   if (!b) {

@@ -25,6 +25,8 @@ export const REALTIME_RULES = freezeDeep({
   // V18.0.1 : durée d'une partie complète AVANT la V17.20 (15 ans, fin le 31/12/2041) — palmarès des anciennes parties et repère
   // de l'estimation des garnisons (vision.referenceDays). Une seule constante au lieu de 5479 écrit en dur.
   formerGameDays: 5479,
+  // V22 : chrono de la super-carte (map.realtimeYears 30 / 10 ans, state.gameDays) — palmarès : parties complètes à part.
+  superMapGameDays: { normal: 10958, short: 3653 },
   // Longueur en périodes de 30 jours (gameLengthOf d'une partie temps réel)
   gamePeriods: { normal: 244, short: 86 },
   // V17.20 : longueur de RÉFÉRENCE des seuils de phase de l'IA (scaleTurn : fin de partie de l'IA, coalition…) — celle des
@@ -224,6 +226,14 @@ export const REALTIME_RULES = freezeDeep({
       share: { facile: .25, normal: .4, difficile: .5 }, minTroops: 250, cavalryShare: .2, noticeDays: 30, campaignDays: 365 },
     ai: { margin: 1.5, conquerorMargin: 2, dangerRatio: .7, heroShare: .3 }
   },
+  // V22 — Les Gardiens de l'île mystérieuse (super-carte, src/domain/guardians.js). Peuple muet : ni invasion, ni diplomatie.
+  // garrison / sanctuary : garnison de départ d'une province / du Sanctuaire (× le niveau, comme les Barbares) — faibles au début ;
+  // growthPct : + ce % de la garnison de départ chaque 1er janvier, plafond growthCap × la garnison de départ (atteint en 20 ans) ;
+  // forts : [année, niveau] — leurs forteresses montent avec le temps ; bankYear : chaque province bâtit sa banque cette année-là
+  // (le Sanctuaire l'a dès le départ) ; superBank / sanctuaryBank : or par « tour d'économie » (50 jours) en plus pour la nation qui
+  // tient la province (une province ordinaire : 4) — « les prendre rapporte gros ».
+  guardians: { garrison: { infantry: 135, cavalry: 15 }, sanctuary: { infantry: 225, cavalry: 25 }, growthPct: 20, growthCap: 5,
+    forts: [[3, 1], [9, 2], [16, 3]], bankYear: 5, superBank: 5, sanctuaryBank: 10 },
   // §10 Pubs et Premium (V17.7)
   ads: { rewardedMinMinutes: 5, rewardedMaxMinutes: 10, forcedEveryMinutes: 10, rewardMinGold: 10, rewardRoundTo: 5 },
   premium: { priceEur: 1.99, starterPackEur: 2.99, starterPackTokens: 3 },

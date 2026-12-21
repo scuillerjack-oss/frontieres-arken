@@ -2,6 +2,8 @@
 // carte. Fonctions pures, sans DOM : testables sous Node.
 import { LAND_UNIT_TYPES, RULES } from '../domain/constants.js';
 import { formatDate } from '../domain/realtime/clock.js';
+import { seaDestinations } from '../domain/engine/sea-routes.js';
+import { guardianProvinces, isGuardianHeld, isSanctuary, yearsOfDay } from '../domain/guardians.js';
 import { BARBARIANS_NAME, WILD_NAME, atWarWithBarbarians, barbariansLeft, isBarbarianProvince, isWildLand, roughly, troopCount } from '../domain/barbarians.js';
 
 const B = () => RULES.realtime.barbarians;
@@ -13,6 +15,13 @@ export const BARBARIAN_CREST = '🪓';
 export const barbarianBadgeText = units => `≈${roughly(troopCount(units))}`;
 const perMonth = n => String(Math.round(n * RULES.realtime.daysPerPeriod / RULES.realtime.incomeDays * 10) / 10).replace('.', ',');
 
+/** V22 : provinces de `me` d'où attaquer directement : voisines par la terre, et points de port au bout d'une route (îles). */
+export const attackSources = (state, map, provinceId, me) => {
+  const d = map.provinces.find(x => x.id === provinceId);
+  const land = (d?.landConnections || []).filter(id => state.provinces[id]?.ownerId === me);
+  const sea = map.provinces.filter(x => x.port && state.provinces[x.id]?.ownerId === me && !land.includes(x.id) && seaDestinations(map, x.id).some(t => t.id === provinceId)).map(x => x.id);
+  return [...land, ...sea];
+};
 /** Puce « terres fertiles » d'une province (sauvage) : vivres et or. Vide hors des Terres sauvages. */
 export function wildYieldText(state, provinceId) {
   if (!isWildLand(state, provinceId)) return '';
@@ -24,14 +33,14 @@ export function wildYieldText(state, provinceId) {
  * voisines (de la plus fournie à la moins fournie) d'où attaquer directement.
  */
 export function barbarianSheetView(state, map, provinceId, available = () => ({})) {
+  if (isGuardianHeld(state, provinceId)) return guardianSheetView(state, map, provinceId, available); // V22
   const p = state.provinces[provinceId], d = map.provinces.find(x => x.id === provinceId);
   const count = troopCount(p.units), base = state.barbarians?.lands?.[provinceId] || {}, cap = Math.round(troopCount(base) * B().growthCap);
   const stronghold = (state.barbarians?.strongholds || []).includes(provinceId);
   // V19.1 : détail arrondi à 5 près (à 50 près, « 250 guerriers (250 fantassins et 50 cavaliers) » ne s'additionnait pas).
   const units = [['infantry', 'fantassins'], ['cavalry', 'cavaliers']].filter(([k]) => p.units[k]).map(([k, l]) => `${Math.max(5, Math.round(p.units[k] / 5) * 5)} ${l}`).join(' et ');
   const me = state.playerNationId;
-  const sources = (d?.landConnections || []).filter(id => state.provinces[id]?.ownerId === me)
-    .map(id => ({ id, n: LAND_UNIT_TYPES.reduce((s, k) => s + (available(id)[k] || 0), 0) })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
+  const sources = attackSources(state, map, provinceId, me).map(id => ({ id, n: LAND_UNIT_TYPES.reduce((s, k) => s + (available(id)[k] || 0), 0) })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
   const inv = state.barbarians?.invasion;
   const chips = [
     `🪓 ${stronghold ? 'Place forte barbare' : 'Terre barbare'} : garnison d’environ ${roughly(count)} guerriers${units ? ` (${units})` : ''}, toujours visible`,
@@ -43,7 +52,7 @@ export function barbarianSheetView(state, map, provinceId, available = () => ({}
     // V19.6 : la victoire solo demande tout le territoire, terres barbares comprises.
     `🏁 Victoire solo : tout le territoire, terres barbares comprises (encore ${barbariansLeft(state)} ${barbariansLeft(state) > 1 ? 'terres barbares' : 'terre barbare'})`,
     inv && inv.phase !== 'return' ? `🪓 Une horde est en campagne contre ${map.nations.find(n => n.id === inv.targetId)?.short || '?'} (${troopCount(inv.units)} guerriers)` : '',
-    sources.length ? '' : '🧭 Aucune de vos provinces ne touche celle-ci : un ordre lointain passe par vos provinces et celles de vos alliés'
+    sources.length ? '' : d?.isle ? '⛵ Île barbare : on y débarque depuis un point de port relié (votre île, une île voisine prise)' : '🧭 Aucune de vos provinces ne touche celle-ci : un ordre lointain passe par vos provinces et celles de vos alliés'
   ].filter(Boolean);
   return { kicker: `${WILD_NAME} · ${BARBARIANS_NAME}`, chips, sources: sources.map(s => s.id), stronghold, atWar: atWarWithBarbarians(state, me) };
 }
@@ -72,4 +81,25 @@ export function hordeToken(state, map, day = state.day) {
 }
 /** Province annoncée par le préavis (cible de la horde avant son départ) : { provinceId, launchDay, targetId } ou null. */
 export const noticeMarker = state => state.barbarians?.notice ? { provinceId: state.barbarians.notice.toId, launchDay: state.barbarians.notice.launchDay, targetId: state.barbarians.notice.targetId } : null;
+/**
+ * V22 — Fiche d'une province des Gardiens de l'île mystérieuse (super-carte). Même forme que la fiche barbare : { kicker, chips,
+ * sources, guardian: true } ; sources = vos provinces voisines par la terre (sur l'île, une fois une province prise).
+ */
+export function guardianSheetView(state, map, provinceId, available = () => ({})) {
+  const G = RULES.realtime.guardians, p = state.provinces[provinceId], d = map.provinces.find(x => x.id === provinceId);
+  const count = troopCount(p.units), base = state.barbarians?.lands?.[provinceId] || {}, cap = Math.round(troopCount(base) * G.growthCap);
+  const me = state.playerNationId, years = yearsOfDay(state.day || 1), next = G.forts.find(([y]) => y > years);
+  const sources = attackSources(state, map, provinceId, me).map(id => ({ id, n: LAND_UNIT_TYPES.reduce((s, k) => s + (available(id)[k] || 0), 0) })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
+  const sanctuary = isSanctuary(state, provinceId), bank = sanctuary ? G.sanctuaryBank : G.superBank;
+  const left = guardianProvinces(state).length;
+  const chips = [
+    `👁 ${sanctuary ? 'Sanctuaire des Gardiens' : 'Terre des Gardiens'} : garnison d’environ ${roughly(count)} gardiens, toujours visible${p.buildings.fort ? ` · 🏰 forteresse niveau ${p.buildings.fort}` : ''}${p.buildings.bank ? ' · 🏦 banque' : ''}`,
+    `📈 Faibles au début, ils se renforcent chaque année : +${G.growthPct} % (au plus ${roughly(cap)} gardiens)${next ? `, forteresse niveau ${next[1]} en ${RULES.realtime.startDate.year + next[0]}` : ''}`,
+    `💰 Super banque : +${perMonth(bank)} or / mois pour qui tient cette province${sanctuary ? ' (le Sanctuaire : le double)' : ''}, en plus de ses bâtiments`,
+    '🕊 Les Gardiens n’envahissent personne et ne font pas de diplomatie : les attaquer n’est pas une guerre avec les Barbares',
+    sources.length ? 'Prenez-la par la force (＋ Grouper, ⚑). Venez nombreux : une attaque repoussée rentre chez elle' : '⛵ On y débarque depuis un point de port relié (votre île face à votre port)',
+    `🏁 Victoire solo : tout le territoire, île des Gardiens comprise (encore ${left} ${left > 1 ? 'provinces' : 'province'} des Gardiens)`
+  ];
+  return { kicker: `${map.guardians?.name || 'Île mystérieuse'} · Gardiens de l’île`, chips, sources: sources.map(s => s.id), stronghold: sanctuary, atWar: false, guardian: true };
+}
 export { isBarbarianProvince, isWildLand };

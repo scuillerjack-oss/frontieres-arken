@@ -9,7 +9,7 @@ export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const UI = ['base', 'session', 'tutorials', 'map-view', 'province-sheet', 'diplomacy-screen', 'event-popups', 'talk-screen',
   'turn-flow', 'turn-anim', 'audio', 'boosts-ui', 'game-flow', 'balloon-ui', 'live-ui', 'realtime-ui', 'food-ui', 'realtime-battles-ui', 'map-units-layer', 'ad-ui', 'premium-ui', 'ranking-ui', 'sea-contact-ui'];
 const ENGINE = ['shared', 'income', 'sea-routes', 'orders', 'diplomacy', 'battles', 'production', 'convoys', 'bombard', 'recovery',
-  'ai-naval', 'ai', 'ai-help', 'coalition', 'journal', 'turn', 'balloons', 'ai-island', 'ai-barbarians']; // V19 : ai-barbarians
+  'ai-naval', 'ai', 'ai-help', 'coalition', 'journal', 'turn', 'balloons', 'ai-island', 'ai-barbarians', 'ai-sea-lands']; // V19 : ai-barbarians ; V22 : ai-sea-lands
 // V17.1 : moteur du temps réel (src/domain/realtime/), lu avec le moteur (mêmes règles de pureté).
 export const REALTIME = Object.freeze(['rules', 'clock', 'marches', 'day', 'create', 'food', 'battles', 'ai-schedule', 'personalities', 'ranking', 'end', 'itinerary', 'joint', 'help-missions', 'redirect', 'invasions']); // V19 : invasions // V17.18 : redirect // V17.2 : battles ; V17.5 : ai-schedule ; V17.5b : personalities ; V17.8 : ranking, end
 
@@ -47,6 +47,10 @@ export const DOMAIN_MODULES_V19_6 = Object.freeze(['src/domain/victory-texts.js'
 /** V19.6.1 : partition de la musique d'ambiance (pure, sans DOM ni Web Audio ; lue par tests/v19-6-1-musique.test.js). */
 export const PRESENTATION_MODULES_V19_6_1 = Object.freeze(['src/presentation/music-score.js']);
 export const MAP_MODULES_V19 = Object.freeze(['src/map/arken-v19-continent.js', 'src/map/arken-v19-continent-data.js', 'src/map/arken-v191-continent.js', 'src/map/arken-v191-continent-data.js']); // V19.1 : l'anneau
+
+/** V22 : la super-carte — modules du domaine (purs) et de la carte (lus par tests/v22-supercarte.test.js : en cache hors ligne). */
+export const DOMAIN_MODULES_V22 = Object.freeze(['src/domain/guardians.js', 'src/domain/map-scale.js', 'src/domain/engine/ai-sea-lands.js']);
+export const MAP_MODULES_V22 = Object.freeze(['src/map/arken-v22-supercarte.js', 'src/map/arken-v22-supercarte-data.js']);
 
 /** V19.4 : pastille touchable — modules de présentation purs (lus par tests/v19-4-pastilles.test.js : sans DOM, en cache hors ligne). */
 export const PRESENTATION_MODULES_V19_4 = Object.freeze(['src/presentation/map-touch.js', 'src/presentation/troop-sheet-view.js', 'src/presentation/projects-view.js', 'src/presentation/missions-view.js']);

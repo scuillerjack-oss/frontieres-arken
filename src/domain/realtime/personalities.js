@@ -11,6 +11,7 @@
 //    attaquées (en même temps, ou l'une après l'autre dans l'année) : le Héros intervient contre elle, joueur compris.
 //    « Extrêmement dangereuse » (`dangerousNation`) — une nation qui tient l'équivalent de 2 nations conquises : le Bâtisseur
 //    cherche des alliés pour la contrer.
+import { scaledProvinces } from '../map-scale.js';
 import { RULES } from '../constants.js';
 import { aliveNations, atWar, chance, recentAggressions } from '../leaders.js';
 
@@ -73,7 +74,7 @@ const provinceCount = (state, id) => Object.values(state.provinces || {}).filter
  * d'abord. Public (qui possède quoi). Jamais `viewer`, joueur compris.
  */
 export function dangerousNation(state, viewer) {
-  const min = P().batisseur.dangerProvinces;
+  const min = scaledProvinces(state, P().batisseur.dangerProvinces);
   const ranked = aliveNations(state).filter(id => id !== viewer).map(id => [id, provinceCount(state, id)]).filter(([, n]) => n >= min)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   return ranked[0]?.[0] || null;

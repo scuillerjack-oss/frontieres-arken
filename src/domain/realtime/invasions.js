@@ -17,7 +17,9 @@
 import { combatValue, legacyForce, mergeForce, normalizeForce, provinceForce, resolveCombat, toLegacy, totalHp, writeProvinceForce } from '../combat.js';
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { chance, strengthOf } from '../leaders.js';
-import { BARBARIANS_KEY, barbarianProvinces, enterBarbarianWar, hasBarbarians, isBarbarianProvince, troopCount } from '../barbarians.js';
+import { BARBARIANS_KEY, enterBarbarianWar, hasBarbarians, hordeProvinces as barbarianProvinces, isHordeLand as isBarbarianProvince, troopCount } from '../barbarians.js';
+import { guardiansNewYear } from '../guardians.js';
+// V22 : ici, « barbare » = les Barbares eux-mêmes ; les Gardiens de l'île mystérieuse n'envahissent jamais (guardians.js).
 import { fightAssault, lossCount, refundProduction } from '../engine/battles.js';
 import { pairTreaty } from '../engine/shared.js';
 import { fireFactorFor } from './food.js';
@@ -284,7 +286,7 @@ export function hordeEncounters(state, map, day = state.day) {
 export function barbarianDay(state, map, fought = new Set(), day = state.day) {
   const b = barbariansOf(state);
   if (!b) return;
-  if (day > 1 && (day - 1) % 365 === 0 && b.grownDay !== day) { b.grownDay = day; growGarrisons(state); }
+  if (day > 1 && (day - 1) % 365 === 0 && b.grownDay !== day) { b.grownDay = day; growGarrisons(state); guardiansNewYear(state, day); }
   if (!b.invasion && !b.notice && day >= b.nextDay - I().noticeDays) noticeOf(state, map, b, day);
   if (b.notice && day >= b.notice.launchDay) launch(state, map, b, day);
   const inv = b.invasion;

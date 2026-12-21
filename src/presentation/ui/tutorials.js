@@ -8,6 +8,7 @@ import {
   markTutorialOffered, tutorialAdvance, tutorialHint, tutorialOffered, tutorialPausesAt, tutorialRequired, tutorialStepView, tutorialUpdatedSinceDone, tutorialWaitDone
 } from '../tutorial.js';
 import { SAVE_KEY } from '../guide-input.js';
+import { allianceVictoryText, soloVictoryText, timeLimitText } from '../../domain/victory-texts.js';
 import { $, toast } from './base.js';
 import { eventPopup } from './event-popups.js';
 import { showGame, showWelcome } from './game-flow.js';
@@ -32,7 +33,8 @@ export function tutorial(id,title,text) {
 }
 // V18.3 : les étapes de lecture retirées du tutoriel sont des bulles contextuelles, montrées UNE fois, quand la situation arrive
 // (tutorial() retient les bulles vues et respecte les 2 premières parties / 2 bulles par mois). true = bulle affichée.
-export function tip(id){const t=TUTORIAL_TIPS[id];if(t)return tutorial(`tip-${id}`,t.title,t.text)===true;return false;}
+// V22 : « La fin de la partie » lit la carte jouée (super-carte : 30 ans, île des Gardiens).
+export function tip(id){const t=TUTORIAL_TIPS[id];if(!t)return false;const text=id==='fin'&&map?.guardians?`${soloVictoryText(map,state)} ${allianceVictoryText(map,state)} ${timeLimitText({playTime:true,map,state})}`:t.text;return tutorial(`tip-${id}`,t.title,text)===true;}
 // V11 (testeur V10) : la bulle du tutoriel ne doit jamais couvrir les boutons de la fiche de province.
 // Fiche ouverte → la bulle passe en haut de l'écran, sous la barre d'état du jeu ; sinon elle reste en bas.
 // V17.18.1 (équipe V17.18) : bandeau de déplacement / « Rediriger » / sélection multiple affiché → la bulle passe JUSTE SOUS le

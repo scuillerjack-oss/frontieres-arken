@@ -10,7 +10,7 @@ export const sanitizeGameLength = n => n === SHORT_GAME_LENGTH ? SHORT_GAME_LENG
 // V17.1 : une partie temps réel compte en PÉRIODES de 30 jours (183, partie courte 86) : scaleTurn étire alors les seuils
 // de phase (fin de partie de l'IA, coalition…) à sa longueur, comme dans la simulation du cahier V17 (§2.2, §13.3).
 export const gameLengthOf = state => state?.mode === 'realtime'
-  ? (sanitizeGameLength(state.gameLength) === SHORT_GAME_LENGTH ? RULES.realtime.gamePeriods.short : RULES.realtime.gamePeriods.normal)
+  ? (Number.isFinite(state.gameDays) && state.gameDays > 0 ? Math.ceil(state.gameDays / RULES.realtime.daysPerPeriod) : sanitizeGameLength(state.gameLength) === SHORT_GAME_LENGTH ? RULES.realtime.gamePeriods.short : RULES.realtime.gamePeriods.normal) // V22 : chrono propre à la carte
   : sanitizeGameLength(state?.gameLength);
 // V17.20 : en temps réel, les seuils de phase restent ceux d'une partie de 15 ans (RULES.realtime.phasePeriods), même si
 // le chrono est à 20 ans : l'IA ne change pas de rythme.

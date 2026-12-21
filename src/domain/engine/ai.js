@@ -1,5 +1,6 @@
 // Moteur — IA des dirigeants : cibles, diplomatie, plans d'attaque selon le caractère (docs/V11-contrat.md).
 
+import { scaledProvinces } from '../map-scale.js';
 import { activeHelpPacts, helpWarTargets } from '../alliances.js';
 import {
   COMBAT_TYPES, combatValue, hasCombatUnits, legacyForce, mergeForce, normalizeForce, provinceForce, resolveBattle,
@@ -33,6 +34,7 @@ import { pairTreaty, pairWar, spendableTreasury } from './shared.js';
 import { garrisonForce, stationGraces, stationedForce } from '../passage.js';
 import { isBarbarianProvince } from '../barbarians.js';
 import { homeDanger, stationedCountAt } from '../realtime/help-missions.js';
+import { aiSeaWildAttacks, stageToSea } from './ai-sea-lands.js';
 import { aiBarbarianAttacks, gatherAgainstBarbarians, heroHelpsInvaded, mustSubdueBarbarians, stageToWild, traitorPreyOfInvasion } from './ai-barbarians.js';
 
 // --- V19.5 : choix de la troupe à recruter ------------------------------------------------------------------
@@ -111,7 +113,7 @@ function conquerorPrey(state, map, id, prey, fromBase) {
   const weights = [5, 3, 2, 1, 1];
   // V17.19 (Facile) : le joueur pèse humanPreyWeight dans le tirage (1 ailleurs).
   const humanW = n => state.controllers?.[n] === 'human' ? levelOf(state).humanPreyWeight : 1;
-  mem.prey = weightedPick(state, ranked.map((n, i) => ({ id: n, w: (weights[i] ?? 1) * (fromBase(n) ? 2 : 1) * (provinceCountOf(state, map, n) <= RULES.ai.finishProvinces ? 2 : 1) * humanW(n) })), 'conq-prey', id, state.turn);
+  mem.prey = weightedPick(state, ranked.map((n, i) => ({ id: n, w: (weights[i] ?? 1) * (fromBase(n) ? 2 : 1) * (provinceCountOf(state, map, n) <= scaledProvinces(state, RULES.ai.finishProvinces) ? 2 : 1) * humanW(n) })), 'conq-prey', id, state.turn);
   mem.preyUntil = state.turn + between(state, PERS().conquerant.preyPeriods, 'conq-prey-len', id, state.turn);
   return mem.prey;
 }
@@ -354,7 +356,7 @@ function addAmbition(state, map, id, arch, alive, out) {
   // V19.2 : le Traître n'achève plus de lui-même une nation affaiblie (traitre.finishAmbition) — il était le « vautour » de toutes
   // les parties (mesuré : plus de la moitié de ses assauts) ; il garde ses occasions (guerres des autres) et ses trahisons.
   const finisher = arch === 'conquerant' || (arch === 'traitre' && !(isRealtime(state) && PERS().traitre.finishAmbition === false));
-  if (finisher) for (const n of alive) if (count(n) <= RULES.ai.finishProvinces && free(n)) out.add(n);
+  if (finisher) for (const n of alive) if (count(n) <= scaledProvinces(state, RULES.ai.finishProvinces) && free(n)) out.add(n);
   // V19.2 : le Traître n'a plus cette ambition de fin de partie (lateAmbition) — sa manière reste la fausse alliance et la trahison.
   const late = arch === 'conquerant' || (arch === 'traitre' && !(isRealtime(state) && PERS().traitre.lateAmbition === false));
   if (state.turn >= scaleTurn(state, RULES.ai.lateTurn) && late) {
@@ -366,7 +368,7 @@ function addAmbition(state, map, id, arch, alive, out) {
 export function ambitionOf(state, map, toId) {
   const owner = state.provinces[toId]?.ownerId;
   if (state.nations[owner]?.capitalId === toId) return 2;
-  return map.provinces.filter(p => state.provinces[p.id].ownerId === owner).length <= RULES.ai.finishProvinces ? 1 : 0;
+  return map.provinces.filter(p => state.provinces[p.id].ownerId === owner).length <= scaledProvinces(state, RULES.ai.finishProvinces) ? 1 : 0;
 }
 /** Le Traître choisit une cible (« marque »), la courtise, puis la frappe au moment opportun. */
 function traitorState(state, map, id) {
@@ -549,7 +551,7 @@ function aiPlan(state, map, nationId) {
   // achever une nation affaiblie ou, en fin de partie, pour continuer à gagner du terrain (déclaration ordinaire, visible).
   if (arch === 'conquerant' || arch === 'traitre') for (const n of targets) {
     const count = map.provinces.filter(p => state.provinces[p.id].ownerId === n).length;
-    if ((count <= RULES.ai.finishProvinces || state.turn >= scaleTurn(state, RULES.ai.lateTurn)) && pairTreaty(state, nationId, n, 'ceasefire') && !recentTruce(state, nationId, n) && !pairWar(state, nationId, n) && !pendingDiplo(state, nationId, n)) queueDiplomaticOrder(state, { nationId, target: n, action: 'war' });
+    if ((count <= scaledProvinces(state, RULES.ai.finishProvinces) || state.turn >= scaleTurn(state, RULES.ai.lateTurn)) && pairTreaty(state, nationId, n, 'ceasefire') && !recentTruce(state, nationId, n) && !pairWar(state, nationId, n) && !pendingDiplo(state, nationId, n)) queueDiplomaticOrder(state, { nationId, target: n, action: 'war' });
   }
   abandonDoomedAlly(state, map, nationId, nature); // V19.2 : lâcher un allié en perdition et payer la paix (avant la diplomatie ordinaire)
   aiDiplomacy(state, map, nationId, arch, targets, helpTargets);
@@ -581,7 +583,7 @@ function aiPlan(state, map, nationId) {
   // (sauf pour en finir avec un ennemi à bout de forces, ou si un allié le lui demande) : il garde son caractère en fin de partie.
   // V17.17 : la nation belliqueuse contre laquelle il est intervenu reste sa cible (heroFoe) ; la guerre est déclarée ouvertement.
   const heroFoeId = arch === 'heros' && isRealtime(state) ? aiMemory(state, nationId).heroFoe : null;
-  if (arch === 'heros') for (const n of [...targets]) if (n !== heroFoeId && !helpTargets.has(n) && !recentAggressions(state, HERO_MEMORY_TURNS).some(a => a.attacker === n) && map.provinces.filter(p => state.provinces[p.id].ownerId === n).length > RULES.ai.finishProvinces) targets.delete(n);
+  if (arch === 'heros') for (const n of [...targets]) if (n !== heroFoeId && !helpTargets.has(n) && !recentAggressions(state, HERO_MEMORY_TURNS).some(a => a.attacker === n) && map.provinces.filter(p => state.provinces[p.id].ownerId === n).length > scaledProvinces(state, RULES.ai.finishProvinces)) targets.delete(n);
   if (heroFoeId && targets.has(heroFoeId) && !pairWar(state, nationId, heroFoeId) && !pairTreaty(state, nationId, heroFoeId, 'ceasefire') && !pendingDiplo(state, nationId, heroFoeId)) queueDiplomaticOrder(state, { nationId, target: heroFoeId, action: 'war' });
   const warlike = arch === 'conquerant' || arch === 'traitre' || targets.size > 0;
   aiIslandOrders(state, map, nationId, targets, archMargin(state, nationId, arch) + level.marginAdd); // V16.2 : l'île mystérieuse
@@ -692,6 +694,8 @@ function aiPlan(state, map, nationId) {
   }
   // V19 : les autres caractères attaquent les Barbares après leurs cibles (le Conquérant : seulement s'il n'a rien lancé).
   if (state.barbarians && nature !== 'batisseur' && !finishing) launched += aiBarbarianAttacks(state, map, nationId, { ...barb, launched });
+  // V22 (super-carte) : îles barbares et île des Gardiens, par la mer (mêmes règles que les Barbares à terre).
+  if (state.barbarians && isRealtime(state)) launched += aiSeaWildAttacks(state, map, nationId, { launched, quota, finishing });
   recallStationed(state, map, nationId, owned); // V14.0 : rappel des troupes stationnées chez un allié
   if (activeHelpPacts(state, nationId).some(p => p.kind === 'defend')) helpReinforce(state, map, nationId, owned, base);
   helpStation(state, map, nationId, owned); // V13.4 : droit de passage — stationner chez un allié menacé
@@ -700,6 +704,7 @@ function aiPlan(state, map, nationId) {
   // V19 : sans cible de guerre, l'armée se rassemble face aux Barbares (terres à prendre).
   if (state.barbarians && isRealtime(state) && nature === 'batisseur' && !awake && !targets.size && !finishing) stageToWild(state, map, nationId, marchShare); // le Bâtisseur seul (terres fertiles d'abord)
   if (finishing && isRealtime(state) && !targets.size) gatherAgainstBarbarians(state, map, nationId, marchShare); // V19.1 : victoire retenue, on rassemble face aux Barbares
+  if (state.barbarians && isRealtime(state) && !targets.size && (nature === 'batisseur' || finishing || awake || nature === 'conquerant')) stageToSea(state, map, nationId); // V22 : vers les îles à prendre
   if (isRealtime(state) && (nature === 'conquerant' || ((arch === 'traitre' || arch === 'heros' || awake) && targets.size))) stageToFront(state, map, nationId, owned, base, targets);
   if (arch === 'traitre') traitorStrike(state, nationId);
 }

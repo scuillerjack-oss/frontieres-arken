@@ -47,6 +47,11 @@ const lossText = byType => { const parts = Object.entries(byType || {}).filter((
  * pertes n'est ajouté que si la nation qui lit est impliquée (champ `details`).
  */
 export function journalEntry(event, map, playerNationId = null) {
+  // V22 : combat sur l'île des Gardiens (super-carte) — la garnison sans maître est celle des Gardiens, pas des Barbares.
+  if (event && (event.defender == null || event.defender === 'neutre') && 'defender' in event && provinceDef(map, event.provinceId)?.guardian) {
+    const rekey = o => o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k === 'neutre' || k === 'barbares' ? 'gardiens' : k, v])) : o;
+    event = { ...event, defender: 'gardiens', lossesByNation: rekey(event.lossesByNation), engagedByNation: rekey(event.engagedByNation), hpLostByNation: rekey(event.hpLostByNation) };
+  }
   const def = event.provinceId ? provinceDef(map, event.provinceId)?.name : null;
   const where = def || 'lieu inconnu';
   const involved = playerNationId === null || eventInvolvesNation(event, playerNationId);
@@ -224,7 +229,7 @@ export function journalEntry(event, map, playerNationId = null) {
     case 'coalition-formed': {
       const members = (event.members || []).map(id => nationName(map, id)).join(', '), mine = event.nationId === playerNationId && playerNationId !== null;
       return { priority:5, type:'COALITION', category: mine ? 'under-attack' : 'foreign-conflict', public:true,
-        text: `${mine ? 'Vous tenez' : `${nationName(map,event.nationId)} tient`} ${safeNum(event.provinces)} provinces, nettement plus que ${mine ? 'les autres' : 'toute autre nation'} : ${members} se ${(event.members || []).length > 1 ? 'liguent' : 'dresse'} contre ${mine ? 'vous' : nationName(map,event.nationId)}. La coalition se dissoudra à ${RULES.coalition.dissolveProvinces} provinces ou moins.` };
+        text: `${mine ? 'Vous tenez' : `${nationName(map,event.nationId)} tient`} ${safeNum(event.provinces)} provinces, nettement plus que ${mine ? 'les autres' : 'toute autre nation'} : ${members} se ${(event.members || []).length > 1 ? 'liguent' : 'dresse'} contre ${mine ? 'vous' : nationName(map,event.nationId)}. La coalition se dissoudra à ${Number(event.dissolveAt) || RULES.coalition.dissolveProvinces} provinces ou moins.` };
     }
     case 'coalition-joined': return { priority:4, type:'COALITION', category:'foreign-conflict', public:true, text:`${nationName(map,event.nationId)} rejoint la coalition contre ${event.target === playerNationId ? 'vous' : nationName(map,event.target)}.` };
     case 'coalition-left': return { priority:3, type:'COALITION', category:'foreign-conflict', public:true, text:`${nationName(map,event.nationId)} quitte la coalition contre ${event.target === playerNationId ? 'vous' : nationName(map,event.target)}.` };

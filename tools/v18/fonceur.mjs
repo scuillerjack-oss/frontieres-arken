@@ -5,6 +5,7 @@
 // Diplomatie : il accepte les alliances des nations qu'il ne vise pas (protection gratuite), refuse les trêves de sa cible
 // et accepte celles des autres. Variante « fonceur » (défaut, comme un humain) : tous les 30 jours, il propose aussi son
 // alliance aux nations qu'il ne vise pas et une trêve à celles qui l'attaquent ; « fonceur-pur » : jamais.
+import { aiSeaWildAttacks, seaWildOptions, stageToSea } from '../../src/domain/engine/ai-sea-lands.js';
 import { RULES } from '../../src/domain/constants.js';
 import { aiAttackSlice } from '../../src/domain/engine/ai.js';
 
@@ -53,6 +54,15 @@ export function fonceur(s, map, E, { diplomate = true } = {}) {
   // V19.1 : terres barbares hors de portée directe (elles ne touchent que des alliés) : ordre lointain depuis sa plus grosse
   // armée, à travers ses provinces et celles de ses alliés, si elle bat la garnison (marge 1,2) ; sinon il masse ses troupes.
   if (hunt && !options.length) {
+    // V22 (super-carte) : terres muettes au-delà de la mer (îles barbares, île des Gardiens) : il débarque, ou rassemble ses
+    // troupes sur son île (mêmes fonctions que l'IA, ai-sea-lands.js).
+    if (seaWildOptions(s, map, me).length) {
+      const gold = Math.max(0, Math.floor(E.spendableTreasury(s, me))), lots = Math.floor(gold / RULES.units.infantry.cost);
+      const at = seaWildOptions(s, map, me)[0].from;
+      if (lots > 0) E.queueRecruitment(s, { nationId: me, provinceId: at, type: 'infantry', lots });
+      if (!aiSeaWildAttacks(s, map, me, { finishing: true })) stageToSea(s, map, me);
+      return;
+    }
     const target = [...barbs].sort((a, b) => count(s.provinces[a].units) - count(s.provinces[b].units) || a.localeCompare(b))[0];
     const big = [...mine].sort((a, b) => count(E.availableForces(s, b.id, me)) - count(E.availableForces(s, a.id, me)) || a.id.localeCompare(b.id))[0];
     const gold = Math.max(0, Math.floor(E.spendableTreasury(s, me))), lots = Math.floor(gold / RULES.units.infantry.cost);

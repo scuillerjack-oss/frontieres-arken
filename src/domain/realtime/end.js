@@ -34,6 +34,7 @@ import { barbarianProvinces, barbariansLeft, hasBarbarians } from '../barbarians
 import { pairTreaty, pairWar } from '../engine/shared.js';
 import { capitalsVictor } from '../engine/turn.js';
 import { isMysteryIsland } from '../mystery-island.js';
+import { isGuardianHeld } from '../guardians.js';
 import { gameDaysOf, isRealtime } from './clock.js';
 import { countFamineDay, isRankingDay, refreshRanking } from './ranking.js';
 
@@ -207,9 +208,10 @@ export function noteVictoryLeft(state, nationId) {
   if (!nationId) { if (state.victoryRemaining) delete state.victoryRemaining; return; }
   const ids = provincesLeftToConquer(state, nationId), r = state.victoryRemaining;
   if (!ids.length || (r && r.nationId === nationId && r.left === ids.length)) return;
-  const barbarians = ids.filter(id => state.provinces[id].ownerId == null).length;
+  const guardians = ids.filter(id => isGuardianHeld(state, id)).length; // V22 : île des Gardiens (super-carte)
+  const barbarians = ids.filter(id => state.provinces[id].ownerId == null).length - guardians;
   state.victoryRemaining = { nationId, left: ids.length, day: state.day };
-  state.events.push({ turn: state.turn, type: 'victory-remaining', nationId, why: capitalsVictor(state) === nationId ? 'capitals' : 'last-nation', left: ids.length, barbarians, provinceIds: ids, day: state.day, public: true });
+  state.events.push({ turn: state.turn, type: 'victory-remaining', nationId, why: capitalsVictor(state) === nationId ? 'capitals' : 'last-nation', left: ids.length, barbarians, ...(guardians ? { guardians } : {}), provinceIds: ids, day: state.day, public: true });
 }
 /**
  * Provinces qui empêchent encore `nationId` de gagner (liseré orange pour le joueur) : vide si sa victoire n'est pas proche.

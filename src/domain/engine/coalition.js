@@ -6,6 +6,7 @@
 // possède quelle province) : ni trésor, ni troupes cachées. Aucune aide : pas d'or offert, pas de troupes offertes, seuls
 // changent les choix des dirigeants IA, selon leur caractère. Le joueur n'est jamais enrôlé d'office.
 // V15.2 : elle se dissout aussi quand plus personne n'en fait partie (raison 'deserted') ; un membre ne propose pas d'alliance à la cible.
+import { scaledProvinces } from '../map-scale.js';
 import { RULES } from '../constants.js';
 import { scaleTurn } from '../game-length.js';
 import { levelOf } from '../difficulty.js';
@@ -14,13 +15,17 @@ import { neighbors } from '../talk.js';
 import { aiMemory } from './ai.js';
 import { recentTruce } from './diplomacy.js';
 
+// V22 : seuils à l'échelle de la carte (super-carte : 7 provinces par nation, map-scale.js).
+const CO = state => ({ ...RULES.coalition, formProvinces: scaledProvinces(state, RULES.coalition.formProvinces), formLead: scaledProvinces(state, RULES.coalition.formLead),
+  dissolveProvinces: scaledProvinces(state, RULES.coalition.dissolveProvinces), builderExtra: scaledProvinces(state, RULES.coalition.builderExtra) });
+export const coalitionThresholds = CO;
 const provinceCount = (state, id) => Object.values(state.provinces).filter(p => p.ownerId === id).length;
 
 /** Nation qui remplit les conditions de domination (public), sinon null. */
 export function dominantNation(state) {
   const rows = Object.keys(state.nations).filter(id => !state.nations[id].eliminated).map(id => [id, provinceCount(state, id)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (rows.length < 2) return null;
-  const { formProvinces, formLead } = RULES.coalition;
+  const { formProvinces, formLead } = CO(state);
   return rows[0][1] >= formProvinces && rows[0][1] - rows[1][1] >= formLead ? rows[0][0] : null;
 }
 /**
@@ -37,7 +42,7 @@ export function joinsCoalition(state, id, target, others = 0) {
     case 'heros': return !isAllied && charmOf(state, id, target) < 3;
     case 'conquerant': return !isAllied;
     case 'traitre': return others > 0;
-    case 'batisseur': return !isAllied && (war || provinceCount(state, target) >= RULES.coalition.formProvinces + RULES.coalition.builderExtra);
+    case 'batisseur': return !isAllied && (war || provinceCount(state, target) >= CO(state).formProvinces + CO(state).builderExtra);
     default: return false;
   }
 }
@@ -52,7 +57,7 @@ export function updateCoalition(state) {
   if (state.turn < scaleTurn(state, RULES.coalition.minTurn) || state.tutorialMode) return state.coalition ?? null;
   let c = state.coalition || null;
   if (c) {
-    const out = state.nations[c.target]?.eliminated, low = provinceCount(state, c.target) <= RULES.coalition.dissolveProvinces;
+    const out = state.nations[c.target]?.eliminated, low = provinceCount(state, c.target) <= CO(state).dissolveProvinces;
     if (out || low) {
       state.events.push({ turn: state.turn, type: 'coalition-dissolved', nationId: c.target, reason: out ? 'eliminated' : 'receded', provinces: provinceCount(state, c.target), since: c.since });
       state.coalition = c = null;
@@ -63,11 +68,11 @@ export function updateCoalition(state) {
     if (!target) return (state.coalition = null);
     // V17.19 (Facile) : contre le joueur, il faut coalitionHumanExtra provinces de plus (0 en Normal et Difficile).
     const extra = state.mode === 'realtime' && state.controllers?.[target] === 'human' ? levelOf(state).coalitionHumanExtra : 0;
-    if (extra && provinceCount(state, target) < RULES.coalition.formProvinces + extra) return (state.coalition = null);
+    if (extra && provinceCount(state, target) < CO(state).formProvinces + extra) return (state.coalition = null);
     const members = refreshMembers(state, { target });
     if (!members.length) return (state.coalition = null);
     state.coalition = c = { target, since: state.turn, members };
-    state.events.push({ turn: state.turn, type: 'coalition-formed', nationId: target, members: [...members], provinces: provinceCount(state, target) });
+    state.events.push({ turn: state.turn, type: 'coalition-formed', nationId: target, members: [...members], provinces: provinceCount(state, target), ...(CO(state).dissolveProvinces !== RULES.coalition.dissolveProvinces ? { dissolveAt: CO(state).dissolveProvinces } : {}) });
     dropMemberOffers(state, c);
     armTraitors(state, c);
     return c;

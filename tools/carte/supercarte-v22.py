@@ -59,7 +59,7 @@ GUARD_NAMES = {'a': 'Phare des Brumes', 'b': 'Grève-aux-Runes', 'c': 'Sanctuair
 
 # Géométrie (unités du cadre)
 R_IN, R_OUT = 445, 712       # côte de la mer intérieure, côte du large
-R_ISLE, ISLE_R = 300, 60     # couronne des îles : rayon, taille d'une île
+R_ISLE, ISLE_R = 300, 66     # couronne des îles : rayon, taille d'une île
 R_MYST = 150                 # île mystérieuse
 BAND_T, BAND_HALF = 50, 19   # épaisseur d'une bande barbare, demi-ouverture (degrés) autour de la frontière
 

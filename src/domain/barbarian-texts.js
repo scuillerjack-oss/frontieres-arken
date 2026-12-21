@@ -72,10 +72,11 @@ export function barbarianHelpText(map = null) {
   const g = n('infantry') + n('cavalry'), s = (B.stronghold.infantry || 0) + (B.stronghold.cavalry || 0);
   const wild = (map?.provinces || []).filter(p => p.wild), ring = !map || Boolean(map.wild?.ring);
   const count = wild.length || 6, strong = wild.length ? wild.filter(p => p.stronghold).length : 1;
-  const where = ring ? `tout autour du continent, ${count} longues Terres sauvages` : `à l’est et au sud, les Terres sauvages (${count} provinces)`;
-  return `Super-continent : ${where}. Les Barbares ne sont pas une nation : pas de diplomatie, pas de classement. `
+  const isles = wild.filter(p => p.isle).length; // V22 : super-carte (îles barbares de la Mer intérieure)
+  const where = isles ? `sur la côte du large, ${count - isles} longues Terres sauvages, et ${isles} îles barbares dans la Mer intérieure (on y débarque)` : ring ? `tout autour du continent, ${count} longues Terres sauvages` : `à l’est et au sud, les Terres sauvages (${count} provinces)`;
+  return `${isles ? 'Super-carte' : 'Super-continent'} : ${where}. Les Barbares ne sont pas une nation : pas de diplomatie, pas de classement. `
     + `Les attaquer (ou être envahi) met en guerre avec eux, pour toujours : ni paix ni alliance. Pour gagner seul, il faut tout le territoire, terres barbares comprises ; la victoire en alliance attend aussi la dernière terre barbare. `
-    + `Garnisons toujours visibles : environ ${g} guerriers (${s} dans ${strong > 1 ? `les ${strong} places fortes` : 'la place forte'}), +${B.growthPct} % par an. Prenez-les par la force, seul ou à plusieurs (⚑ Grouper) : `
+    + `Garnisons toujours visibles : environ ${isles ? `${Math.round(g * (Number(map?.wild?.garrisonScale) || 1))} (îles : ${Math.round(g * (Number(map?.wild?.isleScale) || 1))})` : g} guerriers${strong ? ` (${s} dans ${strong > 1 ? `les ${strong} places fortes` : 'la place forte'})` : ''}, +${B.growthPct} % par an. Prenez-les par la force, seul ou à plusieurs (⚑ Grouper) : `
     + `une terre sauvage nourrit ${F.provinceDaily * B.foodFactor} vivres par jour (${B.foodFactor} fois une province) et accepte des fermes, mais rapporte moitié moins d’or. `
     + `Invasions : à partir de la 3e année, tous les 2 à 3 ans, les Barbares frappent la nation qui domine nettement le classement (${Math.round(I.dominance * 100)} % des points de la 2e), avec un préavis de ${I.noticeDays} jours, seulement si elle touche une terre encore barbare (ils partent de là, sans traverser une autre nation). `
     + `Ils prennent province après province jusqu’à être repoussés ou au bout d’un an ; une province prise devient barbare. Plus aucune terre barbare : plus d’invasion.`;

@@ -19,6 +19,7 @@ import { tensionLevel } from '../talk-facade.js';
 import { MYSTERY_ISLAND_ID, islandMapBadge } from '../mystery-island-view.js';
 import { BARBARIAN_COLOR, BARBARIAN_CREST, hordeToken, isBarbarianProvince, noticeMarker } from '../barbarians-view.js';
 import { BADGE, badgeLayout, viewScaleOf } from '../map-touch.js';
+import { isGuardianHeld } from '../../domain/guardians.js';
 import { ZOOM_REFERENCE, copyShift, detailLevel, seaBackdropMargin, wrapMinZoom, iconScale, nationLabels, troopBadges, formatTroops, wrapCopyCount, wrapPeriod, wrapTransform, zoomOneScale } from '../map-am3-view.js';
 import { crestGlyph } from '../leaders-view.js';
 import { $, E, icons, nation, province, toast } from './base.js';
@@ -79,7 +80,7 @@ function seaLane(lane){
 // Port : ancre aux couleurs de la nation propriétaire de la province (V13 : construit ou non).
 // Non construit = « point d'embarquement » (pastille en pointillés) ; construit = pastille pleine cerclée d'or.
 function portMarker(d){
-  const p=state.provinces[d.id],built=Boolean(p.buildings.port),color=nation(p.ownerId).color;
+  const p=state.provinces[d.id],built=Boolean(p.buildings.port),color=nation(isGuardianHeld(state,d.id)?'gardiens':p.ownerId).color;
   const g=E('g',{class:`port-marker${built?' built':' site'}`,'data-port':d.id,'data-owner':p.ownerId,transform:`translate(${d.port.anchor.x} ${d.port.anchor.y})`,'aria-label':`${built?'Port':'Point d’embarquement'} de ${d.name} (${nation(p.ownerId).short})`}),inner=E('g',{class:'ui-scale'});
   inner.style.setProperty('--port',color);
   const icon=E('text',{y:1});icon.textContent='⚓';inner.append(E('circle',{r:built?25:21}),icon);g.append(inner);return g;
@@ -113,7 +114,7 @@ function arrowPoints(order){return trimPolyline(orderPath(map,order),26,22);}
 // Icônes d'une province, en coordonnées locales autour de son centre ; « ui-scale » les garde lisibles quel que soit le zoom.
 // V17.6 : pastille sombre du nombre de troupes (vert = soi, bleu = allié, rouge = ennemi, gris = neutre ; « ? » hors de vue)
 // au-dessus de la ville, drapeau-emblème sur les capitales.
-const TONE_TEXT={own:'vos troupes',ally:'troupes alliées',enemy:'troupes étrangères',neutral:'garnison neutre',barbarian:'guerriers barbares, environ'};
+const TONE_TEXT={own:'vos troupes',ally:'troupes alliées',enemy:'troupes étrangères',neutral:'garnison neutre',barbarian:'guerriers barbares, environ',guardian:'Gardiens de l’île, environ'};
 function provinceLabel(d,p,badge){
   const g=E('g',{class:'province-label',transform:`translate(${d.markerAnchor.x} ${d.markerAnchor.y})`}),inner=E('g',{class:'ui-scale'});
   const owner=nation(p.ownerId);inner.style.setProperty('--owner',owner.color);
@@ -132,7 +133,7 @@ function provinceLabel(d,p,badge){
     const crest=E('text',{x:-57,y:-21,class:'flag-crest'});crest.textContent=BARBARIAN_CREST;
     flag.append(E('path',{d:'M-82 20 V-38',class:'flag-pole'}),E('path',{d:'M-80 -37 H-32 L-41 -21 L-32 -5 H-80 Z',class:'flag-cloth'}),crest);inner.append(flag,E('circle',{r:13,class:'city barbarian-city'}));
   }
-  else inner.append(E('circle',{r:13,class:`city${isBarbarianProvince(state,d.id)?' barbarian-city':''}`}));
+  else inner.append(E('circle',{r:13,class:`city${isGuardianHeld(state,d.id)?' guardian-city':isBarbarianProvince(state,d.id)?' barbarian-city':''}`})); // V22 : Gardiens
   // V19.4 (bêta de Jack du 15/12/2026) : la pastille est TOUCHABLE (zone ≥ 44 px CSS au zoom 1, map-touch.js) : elle ouvre la
   // fiche « Troupes » (PV et attaque en gros, Déplacer, Grouper) ; le reste de la province ouvre toujours la fiche du territoire.
   if(badge){const minis=[['mine','own','','vos troupes stationnées ici'],['leaving','leaving','➜','de vos troupes partent (ordre donné, départ à venir)'],['allies','ally','🤝','troupes alliées stationnées ici']]
@@ -255,8 +256,9 @@ export function render(){
     if(selected===d.id)classes.push('selected');
     if(p.ownerId===state.playerNationId&&!routing)classes.push('player-province');
     if(routing)classes.push(d.id===moveSource?'source':groupSel&&groupHooks?.member?.(d.id)?'destination group-member':allowed.has(d.id)?`destination${allyBlockedTarget(state,state.playerNationId,d.id)?' ally-passage':''}`:'blocked');
-    const group=E('g',{class:classes.join(' '),'data-id':d.id,role:'button',tabindex:'0','aria-label':`${d.name}, ${nation(p.ownerId).short}`});
-    group.style.setProperty('--owner',nation(p.ownerId).color);group.style.setProperty('--diplo',diploState==='war'?'#e45c56':diploState==='alliance'?'#3fcf74':'#f3f1e9');
+    const who=isGuardianHeld(state,d.id)?'gardiens':p.ownerId; // V22 : île des Gardiens
+    const group=E('g',{class:classes.join(' '),'data-id':d.id,role:'button',tabindex:'0','aria-label':`${d.name}, ${nation(who).short}`});
+    group.style.setProperty('--owner',nation(who).color);group.style.setProperty('--diplo',diploState==='war'?'#e45c56':diploState==='alliance'?'#3fcf74':'#f3f1e9');
     // Le polygone est à la fois le dessin et la zone tactile (plus de chevauchement : B7).
     const points=d.geometry.points.map(x=>x.join(',')).join(' ');group.append(E('polygon',{points,class:'area'}));
     if((selected===d.id&&!routing)||d.id===moveSource||(routing&&allowed.has(d.id))){const kind=routing&&allowed.has(d.id)?'destination':'selected',attrs={points,class:`outline ${kind}`};

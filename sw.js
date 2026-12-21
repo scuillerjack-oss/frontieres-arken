@@ -17,6 +17,7 @@ const ASSETS=[
   './assets/carte-arken-v18-continent.jpg', // V18 : super-continent
   './assets/carte-arken-v19-sauvage.jpg', // V19 : super-continent et Terres sauvages
   './assets/carte-arken-v191-sauvage.jpg', // V19.1 : l'anneau des Terres sauvages
+  './assets/carte-arken-v22-supercarte.jpg', './assets/supercarte-ocean.jpg', // V22 : la super-carte
   './src/domain/alliances-more-lines.js',
   './src/domain/alliances.js',
   './src/domain/boosts.js',
@@ -53,6 +54,7 @@ const ASSETS=[
   './src/domain/engine/ai-naval.js',
   './src/domain/engine/ai.js',
   './src/domain/engine/ai-barbarians.js',
+  './src/domain/engine/ai-sea-lands.js', // V22
   './src/domain/engine/ai-island.js',
   './src/domain/engine/balloons.js',
   './src/domain/engine/battles.js',
@@ -88,6 +90,7 @@ const ASSETS=[
   './src/domain/leaders.js',
   './src/domain/mystery-island.js',
   './src/domain/barbarians.js',
+  './src/domain/guardians.js', './src/domain/map-scale.js', // V22
   './src/domain/barbarian-texts.js',
   './src/domain/victory-texts.js',
   './src/domain/passage.js',
@@ -108,6 +111,7 @@ const ASSETS=[
   './src/map/arken-v19-continent-data.js',
   './src/map/arken-v191-continent.js',
   './src/map/arken-v191-continent-data.js',
+  './src/map/arken-v22-supercarte.js', './src/map/arken-v22-supercarte-data.js', // V22 : la super-carte
   './src/map/validate-map.js',
   './src/persistence/save-codec.js',
   './src/presentation/ads.js',

@@ -3,6 +3,7 @@
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { MYSTERY_ISLAND_ID, islandBankShare } from '../mystery-island.js';
 import { isWildLand } from '../barbarians.js';
+import { guardianBankShare } from '../guardians.js';
 
 /**
  * V13.1 : détail du revenu par tour (provinces, banques, usines, ports construits).
@@ -15,7 +16,7 @@ export function incomeBreakdown(state, nationId) {
   const count = key => owned.reduce((n, p) => n + (p.buildings?.[key] > 0 ? 1 : 0), 0);
   // V19 : une terre sauvage conquise rapporte la moitié de l'or d'une province (peu de commerce) ; champ `wild` absent sinon.
   const wild = ownedIds.filter(id => isWildLand(state, id)).length, wildIncome = wild * Math.floor(RULES.baseIncome * RULES.realtime.barbarians.goldFactor);
-  const provinces = owned.length - wild, banks = count('bank'), factories = count('factory'), ports = count('port'), island = islandBankShare(state, nationId);
+  const provinces = owned.length - wild, banks = count('bank'), factories = count('factory'), ports = count('port'), island = islandBankShare(state, nationId) + guardianBankShare(state, nationId); // V22 : super banque des Gardiens
   const total = provinces * RULES.baseIncome + wildIncome + banks * RULES.bankIncome + factories * RULES.factoryIncome + ports * (RULES.portIncome || 0) + island;
   return { provinces, ...(wild ? { wild, wildIncome } : {}), banks, factories, ports, ...(island ? { island } : {}), total };
 }

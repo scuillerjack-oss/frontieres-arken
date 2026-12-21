@@ -1,6 +1,7 @@
 import { SAVE_SCHEMA_VERSION, SHORT_GAME_SCHEMA_VERSION, LAND_UNIT_TYPES, START_UNITS } from '../domain/constants.js';
 import { newMysteryProvince } from '../domain/mystery-island.js';
 import { garrisonFactor, newBarbarianProvince, newBarbariansState, startGarrison } from '../domain/barbarians.js';
+import { guardianGarrison, newGuardianProvince } from '../domain/guardians.js';
 import { DEFAULT_GAME_LENGTH, sanitizeGameLength } from '../domain/game-length.js';
 import { validateMapDefinition } from '../map/validate-map.js';
 import { emptyStory } from '../domain/story.js';
@@ -45,7 +46,8 @@ export function createGameState({ map, playerNationId, seed = 'arken-v0', diffic
     controllers: Object.fromEntries(nationIds.map(id => [id, id === playerNationId ? 'human' : 'ai'])),
     nations: Object.fromEntries(nationIds.map(id => [id, { treasury: 120, eliminated: false, capitalId:capitals[id] }])),
     // V16.2 : une province neutre (l'île mystérieuse) n'a pas de nation : garnison neutre, voir mystery-island.js.
-    provinces: Object.fromEntries(map.provinces.map(p => [p.id, p.neutral ? newMysteryProvince(nationTotal) : p.wild ? newBarbarianProvince(startGarrison(p.stronghold, garrisonFactor({ difficulty: sanitizeDifficulty(difficulty) }))) : {
+    provinces: Object.fromEntries(map.provinces.map(p => [p.id, p.neutral ? newMysteryProvince(nationTotal) : p.wild ? newBarbarianProvince(startGarrison(p.stronghold, garrisonFactor({ difficulty: sanitizeDifficulty(difficulty) }) * ((p.isle ? Number(map.wild?.isleScale) : Number(map.wild?.garrisonScale)) || 1)))
+      : p.guardian ? newGuardianProvince(guardianGarrison(p.sanctuary, garrisonFactor({ difficulty: sanitizeDifficulty(difficulty) })), p.sanctuary, p.port) : { // V22 : les Gardiens
       ownerId: p.initialOwner,
       units: startUnits(p.id),
       warships: 0,
@@ -69,6 +71,8 @@ export function createGameState({ map, playerNationId, seed = 'arken-v0', diffic
   if (aiGoldPct(state)) state.events.push({ turn: 1, type: 'difficulty-gold', pct: aiGoldPct(state) });
   // V19 : carte des Terres sauvages (super-continent) — marqueur de version de carte et état des Barbares (barbarians.js).
   if (map.mapVersion) state.mapVersion = map.mapVersion;
+  // V22 : super-carte — provinces par nation (seuils de l'IA et de la coalition à l'échelle, map-scale.js) ; écrit seulement si ≠ 4.
+  if (Number(map.provincesPerNation) && map.provincesPerNation !== 4) state.provincesPerNation = map.provincesPerNation;
   const barbarians = newBarbariansState(map, state);
   if (barbarians) state.barbarians = barbarians;
   state.tension = initialTension(state);

@@ -1,5 +1,6 @@
 // Interface — fiche d'une province et ses ordres : déplacer, recruter, construire, bombarder.
 
+import { isGuardianHeld } from '../../domain/guardians.js';
 import { recruitPreview } from '../../domain/boosts.js';
 import { LAND_UNIT_TYPES, RECRUIT_ORDER, RULES } from '../../domain/constants.js';
 import {
@@ -50,7 +51,7 @@ export function selectProvince(id){
   if(groupSel&&groupHooks){groupHooks.pickProvince(id);return;} // V17.18 : sélection multiple (ajouter / retirer, destination)
   if(moveSource){if(moveDestinations(moveSource).has(id))openForceSelection(moveSource,id);else if(id!==moveSource)toast(province(id).landmassId!==province(moveSource).landmassId&&seaMoveRefusal(map,state,moveSource,id)||'Pas de trajet jusque-là : une armée ne traverse que vos provinces et celles de vos alliés');return;}
   sheetMode='province';setSelected(id);render();showProvinceSheet();tuto(`select:${id}`);if(id===MYSTERY_ISLAND_ID)tip('ile'); // V18.3
-  if(isBarbarianProvince(state,id))tip('barbares'); // V19 : 1re province barbare touchée
+  if(isGuardianHeld(state,id))tip('gardiens'); /* V22 */ else if(isBarbarianProvince(state,id))tip('barbares'); // V19 : 1re province barbare touchée
   tutorial('province-sheet','Inspecter une province','Propriétaire, bâtiments, troupes connues et actions possibles : tout est sur cette fiche.');
 }
 export function showProvinceSheet(){
@@ -140,8 +141,8 @@ function troopStatsHtml(v,approx,label){
 }
 export function showTroopSheet(){
   if(!selected)return;const id=selected,definition=province(id),p=state.provinces[id],v=troopSheetView(state,map,id,state.playerNationId);
-  const who=v.kind==='barbarian'?'Barbares':nation(p.ownerId).short;
-  $('#sheetKicker').textContent=`⚔ Troupes · ${v.kind==='own'?'vos troupes':v.kind==='ally'?`allié : ${who}`:v.kind==='barbarian'?'Barbares (environ)':who}`;
+  const guard=v.kind==='barbarian'&&isGuardianHeld(state,id),who=guard?'Gardiens':v.kind==='barbarian'?'Barbares':nation(p.ownerId).short; // V22
+  $('#sheetKicker').textContent=`⚔ Troupes · ${v.kind==='own'?'vos troupes':v.kind==='ally'?`allié : ${who}`:v.kind==='barbarian'?`${who} (environ)`:who}`;
   $('#sheetTitle').textContent=definition.name;
   let html='';
   if(!v.known)html=`<span class="info-chip regiment unknown"><b>Troupes inconnues</b><small>${v.note}</small></span>`;
