@@ -2,7 +2,7 @@
 // carte. Fonctions pures, sans DOM : testables sous Node.
 import { LAND_UNIT_TYPES, RULES } from '../domain/constants.js';
 import { formatDate } from '../domain/realtime/clock.js';
-import { BARBARIANS_NAME, WILD_NAME, barbariansLeft, isBarbarianProvince, isWildLand, roughly, troopCount } from '../domain/barbarians.js';
+import { BARBARIANS_NAME, WILD_NAME, atWarWithBarbarians, barbariansLeft, isBarbarianProvince, isWildLand, roughly, troopCount } from '../domain/barbarians.js';
 
 const B = () => RULES.realtime.barbarians;
 const F = () => RULES.realtime.food;
@@ -37,13 +37,15 @@ export function barbarianSheetView(state, map, provinceId, available = () => ({}
     `🪓 ${stronghold ? 'Place forte barbare' : 'Terre barbare'} : garnison d’environ ${roughly(count)} guerriers${units ? ` (${units})` : ''}, toujours visible`,
     `📈 Elle grossit de ${B().growthPct} % par an (au plus ${roughly(cap)} guerriers). Elle ne bouge jamais et n’attaque pas : seules les invasions sortent des Terres sauvages`,
     isWildLand(state, provinceId) ? wildYieldText(state, provinceId) : '🌾 Province reprise par les Barbares : la reprendre rend ses vivres et son or habituels',
-    `⚔ Pas de diplomatie avec les Barbares : on les prend par la force, seul ou à plusieurs (＋ Grouper, ⚑). Venez nombreux : une attaque repoussée rentre chez elle`,
-    // V19.1 : pas de victoire par conquête tant qu'il reste une terre barbare.
-    `🏁 Tant qu’il reste une terre barbare, personne ne gagne par la conquête : encore ${barbariansLeft(state)} à soumettre`,
+    // V19.6 : attaquer les Barbares = guerre avec eux, pour toujours (ligne rouge quand le joueur l'est déjà).
+    atWarWithBarbarians(state, me) ? '⚔ EN GUERRE avec les Barbares : ni paix, ni trêve, ni alliance possible' : '⚔ Pas de diplomatie avec les Barbares : les attaquer, c’est entrer en guerre avec eux pour toujours (ni paix ni alliance)',
+    `Prenez-les par la force, seul ou à plusieurs (＋ Grouper, ⚑). Venez nombreux : une attaque repoussée rentre chez elle`,
+    // V19.6 : la victoire solo demande tout le territoire, terres barbares comprises.
+    `🏁 Victoire solo : tout le territoire, terres barbares comprises (encore ${barbariansLeft(state)} ${barbariansLeft(state) > 1 ? 'terres barbares' : 'terre barbare'})`,
     inv && inv.phase !== 'return' ? `🪓 Une horde est en campagne contre ${map.nations.find(n => n.id === inv.targetId)?.short || '?'} (${troopCount(inv.units)} guerriers)` : '',
     sources.length ? '' : '🧭 Aucune de vos provinces ne touche celle-ci : un ordre lointain passe par vos provinces et celles de vos alliés'
   ].filter(Boolean);
-  return { kicker: `${WILD_NAME} · ${BARBARIANS_NAME}`, chips, sources: sources.map(s => s.id), stronghold };
+  return { kicker: `${WILD_NAME} · ${BARBARIANS_NAME}`, chips, sources: sources.map(s => s.id), stronghold, atWar: atWarWithBarbarians(state, me) };
 }
 /**
  * Position de la horde sur la carte (repère de la carte) : { x, y, count, phase, toId, fromId, text } ou null.

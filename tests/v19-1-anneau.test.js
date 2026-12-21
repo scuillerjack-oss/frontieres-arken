@@ -126,48 +126,50 @@ test('V19.1 : une vraie sauvegarde V19.0.0 (12 provinces, garnisons 400 / 800) c
   assert.match(barbarianHelpText(continentMapV19), /12 provinces/);
 });
 
-test('V19.1 : pas de victoire « 5 capitales » tant qu’il reste des Barbares ; message une fois ; victoire dès la dernière terre prise', () => {
+// V19.6 : la victoire solo demande tout le territoire (terres barbares comprises) ; le message de la V19.1 devient
+// « Il reste N provinces à conquérir » ('victory-remaining') pour la victoire solo.
+const takeAll = (s, id) => { for (const p of Object.keys(s.provinces)) s.provinces[p].ownerId = id; for (const n of NATIONS) if (n !== id) s.nations[n].eliminated = true; };
+test('V19.1 (V19.6) : pas de victoire avec les 5 capitales ; message une fois par changement ; victoire quand tout est pris', () => {
   const s = game('capitales');
   takeCapitals(s, 'valmorne');
   assert.equal(E.capitalsVictor(s), 'valmorne');
   assert.equal(E.dailyEnd(s, []), null);
   assert.equal(s.gameOver, undefined);
-  const notes = () => s.events.filter(e => e.type === 'barbarian-remaining');
+  const notes = () => s.events.filter(e => e.type === 'victory-remaining');
   assert.equal(notes().length, 1);
-  assert.equal(notes()[0].left, 6); assert.equal(notes()[0].why, 'capitals'); assert.deepEqual(notes()[0].provinceIds, WILD);
+  assert.equal(notes()[0].why, 'capitals'); assert.equal(notes()[0].barbarians, 6); assert.ok(notes()[0].provinceIds.includes('b06'));
   E.dailyEnd(s, []); E.dailyEnd(s, []);
   assert.equal(notes().length, 1, 'pas de répétition tant que rien ne change');
-  for (const id of WILD.slice(0, 5)) s.provinces[id].ownerId = 'valmorne';
+  takeAll(s, 'valmorne'); s.provinces.b06.ownerId = null;
   assert.equal(E.dailyEnd(s, []), null);
   assert.equal(notes().length, 2); assert.equal(notes()[1].left, 1);
   assert.deepEqual(E.barbariansBlockingVictory(s, 'valmorne'), ['b06']);
   assert.deepEqual(E.barbariansBlockingVictory(s, 'oroel'), []);
   s.provinces.b06.ownerId = 'valmorne';
   const go = E.dailyEnd(s, []);
-  assert.equal(go.reason, 'capitals'); assert.equal(go.winnerId, 'valmorne'); assert.equal(go.barbariansSubdued, true);
-  assert.match(realtimeEndWhy(go, { me: 'valmorne', name: id => id }), /soumis les Barbares/);
+  assert.equal(go.reason, 'conquest'); assert.equal(go.winnerId, 'valmorne'); assert.equal(go.barbariansSubdued, true);
+  assert.match(realtimeEndWhy(go, { me: 'valmorne', name: id => id }), /terres barbares comprises/);
 });
 
-test('V19.1 : une province reprise par une invasion compte aussi (terre barbare à soumettre)', () => {
+test('V19.1 (V19.6) : une province reprise par une invasion compte aussi (à reprendre)', () => {
   const s = game('reprise');
-  takeCapitals(s, 'valmorne');
-  clearBarbarians(s, 'valmorne');
+  takeAll(s, 'valmorne');
   s.provinces.c06.ownerId = null; s.barbarians.lands.c06 = { infantry: 112, cavalry: 13, armor: 0, artillery: 0 };
   assert.equal(barbariansLeft(s), 1);
   assert.equal(E.dailyEnd(s, []), null);
-  assert.equal(s.events.filter(e => e.type === 'barbarian-remaining').at(-1).provinceIds[0], 'c06');
+  assert.deepEqual(s.events.filter(e => e.type === 'victory-remaining').at(-1).provinceIds, ['c06']);
 });
 
-test('V19.1 : dernière nation debout — pas de victoire tant qu’il reste des Barbares (IA comprise)', () => {
+test('V19.1 (V19.6) : dernière nation debout — pas de victoire tant qu’il reste des Barbares (IA comprise)', () => {
   const s = game('derniere');
   for (const id of Object.keys(s.provinces)) if (s.provinces[id].ownerId) s.provinces[id].ownerId = 'oroel';
   for (const n of NATIONS) if (n !== 'oroel') s.nations[n].eliminated = true;
   assert.equal(E.dailyEnd(s, []), null);
-  assert.equal(s.events.filter(e => e.type === 'barbarian-remaining').at(-1).nationId, 'oroel');
+  assert.equal(s.events.filter(e => e.type === 'victory-remaining').at(-1).nationId, 'oroel');
   assert.ok(mustSubdueBarbarians(s, 'oroel'));
   clearBarbarians(s, 'oroel');
   const go = E.dailyEnd(s, []);
-  assert.ok(go && ['capitals', 'last-nation'].includes(go.reason) && go.winnerId === 'oroel');
+  assert.ok(go && go.reason === 'conquest' && go.winnerId === 'oroel');
 });
 
 test('V19.1 : victoire en alliance — pas d’offre tant qu’il reste des Barbares, puis offre après 15 jours calmes', () => {
@@ -190,22 +192,27 @@ test('V19.1 : victoire en alliance — pas d’offre tant qu’il reste des Barb
   assert.equal(E.allianceVictoryPending(s), true);
 });
 
-test('V19.1 : la carte des îles et les parties V18.1 ne changent pas (victoire immédiate)', () => {
+test('V19.1 (V19.6) : îles et parties V18.1 — 5 capitales ne suffisent plus non plus ; tout le territoire = victoire', () => {
   const isl = E.createRealtimeGame({ map: mapById(ISLANDS_MAP_ID), playerNationId: 'valmorne', seed: 'iles' });
   takeCapitals(isl, 'aurel');
-  assert.equal(E.dailyEnd(isl, []).reason, 'capitals');
+  assert.equal(E.dailyEnd(isl, []), null);
+  const island = Object.keys(isl.provinces).find(id => isl.provinces[id].ownerId == null);
+  for (const id of Object.keys(isl.provinces)) if (id !== island) isl.provinces[id].ownerId = 'aurel';
+  assert.equal(E.dailyEnd(isl, []).reason, 'conquest', 'l’île mystérieuse n’est pas exigée');
   const old = decodeRealtimeSave(read('tests/data/sauvegarde-v18-0-continent.json')).state;
   takeCapitals(old, 'oroel');
-  assert.equal(E.dailyEnd(old, []).reason, 'capitals');
+  assert.equal(E.dailyEnd(old, []), null);
+  for (const id of Object.keys(old.provinces)) old.provinces[id].ownerId = 'oroel';
+  assert.equal(E.dailyEnd(old, []).reason, 'conquest');
   assert.ok(!old.events.some(e => e.type === 'barbarian-remaining'));
 });
 
-test('V19.1 : la règle vaut aussi pour une partie V19 déjà commencée', () => {
+test('V19.1 (V19.6) : la règle vaut aussi pour une partie V19 déjà commencée', () => {
   const s = decodeRealtimeSave(read('tests/data/sauvegarde-v19-0-sauvage.json')).state;
   takeCapitals(s, 'aurel');
   assert.equal(E.dailyEnd(s, []), null);
-  assert.equal(s.events.at(-1).type, 'barbarian-remaining');
-  assert.ok(s.events.at(-1).left >= 1);
+  assert.equal(s.events.at(-1).type, 'victory-remaining');
+  assert.ok(s.events.at(-1).barbarians >= 1);
   // Sauvegarde relue avec la mémoire du message : pas de nouveau message.
   const copy = decodeRealtimeSave(encodeSave(s)).state, n = copy.events.length;
   E.dailyEnd(copy, []);
@@ -248,15 +255,15 @@ test('V19.1 : textes — aide, bulle, introduction, fiche, bandeau, noms de band
   assert.equal(help, barbarianHelpText(map));
   assert.match(help, /tout autour du continent, 6 longues Terres sauvages/);
   assert.match(help, /environ 250 guerriers \(500 dans la place forte\)/);
-  assert.match(help, /tant qu’il reste une terre barbare, personne ne gagne par la conquête/);
+  assert.match(help, /Pour gagner seul, il faut tout le territoire, terres barbares comprises/); // V19.6
   assert.match(help, /66 vivres/);
-  assert.match(guideForMap(map).find(x => x.id === 'endgame').text, /tant qu’il reste une terre barbare/);
+  assert.match(guideForMap(map).find(x => x.id === 'endgame').text, /terres barbares/); // V19.6
   assert.doesNotMatch(guideForMap(continentMap).find(x => x.id === 'endgame').text, /barbare/);
   assert.match(TUTORIAL_TIPS.barbares.text, /toutes les soumettre/);
   assert.match(introParagraphs(true, true).join(' '), /Tout autour/);
   const v = barbarianSheetView(s, map, WILD.find(id => !def(id).stronghold), () => ({}));
   assert.ok(v.chips.some(c => /environ 250/.test(c)));
-  assert.ok(v.chips.some(c => /encore 6 à soumettre/.test(c)));
+  assert.ok(v.chips.some(c => /encore 6 terres barbares/.test(c))); // V19.6
   const strong = s.barbarians.strongholds[0];
   assert.ok(barbarianSheetView(s, map, strong, () => ({})).chips.some(c => /Place forte barbare : garnison d’environ 500/.test(c)));
   const banners = eventBanners([{ type: 'barbarian-remaining', nationId: 'oroel', why: 'capitals', left: 2, provinceIds: ['b01', 'b02'], day: 900, public: true }], 'valmorne', { nation: id => id, province: id => def(id)?.name || id });

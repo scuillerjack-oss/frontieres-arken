@@ -25,7 +25,7 @@ export function introParagraphs(landOnly = false, wild = false) {
     'Ici, ni port ni navire : toute guerre se fait par la terre. Selon sa place, une nation a deux ou trois voisines.',
     // V19 : les Terres sauvages des Barbares (nouvelles parties du super-continent).
     // V19.1 : l'anneau des Terres sauvages, et pas de conquête du monde tant que les Barbares tiennent une terre.
-    ...(wild ? ['Tout autour, sur les côtes, s’étirent les Terres sauvages, aux terres très fertiles. Les Barbares y veillent et frappent toute couronne qui domine les autres : nul ne règnera sur Arken tant qu’ils tiendront une seule de leurs terres.'] : []),
+    ...(wild ? ['Tout autour, sur les côtes, s’étirent les Terres sauvages, aux terres très fertiles. Les Barbares y veillent et frappent la couronne qui domine les autres, si elle touche leurs terres : nul ne règnera seul sur Arken sans les avoir toutes soumises.'] : []),
     ...INTRO_STORY.paragraphs.slice(1)]);
 }
 
