@@ -343,9 +343,36 @@ export function humanAllianceRefusal(state, aiId, humanId) {
   return null;
 }
 /** Une IA accepte-t-elle l'alliance proposée par `from` ? (le Traître accepte tout). */
+/**
+ * V19.2 — pas de nouvelle alliance de `a` avec `b` : 1 an après une rupture du Conquérant pour l'attaquer (idleBreak, sa proie ;
+ * Jack, 14/12 : « attendre 1 an »), et jamais plus après un abandon d'allié en perdition (Jack, 15/12 : une fois par paire).
+ */
+export function recentlyBroke(state, a, b) {
+  if (state.mode !== 'realtime') return false;
+  const mem = state.ai?.plans?.[a], P = RULES.realtime?.ai?.personality || {};
+  const within = (turn, periods) => Number.isFinite(turn) && state.turn - turn < (periods ?? 0);
+  // Abandon (Jack, 15/12) : une fois par paire — après avoir abandonné une nation, plus jamais d'alliance avec elle dans la partie.
+  return within(mem?.idleBroke?.[b], P.conquerant?.refuseAfterBreakPeriods) || Number.isFinite(mem?.abandoned?.[b]) || betrayedPair(state, a, b);
+}
+/** V19.2 (Jack, 21/12/2026) : l'un a trahi l'alliance de l'autre (temps réel) — plus jamais d'alliance entre eux dans la partie. */
+export const betrayedPair = (state, a, b) => state.mode === 'realtime' && Boolean(state.diplomacy?.betrayals?.[`${a}>${b}`] || state.diplomacy?.betrayals?.[`${b}>${a}`]);
+/**
+ * V19.2 (Jack, 15/12/2026) — une alliance utile aux conquêtes du Conquérant `c` avec `n` : jamais avec sa proie du moment
+ * (state.ai.plans[c].prey) ; oui contre un ennemi commun (une nation en guerre contre les deux) ; oui pour couvrir son flanc quand
+ * il se bat (ou chasse) ailleurs, si `n` pèse au moins conquerant.flankStrength × sa force (un voisin faible est une proie, pas un
+ * rempart). Sinon : pas d'alliance (elle ne lui apporte rien et lui retire une proie).
+ */
+export function conquerorAllianceUseful(state, c, n) {
+  const P = RULES.realtime?.ai?.personality?.conquerant || {}, mem = state.ai?.plans?.[c] || {}, alive = aliveNations(state);
+  if (mem.prey === n) return false;
+  if (alive.some(x => x !== c && x !== n && atWar(state, c, x) && atWar(state, n, x))) return true;
+  const busy = alive.some(x => x !== c && x !== n && (atWar(state, c, x) || mem.prey === x));
+  return busy && strengthOf(state, n) >= (P.flankStrength ?? .8) * strengthOf(state, c);
+}
 export function acceptsAlliance(state, target, from) {
   const arch = archetypeOf(state, target);
   if (!arch || state.controllers?.[target] !== 'ai') return true;
+  if (recentlyBroke(state, target, from)) return false; // V19.2
   if (humanAllianceRefusal(state, target, from)) return false; // V18.2 : super-continent
   // V17.19 (temps réel ; Jack : le Traître « multiplie les fausses alliances ») : un Traître démasqué n'inspire la méfiance que
   // `distrustPeriods` périodes après sa dernière trahison (1 an) ; ensuite on l'oublie, et il peut de nouveau séduire.
@@ -365,8 +392,11 @@ export function acceptsAlliance(state, target, from) {
     }
     case 'batisseur': return t < 50 && !fromRevealedTraitor;
     // V17.17 (temps réel) : il veut la carte — au plus `maxAllies` allié à la fois (chaque alliance lui retire une proie).
-    case 'conquerant': return t < 25 && strengthOf(state, from) >= strengthOf(state, target)
-      && !(state.mode === 'realtime' && aliveNations(state).filter(n => n !== target && allied(state, target, n)).length >= RULES.realtime.ai.personality.conquerant.maxAllies);
+    // V19.2 (Jack, 15/12 : pas de plafond d'alliances, mais l'intérêt réel de l'alliance) : en temps réel, le Conquérant n'accepte
+    // qu'une alliance utile à ses conquêtes (conquerorAllianceUseful) ; ailleurs, règle d'avant.
+    // V19.2 (3e relecture) : comme le Héros et le Bâtisseur, il ne réaccepte pas un Traître démasqué.
+    case 'conquerant': return t < 25 && !(state.mode === 'realtime' && fromRevealedTraitor) && (state.mode === 'realtime' ? conquerorAllianceUseful(state, target, from)
+      : strengthOf(state, from) >= strengthOf(state, target) && !(aliveNations(state).filter(n => n !== target && allied(state, target, n)).length >= (RULES.realtime?.ai?.personality?.conquerant?.maxAllies ?? 9)));
     default: return true;
   }
 }

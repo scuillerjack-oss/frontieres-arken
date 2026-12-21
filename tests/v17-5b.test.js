@@ -219,14 +219,15 @@ test('V17.5b : le Conquérant attaque le plus, le Bâtisseur le moins et a le pl
   // l'avait assouplie). Obtenu par le comportement (docs/V17 « V17.17 ») : il choisit des proies sans allié plus fort, n'attend
   // pas devant les ports voisins d'une capitale, refuse d'être lié par plus d'un allié ; le Héros n'intervient plus pour une
   // agression isolée contre un tiers ; le Traître demande la paix une fois son coup porté. Mesure inchangée (40 parties).
-  // V19.0.1 : les armées ennemies dont les icônes se touchent se battent désormais (rayon 40 → 66) ; mesure V19 : Conquérant 5,7,
-  // Traître 5,3, Bâtisseur 5,5 ; V19.0.1 : 5,3 / 5,4 / 5,4 (écart dans le bruit des 40 parties) — tolérance de 0,2 assaut.
-  const NOISE = .2;
-  assert.ok(att.conquerant >= Math.max(att.heros, att.traitre, att.batisseur) - NOISE, JSON.stringify(att));
-  // V17.19 : le Conquérant n'ouvre plus 3 fronts à la fois (pas précipité) → moins de nations « belliqueuses », le Héros intervient
-  // moins et devient le plus calme ; le Bâtisseur, souvent trahi de l'intérieur par le Traître (aide piégée), riposte davantage.
-  // Il reste nettement moins offensif que le Conquérant et bâtit le plus (ci-dessous). Mesure : docs/V17 « V17.19 ».
-  assert.ok(att.batisseur <= att.conquerant + NOISE, JSON.stringify(att));
+  // V19.0.1 : 5,3 / 5,4 / 5,4 (Conquérant / Traître / Bâtisseur) : écart dans le bruit, le test avait été assoupli (tolérance 0,2).
+  // V19.2 (docs/V19.2-cahier-des-charges.md) : caractères nettement distincts — Conquérant qui arme sa flotte et rompt une alliance
+  // devenue inutile, Traître qui ne mène que ses coups, Bâtisseur qui n'attaque qu'une fois par 120 jours. Exigence STRICTE, sans
+  // tolérance : le Conquérant lance au moins 25 % d'assauts de plus que chacun des autres, le Bâtisseur au moins 25 % de moins
+  // que le Traître. Mesure finale (décision de Jack du 15/12 : pas de plafond d'alliances, le Conquérant s'allie par intérêt) sur
+  // 100 parties (graines v175b-test-0…99) : 8,1 / 4,5 / 3,9 (Héros) / 2,3 ; sur chacune des fenêtres de 40 parties 0-39, 20-59,
+  // 40-79, 60-99 : Conquérant ≥ 1,66 × le suivant, Bâtisseur ≤ 0,54 × le Traître.
+  for (const a of ['traitre', 'heros', 'batisseur']) assert.ok(att.conquerant >= 1.25 * att[a], `Conquérant vs ${a} : ${JSON.stringify(att)}`);
+  assert.ok(att.batisseur <= .75 * att.traitre, `Bâtisseur vs Traître : ${JSON.stringify(att)}`);
   const bat = Object.fromEntries(ARCHETYPES.map(a => [a, BY[a].batimentsParProvince]));
   assert.ok(bat.batisseur >= Math.max(bat.heros, bat.traitre, bat.conquerant), JSON.stringify(bat));
 });

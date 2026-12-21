@@ -100,7 +100,7 @@ export function notePace(state, nationId, kind) { if (isRealtime(state)) paceOf(
  */
 export function attacksInPace(state, nationId, days = A().pace.attack) {
   if (!isRealtime(state)) return 0;
-  const p = paceOf(state, nationId), keep = Math.max(A().pace.attack, R.diplomacy.easyAttackEveryDays);
+  const p = paceOf(state, nationId), keep = Math.max(A().pace.attack, R.diplomacy.easyAttackEveryDays, A().personality?.batisseur?.attackPaceDays || 0); // V19.2 : fenêtre du Bâtisseur
   p.attacks = p.attacks.filter(d => state.day - d < keep);
   return p.attacks.filter(d => state.day - d < days).length;
 }

@@ -35,3 +35,16 @@ export function compactForces(state,map,provinceId){const p=state.provinces[prov
   const rows=LAND_UNIT_TYPES.filter(k=>(p.units[k]||0)>0).map(k=>({label:labels[k],value:p.units[k]}));if(p.warships)rows.push({label:labels.warship,value:p.warships});
   return rows.length?rows:[{label:'Forces',value:'Aucune'}]}
 export function markTutorialSeen(state,id){if(!state.tutorial.seen.includes(id))state.tutorial.seen.push(id);return state.tutorial.seen}
+
+/**
+ * V19.2 (Jack, 21/12/2026 : « une trahison, c'est une attaque ») — après « Trahir » : où sont les troupes du joueur stationnées
+ * chez l'ex-allié (elles attaquent sur place), et d'où lancer une attaque contre lui (sa province la mieux fournie d'où une route
+ * mène chez l'ex-allié). `routes(id)` = destinations légales depuis une province (legalDestinations). Module pur.
+ */
+export function betrayalFollowUp(state, me, target, routes) {
+  const troops = units => LAND_UNIT_TYPES.reduce((n, k) => n + (units?.[k] || 0), 0);
+  const stationed = (state.stationed || []).filter(e => e.nationId === me && state.provinces[e.provinceId]?.ownerId === target && troops(e.units) > 0).map(e => e.provinceId);
+  const from = Object.entries(state.provinces).filter(([id, p]) => p.ownerId === me && troops(p.units) > 0 && routes(id).some(d => state.provinces[d.id]?.ownerId === target))
+    .sort((a, b) => troops(b[1].units) - troops(a[1].units) || a[0].localeCompare(b[0]))[0]?.[0] || null;
+  return { stationed, from };
+}

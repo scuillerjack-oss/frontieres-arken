@@ -10,8 +10,9 @@ import { scaleTurn } from '../game-length.js';
 import { humanSpared, levelOf } from '../difficulty.js';
 import {
   HOSTILITY_WARNING, addTension, aliveNations, archetypeOf, chance, charmOf, ensureLeaders, getTension, pickFrom, provokers,
-  recentAggressions, reputation, strengthOf, continentTuning
+  recentAggressions, recentlyBroke, conquerorAllianceUseful, reputation, strengthOf, continentTuning
 } from '../leaders.js';
+import { realtimeRanking } from '../realtime/ranking.js';
 import { neighbors } from '../talk.js';
 import { perceivedForce, perceivedStrength, visibleProvinces } from '../vision.js';
 import { coalitionPartners, coalitionTargetFor, inCoalitionAgainst } from './coalition.js';
@@ -129,6 +130,74 @@ export function conquerorTired(state, id) {
   else if (!mem.tired && now < C.tiredBelow * mem.peak) { mem.tired = true; state.ai.rtStats ||= {}; state.ai.rtStats.conqTired = (state.ai.rtStats.conqTired || 0) + 1; }
   return Boolean(mem.tired);
 }
+/**
+ * V19.2 (Jack : « le Conquérant est toujours agressif ; son objectif : conquérir le monde ») — mesuré en V19.1 : il passait les
+ * trois quarts de la partie en paix, lié par des alliances (souvent celles que le Traître lui fait accepter) qui lui retiraient
+ * toutes ses proies. En paix, sans aucune cible, passé son délai de guerre et reposé, il rompt publiquement (sans guerre :
+ * rupture ordinaire, tension +15) l'alliance la plus ancienne d'au moins `idleBreak.afterPeriods` périodes avec un allié qu'il
+ * atteint et qui pèse moins de `idleBreak.ratio` × sa force : cet allié redevient une proie à sa décision suivante.
+ * Répit du Facile respecté ; jamais avec une aide stationnée chez l'allié (pas de trahison déguisée). Renvoie true s'il rompt.
+ */
+function conquerorOutgrowsAlliance(state, map, id, targets) {
+  const C = PERS().conquerant.idleBreak;
+  if (!isRealtime(state) || !C || targets.size || aiMemory(state, id).tired) return false;
+  const alive = aliveNations(state).filter(n => n !== id);
+  if (alive.some(n => pairWar(state, id, n)) || (state.orders || []).some(o => o.kind === 'diplomacy' && o.action === 'break' && openOrder(o) && o.nationId === id)) return false;
+  const startTurn = between(state, PERS().conquerant.startPeriods, 'conq-start-rt', id) + levelOf(state).warDelay;
+  if (state.turn < startTurn) return false;
+  const since = n => state.diplomacy.treaties.find(t => t.active !== false && t.type === 'alliance' && t.parties.includes(id) && t.parties.includes(n))?.started ?? state.turn;
+  // V19.2 (relecture) : seulement un allié RÉELLEMENT plus faible (force vraie ≤ ratio × la sienne, et perçue aussi) qui deviendrait
+  // une proie : atteignable depuis sa base navale ou par la terre, et pas protégé par un autre allié plus fort (avoidGuarded).
+  const me = strengthOf(state, id), owned = map.provinces.filter(p => state.provinces[p.id].ownerId === id), base = navalBase(map, state, owned);
+  const coast = new Set([...(base ? seaDestinations(map, base.id).map(d => d.id) : []), ...owned.flatMap(p => p.landConnections || [])]);
+  const fromBase = n => [...coast].some(pid => state.provinces[pid]?.ownerId === n);
+  const guard = PERS().conquerant.avoidGuarded;
+  const guarded = n => guard && alive.some(a => a !== n && pairTreaty(state, n, a, 'alliance') && !pairTreaty(state, id, a, 'alliance') && perceivedStrength(state, map, id, a) > guard * me);
+  const ally = alive.filter(n => pairTreaty(state, id, n, 'alliance') && reachable(state, map, id, n) && fromBase(n) && !guarded(n) && !humanSpared(state, n) && state.turn - since(n) >= C.afterPeriods
+    && !(state.stationed || []).some(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === n)
+    && strengthOf(state, n) <= C.ratio * me && perceivedStrength(state, map, id, n) <= C.ratio * me)
+    .sort((a, b) => since(a) - since(b) || a.localeCompare(b))[0];
+  if (!ally || pendingDiplo(state, id, ally)) return false;
+  const r = queueDiplomaticOrder(state, { nationId: id, target: ally, action: 'break' });
+  if (!r.ok) return false;
+  // Mémoire de la rupture, datée quand elle a lieu (diplomacy.js) : pas de nouvelle alliance pendant refuseAfterBreakPeriods (leaders.js).
+  state.orders.find(o => o.id === r.orderId).idleBreak = true;
+  state.ai.rtStats ||= {}; state.ai.rtStats.conqBreaks = (state.ai.rtStats.conqBreaks || 0) + 1;
+  return true;
+}
+/**
+ * V19.2 (Jack, 14/12/2026 : « A anéantit presque B ; C, allié de B, comprend qu'il est le prochain : il rompt avec B et propose à A
+ * un cessez-le-feu rémunéré ») — toutes les IA sauf le Héros (RULES.realtime.ai.personality.abandon). Renvoie l'allié abandonné.
+ */
+export function doomedAllyOf(state, map, id, nature = archetypeOf(state, id)) {
+  const C = PERS().abandon;
+  if (!isRealtime(state) || !C || (C.never || []).includes(nature)) return null;
+  const alive = aliveNations(state).filter(n => n !== id), me = strengthOf(state, id);
+  const top = realtimeRanking(state).filter(r => !r.eliminated)[0]?.nationId;
+  const start = n => map.provinces.filter(p => p.initialOwner === n).length, now = n => map.provinces.filter(p => state.provinces[p.id]?.ownerId === n).length;
+  const doomed = n => { const cap = state.nations[n]?.capitalId; return (cap && state.provinces[cap]?.ownerId !== n) || now(n) <= 1 || now(n) <= (1 - C.lostShare) * start(n); };
+  const ratio = nature === 'traitre' ? C.traitorRatio : C.strongRatio;
+  // Jack (15/12) : pas d'abandon dans les minAllyPeriods périodes (6 mois) qui suivent la signature.
+  const since = b => state.diplomacy.treaties.find(t => t.active !== false && t.type === 'alliance' && t.parties.includes(id) && t.parties.includes(b))?.started ?? state.turn;
+  for (const b of alive.filter(n => pairTreaty(state, id, n, 'alliance')).sort()) {
+    if (!doomed(b) || state.turn - since(b) < (C.minAllyPeriods ?? 0)) continue;
+    const a = alive.filter(x => x !== b && pairWar(state, id, x) && pairWar(state, b, x) && (strengthOf(state, x) >= ratio * me || x === top))
+      .sort((x, y) => strengthOf(state, y) - strengthOf(state, x) || x.localeCompare(y))[0];
+    if (a) return { ally: b, enemy: a };
+  }
+  return null;
+}
+function abandonDoomedAlly(state, map, id, nature) {
+  const pick = doomedAllyOf(state, map, id, nature);
+  if (!pick || pendingDiplo(state, id, pick.ally) || pendingDiplo(state, id, pick.enemy)) return false;
+  const C = PERS().abandon, amount = Math.min(C.tributeMax, Math.floor(spendableTreasury(state, id) * C.tributeShare));
+  const r = queueDiplomaticOrder(state, { nationId: id, target: pick.ally, action: 'break' });
+  if (!r.ok) return false;
+  state.orders.find(o => o.id === r.orderId).abandon = { enemy: pick.enemy, amount }; // mémoire datée à la rupture (diplomacy.js)
+  queueDiplomaticOrder(state, { nationId: id, target: pick.enemy, action: 'ceasefire', pay: amount });
+  state.ai.rtStats ||= {}; state.ai.rtStats.abandons = (state.ai.rtStats.abandons || 0) + 1;
+  return true;
+}
 /** V17.19 : le Conquérant n'ouvre pas de nouveau front quand il se bat déjà contre `maxFronts` nations (sauf s'il les écrase). */
 function tooManyFronts(state, map, id) {
   const C = PERS().conquerant, foes = aliveNations(state).filter(n => n !== id && pairWar(state, id, n));
@@ -183,10 +252,18 @@ function warTargets(state, map, id, arch) {
     if (state.turn >= startTurn && !rest) {
       // V17.17 (temps réel) : il choisit des combats qu'il peut gagner — une nation protégée par un allié plus fort que lui
       // (alliances publiques) n'est pas une proie, sauf s'il est déjà en guerre avec cet allié.
-      const guarded = n => rt && PERS().conquerant.avoidGuarded && alive.some(a => a !== n && pairTreaty(state, n, a, 'alliance') && !pairWar(state, id, a)
-        && perceivedStrength(state, map, id, a) > PERS().conquerant.avoidGuarded * strengthOf(state, id));
+      const guardedAt = k => n => rt && k && alive.some(a => a !== n && pairTreaty(state, n, a, 'alliance') && !pairWar(state, id, a)
+        && perceivedStrength(state, map, id, a) > k * strengthOf(state, id));
+      const guarded = guardedAt(PERS().conquerant.avoidGuarded);
       const free = alive.filter(n => !pairTreaty(state, id, n, 'alliance') && reachable(state, map, id, n)).filter(n => conqTruceOver(state, id, n));
-      const open = free.filter(n => pairWar(state, id, n) || !guarded(n));
+      let open = free.filter(n => pairWar(state, id, n) || !guarded(n));
+      // V19.2 (Jack, 15/12 : sans plafond d'alliances, c'est sa logique qui doit éviter les parties figées) : quand toutes les
+      // nations à sa portée sont protégées (alliances entre les autres), il ne renonce pas — il vise celles dont le protecteur ne
+      // pèse pas plus de guardedFallback × sa force.
+      // Seulement après guardedIdlePeriods périodes sans aucune guerre (une partie figée), pas à chaque décision.
+      if (rt) { if (alive.some(n => pairWar(state, id, n))) mem.idleSince = null; else mem.idleSince ??= state.turn; }
+      if (rt && !open.length && PERS().conquerant.guardedFallback && state.turn - (mem.idleSince ?? state.turn) >= PERS().conquerant.guardedIdlePeriods)
+        open = free.filter(n => !guardedAt(PERS().conquerant.guardedFallback)(n));
       const prey = open
         .sort((a, b) => Number(fromBase(b)) - Number(fromBase(a)) || perceivedStrength(state, map, id, a) - perceivedStrength(state, map, id, b) || a.localeCompare(b));
       if (rt) {
@@ -230,7 +307,7 @@ function warTargets(state, map, id, arch) {
       const busy = alive.filter(n => !pairTreaty(state, id, n, 'alliance') && !recentTruce(state, id, n) && reachable(state, map, id, n)
         && alive.some(x => x !== n && x !== id && pairWar(state, n, x)) && perceivedStrength(state, map, id, n) < temper(state, id, 'opp-ratio', C.opportunityRatio) * strengthOf(state, id));
       const pick = busy.length && chance(state, 'traitor-opp', id, state.turn) < temper(state, id, 'opp', C.opportunityChance) ? weightedPick(state, busy.map(n => ({ id: n, w: 1 })), 'traitor-opp-pick', id, state.turn) : null;
-      if (pick) out.add(pick);
+      if (pick) { out.add(pick); aiMemory(state, id).oppPick = { id: pick, turn: state.turn }; }
     }
     if (t.mark && state.turn >= t.strikeTurn && pairTreaty(state, id, t.mark, 'alliance')) out.add(t.mark);
     else if (t.mark && !pairTreaty(state, id, t.mark, 'alliance') && state.turn >= t.strikeTurn + 4) out.add(t.mark);
@@ -244,7 +321,26 @@ function warTargets(state, map, id, arch) {
     if (t >= HOSTILITY_WARNING && chance(state, 'war-risk', state.turn, id, n) < (WAR_RISK[arch] ?? .08) * (1 + (t - HOSTILITY_WARNING) / 15)) { mem.grudges.push(n); out.add(n); }
   }
   addAmbition(state, map, id, arch, alive, out);
+  if (arch === 'traitre' && isRealtime(state) && PERS().traitre.focus) traitorFocus(state, id, out);
   return out;
+}
+/**
+ * V19.2 (traitre.focus ; Jack : « fausses alliances, troupes placées chez l'allié, puis trahison ») — mesuré en V19.1 : le Traître
+ * attaquait autant que le Conquérant, en menant toutes les guerres qui passaient. Ses guerres sont désormais ses coups : sa
+ * marque (la trahison, puis au plus strikeWarPeriods périodes de guerre : il garde ce qu'il a pris et demande la paix), l'occasion
+ * tirée cette période (une nation déjà en guerre ailleurs), et la riposte à une agression récente contre lui. Les autres guerres
+ * (vieille guerre, rancune), il s'y défend et en sort dès qu'il peut (aiDiplomacy). L'aide promise et la coalition s'ajoutent
+ * ensuite dans aiPlan, comme pour tous.
+ */
+function traitorFocus(state, id, out) {
+  const mem = aiMemory(state, id), mark = mem.mark, C = PERS().traitre;
+  if (mark && pairWar(state, id, mark)) { if (mem.markWar?.mark !== mark) mem.markWar = { mark, since: state.turn }; }
+  else if (mem.markWar && mem.markWar.mark !== mark) mem.markWar = null;
+  const markOn = n => n === mark && !(mem.markWar?.mark === n && state.turn - mem.markWar.since > C.strikeWarPeriods);
+  const riposte = n => recentAggressions(state, HERO_MEMORY_TURNS).some(a => a.attacker === n && a.victim === id);
+  // Une marque qu'il n'a pas su séduire (jamais alliée, pas en guerre) n'est pas attaquée de front : il en choisira une autre.
+  const unseduced = n => n === mark && !pairTreaty(state, id, n, 'alliance') && !pairWar(state, id, n);
+  for (const n of [...out]) if ((!markOn(n) || unseduced(n)) && !(mem.oppPick?.id === n && mem.oppPick.turn === state.turn) && !riposte(n)) out.delete(n);
 }
 /**
  * V15.1 : ambition. Le Conquérant et le Traître achèvent une nation affaiblie à leur portée ; en fin de partie, ils ne
@@ -255,8 +351,13 @@ function addAmbition(state, map, id, arch, alive, out) {
   if (!levelOf(state).ambition) return; // V15.3 : Facile
   const free = n => !pairTreaty(state, id, n, 'alliance') && !recentTruce(state, id, n) && reachable(state, map, id, n);
   const count = n => map.provinces.filter(p => state.provinces[p.id].ownerId === n).length;
-  if (arch === 'conquerant' || arch === 'traitre') for (const n of alive) if (count(n) <= RULES.ai.finishProvinces && free(n)) out.add(n);
-  if (state.turn >= scaleTurn(state, RULES.ai.lateTurn) && (arch === 'conquerant' || arch === 'traitre')) {
+  // V19.2 : le Traître n'achève plus de lui-même une nation affaiblie (traitre.finishAmbition) — il était le « vautour » de toutes
+  // les parties (mesuré : plus de la moitié de ses assauts) ; il garde ses occasions (guerres des autres) et ses trahisons.
+  const finisher = arch === 'conquerant' || (arch === 'traitre' && !(isRealtime(state) && PERS().traitre.finishAmbition === false));
+  if (finisher) for (const n of alive) if (count(n) <= RULES.ai.finishProvinces && free(n)) out.add(n);
+  // V19.2 : le Traître n'a plus cette ambition de fin de partie (lateAmbition) — sa manière reste la fausse alliance et la trahison.
+  const late = arch === 'conquerant' || (arch === 'traitre' && !(isRealtime(state) && PERS().traitre.lateAmbition === false));
+  if (state.turn >= scaleTurn(state, RULES.ai.lateTurn) && late) {
     const ranked = alive.filter(free).sort((a, b) => count(b) - count(a) || a.localeCompare(b));
     if (ranked.length) { out.add(ranked.at(-1)); if (out.size < 2) out.add(ranked[0]); }
   }
@@ -313,6 +414,7 @@ function aiDiplomacy(state, map, id, arch, targets, helpTargets = new Set()) {
   const propose = (target, action, level = .25) => {
     if (pendingDiplo(state, id, target) || state.nations[target]?.eliminated) return;
     if (action === 'alliance' && inCoalitionAgainst(state, id, target)) return; // V15.2 : on ne courtise pas celle qu'on combat
+    if (action === 'alliance' && recentlyBroke(state, id, target)) return; // V19.2 : rupture de moins d'un an, ou abandon (une fois par paire)
     const key = `${action}:${target}`; mem.lastOffer ||= {};
     if (state.turn - (mem.lastOffer[key] ?? -99) < 5) return;
     // V13.2 : face au joueur, une offre refusée n'est pas reproposée avant 6 tours ; après deux refus, l'IA
@@ -337,6 +439,8 @@ function aiDiplomacy(state, map, id, arch, targets, helpTargets = new Set()) {
       // V17.17 (temps réel) : son coup porté, le Traître se fait oublier — il demande la paix à ses anciennes victimes (pour
       // mieux leur proposer, plus tard, une nouvelle alliance… qu'il rompra). Ses guerres ne s'éternisent plus.
       else if (arch === 'traitre' && rt0 && state.turn < (mem.restUntil ?? -1) && since >= PERS().traitre.peacePeriods) propose(n, 'ceasefire', .25);
+      // V19.2 (traitre.focus) : une guerre qui n'est pas son coup (pas sa marque), il en sort dès qu'il peut.
+      else if (arch === 'traitre' && rt0 && PERS().traitre.focus && (n !== mem.mark ? since >= PERS().traitre.peacePeriods : since > PERS().traitre.strikeWarPeriods)) propose(n, 'ceasefire', .25);
       continue;
     }
     if (ally) continue;
@@ -367,6 +471,11 @@ function aiDiplomacy(state, map, id, arch, targets, helpTargets = new Set()) {
       } else if (state.turn >= scaleTurn(state, 10) && allies < 2 && reachable(state, map, id, n) && getTension(state, id, n) < 40 && chance(state, 'traitor-court', state.turn, id, n) < .35) propose(n, 'alliance');
     }
     // V17.17 (temps réel) : remplacé par la règle des 2 victimes ci-dessous (une agression isolée ne déclenche plus d'alliance).
+    // V19.2 (Jack, 15/12) : le Conquérant propose lui-même une alliance contre un ennemi commun (une fois sur allyChance par
+    // période) ; pour couvrir son flanc, il accepte celle qu'on lui propose (leaders.js) mais ne la cherche pas — mesuré : en la
+    // cherchant, il se liait à tous ses voisins et 30 % des parties courtes finissaient sans une seule conquête.
+    if (arch === 'conquerant' && rt && reachable(state, map, id, n) && alive.some(x => x !== n && pairWar(state, id, x) && pairWar(state, n, x)) && conquerorAllianceUseful(state, id, n) && getTension(state, id, n) < 40
+      && chance(state, 'conq-ally', state.turn, id, n) < PERS().conquerant.allyChance) propose(n, 'alliance');
     if (arch === 'heros' && !(rt && PERS().heros.noVictimAlliance) && recentAggressions(state, 6).some(a => a.victim === n && a.attacker !== id) && getTension(state, id, n) < 40) propose(n, 'alliance');
     if (arch === 'heros' && rt) {
       // V17.17 : contre une nation belliqueuse (ou la menace publique), le Héros propose son alliance à chacune de ses victimes
@@ -399,6 +508,8 @@ function aiDiplomacy(state, map, id, arch, targets, helpTargets = new Set()) {
  */
 export function builderAwake(state, map, id) {
   if (archetypeOf(state, id) !== 'batisseur' || state.turn < scaleTurn(state, RULES.ai.builderLateTurn)) return false;
+  // V19.2 (Jack : le Bâtisseur est le MOINS offensif) : en temps réel, il ne se « réveille » plus en Conquérant (batisseur.awake).
+  if (isRealtime(state) && PERS().batisseur.awake === false) return false;
   const near = aliveNations(state).filter(n => n !== id && !pairTreaty(state, id, n, 'alliance') && reachable(state, map, id, n));
   return near.some(n => strengthOf(state, id) >= RULES.ai.builderLateStrength * perceivedStrength(state, map, id, n));
 }
@@ -440,7 +551,9 @@ function aiPlan(state, map, nationId) {
     const count = map.provinces.filter(p => state.provinces[p.id].ownerId === n).length;
     if ((count <= RULES.ai.finishProvinces || state.turn >= scaleTurn(state, RULES.ai.lateTurn)) && pairTreaty(state, nationId, n, 'ceasefire') && !recentTruce(state, nationId, n) && !pairWar(state, nationId, n) && !pendingDiplo(state, nationId, n)) queueDiplomaticOrder(state, { nationId, target: n, action: 'war' });
   }
+  abandonDoomedAlly(state, map, nationId, nature); // V19.2 : lâcher un allié en perdition et payer la paix (avant la diplomatie ordinaire)
   aiDiplomacy(state, map, nationId, arch, targets, helpTargets);
+  if (nature === 'conquerant' && arch === 'conquerant') conquerorOutgrowsAlliance(state, map, nationId, targets); // V19.2
   graceStrike(state, map, nationId, arch); // V17.19 : rupture sans guerre, compte à rebours en cours
   const lastStrike = arch === 'traitre' && traitorLastStrike(state, map, nationId); // V17.20 : avant la victoire en alliance
   if (!lastStrike) noCrowning(state, map, nationId, arch); // V18.2 : super-continent, pas de victoire offerte au joueur
@@ -449,7 +562,7 @@ function aiPlan(state, map, nationId) {
   // qu'il vient de trahir).
   const plant = arch === 'traitre' && !lastStrike ? traitorPlant(state, map, nationId, owned) : null;
   // Troupes en route ou en place : il garde son masque (sauf si son coup tarde trop : 12 périodes après le délai prévu).
-  if (arch === 'traitre' && !lastStrike && plant !== 'strike' && !(plant === 'wait' && isRealtime(state) && state.turn < (aiMemory(state, nationId).strikeTurn || 0) + 12)) traitorPrepare(state, nationId);
+  if (arch === 'traitre' && !lastStrike && plant !== 'strike' && !(plant === 'wait' && isRealtime(state) && state.turn < (aiMemory(state, nationId).strikeTurn || 0) + 12)) traitorPrepare(state, nationId, map);
   // V17.5 : en temps réel, marge d'attaque corrigée par RULES.realtime.ai.marginAdd (la bataille en 3 assauts, les renforts
   // et les réactions de l'IA favorisent la défense : réglage d'équilibre, pas une règle nouvelle).
   const base0 = levelOf(state), level = isRealtime(state) ? { ...base0, marginAdd: (base0.marginAdd || 0) + RULES.realtime.ai.marginAdd } : base0;
@@ -550,9 +663,12 @@ function aiPlan(state, map, nationId) {
   const threshold = archMargin(state, nationId, arch) + level.marginAdd;
   // V17.5 : en temps réel, le quota d'attaques terrestres vaut pour une fenêtre de RULES.realtime.ai.pace.attack jours
   // (Facile : une seule attaque par 30 jours), pas pour chacune des 3 décisions d'une période.
-  let launched = attacksInPace(state, nationId, level.oneAttack ? RULES.realtime.diplomacy.easyAttackEveryDays : RULES.realtime.ai.pace.attack);
+  // V19.2 : le Bâtisseur (même réveillé : c'est sa nature) et le Traître n'attaquent qu'une fois par fenêtre de attackPaceDays
+  // jours de leur caractère (RULES.realtime.ai.personality). Le coup de l'intérieur du Traître (troupes stationnées) n'est pas compté.
+  const ownPace = isRealtime(state) && (nature === 'batisseur' || nature === 'traitre') && !level.oneAttack ? PERS()[nature].attackPaceDays || 0 : 0;
+  let launched = attacksInPace(state, nationId, level.oneAttack ? RULES.realtime.diplomacy.easyAttackEveryDays : Math.max(RULES.realtime.ai.pace.attack, ownPace));
   const tired = isRealtime(state) && nature === 'conquerant' && arch === 'conquerant' && aiMemory(state, nationId).tired; // V17.19 : épuisé, une attaque à la fois
-  const quota = attackQuota(state, isRealtime(state) && nature === 'conquerant' ? (tired ? 1 : PERS().conquerant.attacks) : ARCH_ATTACKS[arch] || 1); // V17.5b : 3 pour le Conquérant
+  const quota = attackQuota(state, isRealtime(state) && nature === 'conquerant' ? (tired ? 1 : PERS().conquerant.attacks) : isRealtime(state) && nature === 'batisseur' ? PERS().batisseur.attacks ?? ARCH_ATTACKS[arch] : ARCH_ATTACKS[arch] || 1); // V17.5b : 3 pour le Conquérant ; V19.2 : Bâtisseur, même réveillé : batisseur.attacks
   // V19 : les terres fertiles des Barbares intéressent d'abord le Bâtisseur (avant toute autre attaque).
   // V19.1 : victoire retenue par les Barbares (5 capitales tenues, ou plus personne d'autre) : les soumettre d'abord, quel que soit le caractère.
   const finishing = Boolean(state.barbarians) && mustSubdueBarbarians(state, nationId);
@@ -562,10 +678,13 @@ function aiPlan(state, map, nationId) {
     // V15.1 : pour le Conquérant et le Traître, achever une nation ou prendre une capitale ne compte pas dans le quota du tour.
     // V15.2 : le Héros et le Bâtisseur restent dans leur quota, comme le dit le cahier (mesuré : pas d'effet sur les cibles).
     if (launched && level.oneAttack) break; // V15.3 : Facile
-    if (launched >= quota && !((arch === 'conquerant' || arch === 'traitre') && ambitionOf(state, map, x.to))) break;
+    // V19.2 : avec sa fenêtre (attackPaceDays), le Traître n'a plus ce passe-droit.
+    if (launched >= quota && !((arch === 'conquerant' || (arch === 'traitre' && !ownPace)) && ambitionOf(state, map, x.to))) break;
     if (launched && state.orders.some(o => o.kind === 'move' && o.status === 'pending' && o.nationId === nationId && (o.fromId === x.from.id || o.toId === x.to))) continue;
     // V14.2 : en guerre, le Conquérant se contente d'un avantage minime (0,8 au lieu de 0,85).
-    const margin = (x.atWar ? Math.max((arch === 'conquerant' ? (isRealtime(state) ? temper(state, nationId, 'war-margin', PERS().conquerant.warMargin) : .8) : .85) + level.marginAdd, threshold - .2) : threshold) + (tired ? PERS().conquerant.tiredMargin : 0);
+    // V19.2 : en guerre, le Bâtisseur (non réveillé) ne baisse pas sa garde de 0,2 comme les autres, seulement de batisseur.warMarginCut.
+    const cut = isRealtime(state) && nature === 'batisseur' && !awake ? PERS().batisseur.warMarginCut ?? .2 : .2;
+    const margin = (x.atWar ? Math.max((arch === 'conquerant' ? (isRealtime(state) ? temper(state, nationId, 'war-margin', PERS().conquerant.warMargin) : .8) : .85) + level.marginAdd, threshold - cut) : threshold) + (tired ? PERS().conquerant.tiredMargin : 0);
     const units = aiAttackSlice(state, map, nationId, x.from.id, x.to, margin, 'land');
     if (!units) continue;
     if (queueMoveOrder(state, map, { nationId, fromId:x.from.id, toId:x.to, units }).ok) { launched++; noteAttack(state, nationId); }
@@ -592,7 +711,7 @@ export const INTERIOR_MARCH_SHARE = .85;
  * capitale garde au moins RULES.realtime.ai.capitalGuard fantassins équivalents : sinon Valmorne (seule capitale sans
  * port) vidait sa capitale dès le 10e jour et la perdait au premier débarquement voisin (mesuré : V17.9b, batterie finale).
  */
-function marchShare(state, nationId, provinceId, available) {
+export function marchShare(state, nationId, provinceId, available) {
   const guard = isRealtime(state) ? RULES.realtime.ai.capitalGuard : 0;
   if (!guard || state.nations[nationId]?.capitalId !== provinceId) return INTERIOR_MARCH_SHARE;
   const value = combatValue({ units: available }), keep = combatValue({ units: { infantry: guard } });
@@ -644,13 +763,15 @@ function stageToFront(state, map, nationId, owned, base, targets) {
  */
 // V13 : pas de guerre entre alliés — le Traître ROMPT d'abord l'alliance (ordre 'break' préparé avant ses attaques,
 // pour qu'il puisse viser son allié), puis frappe dans le même inter-tour : c'est la trahison (V11 conservé).
-function traitorPrepare(state, nationId) {
+function traitorPrepare(state, nationId, map) {
   const mem = aiMemory(state, nationId), mark = mem.mark;
   if (!mark || !pairTreaty(state, nationId, mark, 'alliance') || state.turn < mem.strikeTurn || humanSpared(state, mark)) return; // V17.19 : répit du Facile
   state.orders = state.orders.filter(o => !(o.kind === 'diplomacy' && openOrder(o) && o.nationId === nationId && o.target === mark));
   // Délai largement dépassé : rupture + déclaration de guerre, même sans invasion prête.
   const r = queueDiplomaticOrder(state, { nationId, target: mark, action: 'break' });
-  if (r.ok && state.turn >= mem.strikeTurn + 6) state.orders.find(o => o.id === r.orderId).war = true;
+  // V19.2 (Jack, 21/12 : « une trahison, c'est une attaque ») : seulement s'il a une armée qui peut frapper sa marque tout de suite ;
+  // sinon pas de guerre (traitorStrike annule la rupture sans invasion : il garde son masque).
+  if (r.ok && state.turn >= mem.strikeTurn + 6 && (!isRealtime(state) || canStrikeNow(state, map, nationId, mark) === 'army')) state.orders.find(o => o.id === r.orderId).war = true;
 }
 /** V17.19 : les troupes de `nationId` stationnées dans `provinceId` prendraient-elles la province (garnison réelle × marge) ? */
 function insideWins(state, nationId, provinceId, margin) {
@@ -692,7 +813,7 @@ function traitorPlant(state, map, id, owned) {
       // Le coup : rupture + déclaration de guerre (trahison publique) ; les troupes stationnées attaquent sur place.
       state.orders = state.orders.filter(o => !(o.kind === 'diplomacy' && openOrder(o) && o.nationId === id && o.target === mark));
       const r = queueDiplomaticOrder(state, { nationId: id, target: mark, action: 'break' });
-      if (r.ok) { state.orders.find(o => o.id === r.orderId).war = true; mem.strikeTurn = state.turn; mem.plantedDay = null; state.ai.rtStats ||= {}; state.ai.rtStats.traitorPlants = (state.ai.rtStats.traitorPlants || 0) + 1; return 'strike'; }
+      if (r.ok) { Object.assign(state.orders.find(o => o.id === r.orderId), { war: true, stationedStrike: true }); mem.strikeTurn = state.turn; mem.plantedDay = null; state.ai.rtStats ||= {}; state.ai.rtStats.traitorPlants = (state.ai.rtStats.traitorPlants || 0) + 1; return 'strike'; }
       return null;
     }
     const abroad = (state.stationed || []).filter(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === mark).reduce((n, e) => n + combatValue(legacyForce(e)), 0);
@@ -743,6 +864,22 @@ function graceStrike(state, map, id, arch) {
  * guerre dans le même ordre (trahison) ; ses troupes stationnées chez le joueur attaquent sur place. Sinon il garde son masque.
  * Répit du Facile respecté. Renvoie true s'il frappe.
  */
+/**
+ * V19.2 (Jack, 21/12/2026) — l'IA peut-elle attaquer `target` tout de suite ? Une attaque gagnante en simulation depuis une de ses
+ * provinces (terre ou débarquement) — 'army' — ou ses troupes stationnées chez lui (elles attaquent sur place) — 'stationed'.
+ * Sans cela, elle ne trahit pas.
+ */
+export function canStrikeNow(state, map, id, target) {
+  // Une attaque que la simulation du vrai combat donne gagnante (marge de son caractère), par la terre ou par la mer (escorte).
+  const margin = archMargin(state, id, archetypeOf(state, id) || 'batisseur') + (levelOf(state).marginAdd || 0) + RULES.realtime.ai.marginAdd;
+  const wins = (p, d) => d.type === 'land' ? aiAttackSlice(state, map, id, p.id, d.id, margin, 'land')
+    : aiAttackSlice(state, map, id, p.id, d.id, margin + RULES.ai.landingExtraMargin, 'landing', availableForces(state, p.id).warships || 0, d.via);
+  if (map.provinces.some(p => state.provinces[p.id]?.ownerId === id && legalDestinations(map, state, p.id).some(d => state.provinces[d.id]?.ownerId === target && wins(p, d)))) return 'army';
+  if ((state.stationed || []).some(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === target && LAND_UNIT_TYPES.some(k => (e.units?.[k] || 0) > 0))) return 'stationed';
+  return false;
+}
+/** V19.2 : ordre de trahison justifié par les seules troupes stationnées — à la résolution, sans elles, simple rupture (diplomacy.js). */
+const markStationedOnly = (state, orderId, how) => { if (how === 'stationed') state.orders.find(x => x.id === orderId).stationedStrike = true; };
 function traitorLastStrike(state, map, id) {
   const me = state.playerNationId, o = state.endOffer;
   if (!isRealtime(state) || !me || me === id || state.controllers?.[me] !== 'human' || state.nations[me]?.eliminated) return false;
@@ -751,7 +888,10 @@ function traitorLastStrike(state, map, id) {
   state.orders = state.orders.filter(x => !(x.kind === 'diplomacy' && openOrder(x) && x.nationId === id && x.target === me));
   const r = queueDiplomaticOrder(state, { nationId: id, target: me, action: 'break' });
   if (!r.ok) return false;
-  state.orders.find(x => x.id === r.orderId).war = true;
+  // V19.2 (Jack, 21/12 : « une trahison, c'est une attaque ») : la guerre seulement s'il a de quoi frapper tout de suite ; sinon,
+  // simple rupture (le joueur ne gagne pas en alliance pour autant).
+  const how = canStrikeNow(state, map, id, me);
+  if (how) { state.orders.find(x => x.id === r.orderId).war = true; markStationedOnly(state, r.orderId, how); }
   const mem = aiMemory(state, id); mem.mark = me; mem.strikeTurn = state.turn; mem.plantedDay = null;
   state.ai.rtStats ||= {}; state.ai.rtStats.traitorLastStrikes = (state.ai.rtStats.traitorLastStrikes || 0) + 1;
   return true;
@@ -770,7 +910,8 @@ function noCrowning(state, map, id, arch) {
   state.orders = state.orders.filter(x => !(x.kind === 'diplomacy' && openOrder(x) && x.nationId === id && x.target === me));
   const r = queueDiplomaticOrder(state, { nationId: id, target: me, action: 'break' });
   if (!r.ok) return false;
-  if (arch === 'conquerant' && perceivedStrength(state, map, id, me) <= c.crownWarRatio * strengthOf(state, id)) state.orders.find(x => x.id === r.orderId).war = true;
+  const how = arch === 'conquerant' && perceivedStrength(state, map, id, me) <= c.crownWarRatio * strengthOf(state, id) ? canStrikeNow(state, map, id, me) : false;
+  if (how) { state.orders.find(x => x.id === r.orderId).war = true; markStationedOnly(state, r.orderId, how); }
   state.ai.rtStats ||= {}; state.ai.rtStats.crownBreaks = (state.ai.rtStats.crownBreaks || 0) + 1;
   return true;
 }
@@ -780,7 +921,7 @@ function traitorStrike(state, nationId) {
   const brk = (state.orders || []).find(o => o.kind === 'diplomacy' && o.action === 'break' && o.status === 'pending' && o.nationId === nationId && o.target === mark);
   if (!brk || brk.war || humanSpared(state, mark)) return;
   // V17.19 : des troupes déjà stationnées chez sa marque qui la prendraient de l'intérieur : la rupture devient une trahison.
-  if (isRealtime(state) && (state.stationed || []).some(e => e.nationId === nationId && state.provinces[e.provinceId]?.ownerId === mark && insideWins(state, nationId, e.provinceId, PERS().traitre.plantMargin))) { brk.war = true; return; }
+  if (isRealtime(state) && (state.stationed || []).some(e => e.nationId === nationId && state.provinces[e.provinceId]?.ownerId === mark && insideWins(state, nationId, e.provinceId, PERS().traitre.plantMargin))) { brk.war = true; brk.stationedStrike = true; return; }
   const invading = state.orders.some(o => o.kind === 'move' && o.status === 'pending' && !o.passage && o.nationId === nationId && state.provinces[o.toId]?.ownerId === mark);
   if (!invading) state.orders.splice(state.orders.indexOf(brk), 1);
 }

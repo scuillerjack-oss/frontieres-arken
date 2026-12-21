@@ -206,6 +206,8 @@ function startMove(){setMoveSource(selected);$('#provinceSheet').hidden=true;pla
   const st=embarkStatus(map,state,moveSource),noPort=seaRoutesFrom(map,moveSource).length&&!st.ok;
   $('#movePrompt').textContent=`Depuis ${province(moveSource).name} : touchez une destination verte${state.diplomacy.treaties.some(t=>t.active!==false&&t.type==='alliance'&&t.parties.includes(state.playerNationId))?' (liseré vert = allié : passage libre)':''}`;
   if(noPort)toast(st.reason);render();tutorial('move','Ordres de déplacement','Touchez une province verte. Liseré vert autour d’une nation : votre allié, qu’on ne peut pas attaquer.');}
+/** V19.2 : ouvre « Déplacer / Attaquer » depuis la province `id` (après une trahison). */
+export function startMoveFrom(id){selectProvince(id);startMove();}
 export function cancelMove(){setMoveSource(null);setRedirecting(null);setGroupSel(null);const gn=document.getElementById('groupNext');if(gn)gn.hidden=true;$('#moveBanner').hidden=true;$('#moveBanner').classList.remove('grouping');render();if(selected)showProvinceSheet();}
 export function actionModal(title,kicker,html){const dialog=$('#actionDialog');if(dialog.open)dialog.close();liveUpdate=null;$('#actionTitle').textContent=title;$('#actionKicker').textContent=kicker;$('#actionBody').innerHTML=html;dialog.showModal();}
 // V19.1.1 (bêta de Jack : « on m'annonce toujours 280 troupes ») : une fenêtre ouverte qui montre des effectifs (choix des forces,
