@@ -47,7 +47,7 @@ export const TUTORIAL_GUIDE = Object.freeze([
   { id:'intelligence', title:'Renseignement', text:'Vous voyez les troupes près des vôtres et chez vos alliés. Ailleurs : « ? ». Une forteresse ennemie cache ses troupes ; une armée en marche se voit depuis sa province de départ ou d’arrivée.' },
   { id:'gift', title:'La 🎁', text:`Une 🎁 apparaît à gauche, au plus toutes les ${RT.ads.rewardedMinMinutes} min de jeu : une pub facultative contre un bonus pour cette partie, au choix : production +${RT.ads.rewards.production.pct} % (${RT.ads.rewards.production.days / 30} mois), fantassins, un mois d’or ou un bâtiment gratuit. Elle reste là tant que vous ne l’avez pas regardée.` },
   // V21 (Jack, 21/12/2026) : missions de la partie et règles des pubs, expliquées au joueur.
-  { id:'missions', title:'Missions 🎯', text:`Chaque partie a ses 5 missions (bouton 🎯 en bas) : tenir quelques années, recruter, construire, conquérir, gagner des combats… Toutes réussies = +2 jetons d’atout, une fois par partie. Une mission peut être de regarder une 🎁 : elle reste facultative. Jamais dans le tutoriel.` },
+  { id:'missions', title:'Missions 🎯', text:`Chaque partie a ses 5 missions (bouton 🎯 en bas) : tenir quelques années, recruter, construire, conquérir, combattre… Toutes réussies = +2 jetons d’atout (2 parties récompensées par jour au plus). Une mission peut être de regarder une 🎁 : facultative. Jamais dans le tutoriel.` },
   { id:'ads', title:'Publicités', text:`Jamais de pub au lancement d’une partie, dans le tutoriel ni pendant une bataille. Au plus une toutes les ${RT.ads.forcedEveryMinutes} min de jeu (pause exclue), seulement quand vous touchez Recruter ou Construire. Refuser une 🎁 n’amène jamais de pub. Premium : aucune pub imposée.` }
 ]);
 

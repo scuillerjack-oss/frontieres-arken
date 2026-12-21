@@ -27,8 +27,8 @@ import { $, buildingNames, icons, nation, province, toast, unitKeys } from './ba
 import { farmCardText, provinceFoodLine } from '../food-view.js';
 import { balloonBuildCard, balloonSheetChips, bindBalloonBuild, bindBalloonChips } from './balloon-ui.js';
 import { openDiplomacy } from './diplomacy-screen.js';
-import { actionAd } from './ad-ui.js';
-import { trackMissions } from './boosts-ui.js'; // V21 : un bâtiment gratuit compte pour « Lancer N constructions » // V21 : pub imposée déclenchée seulement par Recruter / Construire
+import { actionAd } from './ad-ui.js'; // V21 : pub imposée déclenchée seulement par Recruter / Construire
+import { trackMissions } from './boosts-ui.js'; // V21 : un bâtiment gratuit compte pour « Lancer N constructions »
 import { moveDestinations, render } from './map-view.js';
 import { groupHooks, groupSel, moveSource, redirectPick, redirecting, save, selected, setGroupSel, setMoveSource, setRedirecting, setSelected, state } from './session.js';
 import { nationChips, openTalkCompose, safeEngine } from './talk-screen.js';

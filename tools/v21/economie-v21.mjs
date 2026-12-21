@@ -11,9 +11,12 @@
 //   - pub récompensée 🎁 : délai minimal de 5 min de jeu, récompense au choix (or, production, troupes, bâtiment) ;
 //     `prisRecomp` = part des 🎁 disponibles réellement regardées ; la mission publicité compte la même vue (pas de vue en plus) ;
 //   - missions par partie (2 jetons pour 5/5) : progression gratuite plus rapide → achats de jetons réduits (`effetJetons`).
+//     V21.0.1 : au plus 2 parties récompensées par jour (4 jetons/jour) : ne touche pas les joueurs moyens (≤ 1 partie par
+//     jour de jeu dans les 3 scénarios), borne les très gros joueurs ; `effetJetons` inchangé (hypothèse prudente).
 // Hypothèses de marché (eCPM, remplissage, consentement, TVA, commission Google) : celles de tools/economie-v14-4.mjs.
 import { SCENARIOS as V14, netAchat, TVA, COMMISSION_GOOGLE } from '../economie-v14-4.mjs';
 import { REALTIME_RULES } from '../../src/domain/realtime/rules.js';
+import { GAME_REWARD_TOKENS, GAME_REWARDS_PER_DAY } from '../../src/domain/profile.js';
 
 const ADS = REALTIME_RULES.ads, PREMIUM = REALTIME_RULES.premium, CLOCK = REALTIME_RULES.clock;
 
@@ -24,6 +27,9 @@ export const PRIX = Object.freeze({ premium: PREMIUM.priceEur, pack_debutant: PR
 export const MINUTES_ENTRE_PUBS_IMPOSEES = ADS.forcedEveryMinutes;
 export const MINUTES_SANS_PUB_AU_LANCEMENT = ADS.forcedGraceMinutes;
 export const MINUTES_ENTRE_RECOMPENSES = ADS.rewardedMinMinutes;
+/** V21.0.1 : plafond de jetons gagnés par les missions en un jour, et jours de missions au minimum pour tout maximiser (50 jetons). */
+export const JETONS_MISSIONS_MAX_PAR_JOUR = GAME_REWARD_TOKENS * GAME_REWARDS_PER_DAY;
+export const JOURS_MIN_TOUT_MAXIMISER = Math.ceil(50 / JETONS_MISSIONS_MAX_PAR_JOUR);
 /** Minutes réelles par année de jeu, vitesse normale (×1, sans Premium) et ×2 (Premium). */
 export const MINUTES_PAR_AN = Object.freeze({ normal: 365 * CLOCK.msPerDay / 60000, rapide: 365 * CLOCK.fastMsPerDay / 60000 });
 const FACTEUR_SANS_CONSENTEMENT = 0.4, ACHATS_PAR_ACHETEUR_JETONS = 1.3;
@@ -74,7 +80,7 @@ export function simuler(s, joueurs = JOUEURS) {
 }
 export const joueursPour = (s, cible) => Math.ceil(cible / simuler(s).netParJoueur);
 export function rapport() {
-  const out = { netPremium: +netAchat(PRIX.premium).toFixed(2), netPack: +netAchat(PRIX.pack_debutant).toFixed(2), minutesParAn: MINUTES_PAR_AN, parties: tableauParties(), scenarios: {}, objectifs: {}, seuil: {} };
+  const out = { jetonsMissionsMaxParJour: JETONS_MISSIONS_MAX_PAR_JOUR, joursMinToutMaximiser: JOURS_MIN_TOUT_MAXIMISER, netPremium: +netAchat(PRIX.premium).toFixed(2), netPack: +netAchat(PRIX.pack_debutant).toFixed(2), minutesParAn: MINUTES_PAR_AN, parties: tableauParties(), scenarios: {}, objectifs: {}, seuil: {} };
   for (const [n, s] of Object.entries(SCENARIOS)) {
     out.scenarios[n] = simuler(s); out.objectifs[n] = Object.fromEntries([100, 500, 1000].map(c => [c, joueursPour(s, c)]));
     // Seuil de rentabilité : 0 € de coût de fonctionnement => le premier joueur qui rapporte quoi que ce soit suffit.
@@ -88,6 +94,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
   if (process.argv.includes('--json')) console.log(JSON.stringify(r, null, 2));
   else {
     console.log(`ARKEN V21 — ${r.minutesParAn.normal.toFixed(1)} min réelles par année de jeu (×1), ${r.minutesParAn.rapide.toFixed(1)} en ×2 ; Premium net ${r.netPremium} € (TVA ${TVA * 100} %, Google ${COMMISSION_GOOGLE * 100} %)`);
+    console.log(`  missions : au plus ${r.jetonsMissionsMaxParJour} jetons par jour → tout maximiser (50 jetons) demande au moins ${r.joursMinToutMaximiser} jours sans rien acheter`);
     for (const p of r.parties) console.log(`  partie de ${String(p.ans).padStart(2)} ans (${p.minutes} min) : pubs imposées max ${p.max}, attendues ${p.bas} / ${p.attendu} / ${p.haut} ; 🎁 possibles ${p.recompMax}`);
     for (const [n, x] of Object.entries(r.scenarios)) {
       console.log(`${n.padEnd(8)} ${x.minutesParJoueur} min/mois (${x.partiesParJoueur} parties) | imposées ${e(x.pubsImposees)} (${x.pubsImposeesParJoueurNonPremium}/joueur) | 🎁 ${e(x.pubsRecomp)} (${x.vuesRecompParJoueur}/joueur) | Premium+Pack ${e(x.achatsPremium)} | jetons ${e(x.achatsJetons)} => ${e(x.net)}/mois (~${e(x.netApresCotisations)} après cotisations)`);

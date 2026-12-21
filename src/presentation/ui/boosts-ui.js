@@ -1,13 +1,13 @@
 // Interface — atouts, missions de la partie (V21), achats et confidentialité, profil.
 
 import {
-  BONUS_ADS_PER_TOKEN, BOOST_INFO, addMissionProgress, exportProfile, importProfile, missionDeltas, productById,
+  BONUS_ADS_PER_TOKEN, BOOST_INFO, addMissionProgress, claimGameReward, exportProfile, importProfile, missionDeltas, productById,
   recordAdWatched, recordBonusAd, upgradeBoost
 } from '../../domain/profile.js';
 import { showRewardedAd } from '../ads.js';
 import { quietDuring } from './audio.js';
 import { boostScreenHtml } from '../boosts-screen.js';
-import { missionsBadge, missionsPanelHtml } from '../missions-view.js';
+import { missionRewardSuffix, missionsBadge, missionsPanelHtml } from '../missions-view.js';
 import { initPlay } from '../play.js';
 import { todayLocal } from '../profile-storage.js';
 import { BILLING_ENABLED, purchase, restorePurchases } from '../store.js';
@@ -35,18 +35,21 @@ export async function startPlay(){
 // --- V12 : atouts, missions (V21 : de la partie), achats de test, profil ------------------------------------------------------
 export function trackMissions(events){
   const r=missionDeltas(events,state.playerNationId);if(!Object.values(r).some(Boolean))return; // V17.9 : rien à compter (appelée chaque jour en temps réel)
-  const res=addMissionProgress(profile,missionGameId(),r);saveMyProfile();
-  if(res.completed.length)setTimeout(()=>toast(`Mission accomplie : ${res.completed.map(m=>m.label).join(' · ')}${res.tokens?` — 5/5 : +${res.tokens} jetons !`:''} · 🎯 Missions`),400);
+  const res=addMissionProgress(profile,missionGameId(),r,todayLocal());saveMyProfile();
+  if(res.completed.length)setTimeout(()=>toast(`Mission accomplie : ${res.completed.map(m=>m.label).join(' · ')}${missionRewardSuffix(res)} · 🎯 Missions`),400);
+  else if(res.tokens)setTimeout(()=>toast(`Missions de la partie : +${res.tokens} jetons !`),400); // V21.0.1 : versement en attente depuis hier
   syncMissionsButton();
 }
 // V19.4 (bêta de Jack du 20/12/2026) : bouton 🎯 Missions (à côté du Journal) — les 5 missions (V21 : de la partie), leur état et leur
 // progression (missions-view.js). Avant, on voyait « Mission accomplie » sans jamais voir la liste pendant la partie.
 export function syncMissionsButton(){const b=$('#missionsCount');if(!b)return;const m=missionsBadge(profile,missionGameId());b.textContent=m.text;b.dataset.all=m.done>=m.total?'1':'0';}
-export function openMissions(){$('#missionsBody').innerHTML=missionsPanelHtml(profile,missionGameId());syncMissionsButton();if(!$('#missionsDialog').open)$('#missionsDialog').showModal();}
+// V21.0.1 : une partie à 5/5 bloquée hier par le plafond du jour reçoit ses jetons à l'ouverture de 🎯 ou ✦.
+function claimPending(){const n=claimGameReward(profile,missionGameId(),todayLocal());if(n){saveMyProfile();toast(`Missions de la partie : +${n} jetons !`);}}
+export function openMissions(){claimPending();$('#missionsBody').innerHTML=missionsPanelHtml(profile,missionGameId());syncMissionsButton();if(!$('#missionsDialog').open)$('#missionsDialog').showModal();}
 $('#missionsBtn')?.addEventListener('click',openMissions);
 syncMissionsButton();
 export function openBoosts(){
-  const inGame=!$('#gameScreen').hidden&&Boolean(state);
+  const inGame=!$('#gameScreen').hidden&&Boolean(state);claimPending();
   $('#boostBody').innerHTML=boostScreenHtml(profile,missionGameId(),{inGame});
   document.querySelectorAll('[data-boost]').forEach(b=>b.onclick=()=>{const r=upgradeBoost(profile,b.dataset.boost);if(!r.ok)return toast(r.error);saveMyProfile();if(state){applyBoosts(state);save();}openBoosts();toast(`${BOOST_INFO[b.dataset.boost].label} : +${r.level} %`);});
   document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await purchase(profile,b.dataset.buy,{date:todayLocal(),save:saveMyProfile});
@@ -55,7 +58,7 @@ export function openBoosts(){
   $('[data-watch-ad]')?.addEventListener('click',async e=>{if(tutoStep!==null)return toast('Les publicités sont désactivées pendant le tutoriel');const btn=e.currentTarget;if(btn.disabled)return;
     btn.disabled=true;const r=await quietDuring(()=>showRewardedAd());if(!r.rewarded){btn.disabled=false;
     return toast(r.dismissed?'Publicité fermée : aucune récompense, et plus aucune publicité ne te sera imposée':'Publicité indisponible pour le moment');
-    }const res=recordAdWatched(profile,missionGameId());saveMyProfile();openBoosts();syncMissionsButton();toast(`Mission publicité accomplie${res.tokens?` — 5/5 : +${res.tokens} jetons !`:''}`);});
+    }const res=recordAdWatched(profile,missionGameId(),todayLocal());saveMyProfile();openBoosts();syncMissionsButton();toast(`Mission publicité accomplie${missionRewardSuffix(res)}`);});
   $('[data-bonus-ad]')?.addEventListener('click',async e=>{if(tutoStep!==null)return toast('Les publicités sont désactivées pendant le tutoriel');const btn=e.currentTarget;if(btn.disabled)return;
     btn.disabled=true;const r=await quietDuring(()=>showRewardedAd());if(!r.rewarded){btn.disabled=false;
     return toast(r.dismissed?'Publicité fermée avant la fin : rien de gagné, et aucune publicité ne te sera imposée':'Publicité indisponible pour le moment');}const res=recordBonusAd(profile);

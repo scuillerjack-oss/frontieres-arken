@@ -6,7 +6,7 @@ export { visibleProvinces, provinceIntel, perceivedForce, perceivedStrength, pru
 export { hasPassage, stationedAt, stationedForce, guestsAt, stationedOf, garrisonForce, PASSAGE_TEXT } from './passage.js';
 export { adviserText, spendableTreasury } from './engine/shared.js';
 // V21 : récompenses des pubs récompensées (partie en cours)
-export { REWARD_KINDS, applyReward, monthGold, rewardBuildingsLeft, rewardOffer, rewardProductionDaysLeft, rewardProductionPct, rewardRefusal, troopsFor } from './rewards.js';
+export { REWARD_KINDS, applyReward, giftIncome, monthGold, rewardBuildingsLeft, rewardOffer, rewardProductionDaysLeft, rewardProductionPct, rewardRefusal, troopsFor } from './rewards.js';
 export { buildingIncome, incomeBreakdown, incomeFor, landPower, navalPower } from './engine/income.js';
 export {
   embarkStatus, isPortPoint, landingCoast, legalDestinations, seaMoveRefusal, seaRoutesFrom, seaTravelTurns

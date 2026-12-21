@@ -238,7 +238,7 @@ test('V17.7 / V21 branchements : 🎁 sur le bord de la carte, pub sur Recruter 
   assert.match(ui, /if \(moveSource \|\| redirecting \|\| groupSel\) return true;/); // V17.18 : choix d'une redirection compris
   assert.match(ui, /battlesOf\(state, state\.playerNationId\)\.length/);
   assert.match(ui, /document\.body\.dataset\.adPlaying = '1'[\s\S]*showRewardedAd[\s\S]*finally \{ delete document\.body\.dataset\.adPlaying;/);
-  assert.match(ui, /applyReward\(game, me, kind, \{ incomePerTurn: incomeFor\(game, me\), rewarded: true \}\)/);
+  assert.match(ui, /applyReward\(game, me, kind, \{ incomePerTurn: giftIncome\(game, me\), rewarded: true \}\)/);
   assert.doesNotMatch(ui, /giftUsed\(timer, \{ rewarded: false \}\)/, 'refus : l’icône reste');
   assert.match(ui, /\$\('#giftLater'\)\.onclick = \(\) => \$\('#actionDialog'\)\.close\(\);/, '« Plus tard » : rien ne change');
   assert.match(ui, /export const markNewGame = game => \{ if \(!game\) return; freshGames\.add\(game\); newGameStarted\(ensure\(performance\.now\(\)\)\); persist\(\); \};/, 'nouvelle partie : 10 min avant la 1re pub');

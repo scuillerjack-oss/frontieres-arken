@@ -11,7 +11,7 @@
 // Réglage de TEST caché : `?pub-test=60` dans l'adresse = 1 seconde réelle compte pour 60 secondes de jeu (Playwright).
 
 import {
-  allianceVictoryPending, applyReward, battlesOf, incomeFor, peaceOfferPending, rewardOffer, rewardRefusal, seaContactPending
+  allianceVictoryPending, applyReward, battlesOf, giftIncome, peaceOfferPending, rewardOffer, rewardRefusal, seaContactPending
 } from '../../domain/game-engine.js';
 import {
   adTimerSnapshot, createAdTimer, forcedAdCheck, forcedShown, giftAvailable, giftUsed, newGameStarted, restoreAdTimer, tickAdTimer
@@ -26,6 +26,8 @@ import { actionModal } from './province-sheet.js';
 import { groupSel, moveSource, profile, redirecting, save, saveMyProfile, state } from './session.js';
 import { recordAdWatched } from '../../domain/profile.js';
 import { missionGameId, syncMissionsButton } from './boosts-ui.js';
+import { missionRewardSuffix } from '../missions-view.js';
+import { todayLocal } from '../profile-storage.js';
 import { tip, tutoStep } from './tutorials.js';
 import { PLAY_CONFIG } from '../play-config.js';
 
@@ -81,7 +83,8 @@ export async function actionAd(trigger, { tutorial = inTutorialNow() } = {}) {
   finally { delete document.body.dataset.adPlaying; busy = false; drawGift(); }
 }
 
-const income = () => state ? incomeFor(state, state.playerNationId) : 0;
+// V21.0.1 : revenu de BASE (incomeFor) : le « mois d'or » et les troupes de la 🎁 ne comptent ni le bonus de production 🎁 ni les atouts.
+const income = () => giftIncome(state, state?.playerNationId);
 function giftVisible() {
   return Boolean(timer) && !busy && state?.mode === 'realtime' && !$('#gameScreen').hidden && giftAvailable(timer, { tutorial: inTutorialNow(), gameOver: Boolean(state.gameOver) });
 }
@@ -113,12 +116,12 @@ async function watchFor(kind) {
   try { r = await quietDuring(() => showRewardedAd({ label: 'Publicité récompensée : bonus pour cette partie' })); }
   finally { delete document.body.dataset.adPlaying; busy = false; }
   if (r?.rewarded) {
-    const res = game === state ? applyReward(game, me, kind, { incomePerTurn: incomeFor(game, me), rewarded: true }) : { ok: false, error: 'Partie changée' };
+    const res = game === state ? applyReward(game, me, kind, { incomePerTurn: giftIncome(game, me), rewarded: true }) : { ok: false, error: 'Partie changée' };
     if (res.ok) { save(); render(); }
     giftUsed(timer, { rewarded: true }); persist();
     // V21 : une 🎁 regardée en entier compte pour la mission publicité (facultative) de la partie.
-    const m = recordAdWatched(profile, missionGameId()); saveMyProfile(); syncMissionsButton();
-    if (m.completed.length) setTimeout(() => toast(`Mission accomplie : ${m.completed.map(x => x.label).join(' · ')}${m.tokens ? ` — 5/5 : +${m.tokens} jetons !` : ''}`), 2600);
+    const m = recordAdWatched(profile, missionGameId(), todayLocal()); saveMyProfile(); syncMissionsButton();
+    if (m.completed.length) setTimeout(() => toast(`Mission accomplie : ${m.completed.map(x => x.label).join(' · ')}${missionRewardSuffix(m)}`), 2600);
     document.body.dataset.lastReward = res.ok ? kind : `refus:${res.error}`; // repère pour les tests Playwright
     toast(res.ok ? rewardDoneText(res) : `Bonus impossible : ${res.error}`);
   } else if (r?.dismissed) {

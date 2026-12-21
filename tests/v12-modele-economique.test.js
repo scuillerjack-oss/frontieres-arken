@@ -219,7 +219,7 @@ test('V21 missions : 5/5 = 2 jetons, une seule fois par partie ; nouvelle partie
   // Retour sur une partie déjà récompensée : pas de nouveaux jetons.
   assert.equal(addMissionProgress(p, game, Object.fromEntries(missions.map(m => [m.metric, m.target]))).tokens, 0);
   // Hors partie (tutoriel, accueil) : rien ne compte.
-  assert.deepEqual(addMissionProgress(p, null, full), { completed: [], tokens: 0 });
+  assert.deepEqual(addMissionProgress(p, null, full), { completed: [], tokens: 0, limited: false });
 });
 
 test('V12 missions : la publicité de mission se compte via recordAdWatched', () => {

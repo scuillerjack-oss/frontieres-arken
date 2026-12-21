@@ -1,6 +1,6 @@
 // V12 — Écran « Atouts & missions » (rendu HTML pur, testable sous Node ; branché dans app.js).
 import { BOOST_KEYS, BOOST_MAX_LEVEL, BOOST_STEP_PCT } from '../domain/boosts.js';
-import { BOOST_INFO, missionStatus, STARTER_PACK_TOKENS, GAME_REWARD_TOKENS, canUpgradeBoost, BONUS_ADS_PER_TOKEN } from '../domain/profile.js';
+import { BOOST_INFO, missionStatus, STARTER_PACK_TOKENS, GAME_REWARD_TOKENS, canUpgradeBoost, BONUS_ADS_PER_TOKEN, DAILY_LIMIT_TEXT, GAME_REWARDS_PER_DAY } from '../domain/profile.js';
 import { storeItems, BILLING_ENABLED } from './store.js';
 import { VICTORY_TOKENS } from '../domain/palmares.js'; // V18.0.1
 
@@ -33,8 +33,8 @@ data-buy="pack_debutant" ${pack?.available ? '' : 'disabled'}>${buyText(pack)}</
   return `<div class="tokens-head"><span class="token-coin" aria-hidden="true">✦</span><div><b id="tokenCount">${profile.tokens}</b><small>jeton${profile.tokens > 1 ? 's' : ''} à placer</small></div>\
 <p>1 jeton = +1 % sur un atout, jusqu’à +10 %. ${inGame ? 'Les atouts s’appliquent tout de suite à ta nation, jamais aux IA.' : 'Les atouts s’appliquent à ta nation, jamais aux IA.'}</p></div>
   <h3 class="v12-h">Atouts</h3><div class="boost-list">${boosts}</div>
-  <h3 class="v12-h">Missions de la partie <small>${status.missions.length ? `${status.done}/${status.total}${status.rewarded ? ' · jetons de la partie reçus ✔' : ` · ${status.total}/${status.total} = +${GAME_REWARD_TOKENS} jetons`}` : ''}</small></h3>
-  ${status.missions.length ? `<div class="mission-list">${missions}</div><p class="v12-note">5 missions par partie : elles changent à chaque nouvelle partie (jamais dans le tutoriel).</p>` : '<p class="v12-note" data-no-game-missions>Lance une partie : elle aura ses 5 missions (+' + GAME_REWARD_TOKENS + ' jetons si tu les réussis toutes).</p>'}
+  <h3 class="v12-h">Missions de la partie <small>${status.missions.length ? `${status.done}/${status.total}${status.rewarded ? ' · jetons de la partie reçus ✔' : status.limited ? ` · <span data-daily-limit>${DAILY_LIMIT_TEXT}</span>` : ` · ${status.total}/${status.total} = +${GAME_REWARD_TOKENS} jetons`}` : ''}</small></h3>
+  ${status.missions.length ? `<div class="mission-list">${missions}</div><p class="v12-note">5 missions par partie : elles changent à chaque nouvelle partie (jamais dans le tutoriel). Jetons des missions : ${GAME_REWARDS_PER_DAY} parties récompensées par jour au plus.</p>` : '<p class="v12-note" data-no-game-missions>Lance une partie : elle aura ses 5 missions (+' + GAME_REWARD_TOKENS + ' jetons si tu les réussis toutes).</p>'}
   <div class="mission ad bonus-ad" data-bonus-row><span class="mission-check" aria-hidden="true">▶</span><span class="mission-main"><b>Pub bonus (facultatif)</b><small>${BONUS_ADS_PER_TOKEN} pubs \
 regardées = +1 jeton, autant de fois que tu veux.</small><span class="mission-bar"><i style="width:${Math.round(100 * (profile.bonusAds || 0) / BONUS_ADS_PER_TOKEN)}%"></i></span></span>\
 <span class="mission-count">${profile.bonusAds || 0}/${BONUS_ADS_PER_TOKEN}</span><button class="mission-ad" data-bonus-ad>Regarder</button></div>\

@@ -64,7 +64,7 @@ Pubs imposées par partie (jouée d'une traite à ×1 ; un Premium n'en a aucune
 |---|---|---|
 | 📈 Production | **+20 % de revenus en or pendant 6 mois de jeu** (~3 min), cumulable jusqu'à 12 mois d'avance | ≈ 1,2 mois de revenus |
 | ⚔ Troupes | **des fantassins pour la valeur d'un mois de revenus** (lots de 20 à 20 or, 20 à 200), livrés tout de suite à la capitale (ou dans la province la mieux gardée qui n'est pas attaquée) | ≈ 1 mois de revenus |
-| ◉ Or | **un mois de revenus** (10 or au moins), versé tout de suite | 1 mois de revenus |
+| ◉ Or | **un mois de revenus** (10 or au moins), versé tout de suite ; calculé sur le revenu de base, **sans** le bonus de production 🎁 ni les atouts (V21.0.1) | 1 mois de revenus |
 | ⚒ Bâtiment gratuit | **1 bâtiment posé tout de suite, sans payer ni attendre** (bouton « 🎁 Gratuit » de la fiche Construire), mêmes règles qu'une construction (province à soi, pas attaquée, maximum, un niveau de fort/ferme à la fois) ; 3 en réserve au plus | 20 à 50 or + 60 à 90 jours |
 
 Équilibre : 1 bonus toutes les 5 min de jeu ≈ 1 mois de revenus toutes les ~10 mois de jeu, soit **~+10 % de ressources** si le
@@ -80,8 +80,14 @@ ni de troupes avec de l'argent réel** (les pubs se regardent, elles ne se paien
   7 parties sur 10, la 5e est « Regarder 1 pub récompensée 🎁 (facultatif) » (une 🎁 regardée compte).
 - **5/5 = 2 jetons d'atout**, une seule fois par partie. La mission de durée empêche de gagner des jetons en relançant des
   parties de 2 minutes.
+- **V21.0.1 : au plus 2 parties récompensées par jour** (date locale du téléphone), soit **4 jetons par jour au plus** par les
+  missions, pour ne pas tuer la vente de jetons. Une 3e partie réussie le même jour garde ses 5/5 et affiche « Jetons du jour
+  déjà gagnés, reviens demain » ; ses 2 jetons sont versés le lendemain (dès que la partie avance, ou à l'ouverture de 🎯 / ✦).
+  Compteur dans le profil (`rewardDay`), absent des anciens profils : compteur à zéro, rien de perdu.
+- **V21.0.1 : la progression des 3 dernières parties est gardée** : alterner deux sauvegardes ne remet plus les missions à zéro.
 - Progression des atouts plus rapide qu'avec les missions du jour (accepté par Jack : on ajoutera des atouts par mise à jour).
-  Repère : tout maximiser = 50 jetons ≈ 25 parties réussies (moins avec les victoires et la pub bonus), au lieu de ~7 semaines.
+  Repère : tout maximiser = 50 jetons ≈ 25 parties réussies (moins avec les victoires et la pub bonus), au lieu de ~7 semaines ;
+  avec le plafond, au moins 13 jours de missions (un joueur moyen joue moins d'une partie par jour : il ne le sent pas).
 
 ## 5. Ce qui ne change pas
 
@@ -122,6 +128,9 @@ Lecture honnête :
 2. Le scénario prudent dépend surtout des achats (Premium) : les pubs y rapportent moins de 20 €.
 3. Une bataille en cours bloque la pub imposée : en pleine guerre, peu de pubs. C'est voulu (« jamais pendant une bataille »).
 4. Tout est à remplacer par les vrais chiffres d'AdMob et de la Play Console dès le test fermé.
+5. V21.0.1 : le plafond de 4 jetons/jour par les missions ne change pas ces chiffres (dans les 3 scénarios, un joueur fait
+   moins d'une partie par jour de jeu) ; il protège la vente de jetons chez les très gros joueurs. Hypothèse « achats de jetons
+   réduits de 30 / 25 / 20 % » gardée telle quelle (prudente).
 
 ## 7. Réalisé (V21.0.0)
 
@@ -145,6 +154,18 @@ Lecture honnête :
   s'ouvre ; Construire juste après = pas de pub (10 min) ; 🎁 → 4 choix → « or » = +10 or au trésor ; 2e 🎁 5 min plus tard →
   « bâtiment » → bouton « 🎁 Gratuit » → banque construite tout de suite, mission « Lancer 3 constructions » à 1/3 ;
   écran 🎯 Missions : les 5 missions de la partie (la mission pub réussie grâce à la 🎁). Aucune erreur de page.
+
+## 8. Réalisé (V21.0.1, retouches après relecture)
+
+- Plafond de jetons des missions : `GAME_REWARDS_PER_DAY = 2` (4 jetons/jour), compteur `rewardDay` dans le profil (nettoyé,
+  compatible avec les anciens profils), `missionStatus(...).limited`, `claimGameReward` (versement du lendemain à l'ouverture de
+  🎯 / ✦), message « Jetons du jour déjà gagnés, reviens demain » (toast, fenêtre 🎯, écran Atouts). Date : `todayLocal()`.
+- Missions : progression gardée pour les 3 dernières parties (`game` + `otherGames`, 2 au plus).
+- 🎁 « Or » et « Troupes » : `giftIncome` (revenu de base, sans bonus de production 🎁), utilisé par `ad-ui.js`. Le calcul
+  passait déjà par `incomeFor` (sans bonus) : c'est désormais explicite et testé.
+- `province-sheet.js` : commentaire V21 en double remis sur la bonne ligne.
+- `tools/v21/economie-v21.mjs` : affiche le plafond (4 jetons/jour, ≥ 13 jours pour tout maximiser) ; chiffres inchangés.
+- Tests : `tests/v21-0-1-retouches.test.js`. Version 21.0.1.
 
 ## Reprise
 

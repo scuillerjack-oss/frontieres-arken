@@ -207,7 +207,9 @@ Ce qui change :
   refus, 2 min de grâce à l'ouverture de l'appli. Les pubs « moment calme » (pause, menu, retour) sont supprimées.
 - **🎁 au choix, pour la partie en cours** : production +20 % pendant 6 mois, fantassins (valeur d'un mois de revenus), un mois
   d'or, ou un bâtiment gratuit posé tout de suite ; au plus une toutes les 5 min de jeu actif.
-- **Missions : 5 par partie** (plus journalières), 5/5 = 2 jetons.
+- **Missions : 5 par partie** (plus journalières), 5/5 = 2 jetons ; **V21.0.1 : au plus 2 parties récompensées par jour**
+  (4 jetons/jour par les missions), pour protéger la vente de jetons. Sans effet sur les chiffres ci-dessous (un joueur moyen
+  fait moins d'une partie par jour) ; tout maximiser (50 jetons) demande au moins 13 jours de missions.
 - Inchangés : Premium 1,99 €, Pack 2,99 €, jetons, atouts, jetons de victoire ; les cartes restent gratuites.
 
 Pubs imposées par partie (vitesse ×1 : 1 an de jeu ≈ 6 min) : 2 ans (~12 min) → 0 à 1 ; ~1 h 30 (15 ans) → au plus 9,

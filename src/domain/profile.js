@@ -17,6 +17,13 @@ export const PROFILE_EXPORT_PREFIX = 'ARKEN-PROFIL-1:';
 // V21 (Jack, 21/12/2026) : 5 missions PAR PARTIE (plus journalières) ; 5/5 = GAME_REWARD_TOKENS jetons, une fois par partie.
 export const GAME_MISSION_COUNT = 5;
 export const GAME_REWARD_TOKENS = 2;
+// V21.0.1 (relecture) : au plus 2 parties récompensées PAR JOUR (date locale du téléphone) = 4 jetons/jour par les missions,
+// pour ne pas tuer la vente de jetons. Au-delà, la partie garde ses 5/5 et ses jetons sont versés le lendemain (dès que la
+// partie avance à nouveau, ou à l'ouverture de 🎯 Missions / ✦ Atouts).
+export const GAME_REWARDS_PER_DAY = 2;
+export const DAILY_LIMIT_TEXT = 'Jetons du jour déjà gagnés, reviens demain';
+// V21.0.1 : progression gardée pour les 3 dernières parties (alterner deux sauvegardes ne remet plus rien à zéro).
+export const KEPT_GAMES = 3;
 /** Anciens noms (V12 à V20), gardés pour ne rien casser : mêmes valeurs que les missions de partie. */
 export const DAILY_MISSION_COUNT = GAME_MISSION_COUNT;
 export const DAILY_REWARD_TOKENS = GAME_REWARD_TOKENS;
@@ -112,11 +119,22 @@ const validGameId = id => typeof id === 'string' && id.length > 0 && id.length <
 const emptyProgress = () => Object.fromEntries(METRICS.map(k => [k, 0]));
 const freshDaily = date => ({ date: isDate(date) ? date : null, progress: emptyProgress(), rewarded: false });
 const freshGame = id => ({ id: validGameId(id) ? id : null, progress: emptyProgress(), rewarded: false });
+const sanitizeGame = g => g && typeof g === 'object' ? {
+  id: validGameId(g.id) ? g.id : null,
+  progress: Object.fromEntries(METRICS.map(k => [k, int(g.progress?.[k])])),
+  rewarded: Boolean(g.rewarded)
+} : freshGame(null);
+/** Date LOCALE AAAA-MM-JJ (même règle que todayLocal, presentation/profile-storage.js) : sert au plafond de jetons du jour. */
+export function localDay(now = new Date()) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+const freshRewardDay = () => ({ date: null, count: 0 });
 
 export function createProfile() {
   return {
     version: PROFILE_VERSION, tokens: 0, boosts: sanitizeLevels({}), adsRemoved: false, starterPack: false, premium: false,
-    purchases: [], daily: freshDaily(null), rewardedDates: [], game: freshGame(null), rewardedGames: [], earned: { missions: 0, purchases: 0, bonus: 0, victories: 0 }, bonusAds: 0,
+    purchases: [], daily: freshDaily(null), rewardedDates: [], game: freshGame(null), otherGames: [], rewardedGames: [], rewardDay: freshRewardDay(), earned: { missions: 0, purchases: 0, bonus: 0, victories: 0 }, bonusAds: 0,
     gamesStarted: 0, // V14.4 : vraies parties lancées (le tutoriel ne compte pas)
     palmares: emptyPalmares() // V15.4 : parties finies et titres, jamais dans la sauvegarde de partie
   };
@@ -149,12 +167,15 @@ export function sanitizeProfile(raw) {
     daily,
     rewardedDates: (Array.isArray(raw.rewardedDates) ? raw.rewardedDates : []).filter(isDate).slice(-90),
     // V21 : missions de la partie en cours (champ absent des anciens profils : rien de perdu, jetons et atouts gardés).
-    game: raw.game && typeof raw.game === 'object' ? {
-      id: validGameId(raw.game.id) ? raw.game.id : null,
-      progress: Object.fromEntries(METRICS.map(k => [k, int(raw.game.progress?.[k])])),
-      rewarded: Boolean(raw.game.rewarded)
-    } : freshGame(null),
+    game: sanitizeGame(raw.game),
+    // V21.0.1 : les autres parties récentes (au plus KEPT_GAMES - 1, la plus récente en dernier ; champ absent avant : liste vide).
+    otherGames: (Array.isArray(raw.otherGames) ? raw.otherGames : []).map(sanitizeGame)
+      .filter((g, i, all) => g.id && g.id !== (validGameId(raw.game?.id) ? raw.game.id : null) && all.findIndex(x => x.id === g.id) === i)
+      .slice(-(KEPT_GAMES - 1)),
     rewardedGames: (Array.isArray(raw.rewardedGames) ? raw.rewardedGames : []).filter(validGameId).slice(-50),
+    // V21.0.1 : parties récompensées aujourd'hui (plafond GAME_REWARDS_PER_DAY ; champ absent avant : compteur à zéro).
+    rewardDay: raw.rewardDay && typeof raw.rewardDay === 'object' && isDate(raw.rewardDay.date)
+      ? { date: raw.rewardDay.date, count: Math.min(int(raw.rewardDay.count), GAME_REWARDS_PER_DAY) } : freshRewardDay(),
     earned: { missions: int(raw.earned?.missions), purchases: int(raw.earned?.purchases), bonus: int(raw.earned?.bonus), victories: int(raw.earned?.victories) }, // V18.0.1 : jetons de victoire
     bonusAds: Math.min(int(raw.bonusAds), BONUS_ADS_PER_TOKEN - 1),
     // V14.4 : migration sans perte — un profil d'avant la V14.4 (sans compteur) compte comme ayant déjà joué.
@@ -219,47 +240,71 @@ export function upgradeBoost(profile, key) {
 }
 
 // --- V21 : missions de la partie ------------------------------------------------------------------------------
-/** Passe à la partie `gameId` : nouvelle partie = nouvelles missions, progression remise à zéro. */
+/**
+ * Passe à la partie `gameId`. V21.0.1 : la progression des 3 dernières parties est gardée (`game` = partie en cours,
+ * `otherGames` = les 2 précédentes) ; revenir à une partie récente reprend sa progression, une partie inconnue repart de zéro.
+ */
 export function ensureGame(profile, gameId) {
   if (!validGameId(gameId)) return profile;
-  if (!profile.game || profile.game.id !== gameId) profile.game = freshGame(gameId);
+  if (profile.game && profile.game.id === gameId) return profile;
+  const others = (Array.isArray(profile.otherGames) ? profile.otherGames : []).filter(g => g && g.id && g.id !== gameId);
+  const back = (profile.otherGames || []).find(g => g && g.id === gameId);
+  if (profile.game?.id) others.push(profile.game);
+  profile.otherGames = others.slice(-(KEPT_GAMES - 1));
+  profile.game = back ? sanitizeGame(back) : freshGame(gameId);
   return profile;
 }
+/** Parties déjà récompensées le jour `date` (0 si le compteur date d'un autre jour). */
+export const rewardsToday = (profile, date = localDay()) => profile.rewardDay?.date === date ? int(profile.rewardDay.count) : 0;
+/** Plafond du jour atteint ? (2 parties récompensées aujourd'hui) */
+export const dailyLimitReached = (profile, date = localDay()) => rewardsToday(profile, date) >= GAME_REWARDS_PER_DAY;
 export const ensureDay = ensureGame; // ancien nom (V12)
 
-/** État des missions de la partie : [{ ...mission, progress, done }], + résumé. Sans partie : liste vide. */
-export function missionStatus(profile, gameId) {
-  if (!validGameId(gameId)) return { gameId: null, missions: [], done: 0, total: GAME_MISSION_COUNT, rewarded: false };
+/**
+ * État des missions de la partie : [{ ...mission, progress, done }], + résumé. Sans partie : liste vide.
+ * `limited` : 5/5 réussies mais jetons pas encore versés car le plafond du jour est atteint (« reviens demain »).
+ */
+export function missionStatus(profile, gameId, date = localDay()) {
+  if (!validGameId(gameId)) return { gameId: null, missions: [], done: 0, total: GAME_MISSION_COUNT, rewarded: false, limited: false };
   ensureGame(profile, gameId);
   const list = gameMissions(gameId).map(m => {
     const progress = Math.min(m.target, int(profile.game.progress[m.metric]));
     return { ...m, progress, done: progress >= m.target };
   });
   const done = list.filter(m => m.done).length;
-  return { gameId, missions: list, done, total: list.length, rewarded: Boolean(profile.game.rewarded) || profile.rewardedGames.includes(gameId) };
+  const rewarded = Boolean(profile.game.rewarded) || profile.rewardedGames.includes(gameId);
+  return { gameId, missions: list, done, total: list.length, rewarded, limited: !rewarded && done >= list.length && dailyLimitReached(profile, date) };
 }
 
-/** Accorde les jetons de la partie si 5/5 et pas déjà accordés pour cette partie. Renvoie le nombre de jetons gagnés. */
-function settleGame(profile, gameId) {
-  const s = missionStatus(profile, gameId);
-  if (!s.total || s.done < s.total || s.rewarded) return 0;
+/**
+ * Accorde les jetons de la partie si 5/5, pas déjà accordés pour cette partie, et si le plafond du jour n'est pas atteint
+ * (V21.0.1). Renvoie { tokens, limited }.
+ */
+function settleGame(profile, gameId, date) {
+  const s = missionStatus(profile, gameId, date);
+  if (!s.total || s.done < s.total || s.rewarded) return { tokens: 0, limited: false };
+  if (s.limited) return { tokens: 0, limited: true };
+  profile.rewardDay = { date, count: rewardsToday(profile, date) + 1 };
   profile.game.rewarded = true;
   profile.rewardedGames = [...profile.rewardedGames.filter(d => d !== gameId), gameId].slice(-50);
   profile.tokens += GAME_REWARD_TOKENS;
   profile.earned.missions += GAME_REWARD_TOKENS;
-  return GAME_REWARD_TOKENS;
+  return { tokens: GAME_REWARD_TOKENS, limited: false };
 }
+/** Verse les jetons d'une partie déjà à 5/5 dont le versement attendait le lendemain (ouverture de 🎯 / ✦). Renvoie les jetons. */
+export const claimGameReward = (profile, gameId, date = localDay()) => validGameId(gameId) ? settleGame(profile, gameId, date).tokens : 0;
 
 /**
  * Ajoute des compteurs (deltas par métrique) à la partie et renvoie
- * { completed: [missions qui viennent d'être accomplies], tokens: jetons gagnés }.
+ * { completed: [missions qui viennent d'être accomplies], tokens: jetons gagnés, limited: plafond du jour atteint }.
+ * `date` : jour local (AAAA-MM-JJ) pour le plafond de GAME_REWARDS_PER_DAY parties récompensées par jour.
  */
-export function addMissionProgress(profile, gameId, deltas = {}) {
-  if (!validGameId(gameId)) return { completed: [], tokens: 0 };
-  const before = new Set(missionStatus(profile, gameId).missions.filter(m => m.done).map(m => m.id));
+export function addMissionProgress(profile, gameId, deltas = {}, date = localDay()) {
+  if (!validGameId(gameId)) return { completed: [], tokens: 0, limited: false };
+  const before = new Set(missionStatus(profile, gameId, date).missions.filter(m => m.done).map(m => m.id));
   for (const k of METRICS) if (deltas[k]) profile.game.progress[k] = int(profile.game.progress[k]) + int(deltas[k]);
-  const after = missionStatus(profile, gameId).missions.filter(m => m.done && !before.has(m.id));
-  return { completed: after, tokens: settleGame(profile, gameId) };
+  const after = missionStatus(profile, gameId, date).missions.filter(m => m.done && !before.has(m.id));
+  return { completed: after, ...settleGame(profile, gameId, date) };
 }
 
 /**
@@ -279,7 +324,7 @@ export function recordBonusAd(profile) {
 }
 
 /** Publicité récompensée regardée en entier (🎁 ou bouton de la mission) : compte pour la mission publicité de la partie. */
-export const recordAdWatched = (profile, gameId) => addMissionProgress(profile, gameId, { ad: 1 });
+export const recordAdWatched = (profile, gameId, date = localDay()) => addMissionProgress(profile, gameId, { ad: 1 }, date);
 
 /**
  * Compteurs de missions à partir des événements d'un inter-tour (moteur), pour le joueur `nationId`.

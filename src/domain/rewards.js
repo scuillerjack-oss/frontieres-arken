@@ -10,6 +10,7 @@
 //   - building   : 1 bâtiment à poser tout de suite, sans payer ni attendre (fiche Construire, 3 en réserve au plus).
 // Règle d'or : rien ne s'achète avec de l'argent réel ; une pub récompensée est facultative et ne sert que dans la partie.
 import { RULES } from './constants.js';
+import { incomeFor } from './engine/income.js';
 
 const A = () => RULES.realtime.ads;
 const W = () => RULES.realtime.ads.rewards;
@@ -18,11 +19,17 @@ const num = v => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
 const int = v => Math.floor(num(v));
 const underAttack = (state, id) => (state.battles || []).some(b => b.provinceId === id);
 
-/** Un mois de revenus (revenu par tour × 30 ÷ incomeDays), arrondi au multiple de 5 supérieur, 10 or au moins. */
+/**
+ * Un mois de revenus (revenu par tour × 30 ÷ incomeDays), arrondi au multiple de 5 supérieur, 10 or au moins.
+ * V21.0.1 : `incomePerTurn` = revenu de BASE (incomeFor), SANS le bonus de production 🎁 (ni les atouts) : une 🎁 « production »
+ * ne gonfle pas la 🎁 « or » suivante. Voir giftIncome.
+ */
 export function monthGold(incomePerTurn) {
   const month = num(incomePerTurn) * RULES.realtime.daysPerPeriod / RULES.realtime.incomeDays * (W().gold.months || 1);
   return Math.max(A().rewardMinGold, Math.ceil(month / A().rewardRoundTo) * A().rewardRoundTo);
 }
+/** Revenu par tour servant aux 🎁 « or » et « troupes » : revenu de base, sans bonus de production 🎁 (V21.0.1). */
+export const giftIncome = (state, nationId) => state ? incomeFor(state, nationId) : 0;
 /** Fantassins offerts pour un mois de revenus : lots de 20 (20 or le lot), entre minLots et maxLots. */
 export function troopsFor(incomePerTurn) {
   const t = W().troops, lots = Math.min(t.maxLots, Math.max(t.minLots, Math.floor(monthGold(incomePerTurn) / t.goldPerLot)));

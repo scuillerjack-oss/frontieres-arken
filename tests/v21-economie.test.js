@@ -229,7 +229,7 @@ test('V21 missions : fenêtre 🎯 et écran Atouts — celles de la partie ; ho
   const r = recordAdWatched(p, adGame);
   assert.ok(r.completed.some(m => m.ad));
   const ui = readSource('src/presentation/ui/ad-ui.js');
-  assert.match(ui, /recordAdWatched\(profile, missionGameId\(\)\)/, 'une 🎁 vue en entier compte pour la mission publicité');
+  assert.match(ui, /recordAdWatched\(profile, missionGameId\(\), todayLocal\(\)\)/, 'une 🎁 vue en entier compte pour la mission publicité');
   assert.match(readSource('src/presentation/ui/boosts-ui.js'), /export const missionGameId = \(\) => state && state\.mode === 'realtime' && !isTutorial\(state\)/);
 });
 
