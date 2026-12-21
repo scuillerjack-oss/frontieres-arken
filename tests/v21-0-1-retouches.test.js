@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/domain/game-engine.js';
 import { newGameMap } from '../src/map/maps.js';
 import {
-  createProfile, sanitizeProfile, decodeProfile, encodeProfile, gameMissions, missionStatus, addMissionProgress, claimGameReward,
+  createProfile, sanitizeProfile, decodeProfile, encodeProfile, gameMissions, missionStatus, addMissionProgress, claimGameReward, claimPendingRewards,
   GAME_REWARD_TOKENS, GAME_REWARDS_PER_DAY, DAILY_LIMIT_TEXT, KEPT_GAMES, rewardsToday
 } from '../src/domain/profile.js';
 import { missionsPanelHtml, missionRewardSuffix } from '../src/presentation/missions-view.js';
@@ -44,7 +44,8 @@ test('V21.0.1 jetons des missions : au plus 2 parties récompensées par jour (4
   assert.equal(p.earned.missions, 8);
   // Côté interface : le message et la date locale sont bien branchés.
   const ui = readSource('src/presentation/ui/boosts-ui.js');
-  assert.match(ui, /missionRewardSuffix\(res\)/); assert.match(ui, /claimGameReward\(profile,missionGameId\(\),todayLocal\(\)\)/);
+  assert.match(ui, /missionRewardSuffix\(res\)/); assert.match(ui, /function claimPending\(\)\{const n=claimPendingRewards\(profile,todayLocal\(\)\)/);
+  assert.match(ui, /pend=claimPendingRewards\(profile,todayLocal\(\)\)/);
   assert.match(ui, /addMissionProgress\(profile,missionGameId\(\),r,todayLocal\(\)\)/);
   assert.match(readSource('src/presentation/ui/ad-ui.js'), /missionRewardSuffix\(m\)/);
 });
@@ -104,4 +105,31 @@ test('V21.0.1 🎁 « un mois d’or » : calculé sur le revenu de base, sans l
 test('V21.0.1 province-sheet.js : plus de commentaire V21 en double sur la même ligne', () => {
   const src = readSource('src/presentation/ui/province-sheet.js');
   for (const line of src.split('\n')) assert.ok((line.match(/\/\/ V21/g) || []).length <= 1, line);
+});
+
+test('V21.0.2 versement du lendemain : une partie plafonnée est payée même si on en lance une nouvelle (pas seulement la partie en cours)', () => {
+  const p = createProfile();
+  for (const id of ['a', 'b', 'c']) addMissionProgress(p, id, full(id), D1);
+  assert.equal(p.tokens, 4); assert.equal(missionStatus(p, 'c', D1).limited, true);
+  // Jour 2 : nouvelle partie d (c devient une ancienne partie), puis ouverture de ✦ / 🎯.
+  addMissionProgress(p, 'd', { turns: 1 }, D2);
+  assert.equal(claimGameReward(p, 'd', D2), 0, 'la partie en cours n’a rien à payer');
+  assert.equal(claimPendingRewards(p, D2), 2, '+2 jetons de c'); assert.equal(p.tokens, 6);
+  assert.equal(claimPendingRewards(p, D2), 0, '2e ouverture : rien de plus');
+  assert.ok(p.rewardedGames.includes('c')); assert.equal(rewardsToday(p, D2), 1);
+  assert.equal(p.earned.missions, 6);
+});
+
+test('V21.0.2 une partie 5/5 non payée n’est jamais évincée : payée à l’éviction si possible, sinon gardée (même après relecture)', () => {
+  const p = createProfile();
+  for (const id of ['a', 'b', 'c', 'e']) addMissionProgress(p, id, full(id), D1); // c et e plafonnées
+  assert.equal(p.tokens, 4);
+  for (const id of ['f', 'g', 'h']) missionStatus(p, id, D1); // c et e seraient évincées : gardées (plafond atteint)
+  const back = decodeProfile(encodeProfile(p));
+  assert.ok(back.otherGames.some(g => g.id === 'c') && back.otherGames.some(g => g.id === 'e'), 'gardées après relecture');
+  // Jour 2 : en changeant de partie, l'éviction paie ce qui sort de la liste, dans la limite du plafond.
+  missionStatus(back, 'i', D2);
+  assert.equal(back.tokens, 8, 'c et e payées en sortant de la liste');
+  assert.ok(!back.otherGames.some(g => g.id === 'c' || g.id === 'e'), 'payées puis oubliées');
+  assert.equal(claimPendingRewards(back, D2), 0);
 });

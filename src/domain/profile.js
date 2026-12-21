@@ -130,6 +130,17 @@ export function localDay(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 const freshRewardDay = () => ({ date: null, count: 0 });
+/** V21.0.2 : nombre max d'anciennes parties gardées en tout (les 2 récentes + celles à 5/5 en attente de versement). */
+export const MAX_PENDING_GAMES = 10;
+/** Les 5 missions de la partie `g` sont-elles réussies ? (lu dans sa propre progression) */
+const gameComplete = g => Boolean(g?.id) && gameMissions(g.id).every(m => int(g.progress?.[m.metric]) >= m.target);
+/** Partie à 5/5 dont les jetons n'ont pas encore été versés (plafond du jour). */
+const isPending = (g, rewardedGames = []) => gameComplete(g) && !g.rewarded && !rewardedGames.includes(g.id);
+/** Garde les KEPT_GAMES - 1 plus récentes + les parties en attente de versement (MAX_PENDING_GAMES au plus en tout). */
+function keepGames(list, rewardedGames) {
+  const recent = new Set(list.slice(-(KEPT_GAMES - 1)));
+  return list.filter(g => recent.has(g) || isPending(g, rewardedGames)).slice(-MAX_PENDING_GAMES);
+}
 
 export function createProfile() {
   return {
@@ -169,9 +180,10 @@ export function sanitizeProfile(raw) {
     // V21 : missions de la partie en cours (champ absent des anciens profils : rien de perdu, jetons et atouts gardés).
     game: sanitizeGame(raw.game),
     // V21.0.1 : les autres parties récentes (au plus KEPT_GAMES - 1, la plus récente en dernier ; champ absent avant : liste vide).
-    otherGames: (Array.isArray(raw.otherGames) ? raw.otherGames : []).map(sanitizeGame)
-      .filter((g, i, all) => g.id && g.id !== (validGameId(raw.game?.id) ? raw.game.id : null) && all.findIndex(x => x.id === g.id) === i)
-      .slice(-(KEPT_GAMES - 1)),
+    // V21.0.2 : une partie à 5/5 pas encore payée (plafond du jour) est gardée en plus, jusqu'à son versement.
+    otherGames: keepGames((Array.isArray(raw.otherGames) ? raw.otherGames : []).map(sanitizeGame)
+      .filter((g, i, all) => g.id && g.id !== (validGameId(raw.game?.id) ? raw.game.id : null) && all.findIndex(x => x.id === g.id) === i),
+      (Array.isArray(raw.rewardedGames) ? raw.rewardedGames : []).filter(validGameId)),
     rewardedGames: (Array.isArray(raw.rewardedGames) ? raw.rewardedGames : []).filter(validGameId).slice(-50),
     // V21.0.1 : parties récompensées aujourd'hui (plafond GAME_REWARDS_PER_DAY ; champ absent avant : compteur à zéro).
     rewardDay: raw.rewardDay && typeof raw.rewardDay === 'object' && isDate(raw.rewardDay.date)
@@ -244,13 +256,16 @@ export function upgradeBoost(profile, key) {
  * Passe à la partie `gameId`. V21.0.1 : la progression des 3 dernières parties est gardée (`game` = partie en cours,
  * `otherGames` = les 2 précédentes) ; revenir à une partie récente reprend sa progression, une partie inconnue repart de zéro.
  */
-export function ensureGame(profile, gameId) {
+export function ensureGame(profile, gameId, date = localDay()) {
   if (!validGameId(gameId)) return profile;
   if (profile.game && profile.game.id === gameId) return profile;
   const others = (Array.isArray(profile.otherGames) ? profile.otherGames : []).filter(g => g && g.id && g.id !== gameId);
   const back = (profile.otherGames || []).find(g => g && g.id === gameId);
   if (profile.game?.id) others.push(profile.game);
-  profile.otherGames = others.slice(-(KEPT_GAMES - 1));
+  // V21.0.2 : une partie à 5/5 non payée qui sortirait de la liste est payée si le plafond le permet, sinon gardée.
+  const recent = new Set(others.slice(-(KEPT_GAMES - 1)));
+  for (const g of others) if (!recent.has(g)) payGame(profile, g, date);
+  profile.otherGames = keepGames(others, profile.rewardedGames || []);
   profile.game = back ? sanitizeGame(back) : freshGame(gameId);
   return profile;
 }
@@ -266,7 +281,7 @@ export const ensureDay = ensureGame; // ancien nom (V12)
  */
 export function missionStatus(profile, gameId, date = localDay()) {
   if (!validGameId(gameId)) return { gameId: null, missions: [], done: 0, total: GAME_MISSION_COUNT, rewarded: false, limited: false };
-  ensureGame(profile, gameId);
+  ensureGame(profile, gameId, date);
   const list = gameMissions(gameId).map(m => {
     const progress = Math.min(m.target, int(profile.game.progress[m.metric]));
     return { ...m, progress, done: progress >= m.target };
@@ -280,19 +295,33 @@ export function missionStatus(profile, gameId, date = localDay()) {
  * Accorde les jetons de la partie si 5/5, pas déjà accordés pour cette partie, et si le plafond du jour n'est pas atteint
  * (V21.0.1). Renvoie { tokens, limited }.
  */
-function settleGame(profile, gameId, date) {
-  const s = missionStatus(profile, gameId, date);
-  if (!s.total || s.done < s.total || s.rewarded) return { tokens: 0, limited: false };
-  if (s.limited) return { tokens: 0, limited: true };
+/** Verse les jetons de la partie `g` (objet de `game` ou `otherGames`) si 5/5, pas déjà payée et plafond du jour respecté. */
+function payGame(profile, g, date) {
+  if (!isPending(g, profile.rewardedGames || [])) return { tokens: 0, limited: false };
+  if (dailyLimitReached(profile, date)) return { tokens: 0, limited: true };
   profile.rewardDay = { date, count: rewardsToday(profile, date) + 1 };
-  profile.game.rewarded = true;
-  profile.rewardedGames = [...profile.rewardedGames.filter(d => d !== gameId), gameId].slice(-50);
+  g.rewarded = true;
+  profile.rewardedGames = [...profile.rewardedGames.filter(d => d !== g.id), g.id].slice(-50);
   profile.tokens += GAME_REWARD_TOKENS;
   profile.earned.missions += GAME_REWARD_TOKENS;
   return { tokens: GAME_REWARD_TOKENS, limited: false };
 }
-/** Verse les jetons d'une partie déjà à 5/5 dont le versement attendait le lendemain (ouverture de 🎯 / ✦). Renvoie les jetons. */
+function settleGame(profile, gameId, date) {
+  ensureGame(profile, gameId, date);
+  return payGame(profile, profile.game, date);
+}
+/** Verse les jetons d'une partie déjà à 5/5 dont le versement attendait le lendemain. Renvoie les jetons. */
 export const claimGameReward = (profile, gameId, date = localDay()) => validGameId(gameId) ? settleGame(profile, gameId, date).tokens : 0;
+/**
+ * V21.0.2 — Verse les jetons de TOUTES les parties gardées (en cours et précédentes) à 5/5 et pas encore payées, dans la
+ * limite du plafond du jour, les plus anciennes d'abord. Fonction pure (profil seulement). Renvoie les jetons versés.
+ */
+export function claimPendingRewards(profile, date = localDay()) {
+  let tokens = 0;
+  for (const g of [...(profile.otherGames || []), profile.game]) if (g) tokens += payGame(profile, g, date).tokens;
+  if (tokens) profile.otherGames = keepGames(profile.otherGames || [], profile.rewardedGames || []);
+  return tokens;
+}
 
 /**
  * Ajoute des compteurs (deltas par métrique) à la partie et renvoie

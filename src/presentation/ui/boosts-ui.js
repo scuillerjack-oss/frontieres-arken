@@ -1,7 +1,7 @@
 // Interface — atouts, missions de la partie (V21), achats et confidentialité, profil.
 
 import {
-  BONUS_ADS_PER_TOKEN, BOOST_INFO, addMissionProgress, claimGameReward, exportProfile, importProfile, missionDeltas, productById,
+  BONUS_ADS_PER_TOKEN, BOOST_INFO, addMissionProgress, claimPendingRewards, exportProfile, importProfile, missionDeltas, productById,
   recordAdWatched, recordBonusAd, upgradeBoost
 } from '../../domain/profile.js';
 import { showRewardedAd } from '../ads.js';
@@ -35,16 +35,17 @@ export async function startPlay(){
 // --- V12 : atouts, missions (V21 : de la partie), achats de test, profil ------------------------------------------------------
 export function trackMissions(events){
   const r=missionDeltas(events,state.playerNationId);if(!Object.values(r).some(Boolean))return; // V17.9 : rien à compter (appelée chaque jour en temps réel)
-  const res=addMissionProgress(profile,missionGameId(),r,todayLocal());saveMyProfile();
+  const res=addMissionProgress(profile,missionGameId(),r,todayLocal()),pend=claimPendingRewards(profile,todayLocal());saveMyProfile(); // V21.0.2 : + parties en attente
   if(res.completed.length)setTimeout(()=>toast(`Mission accomplie : ${res.completed.map(m=>m.label).join(' · ')}${missionRewardSuffix(res)} · 🎯 Missions`),400);
-  else if(res.tokens)setTimeout(()=>toast(`Missions de la partie : +${res.tokens} jetons !`),400); // V21.0.1 : versement en attente depuis hier
+  if(pend)setTimeout(()=>toast(`Missions réussies : +${pend} jetons !`),res.completed.length?3000:400); // versement en attente depuis hier
   syncMissionsButton();
 }
 // V19.4 (bêta de Jack du 20/12/2026) : bouton 🎯 Missions (à côté du Journal) — les 5 missions (V21 : de la partie), leur état et leur
 // progression (missions-view.js). Avant, on voyait « Mission accomplie » sans jamais voir la liste pendant la partie.
 export function syncMissionsButton(){const b=$('#missionsCount');if(!b)return;const m=missionsBadge(profile,missionGameId());b.textContent=m.text;b.dataset.all=m.done>=m.total?'1':'0';}
 // V21.0.1 : une partie à 5/5 bloquée hier par le plafond du jour reçoit ses jetons à l'ouverture de 🎯 ou ✦.
-function claimPending(){const n=claimGameReward(profile,missionGameId(),todayLocal());if(n){saveMyProfile();toast(`Missions de la partie : +${n} jetons !`);}}
+// V21.0.2 : toutes les parties gardées (en cours et précédentes) sont payées, pas seulement la partie en cours.
+function claimPending(){const n=claimPendingRewards(profile,todayLocal());if(n){saveMyProfile();toast(`Missions réussies : +${n} jetons !`);}return n;}
 export function openMissions(){claimPending();$('#missionsBody').innerHTML=missionsPanelHtml(profile,missionGameId());syncMissionsButton();if(!$('#missionsDialog').open)$('#missionsDialog').showModal();}
 $('#missionsBtn')?.addEventListener('click',openMissions);
 syncMissionsButton();

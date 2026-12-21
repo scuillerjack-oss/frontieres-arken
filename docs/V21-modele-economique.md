@@ -84,6 +84,11 @@ ni de troupes avec de l'argent réel** (les pubs se regardent, elles ne se paien
   missions, pour ne pas tuer la vente de jetons. Une 3e partie réussie le même jour garde ses 5/5 et affiche « Jetons du jour
   déjà gagnés, reviens demain » ; ses 2 jetons sont versés le lendemain (dès que la partie avance, ou à l'ouverture de 🎯 / ✦).
   Compteur dans le profil (`rewardDay`), absent des anciens profils : compteur à zéro, rien de perdu.
+  Le plafond s'appuie sur la **date locale du téléphone** : il est contournable en changeant la date du téléphone. Accepté
+  (jeu hors ligne, aucun serveur, 0 € de coût) : c'est un garde-fou pour la majorité des joueurs, pas une protection absolue.
+- **V21.0.2 :** le versement du lendemain paie **toutes** les parties gardées à 5/5 non payées (pas seulement la partie en
+  cours), dès l'ouverture de 🎯 / ✦ ou quand la partie avance ; une partie 5/5 non payée n'est jamais oubliée (payée en sortant
+  de la liste si le plafond le permet, sinon gardée, 10 parties au plus).
 - **V21.0.1 : la progression des 3 dernières parties est gardée** : alterner deux sauvegardes ne remet plus les missions à zéro.
 - Progression des atouts plus rapide qu'avec les missions du jour (accepté par Jack : on ajoutera des atouts par mise à jour).
   Repère : tout maximiser = 50 jetons ≈ 25 parties réussies (moins avec les victoires et la pub bonus), au lieu de ~7 semaines ;
@@ -166,6 +171,14 @@ Lecture honnête :
 - `province-sheet.js` : commentaire V21 en double remis sur la bonne ligne.
 - `tools/v21/economie-v21.mjs` : affiche le plafond (4 jetons/jour, ≥ 13 jours pour tout maximiser) ; chiffres inchangés.
 - Tests : `tests/v21-0-1-retouches.test.js`. Version 21.0.1.
+
+## 9. Réalisé (V21.0.2, relecture de la V21.0.1)
+
+- Bug corrigé : une partie plafonnée n'était payée que si on la rechargeait (perdue si elle sortait des 3 parties gardées).
+  `claimPendingRewards(profile, date)` (pur, `src/domain/profile.js`) parcourt la partie en cours et les précédentes ; appelée à
+  l'ouverture de 🎯 / ✦ et après chaque progression (`boosts-ui.js`). `ensureGame` paie (ou garde) une partie 5/5 non payée au
+  lieu de l'évincer ; `sanitizeProfile` la garde aussi. Tests dans `tests/v21-0-1-retouches.test.js`. Version 21.0.2.
+- Note : le plafond suit la date locale du téléphone (contournable, accepté : pas de serveur).
 
 ## Reprise
 
