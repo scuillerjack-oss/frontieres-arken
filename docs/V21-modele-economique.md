@@ -139,7 +139,7 @@ Lecture honnête :
   « Publicités », bulle 🎁, écrans Missions et Atouts.
 - Missions : un bâtiment gratuit compte pour « Lancer N constructions » ; les fantassins offerts ne comptent pas comme un recrutement.
 - `tools/v21/economie-v21.mjs` et `tests/v21-economie.test.js` ; projection V17 figée (historique).
-- Main intégrée (V19.3, PR #79). Version 21.0.0.
+- Main intégrée (V19.3, PR #79 ; V20 tutoriel, PR #82 : bulle 🎁 raccourcie à 15 mots, aucune pub dans le tutoriel). Version 21.0.0.
 - Vérifié dans un Chrome mobile simulé (Playwright, 915×412, `?pub-test=60`) : nouvelle partie → Recruter tout de suite =
   aucune pub ; 11 min de jeu sans toucher l'écran = aucune pub ; puis Recruter = pub de test, puis la fenêtre Recrutement
   s'ouvre ; Construire juste après = pas de pub (10 min) ; 🎁 → 4 choix → « or » = +10 or au trésor ; 2e 🎁 5 min plus tard →
