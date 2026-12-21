@@ -358,7 +358,7 @@ function openBuild(){
 class="prereq">⚠ ${x.reason}</small>`:''}</span><button data-build="${x.type}" ${x.reason?'disabled':''}>Vérifier</button>${freeLeft&&x.freeOk?`<button class="free-build" data-free-build="${x.type}">🎁 Gratuit</button>`:''}</div>`).join('')}${balloonBuildCard(where)}</div>`);
   bindBalloonBuild(where,showProvinceSheet); // V16.1 : ballon d'observation (usine requise)
   document.querySelectorAll('[data-free-build]').forEach(button=>button.onclick=()=>{const type=button.dataset.freeBuild;const r=placeRewardBuilding(state,{nationId:state.playerNationId,provinceId:where,type});
-    if(!r.ok)return toast(r.error);$('#actionDialog').close();render();showProvinceSheet();toast(`🎁 ${buildingNames[type]} posé${type==='fort'||type==='farm'?' (niveau suivant)':''} gratuitement`);});
+    if(!r.ok)return toast(r.error);$('#actionDialog').close();render();showProvinceSheet();toast(`🎁 ${buildingNames[type]} : construit tout de suite, gratuitement`);});
   document.querySelectorAll('[data-build]').forEach(button=>button.onclick=()=>{const type=button.dataset.build,item=items.find(x=>x.type===type);if(!item||item.reason)return;
     confirmationModal('Confirmer la construction',
     `<div class="order-detail"><span>Action : construire ${buildingNames[type]}</span><span>Province : ${province(where).name}</span><span>Quantité : 1 bâtiment (${dur(item.turns,productionDays('building',type,item.turns))})</span><span>\
