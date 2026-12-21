@@ -73,7 +73,7 @@ test('V20 §3 : six chapitres, obligatoires 1 à 4, chacun joué de bout en bout
   const all = playChapters(0, 5);
   assert.equal(all.i, TUTORIAL_STEPS.length);
   const s = all.s, me = 'valmorne';
-  assert.ok(s.provinces.t01.buildings.farm > 3 || s.productionQueue.some(q => q.type === 'farm'), 'ferme construite');
+  assert.ok(s.provinces.t01.buildings.farm > 1 || s.productionQueue.some(q => q.type === 'farm'), 'ferme construite');
   assert.ok(s.rallies?.length || s.events.some(e => e.type === 'group-planned'), 'groupe ⚑ envoyé');
   assert.equal(s.provinces[TUTO_BATTLE.province].ownerId, me, 'guerre : Gué-du-Loup prise');
   assert.ok(s.diplomacy.wars.some(w => w.participants.includes(me) && w.participants.includes('oroel')) || s.events.some(e => e.type === 'war-declared' || e.war), 'guerre déclarée');

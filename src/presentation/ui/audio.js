@@ -1,12 +1,14 @@
 // Interface — sons et musique (Web Audio) : branchement du moteur de sons sur la page (gestes, arrière-plan, réglages).
 
 import { createSoundEngine } from '../sound-engine.js';
+import { musicMood } from '../music-score.js';
 import { state } from './session.js';
 
 const engine = createSoundEngine({
   getContextClass: () => window.AudioContext || window.webkitAudioContext,
   settings: () => state?.settings,
-  isHidden: () => document.visibilityState === 'hidden'
+  isHidden: () => document.visibilityState === 'hidden',
+  mood: () => musicMood(state) // V19.6.1 : ambiance « guerre » pendant une bataille du joueur
 });
 export const playSfx = name => engine.play(name);
 export const syncMusic = () => engine.syncMusic();

@@ -2,7 +2,7 @@
 
 import { gameLengthOf } from '../../domain/game-length.js';
 import { RULES } from '../../domain/constants.js';
-import { barbariansBlockingVictory, formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations } from '../../domain/game-engine.js';
+import { victoryBlockers, formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations } from '../../domain/game-engine.js';
 import { isTutorial, tutorialCamera } from '../tutorial.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { allyBlockedTarget } from '../ceasefire-view.js';
@@ -18,13 +18,15 @@ import { relationWithPlayer, totalArmy } from '../overview-view.js';
 import { tensionLevel } from '../talk-facade.js';
 import { MYSTERY_ISLAND_ID, islandMapBadge } from '../mystery-island-view.js';
 import { BARBARIAN_COLOR, BARBARIAN_CREST, hordeToken, isBarbarianProvince, noticeMarker } from '../barbarians-view.js';
+import { BADGE, badgeLayout, viewScaleOf } from '../map-touch.js';
 import { ZOOM_REFERENCE, copyShift, detailLevel, seaBackdropMargin, wrapMinZoom, iconScale, nationLabels, troopBadges, formatTroops, wrapCopyCount, wrapPeriod, wrapTransform, zoomOneScale } from '../map-am3-view.js';
 import { crestGlyph } from '../leaders-view.js';
 import { $, E, icons, nation, province, toast } from './base.js';
 import { balloonLayer } from './balloon-ui.js';
 import { unitsLayer } from './map-units-layer.js';
 import { battlesLayer } from './realtime-battles-ui.js';
-import { openPendingOrder, selectProvince } from './province-sheet.js';
+import { openPendingOrder, selectProvince, selectTroops } from './province-sheet.js';
+const troopTap = id => selectTroops(id); // V19.4 : toucher la pastille de troupes
 import { groupHooks, groupSel, moveSource, redirecting, save, selected, state } from './session.js';
 import { safeEngine, updateTalkBadge } from './talk-screen.js';
 import { refreshTuto, tutoStep } from './tutorials.js';
@@ -39,6 +41,8 @@ export const FRAME = map.frame, MAX_ZOOM = 3, PAN_SLACK = .22;
 export const PERIOD = wrapPeriod(FRAME);
 // Zoom 1 = un cadre de 1536 × 1536 remplirait l'écran (« cover ») ; le zoom minimal montre le monde entier (« contain »).
 export let minZoom = 1;
+// V19.4 : agrandissement de toute la carte (map-touch.js, viewScaleOf) : 1 sur le super-continent, 1,6 sur les îles.
+export let viewScale = 1;
 // V17.6 : copies de la carte de chaque côté (défilement horizontal sans fin) et niveau de détail courant.
 export let wrapCopies = 1;
 let detail = -1;
@@ -129,14 +133,20 @@ function provinceLabel(d,p,badge){
     flag.append(E('path',{d:'M-82 20 V-38',class:'flag-pole'}),E('path',{d:'M-80 -37 H-32 L-41 -21 L-32 -5 H-80 Z',class:'flag-cloth'}),crest);inner.append(flag,E('circle',{r:13,class:'city barbarian-city'}));
   }
   else inner.append(E('circle',{r:13,class:`city${isBarbarianProvince(state,d.id)?' barbarian-city':''}`}));
-  if(badge){const w=Math.max(44,22+badge.text.length*19),pill=E('g',{class:`troop-badge ${badge.tone}${badge.known?'':' unknown'}`,transform:'translate(0 -52)',
-      'aria-label':badge.known?`${badge.text} — ${TONE_TEXT[badge.tone]}`:'Troupes inconnues'});
-    const t=E('text',{y:2});t.textContent=badge.text;pill.append(E('rect',{x:-w/2,y:-21,width:w,height:42,rx:21}),t);inner.append(pill);
+  // V19.4 (bêta de Jack du 15/12/2026) : la pastille est TOUCHABLE (zone ≥ 44 px CSS au zoom 1, map-touch.js) : elle ouvre la
+  // fiche « Troupes » (PV et attaque en gros, Déplacer, Grouper) ; le reste de la province ouvre toujours la fiche du territoire.
+  if(badge){const minis=[['mine','own','','vos troupes stationnées ici'],['leaving','leaving','➜','de vos troupes partent (ordre donné, départ à venir)'],['allies','ally','🤝','troupes alliées stationnées ici']]
+      .filter(([key])=>badge[key]).map(([key,tone,glyph,label])=>({key,tone,label,n:badge[key],text:`${glyph}${formatTroops(badge[key])}`}));
+    const L=badgeLayout(badge.text,minis.map(m=>m.text)),hitBox=E('g',{class:'troop-hit',role:'button',tabindex:'0','data-troops':d.id,
+      'aria-label':`Troupes de ${d.name} : ${badge.known?`${badge.text} — ${TONE_TEXT[badge.tone]}`:'inconnues'}`});
+    hitBox.append(E('rect',{class:'troop-hit-area',x:L.hit.x,y:L.hit.y,width:L.hit.width,height:L.hit.height,rx:18}));
+    const pill=E('g',{class:`troop-badge ${badge.tone}${badge.known?'':' unknown'}`,transform:`translate(0 ${BADGE.y})`,'aria-label':badge.known?`${badge.text} — ${TONE_TEXT[badge.tone]}`:'Troupes inconnues'});
+    const t=E('text',{y:2});t.textContent=badge.text;pill.append(E('rect',{x:L.pill.x,y:-L.pill.height/2,width:L.pill.width,height:L.pill.height,rx:L.pill.height/2}),t);hitBox.append(pill);
     // V19.1.1 : petites pastilles à droite — vos troupes chez un allié (vert), en partance (➜), renforts alliés stationnés (🤝).
-    let x=w/2+4;for(const [key,tone,glyph,label] of [['mine','own','','vos troupes stationnées ici'],['leaving','leaving','➜','de vos troupes partent (ordre donné, départ à venir)'],['allies','ally','🤝','troupes alliées stationnées ici']]){
-      const n=badge[key];if(!n)continue;const txt=`${glyph}${formatTroops(n)}`,mw=Math.max(34,14+txt.length*14);
-      const mini=E('g',{class:`troop-badge mini ${tone}`,transform:`translate(${x+mw/2} -62)`,'aria-label':`${n} ${label}`});const mt=E('text',{y:1});mt.textContent=txt;
-      mini.append(E('rect',{x:-mw/2,y:-15,width:mw,height:30,rx:15}),mt);inner.append(mini);x+=mw+4;}}
+    minis.forEach((m,i)=>{const r=L.minis[i],mini=E('g',{class:`troop-badge mini ${m.tone}`,transform:`translate(${r.x+r.width/2} ${r.y+r.height/2})`,'aria-label':`${m.n} ${m.label}`});
+      const mt=E('text',{y:1});mt.textContent=m.text;mini.append(E('rect',{x:-r.width/2,y:-r.height/2,width:r.width,height:r.height,rx:r.height/2}),mt);hitBox.append(mini);});
+    hitBox.addEventListener('click',event=>{event.stopPropagation();if(Date.now()<ignoreClickUntil)return;troopTap(d.id);});
+    hitBox.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();troopTap(d.id);}});inner.append(hitBox);}
   const name=E('text',{class:'name',y:46});name.textContent=d.name;inner.append(name);
   const built=Object.entries(p.buildings||{}).filter(([key,count])=>count&&key!=='port');
   built.forEach(([key,count],i)=>{const symbol=E('text',{x:(i-(built.length-1)/2)*40,y:86,class:'building'});symbol.textContent=`${icons[key]||'•'}${key==='fort'&&count>1?count:''}`;inner.append(symbol);});
@@ -162,7 +172,8 @@ export function moveDestinations(fromId){
   const direct=legalDestinations(map,state,fromId).map(x=>x.id);
   if(isTutorial(state))return new Set(direct);
   const owner=state.provinces[fromId]?.ownerId,nationId=owner===state.playerNationId?owner:state.playerNationId;
-  return new Set([...direct,...safeEngine(()=>reachableProvinces(map,state,nationId,fromId),new Set())]);
+  // V19.6 : aussi les provinces qu'on n'atteint qu'en traversant une autre nation (la fenêtre d'envoi prévient de la guerre).
+  return new Set([...direct,...safeEngine(()=>reachableProvinces(map,state,nationId,fromId,{allowWar:state.mode==='realtime'}),new Set())]);
 }
 function destinations(){
   // V17.18 : redirection d'une armée en route : provinces atteignables depuis l'endroit où elle se trouve.
@@ -238,7 +249,7 @@ export function render(){
   if(SHOW_SEA_LINES)map.seaLanes.forEach(lane=>routeLayer.push(seaLane(lane)));
   // V17.11 : les 10 routes arrivent au centre de l'île mystérieuse (rien ne s'y construit) : pas de pastille de port sur l'île.
   map.provinces.filter(d=>d.port&&!d.neutral).forEach(d=>routeLayer.push(portMarker(d)));
-  const lastWild=new Set(safeEngine(()=>barbariansBlockingVictory(state,state.playerNationId),[])); // V19.1 : terres barbares qui retiennent la victoire du joueur
+  const lastWild=new Set(safeEngine(()=>victoryBlockers(state,state.playerNationId),[])); // V19.1 : terres barbares qui retiennent la victoire du joueur (V19.6 : toutes les provinces qui restent à prendre)
   for(const d of map.provinces){
     const p=state.provinces[d.id],diploState=relationWithPlayer(state,p.ownerId),classes=['province'];
     if(selected===d.id)classes.push('selected');
@@ -296,8 +307,9 @@ const periodPx=()=>mapContentSize.width*PERIOD/FRAME.width;
 // qui reste au centre du cadre : les calculs d'avant (zoom, centrage, vue de lancement) ne changent pas.
 export function measureFrame(){const viewport=$('#viewport'),svg=$('#map');frameSize={width:viewport.clientWidth,height:viewport.clientHeight};if(!frameSize.width||!frameSize.height)return;
   // V17.12 : zoom 1 = « cover » de l'ancien cadre 1536 × 1536 (ZOOM_REFERENCE) : îles à la même taille qu'avant à zoom égal.
-  const cover=zoomOneScale(frameSize,ZOOM_REFERENCE);
-  mapContentSize={width:FRAME.width*cover,height:FRAME.height*cover};minZoom=wrapMinZoom(frameSize,FRAME,PERIOD,undefined,ZOOM_REFERENCE); // V17.10.2 : le monde entier, jamais deux fois le même point
+  // V19.4 : carte entière agrandie de viewScale (îles × 1,6) — cadre de référence réduit d'autant ; icônes compensées (--ui).
+  viewScale=viewScaleOf(map);const ref={width:ZOOM_REFERENCE.width/viewScale,height:ZOOM_REFERENCE.height/viewScale},cover=zoomOneScale(frameSize,ref);
+  mapContentSize={width:FRAME.width*cover,height:FRAME.height*cover};minZoom=wrapMinZoom(frameSize,FRAME,PERIOD,undefined,ref); // V17.10.2 : le monde entier, jamais deux fois le même point
   const copies=wrapCopyCount(frameSize.width,periodPx()*minZoom),changed=copies!==wrapCopies;wrapCopies=copies;
   seaMargin=seaBackdropMargin(frameSize,minZoom,cover);seaBackdrop(); // V17.18.1 : fond de mer recalculé (taille d'écran, copies)
   // SVG large de 2 × copies périodes + une carte ; la carte d'origine reste au centre (origine de la transformation).
@@ -329,7 +341,7 @@ export function applyLaunchView(){if(!state||!mapContentSize.width)return;const 
 function updateWholeMapButton(){const b=$('#wholeMapBtn');if(!b)return;b.hidden=minZoom>=.999;// écran presque carré : la carte entière tient déjà
   const whole=showsWholeMap(scale,minZoom);b.textContent=whole?`◎ ${BACK_TO_CAPITAL_LABEL}`:`🗺 ${WHOLE_MAP_LABEL}`;b.dataset.whole=whole?'1':'0';}
 // V17.6 : --ui = zoom^-0,75 (lisible dézoomé), niveau de détail (data-detail) changé seulement quand il change.
-export function updateLabelScale(){updateWholeMapButton();const svg=$('#map');svg.style.setProperty('--ui',iconScale(scale).toFixed(3));svg.style.setProperty('--line',(1/Math.pow(scale,.7)).toFixed(3));
+export function updateLabelScale(){updateWholeMapButton();const svg=$('#map');svg.style.setProperty('--ui',(iconScale(scale)/viewScale).toFixed(3));svg.style.setProperty('--line',(1/Math.pow(scale,.7)/viewScale).toFixed(3));
   const level=detailLevel(mapContentSize.width/FRAME.width*scale);if(level!==detail){detail=level;svg.dataset.detail=String(level);svg.querySelector('#mapWorld')?.setAttribute('class',`detail-${level}`);svg.querySelector('#mapBase')?.setAttribute('class',`detail-${level}`);}}
 // (la classe est sur #mapWorld et #mapBase, pas sur #map : les copies <use> la reçoivent aussi)
 // edgeSlack : marge de glisse au-delà du bord vertical (0 = la carte reste calée sur le cadre, utilisé pour recentrer).

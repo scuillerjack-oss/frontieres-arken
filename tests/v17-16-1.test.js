@@ -57,7 +57,9 @@ function playerAidAt(s, units = { infantry: 30 }) {
 test('V17.16.1 (bug reproduit puis corrigé) : l’aide d’une IA arrivée par la mer reste au moins 90 jours, puis rentre seule', () => {
   // Scénario du retour de bêta : Valmorne en guerre, Roc-Épine (allié IA) accepte « Défends-moi » et débarque à Port (p03).
   // Avant la V17.16.1 : arrivée le jour 57, rappel le jour 58 (recallStationed : « besoin chez elle » toujours vrai).
-  const s = createRealtimeGame({ map, playerNationId: 'valmorne', seed: 'd' });
+  // V19.5 : graine « k » (avec « d », la partie a changé avec les unités rééquilibrées : l'aide est détruite au combat à Port
+  // avant la fin de sa mission — aucun départ, ce que vérifie aussi ce test).
+  const s = createRealtimeGame({ map, playerNationId: 'valmorne', seed: 'k' });
   ally(s, 'valmorne', 'roc-epine');
   s.diplomacy.wars.push({ active: true, participants: ['noireflamme', 'valmorne'], started: s.turn });
   (s.ai.aggressions ||= []).push({ attacker: 'noireflamme', victim: 'valmorne', turn: s.turn });

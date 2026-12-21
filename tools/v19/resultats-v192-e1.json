@@ -1,0 +1,343 @@
+{
+ "date": "2026-12-14",
+ "version": "19.1.0",
+ "secondes": 2,
+ "resultats": {
+  "iles normal passif": {
+   "parties": 0,
+   "erreurs": 0,
+   "nationsParCaractere": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsNations": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsParAn": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "ecartVsTraitre": {
+    "conquerant": null,
+    "batisseur": null,
+    "heros": null
+   },
+   "assautsBarbares": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "conquetes": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "vainqueurPct": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0,
+    "joueur": 0
+   },
+   "joueurGagnePct": 0,
+   "fins": {}
+  },
+  "iles normal batisseur": {
+   "parties": 0,
+   "erreurs": 0,
+   "nationsParCaractere": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsNations": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsParAn": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "ecartVsTraitre": {
+    "conquerant": null,
+    "batisseur": null,
+    "heros": null
+   },
+   "assautsBarbares": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "conquetes": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "vainqueurPct": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0,
+    "joueur": 0
+   },
+   "joueurGagnePct": 0,
+   "fins": {}
+  },
+  "iles normal ia-courte": {
+   "parties": 0,
+   "erreurs": 0,
+   "nationsParCaractere": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsNations": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsParAn": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "ecartVsTraitre": {
+    "conquerant": null,
+    "batisseur": null,
+    "heros": null
+   },
+   "assautsBarbares": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "conquetes": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "vainqueurPct": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0,
+    "joueur": 0
+   },
+   "joueurGagnePct": 0,
+   "fins": {}
+  },
+  "sauvage normal passif": {
+   "parties": 0,
+   "erreurs": 0,
+   "nationsParCaractere": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsNations": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsParAn": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "ecartVsTraitre": {
+    "conquerant": null,
+    "batisseur": null,
+    "heros": null
+   },
+   "assautsBarbares": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "conquetes": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "vainqueurPct": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0,
+    "joueur": 0
+   },
+   "joueurGagnePct": 0,
+   "fins": {}
+  },
+  "sauvage normal batisseur": {
+   "parties": 0,
+   "erreurs": 0,
+   "nationsParCaractere": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsNations": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsParAn": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "ecartVsTraitre": {
+    "conquerant": null,
+    "batisseur": null,
+    "heros": null
+   },
+   "assautsBarbares": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "conquetes": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "vainqueurPct": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0,
+    "joueur": 0
+   },
+   "joueurGagnePct": 0,
+   "fins": {}
+  },
+  "sauvage normal ia-courte": {
+   "parties": 0,
+   "erreurs": 0,
+   "nationsParCaractere": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsNations": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsParAn": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "ecartVsTraitre": {
+    "conquerant": null,
+    "batisseur": null,
+    "heros": null
+   },
+   "assautsBarbares": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "conquetes": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "vainqueurPct": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0,
+    "joueur": 0
+   },
+   "joueurGagnePct": 0,
+   "fins": {}
+  },
+  "tout": {
+   "parties": 0,
+   "erreurs": 0,
+   "nationsParCaractere": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsNations": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "assautsParAn": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "ecartVsTraitre": {
+    "conquerant": null,
+    "batisseur": null,
+    "heros": null
+   },
+   "assautsBarbares": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "conquetes": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "vainqueurPct": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0,
+    "joueur": 0
+   },
+   "joueurGagnePct": 0,
+   "fins": {}
+  }
+ }
+}

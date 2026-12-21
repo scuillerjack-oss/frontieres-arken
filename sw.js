@@ -90,6 +90,7 @@ const ASSETS=[
   './src/domain/mystery-island.js',
   './src/domain/barbarians.js',
   './src/domain/barbarian-texts.js',
+  './src/domain/victory-texts.js',
   './src/domain/passage.js',
   './src/domain/nations.js',
   './src/domain/profile.js',
@@ -122,6 +123,7 @@ const ASSETS=[
   './src/presentation/guide-input.js',
   './src/presentation/launch-view.js',
   './src/presentation/leaders-view.js',
+  './src/presentation/echanges-view.js',
   './src/presentation/map-orders-view.js',
   './src/presentation/map-view-model.js',
   './src/presentation/native-play.js',
@@ -138,6 +140,7 @@ const ASSETS=[
   './src/presentation/truce-warning.js',
   './src/presentation/tutorial.js',
   './src/presentation/sound-engine.js',
+  './src/presentation/music-score.js',
   './src/presentation/turn-animation.js',
   './src/presentation/ui/audio.js',
   './src/presentation/ui/base.js',
@@ -153,6 +156,10 @@ const ASSETS=[
   './src/presentation/ui/turn-flow.js',
   './src/presentation/ui/tutorials.js',
   './src/presentation/vision-view.js',
+  './src/presentation/map-touch.js',
+  './src/presentation/troop-sheet-view.js',
+  './src/presentation/projects-view.js',
+  './src/presentation/missions-view.js',
   './src/state/create-game-state.js'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));

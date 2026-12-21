@@ -8,15 +8,16 @@
 //    nation au classement, seulement si elle domine (score ≥ 1,35 × la 2e ; sinon report d'un an). Préavis public
 //    (« barbarian-notice ») ; le jour venu, une horde de 40 % (Facile 25, Difficile 50) de la valeur de l'armée de la cible
 //    (au moins 400 troupes ; chiffres dans RULES.realtime.barbarians.invasion, realtime/rules.js) part de
-//    la province barbare voisine la plus proche (ou entre par la province frontalière la plus exposée de la cible), assiège
-//    la province (3 assauts, comme une bataille), puis la suivante, jusqu'à être repoussée ou au bout d'un an de campagne ;
+//    la province barbare voisine la plus proche (V19.6 : seulement si la cible touche une terre ENCORE barbare ; sinon pas
+//    d'invasion, report d'un an — plus d'entrée « par la province la plus exposée », la horde s'y téléportait), assiège
+//    la province (3 assauts, comme une bataille), puis la suivante (V19.6 : une voisine seulement), jusqu'à être repoussée ou au bout d'un an de campagne ;
 //    les survivants rentrent alors à la province barbare la plus proche. Une province prise devient barbare.
 // La horde n'est pas une nation : elle n'entre dans aucune guerre, aucun traité, aucun classement. Les assauts réutilisent
 // fightAssault (mêmes PV, forteresse, alliés stationnés qui défendent), sans déclaration de guerre.
 import { combatValue, legacyForce, mergeForce, normalizeForce, provinceForce, resolveCombat, toLegacy, totalHp, writeProvinceForce } from '../combat.js';
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { chance, strengthOf } from '../leaders.js';
-import { BARBARIANS_KEY, barbarianProvinces, hasBarbarians, isBarbarianProvince, troopCount } from '../barbarians.js';
+import { BARBARIANS_KEY, barbarianProvinces, enterBarbarianWar, hasBarbarians, isBarbarianProvince, troopCount } from '../barbarians.js';
 import { fightAssault, lossCount, refundProduction } from '../engine/battles.js';
 import { pairTreaty } from '../engine/shared.js';
 import { fireFactorFor } from './food.js';
@@ -71,9 +72,11 @@ export function dominantNation(state) {
   return a.score >= I().dominance * Math.max(1, b.score) ? { targetId: a.nationId, score: a.score, second: b.score, secondId: b.nationId } : null;
 }
 /**
- * Entrée de la horde chez `targetId` : la frontière barbare la plus courte (province barbare → province de la cible) ;
- * sans frontière commune, par la province de la cible la plus exposée (le plus de voisines étrangères, puis la garnison la
- * plus faible), depuis sa voisine étrangère. { fromId, toId, days } ou null.
+ * Entrée de la horde chez `targetId` : la frontière barbare la plus courte (province ENCORE barbare → province voisine de la
+ * cible). { fromId, toId, days } ou null.
+ * V19.6 (bêta de Jack du 20/12/2026 : « pour pouvoir attaquer quelqu'un, il faut qu'il ait un territoire collé à celui des
+ * Barbares ») : sans frontière commune, plus d'entrée « par la province la plus exposée » depuis une voisine étrangère (la
+ * horde s'y téléportait) → null : l'invasion est reportée (noticeOf / launch).
  */
 export function entryRoute(state, map, targetId) {
   const own = new Set(ownedBy(state, targetId));
@@ -81,26 +84,29 @@ export function entryRoute(state, map, targetId) {
   const pairs = [];
   for (const b of barbarianProvinces(state)) for (const t of defOf(map, b)?.landConnections || []) if (own.has(t)) pairs.push({ fromId: b, toId: t, days: days(map, null, b, t) });
   pairs.sort((x, y) => x.days - y.days || x.toId.localeCompare(y.toId) || x.fromId.localeCompare(y.fromId));
-  if (pairs.length) return pairs[0];
-  const exposed = [...own].map(id => ({ id, foreign: (defOf(map, id)?.landConnections || []).filter(n => !own.has(n)) }))
-    .filter(x => x.foreign.length)
-    .sort((x, y) => y.foreign.length - x.foreign.length || troopCount(state.provinces[x.id].units) - troopCount(state.provinces[y.id].units) || x.id.localeCompare(y.id));
-  if (!exposed.length) { const id = [...own][0]; return { fromId: id, toId: id, days: RULES.realtime.durations.land }; }
-  const x = exposed[0], from = [...x.foreign].sort()[0];
-  return { fromId: from, toId: x.id, days: days(map, null, from, x.id) };
+  return pairs[0] || null;
 }
-/** Province suivante de la cible après `atId` : une voisine d'abord (la plus proche), sinon la plus proche de toutes. */
+/** V19.6 : `nationId` a-t-elle une province voisine d'une terre encore barbare (les Barbares peuvent-ils la frapper) ? */
+export const bordersBarbarians = (state, map, nationId) => Boolean(entryRoute(state, map, nationId));
+/**
+ * Province suivante de la cible après `atId` (où se tient la horde) : une voisine de `atId` tenue par la cible (la plus
+ * proche). V19.6 : jamais une province lointaine (la horde ne traverse ni la mer ni une autre nation) → null, fin de campagne.
+ */
 function nextTarget(state, map, targetId, atId) {
-  const own = ownedBy(state, targetId);
-  if (!own.length) return null;
-  const near = (defOf(map, atId)?.landConnections || []).filter(id => own.includes(id));
-  const list = (near.length ? near : own).map(id => ({ id, days: days(map, null, atId, id) })).sort((a, b) => a.days - b.days || a.id.localeCompare(b.id));
-  return list[0];
+  const own = new Set(ownedBy(state, targetId));
+  const near = (defOf(map, atId)?.landConnections || []).filter(id => own.has(id));
+  return near.map(id => ({ id, days: days(map, null, atId, id) })).sort((a, b) => a.days - b.days || a.id.localeCompare(b.id))[0] || null;
 }
-/** Province barbare la plus proche (retour de la horde) ; null s'il n'en reste aucune. */
-function homeOf(state, map, atId) {
-  const list = barbarianProvinces(state).map(id => ({ id, days: id === atId ? 0 : days(map, null, atId, id) })).sort((a, b) => a.days - b.days || a.id.localeCompare(b.id));
-  return list[0] || null;
+/**
+ * Province barbare où rentre la horde qui se tient devant `atId` après être partie de `fromId` : `fromId` s'il est encore
+ * barbare, sinon une voisine barbare de `atId` (la plus proche) ; null s'il n'y en a aucune (V19.6 : la horde se disperse
+ * plutôt que de traverser une nation pour rentrer).
+ */
+function homeOf(state, map, atId, fromId = null) {
+  if (atId && isBarbarianProvince(state, atId)) return { id: atId, days: 0 };
+  if (fromId && isBarbarianProvince(state, fromId)) return { id: fromId, days: days(map, null, atId, fromId) };
+  const near = (defOf(map, atId)?.landConnections || []).filter(id => isBarbarianProvince(state, id));
+  return near.map(id => ({ id, days: days(map, null, atId, id) })).sort((a, b) => a.days - b.days || a.id.localeCompare(b.id))[0] || null;
 }
 /** Horde : share × la valeur de combat de l'armée de la cible, en fantassins et cavaliers, au moins minTroops troupes. */
 export function hordeFor(state, targetId) {
@@ -123,7 +129,12 @@ function noticeOf(state, map, b, day) {
     return;
   }
   const route = entryRoute(state, map, dom.targetId);
-  if (!route) { b.nextDay += I().postponeDays; return; }
+  if (!route) { // V19.6 : la nation dominante ne touche aucune terre barbare → pas d'invasion (report d'un an)
+    b.history.push({ n: b.seq + 1, postponed: true, blocked: 'no-border', targetId: dom.targetId, day: b.nextDay });
+    state.events.push({ turn: state.turn, type: 'barbarian-postponed', reason: 'no-border', nationId: dom.targetId, day: b.nextDay, nextDay: b.nextDay + I().postponeDays });
+    b.nextDay += I().postponeDays;
+    return;
+  }
   const horde = hordeFor(state, dom.targetId);
   b.notice = { targetId: dom.targetId, fromId: route.fromId, toId: route.toId, launchDay: b.nextDay, arriveDay: b.nextDay + route.days, amount: troopCount(horde), score: dom.score, second: dom.second };
   state.events.push({ turn: state.turn, type: 'barbarian-notice', nationId: dom.targetId, target: dom.targetId, provinceId: route.toId, fromId: route.fromId,
@@ -134,8 +145,15 @@ function launch(state, map, b, day) {
   b.notice = null;
   if (!n || state.nations[n.targetId]?.eliminated || !barbarianProvinces(state).length) { b.nextDay = day + I().postponeDays; return; } // V19.1 : plus de source
   // La cible a pu perdre la province d'entrée pendant le préavis : nouvelle entrée.
-  const route = state.provinces[n.toId]?.ownerId === n.targetId ? { fromId: n.fromId, toId: n.toId, days: days(map, null, n.fromId, n.toId) } : entryRoute(state, map, n.targetId);
-  if (!route) { b.nextDay = day + I().postponeDays; return; }
+  // V19.6 : la province de départ doit être encore barbare (reprise pendant le préavis : nouvelle entrée, frontière seulement).
+  const keep = state.provinces[n.toId]?.ownerId === n.targetId && isBarbarianProvince(state, n.fromId);
+  const route = keep ? { fromId: n.fromId, toId: n.toId, days: days(map, null, n.fromId, n.toId) } : entryRoute(state, map, n.targetId);
+  if (!route) {
+    b.history.push({ n: b.seq + 1, postponed: true, blocked: 'no-border', targetId: n.targetId, day });
+    state.events.push({ turn: state.turn, type: 'barbarian-postponed', reason: 'no-border', nationId: n.targetId, day, nextDay: day + I().postponeDays, cancelled: true, public: true });
+    b.nextDay = day + I().postponeDays;
+    return;
+  }
   const units = hordeFor(state, n.targetId);
   b.seq++;
   const id = `h${b.seq}`, rank = realtimeRanking(state).filter(r => !r.eliminated);
@@ -143,6 +161,7 @@ function launch(state, map, b, day) {
     startDay: day, departDay: day, arriveDay: day + route.days, endDay: day + I().campaignDays, assaults: 0, nextAssaultDay: null, taken: [], start: troopCount(units) };
   b.history.push({ n: b.seq, id, day, targetId: n.targetId, topAtLaunch: rank[0]?.nationId === n.targetId, amount: troopCount(units), targetProvinces: ownedBy(state, n.targetId).length, taken: [], outcome: null, endDay: null });
   b.nextDay = drawNext(state, day);
+  enterBarbarianWar(state, n.targetId); // V19.6 : frappée par les Barbares = en guerre avec eux
   state.events.push({ turn: state.turn, type: 'barbarian-invasion', nationId: n.targetId, target: n.targetId, provinceId: route.toId, fromId: route.fromId, amount: troopCount(units), arriveDay: b.invasion.arriveDay, public: true });
 }
 const historyOf = (b, inv) => b.history.find(h => h.id === inv.id);
@@ -151,7 +170,7 @@ function goHome(state, map, b, inv, day, outcome) {
   const h = historyOf(b, inv);
   if (h && !h.outcome) { h.outcome = outcome; h.endDay = day; }
   const left = troopCount(inv.units), at = inv.toId;
-  const home = left ? homeOf(state, map, at) : null;
+  const home = left ? homeOf(state, map, at, inv.fromId) : null;
   state.events.push({ turn: state.turn, type: 'barbarian-retreat', nationId: inv.targetId, target: inv.targetId, provinceId: at, reason: outcome, amount: left, taken: inv.taken.length, homeId: home?.id || null, public: true });
   if (!home) { b.invasion = null; return; }
   if (home.days === 0) { addHome(state, home.id, inv); b.invasion = null; return; }
@@ -165,9 +184,11 @@ function addHome(state, id, inv) {
 function arrive(state, map, b, inv, day) {
   const owner = state.provinces[inv.toId]?.ownerId;
   if (owner !== inv.targetId) {
-    const next = nextTarget(state, map, inv.targetId, inv.toId);
+    // V19.6 : la horde repart de là d'où elle vient (fromId, barbare) vers une voisine de la cible — jamais à travers la
+    // province passée à une autre nation.
+    const next = isBarbarianProvince(state, inv.fromId) ? nextTarget(state, map, inv.targetId, inv.fromId) : null;
     if (!next || state.nations[inv.targetId]?.eliminated) return goHome(state, map, b, inv, day, 'target-gone');
-    Object.assign(inv, { phase: 'march', fromId: inv.toId, toId: next.id, departDay: day + 1, arriveDay: day + 1 + next.days });
+    Object.assign(inv, { phase: 'march', toId: next.id, departDay: day + 1, arriveDay: day + 1 + next.days });
     return;
   }
   Object.assign(inv, { phase: 'siege', assaults: 0, nextAssaultDay: day, siegeStart: day });
@@ -251,8 +272,10 @@ export function hordeEncounters(state, map, day = state.day) {
   state.marches = (state.marches || []).filter(m => LAND_UNIT_TYPES.some(k => (m.units?.[k] || 0) > 0) || (m.warships || 0) > 0);
   if (!troopCount(inv.units)) {
     const h = historyOf(b, inv);
+    // V19.2 (relecture V19.1) : sur le chemin du retour, la fin de campagne a déjà été annoncée (goHome) : pas de 2e message.
+    const announced = inv.phase === 'return' || Boolean(h?.outcome);
     if (h && !h.outcome) { h.outcome = 'destroyed'; h.endDay = day; }
-    state.events.push({ turn: state.turn, type: 'barbarian-retreat', nationId: target, target, provinceId: inv.toId, reason: 'destroyed', amount: 0, taken: inv.taken.length, homeId: null, public: true });
+    if (!announced) state.events.push({ turn: state.turn, type: 'barbarian-retreat', nationId: target, target, provinceId: inv.toId, reason: 'destroyed', amount: 0, taken: inv.taken.length, homeId: null, public: true });
     b.invasion = null;
   }
 }
@@ -273,7 +296,7 @@ export function barbarianDay(state, map, fought = new Set(), day = state.day) {
   if (b.invasion?.phase === 'return' && day + 1 >= b.invasion.arriveDay) {
     const home = state.provinces[b.invasion.toId];
     if (home && home.ownerId == null && isBarbarianProvince(state, b.invasion.toId)) addHome(state, b.invasion.toId, b.invasion);
-    else { const other = homeOf(state, map, b.invasion.toId); if (other) addHome(state, other.id, b.invasion); }
+    else { const other = homeOf(state, map, b.invasion.toId); if (other) addHome(state, other.id, b.invasion); } // V19.6 : voisine barbare seulement
     b.invasion = null;
   }
 }

@@ -34,7 +34,7 @@ export const realtimeLengthLabel = short => short ? `Courte · ${yearsOfGame(R.g
 export function realtimeLengthText(short) {
   return short
     ? `Partie courte : ${yearsOfGame(R.gameDays.short)} ans, fin le ${formatDate(R.gameDays.short)} (environ ${realTimeText(R.gameDays.short)} de jeu). Les dirigeants se pressent plus tôt.`
-    : `Partie complète : ${yearsOfGame(R.gameDays.normal)} ans au plus, du ${formatDate(1)} au ${formatDate(R.gameDays.normal)} (environ ${realTimeText(R.gameDays.normal)} de jeu). On gagne avant : conquête du monde, ou victoire en alliance.`;
+    : `Partie complète : ${yearsOfGame(R.gameDays.normal)} ans au plus, du ${formatDate(1)} au ${formatDate(R.gameDays.normal)} (environ ${realTimeText(R.gameDays.normal)} de jeu). On gagne avant : conquête de tout le territoire, ou victoire en alliance.`;
 }
 /** Comment les points sont comptés (écran 🏆 et écran de fin). */
 export const RANKING_RULE = `${K.province} points par province, +${K.capital} par capitale tenue, 1 point par ${K.troopGoldPerPoint} or de troupes, 1 par ${K.treasuryGoldPerPoint} or de trésor, 1 par ${K.noFamineDaysPerPoint} jours sans famine.`;
@@ -57,7 +57,7 @@ ${r.eliminated ? '' : open ? detailHtml(r) : '<p class="rank-secret">Détail con
   }).join('');
   const when = snapshot ? `Classement du ${formatDate(snapshot.day)} · mis à jour tous les ${K.refreshEveryDays} jours${nextDay ? ` (prochain : ${formatDate(nextDay)})` : ''}.` : '';
   return `<p class="rank-when">${esc(when)}</p><ol class="rank-list">${rows}</ol><p class="rank-rule">${esc(RANKING_RULE)} Égalité : provinces, puis capitales. Une nation éliminée a 0 point.</p>\
-<p class="rank-rule">${gameDays ? `Au ${formatDate(gameDays)}, le premier du classement gagne la partie` : 'À la fin du temps, le premier du classement gagne la partie'} (sauf conquête du monde avant : les cinq capitales, ou la dernière nation debout ; ou victoire en alliance : il ne reste que vous et vos alliés).</p>`;
+<p class="rank-rule">${gameDays ? `Au ${formatDate(gameDays)}, le premier du classement gagne la partie` : 'À la fin du temps, le premier du classement gagne la partie'} (sauf conquête du monde avant : tout le territoire ; ou victoire en alliance : il ne reste que vous et vos alliés).</p>`;
 }
 /** Fenêtre de paix générale (§9.1, fin n° 4) : la question et ce que donnerait « Terminer » (avant les boutons). */
 export function peaceOfferHtml(snapshot, { me, nations, peaceDays = R.end.peaceDays }) {
@@ -92,7 +92,7 @@ export function allianceVictoryHtml(allies = [], { name = id => id, days = R.end
  */
 export function endVerdict(go, { me } = {}) {
   const year = dateOfDay(go.day).year, won = go.winnerId === me && go.reason !== 'player-eliminated';
-  const conquest = go.reason === 'capitals' || go.reason === 'last-nation';
+  const conquest = ['conquest', 'capitals', 'last-nation'].includes(go.reason); // V19.6 : 'conquest' = tout le territoire
   if (conquest && won) return { id: 'total', icon: '👑', label: 'Victoire totale', year };
   if (go.reason === 'alliance') return { id: 'alliance', icon: '🤝', label: 'Victoire en alliance', year };
   if (go.reason === 'player-eliminated' || conquest) return { id: 'defeat', icon: '💀', label: 'Défaite', year };
@@ -108,6 +108,7 @@ export function realtimeEndWhy(go, { me, name }) {
   const w = name(go.winnerId);
   switch (go.reason) {
     case 'alliance': { const a = (go.allies || []).map(name); return `Il ne reste que ${name(me)} et ${a.length > 1 ? 'ses alliés' : 'son allié'}${a.length ? ` ${a.length > 1 ? `${a.slice(0, -1).join(', ')} et ${a.at(-1)}` : a[0]}` : ''} : victoire en alliance.`; }
+    case 'conquest': return `${w} tient tout le territoire d’Arken${go.barbariansSubdued ? ', terres barbares comprises' : ''} : conquête du monde.`; // V19.6
     case 'capitals': return `${w} tient les cinq capitales${go.barbariansSubdued ? ' et a soumis les Barbares' : ''} : conquête du monde.`;
     case 'last-nation': return `${w} est la dernière nation debout${go.barbariansSubdued ? ' et a soumis les Barbares' : ''} : conquête du monde.`;
     case 'player-eliminated': return `${name(me)} n’a plus aucune province.`;
@@ -115,7 +116,7 @@ export function realtimeEndWhy(go, { me, name }) {
     default: return `Le temps est écoulé : nous sommes le ${formatDate(go.day)}. Le classement à points désigne le vainqueur.`;
   }
 }
-export const realtimeEndKicker = go => `${formatDate(go.day).toUpperCase()} · ${({ capitals: 'CONQUÊTE DU MONDE', 'last-nation': 'CONQUÊTE DU MONDE', 'player-eliminated': 'NATION ÉLIMINÉE', peace: 'PAIX GÉNÉRALE', alliance: 'VICTOIRE EN ALLIANCE' })[go.reason] || 'FIN DE LA PARTIE'}`;
+export const realtimeEndKicker = go => `${formatDate(go.day).toUpperCase()} · ${({ conquest: 'CONQUÊTE DU MONDE', capitals: 'CONQUÊTE DU MONDE', 'last-nation': 'CONQUÊTE DU MONDE', 'player-eliminated': 'NATION ÉLIMINÉE', peace: 'PAIX GÉNÉRALE', alliance: 'VICTOIRE EN ALLIANCE' })[go.reason] || 'FIN DE LA PARTIE'}`;
 /** Bloc « durée » de l'écran de fin : dates, durée en jeu, temps réellement joué. */
 export function endDurationHtml(go, playMs) {
   const span = elapsedText(go.day);

@@ -331,7 +331,9 @@ function simulate(games = 12, prefix = 'v142') {
 test('simulation (12 parties × 80 tours, graines fixes) : traits bien distincts, hostilité active, débarquements raisonnables', () => {
   const m = simulate();
   console.log(`# info V14.2 simulation : assauts ${JSON.stringify(m.attacks)}, trahisons ${JSON.stringify(m.betrayals)}, guerres par hostilité ${m.hostility}, avertissements ${m.warnings}, débarquements ${m.landings} (${Math.round(100 * m.landingWins / m.landings)} % réussis)`);
-  assert.ok(m.attacks.conquerant > 2 * m.attacks.heros, 'le Conquérant attaque bien plus que le Héros');
+  // V19.5 (blindés d'élite, IA qui épargne pour ses troupes lourdes) : 76 assauts contre 41 sur ces 12 graines (× 1,85 ; avant × 2
+  // et plus) — seuil ramené à × 1,5 ; le classement complet reste vérifié sur 40 parties (test suivant).
+  assert.ok(m.attacks.conquerant > 1.5 * m.attacks.heros, 'le Conquérant attaque bien plus que le Héros');
   // V16.0 : « le Bâtisseur est le moins agressif » est vérifié sur 40 parties dans le test suivant (sur ces 12 graines,
   // avec les forteresses à −5 % par niveau, il passait devant le Héros par hasard : 54 contre 46).
   assert.equal(m.betrayals.heros + m.betrayals.batisseur, 0, 'seul le Traître trahit (le Conquérant attend la fin des trêves)');
@@ -369,7 +371,7 @@ test('recrutement : PV et dégâts par lot (fantassins, cavaliers) ou par unité
   assert.equal(inf.perLot, true); assert.equal(inf.lotLabel, 'par lot de 20 fantassins');
   assert.deepEqual(inf.lot, { hp: 200, damage: 100 }); assert.deepEqual(inf.unit, { hp: 10, damage: 5 });
   const cav = recruitUnitDetail('cavalry');
-  assert.equal(cav.lotLabel, 'par lot de 5 cavaliers'); assert.deepEqual(cav.lot, { hp: 175, damage: 100 });
+  assert.equal(cav.lotLabel, 'par lot de 5 cavaliers'); assert.deepEqual(cav.lot, { hp: 230, damage: 115 }); // V19.5 (avant 175 / 100)
   for (const k of ['armor', 'artillery', 'warship']) {
     const d = recruitUnitDetail(k);
     assert.equal(d.perLot, false, k); assert.match(d.lotLabel, /^par unité/);
@@ -378,7 +380,7 @@ test('recrutement : PV et dégâts par lot (fantassins, cavaliers) ou par unité
   const html = recruitDetailHtml('infantry');
   assert.match(html, /200 PV<\/b> · <b>100 dégâts par assaut<\/b> <small>par lot de 20 fantassins<\/small>/);
   assert.match(html, /soit 10 PV et 5 dégâts par fantassin/);
-  assert.match(recruitDetailHtml('armor'), /240 PV<\/b> · <b>120 dégâts par assaut<\/b> <small>par unité \(1 blindé par lot\)/);
+  assert.match(recruitDetailHtml('armor'), /550 PV<\/b> · <b>350 dégâts par assaut<\/b> <small>par unité \(1 blindé par lot\)/);
   assert.match(recruitDetailHtml('cavalry'), /Fort contre : artillerie \(×2\)/);
   assert.equal(recruitUnitDetail('balloon'), null);
 });

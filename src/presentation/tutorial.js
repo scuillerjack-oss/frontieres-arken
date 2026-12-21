@@ -17,6 +17,7 @@
 //  - Sauvegarde DISTINCTE (`frontieres-arken-tutoriel-save`) ; la vraie partie (SAVE_KEY) n'est jamais lue ni écrite.
 // Règle (Jack, 30/11/2026) : CHAQUE NOUVELLE VERSION MET LE TUTORIEL À JOUR — et monte TUTO_VERSION. Règle V20 : chaque
 // nouvelle règle du jeu passe par le tutoriel (étape jouable ou bulle de vraie partie), jamais par un pavé de texte.
+import { goalShort, soloVictoryText } from '../domain/victory-texts.js';
 import { RULES } from '../domain/constants.js';
 import { createRealtimeGame } from '../domain/realtime/create.js';
 import { foodOf } from '../domain/realtime/food.js';
@@ -45,7 +46,7 @@ export const TUTO_TREASURY = 700;
 /** Troupes de départ (fantassins) : assez pour chaque geste, à 50 % comme à 100 %. */
 export const TUTO_TROOPS = Object.freeze({ t01: 200, t02: 140, t03: 120, t04: 160, t06: 200, t07: 60, t08: 200, t09: 60 });
 export const TUTO_FARMS = Object.freeze(['t01', 't02', 't03']);
-export const TUTO_FARM_LEVEL = 3;
+export const TUTO_FARM_LEVEL = 1; // V20 + V19.5 : vivres à peine positifs au départ (≈ +19 / jour) : une ferme de plus compte vraiment
 /** Étapes « regarder » en accéléré : 4 jours par seconde (realtime-clock.js, vitesse réservée au tutoriel). */
 export const TUTO_SPEED = 4;
 /** Nombre maximal de mots d'une bulle (cahier V20 §2). */
@@ -174,6 +175,9 @@ const ONCE = sel => `${sel}:not(.tuto-done)`;
 const PICK = id => `body:has(#moveBanner[data-group-phase="pick"]) #mapBase .province[data-id="${id}"]:not(.group-member)`;
 const GROUP_DEST = id => `body:has(#moveBanner[data-group-phase="dest"]) #mapBase .province.destination[data-id="${id}"]`;
 const t = (sel, text, extra = {}) => ({ sel, text, ...extra });
+/** V19.4 : la pastille de troupes est touchable — elle ouvre la fiche « Troupes » (PV, attaque, Déplacer, Grouper). */
+const TROOPS = id => `#mapWorld .troop-hit[data-troops="${id}"]`;
+const TROOP_SHEET = (id, action) => `#provinceSheet[data-province="${id}"][data-view="troops"] [data-troop-action="${action}"]`;
 /** Cibles d'un déplacement A → B : la fiche de A, « Déplacer », B en vert, « Envoyer », « Confirmer ». */
 const MOVE = (from, to, { dest, send = 'Touchez « Envoyer maintenant ».', confirm = 'Touchez « Confirmer » : l’armée part tout de suite.' } = {}) => [
   t(CONFIRM, confirm), t('#confirmMove', send), t(DEST(to), dest || `Touchez ${N(to)}, en vert.`, { province: to }),
@@ -211,7 +215,7 @@ export const TUTO_LAST_REQUIRED = TUTORIAL_CHAPTERS.findLastIndex(c => c.require
 export const TUTORIAL_STEPS = Object.freeze([
   // Chapitre 1 — Premiers pas
   { id: 'bienvenue', chapter: 0, theme: 'carte', title: 'Bienvenue', on: 'ok', next: 'C’est parti ›', targets: [], focus: tutoMap.provinces.map(p => p.id),
-    text: 'Vous dirigez Valmorne, le royaume vert. Le but : prendre les capitales ennemies.' },
+    text: `Vous dirigez Valmorne, le royaume vert. ${goalShort()}.` }, // V19.6 : but commun (victory-texts.js)
   { id: 'capitale', chapter: 0, theme: 'carte', title: 'Votre capitale', on: 'select:t01', targets: [t(P('t01'), 'Touchez Valmorne, votre capitale ★.', { province: 't01' })], focus: ['t01'],
     text: 'Touchez Valmorne, votre capitale ★.', done: 'Sa fiche : tous vos ordres partent d’ici.' },
   { id: 'date', chapter: 0, theme: 'temps', title: 'Le temps', on: 'play', targets: [t('#rtPlay')],
@@ -230,7 +234,9 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'recruter', chapter: 1, theme: 'construire', title: 'Recruter', on: 'recruit:t02', targets: RECRUIT('t02', 'infantry', 'Fantassins', 'duree-recrutement'), focus: ['t02'],
     text: `Recrutez des fantassins à ${N('t02')}.`, done: 'Vos troupes défendent vos terres et prennent celles des autres.' },
   // Chapitre 3 — Bouger
-  { id: 'deplacer', chapter: 2, theme: 'bouger', title: 'Déplacer', on: `move:${TUTO_MOVE.from}-${TUTO_MOVE.to}`, targets: MOVE(TUTO_MOVE.from, TUTO_MOVE.to), focus: [TUTO_MOVE.from],
+  { id: 'deplacer', chapter: 2, theme: 'bouger', title: 'Déplacer', on: `move:${TUTO_MOVE.from}-${TUTO_MOVE.to}`, focus: [TUTO_MOVE.from],
+    targets: [...MOVE(TUTO_MOVE.from, TUTO_MOVE.to).slice(0, 3), t(TROOP_SHEET(TUTO_MOVE.from, 'move'), 'Touchez « Déplacer / Attaquer ».'),
+      t(TROOPS(TUTO_MOVE.from), 'Touchez la pastille de vos troupes à Valmorne.', { badge: TUTO_MOVE.from })],
     text: `Envoyez des troupes de Valmorne à ${N(TUTO_MOVE.to)}.`, done: 'Vos troupes marchent : le chiffre = jours avant l’arrivée.' },
   { id: 'marche', chapter: 2, theme: 'bouger', title: 'En marche', on: [], clock: 'run', targets: [t('#rtPlay')], focus: [TUTO_MOVE.from, TUTO_MOVE.to],
     until: s => !movingTo(s, TUTO_MOVE.to),
@@ -241,8 +247,8 @@ export const TUTORIAL_STEPS = Object.freeze([
       t(GROUP_DEST(TUTO_MOVE.to), `Touchez ${N(TUTO_MOVE.to)} : le point de rendez-vous.`, { province: TUTO_MOVE.to }),
       t(PICK(TUTO_MOVE.group[1]), `Touchez ${N(TUTO_MOVE.group[1])} pour l’ajouter au groupe.`, { province: TUTO_MOVE.group[1] }),
       t('#groupNext', 'Touchez « Destination › ».'),
-      t(SHEET(TUTO_MOVE.group[0], 'group'), 'Touchez « ＋ Grouper ».'),
-      t(P(TUTO_MOVE.group[0]), `Touchez ${N(TUTO_MOVE.group[0])}.`, { province: TUTO_MOVE.group[0] })],
+      t(TROOP_SHEET(TUTO_MOVE.group[0], 'group'), 'Touchez « ＋ Grouper ».'),
+      t(TROOPS(TUTO_MOVE.group[0]), `Touchez la pastille de vos troupes à ${N(TUTO_MOVE.group[0])}.`, { badge: TUTO_MOVE.group[0] })],
     text: 'Regroupez deux armées au même rendez-vous.', done: 'Deux armées, un seul ordre : elles arrivent ensemble.' },
   { id: 'rendez-vous', chapter: 2, theme: 'bouger', title: 'Le rendez-vous', on: [], clock: 'run', targets: [t('#rtPlay')], focus: [...TUTO_MOVE.group, TUTO_MOVE.to],
     until: s => !movingTo(s, TUTO_MOVE.to),
@@ -285,9 +291,8 @@ export const TUTORIAL_STEPS = Object.freeze([
   { id: 'alliance', chapter: 5, theme: 'mer', title: 'Une alliance', on: 'alliance-yes', setup: 'propose-alliance', focus: ['t08'],
     until: alliedWithAlly,
     targets: [t('[data-answer-from="roc-epine"][data-accept="1"]', 'Touchez « Oui » : Roc-Épine devient votre allié.'),
-      t('#eventDialog.proposal [data-event-btn="1"]', 'Touchez « Oui » : Roc-Épine devient votre allié.'),
-      t('#talkBtn', 'Touchez « Échanges » : Roc-Épine vous écrit.')],
-    text: 'Roc-Épine vous propose une alliance : touchez « Oui ».', done: 'Alliés : ni guerre entre vous, et passage libre chez lui.' },
+      t('#talkBtn', 'Touchez « Échanges » : Roc-Épine vous propose une alliance.')],
+    text: 'Roc-Épine vous propose une alliance : ouvrez Échanges, touchez « Oui ».', done: 'Alliés : ni guerre entre vous, et passage libre chez lui.' },
   { id: 'navire', chapter: 5, theme: 'mer', title: 'Un navire', on: `recruit:${TUTO_SEA.from}`, targets: RECRUIT(TUTO_SEA.from, 'warship', 'Navire de guerre', 'duree-navire'), focus: [TUTO_SEA.from],
     text: `Construisez un navire de guerre à ${N(TUTO_SEA.from)}, votre port.`, done: 'Vos navires de guerre protègent vos convois en mer.' },
   { id: 'convoi', chapter: 5, theme: 'mer', title: 'Prendre la mer', setup: 'sea-troops', on: `move:${TUTO_SEA.from}-${TUTO_SEA.to}`, focus: [TUTO_SEA.from, TUTO_SEA.to],
@@ -316,7 +321,7 @@ export const TUTORIAL_TIPS = Object.freeze({
   'invasion': { title: 'Invasion barbare', text: `Une horde 🪓 frappe la nation en tête ${R.barbarians.invasion.noticeDays} jours après le préavis : renforcez-vous.`, target: null },
   'ile': { title: 'L’île mystérieuse', text: 'Sa garnison neutre garde une super banque, un 2e ballon et un phare 🗼.', target: null },
   'classement': { title: 'Le classement 🏆', text: `Provinces, capitales, troupes et trésor donnent des points, recomptés tous les ${R.ranking.refreshEveryDays} jours.`, target: null },
-  'fin': { title: 'La fin de la partie', text: 'Tenez les 5 capitales ou gagnez en alliance ; sinon, le classement 🏆 décide.', target: null },
+  'fin': { title: 'La fin de la partie', text: soloVictoryText(), target: null }, // V19.6 : tout le territoire ; alliance et 20 ans dans l'aide « Fin de partie »
   'cadeau': { title: 'La 🎁', text: 'La 🎁 : une courte pub, si vous voulez, contre un mois de revenus.', target: '#giftBtn' }
 });
 /** Texte d'une étape ou d'une bulle contextuelle (tests, aide). */

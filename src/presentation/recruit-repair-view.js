@@ -47,6 +47,17 @@ export function recruitUnitDetail(key) {
     cost: r.cost, turns: r.turns, days: RT.durations.units[key] ?? r.turns * RT.daysPerPeriod, strong, weak, notes
   };
 }
+/**
+ * V19.4 (bêta de Jack du 15/12/2026 : « les PV et la puissance d'attaque sont trop petits ») : sur CHAQUE ligne du menu Recruter,
+ * en gros, les PV et les dégâts d'UN LOT et son prix, lus dans les règles (RULES.units / RULES.combat.units : la V19.5 peut
+ * changer prix et forces, l'affichage suit).
+ */
+export function recruitLotStatsHtml(key) {
+  const d = recruitUnitDetail(key);
+  if (!d) return '';
+  return `<span class="lot-stats" data-lot-stats="${d.key}"><span class="ls-hp">${fr(d.lot.hp)} <small>PV</small></span>`
+    + `<span class="ls-atk">${fr(d.lot.damage)} <small>dégâts</small></span><span class="ls-cost">${fr(d.cost)} <small>or</small></span></span>`;
+}
 /** Panneau HTML du détail (ouvert par un bouton « ⓘ », jamais par les boutons + / − : aucun recrutement par accident). */
 export function recruitDetailHtml(key) {
   const d = recruitUnitDetail(key);

@@ -73,9 +73,11 @@ export const REALTIME_RULES = freezeDeep({
   // V17.9b : revenus par mois (30 jours) = revenu par tour × 30 ÷ incomeDays (50) — affichés tels quels par l'interface.
   income: { perMonth: { province: 2.4, bank: 3, factory: 1.8, port: 1.2, islandBank: 6 }, recapEveryDays: 30 },
   // §4 Nourriture (V17.4) — tout en centièmes de vivre dans le moteur
+  // V19.5 : 1 vivre pour 7 or de troupes (avant 6) — cavaliers, artillerie et blindés coûtent plus cher (la consommation suit le
+  // prix) : sans cela, la capitale de départ mangeait plus et les 5 nations connaissaient la famine la 1re année (mesuré, cahier V19.5).
   food: {
     hundredths: 100, provinceDaily: 22, islandDaily: 0, farmDaily: 12, farmMax: 5, farmCosts: [20, 25, 30, 35, 40], farmDays: 60,
-    goldPerRation: 6, startReserve: 1500, granaryDays: 60, alertDays: 10, alertRepeatDays: 30,
+    goldPerRation: 7, startReserve: 1500, granaryDays: 60, alertDays: 10, alertRepeatDays: 30,
     famineFireFactor: .7, famineDesertPct: 1, noFaminePointDays: 50,
     aiTargetMargin: 1.1, aiGoldReserve: 10, aiReserveDays: 15, aiFarmParallel: 2
   },
@@ -97,7 +99,7 @@ export const REALTIME_RULES = freezeDeep({
   bombard: { everyDays: 10, breachPerShip: 4, maxPerTick: 10, repairEveryDays: 30, repairAmount: 10 },
   // §2.2 Délais diplomatiques et mémoires (en jours ; dans le moteur : tours × 30 via state.turn)
   diplomacy: {
-    truceBetrayalDays: 300, proposalDays: 180, pendingDays: 180, helpDays: 150, stationMinDays: 150,
+    truceBetrayalDays: 300, proposalDays: 60 /* V19.3 (Jack, 15/12/2026) : 2 mois au lieu de 6 */, pendingDays: 180, helpDays: 150, stationMinDays: 150,
     provocationDays: 240, charmDays: 360, refusalDays: 600, heroMemoryDays: 150,
     traitorStrikeDays: [90, 210], traitorExtraMaxDays: 150, traitorWarDays: 180, easyWarDelayDays: 240,
     easyAttackEveryDays: 30, aiAnswerMaxDays: 10
@@ -133,8 +135,8 @@ export const REALTIME_RULES = freezeDeep({
       // s'épuise ») : marges un peu plus sûres (0,85 → 0,92 ; en guerre 0,78 → 0,84), premières guerres à 5-8 périodes ; pas plus
       // de maxFronts guerres à la fois sauf s'il pèse frontsStrength fois ses ennemis réunis ; épuisé (force < tiredBelow × sa
       // meilleure force, qui s'érode de peakDecay par décision), il souffle jusqu'à restedAbove (engine/ai.js, conquerorTired).
-      conquerant: { margin: .92, warMargin: .84, attacks: 3, extraLots: 3, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [5, 8], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 2, anyPrey: true, capitalMargin: .1, avoidGuarded: .6, maxAllies: 9, maxInvasions: 2, ignoreBlind: false,
-        maxFronts: 2, frontsStrength: 1.3, tiredBelow: .6, restedAbove: .85, peakDecay: .02, tiredMargin: .15 },
+      conquerant: { margin: .92, warMargin: .84, attacks: 3, extraLots: 3, shipPace: 15, fleetBonus: 4, recruitPace: 10, landingPace: 15, landingWarFloor: .9, startPeriods: [5, 8], truceBreakPeriods: [8, 14], preyPeriods: [3, 8], secondPrey: 1.6, saveShips: 4, anyPrey: true, capitalMargin: .1, avoidGuarded: .8, guardedFallback: 1.5, guardedIdlePeriods: 12, maxAllies: 9, flankStrength: 1.1, allyChance: .5, maxInvasions: 2, ignoreBlind: false,
+        idleBreak: { afterPeriods: 4, ratio: 1 }, refuseAfterBreakPeriods: 12, maxFronts: 2, frontsStrength: 1.3, tiredBelow: .6, restedAbove: .85, peakDecay: .02, tiredMargin: .15 },
       // V17.17 (Jack : « dès qu'une nation est en guerre contre deux autres, le Héros essaie d'intervenir ») : réglage V17.16
       // retiré (3 victimes, 35 %, 80 % de sa force → 2, 60 %, 50 %). warVictims : victimes qui font une nation belliqueuse
       // (agressions des warMemory dernières périodes, ou guerres qu'elle a ouvertes et mène encore) ; coalitionChance : chance,
@@ -153,12 +155,19 @@ export const REALTIME_RULES = freezeDeep({
         plant: true, plantAfterPeriods: 2, plantShare: .4, plantWaitDays: [20, 50], plantMargin: .8, plantMaxUnits: 400, plantExposure: .35, plantStrength: .9, courtCharm: 10, distrustPeriods: 12,
         // V17.20 : dernier coup — le joueur et ses seuls alliés restent, la victoire en alliance approche (15 jours) : le
         // Traître allié du joueur rompt et lui déclare la guerre si le joueur ne pèse pas plus que lastStrikeRatio × sa force.
-        lastStrikeRatio: 1 },
+        lastStrikeRatio: 1, lateAmbition: false, finishAmbition: false, attackPaceDays: 60, focus: true, strikeWarPeriods: 2 },
       // V17.9b : le Bâtisseur recrute moins en paix (85 % des fenêtres sautées) et garde 60 or (il gagnait 1 partie sur 3).
       // V17.17 (Jack : face à une nation extrêmement dangereuse, il peut s'allier, par exemple avec le Héros, pour la contrer) :
       // dangerProvinces : provinces tenues qui font une nation « extrêmement dangereuse » ; dangerChance : chance par période de
       // proposer son alliance à chaque nation qui peut la contrer (le Héros et ceux qu'elle combat d'abord), jusqu'à dangerMaxAllies.
-      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85, dangerProvinces: 10, dangerChance: .5, dangerMaxAllies: 3, dangerFight: false },
+      batisseur: { allyChance: .2, maxAllies: 2, fortMax: 3, farmsPerProvince: 3, reserve: 60, skipRecruit: .85, dangerProvinces: 10, dangerChance: .5, dangerMaxAllies: 3, dangerFight: false, attackPaceDays: 120, warMarginCut: 0, attacks: 1, awake: false },
+      // V19.2 (Jack, 14/12/2026, 21 h 50) — abandonner un allié en perdition. C, en guerre contre A aux côtés de son allié B :
+      // B a perdu sa capitale, ou lostShare de ses provinces de départ, ou n'en a plus qu'une ; A pèse au moins strongRatio × C
+      // (Traître : traitorRatio, il lâche le plus volontiers) ou mène le classement. C rompt l'alliance (sans guerre) et propose
+      // à A un cessez-le-feu en payant tributeShare de son trésor (au plus tributeMax). Le Héros n'abandonne jamais un allié.
+      // minAllyPeriods : jamais dans les 6 mois qui suivent la signature (on savait dans quoi on s'engageait) ; une fois par paire :
+      // après un abandon, plus jamais d'alliance entre C et B dans la partie (Jack, 15/12/2026).
+      abandon: { lostShare: .7, strongRatio: 1.3, traitorRatio: 1.1, tributeShare: .25, tributeMax: 300, minAllyPeriods: 6, never: ['heros'] },
       // V18.2 (bêta de Jack du 11/12/2026 : gagné en Normal sur le super-continent en un peu plus de 2 ans sans construire) :
       // réglages propres au SUPER-CONTINENT (la carte des îles n'en lit aucun). Mesuré (batterie, joueur « fonceur ») : 43 % de
       // victoires en alliance, médiane 2,7 ans — le joueur s'alliait à 3 IA sur 4 et attendait qu'une nation tombe.

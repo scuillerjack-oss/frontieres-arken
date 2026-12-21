@@ -111,7 +111,9 @@ test('R2 : bandeau du haut — texte de pause court, toucher = fil des échanges
   const p = tickerText(s, 'valmorne', { paused: true });
   assert.equal(p.text, 'En pause — touchez ▶ pour reprendre'); assert.equal(p.open, 'journal');
   s.chronicle = [{ text: 'Roc-Épine → vous : « Vous avez toute ma confiance, Valmorne. »', category: 'talk' }];
-  assert.equal(tickerText(s, 'valmorne').open, 'talk', 'un message : le toucher l’ouvre en entier');
+  // V19.3 : le blabla est masqué par défaut (ECHANGES.chatter = false) ; avec le blabla affiché, comportement V17.10.2.
+  assert.equal(tickerText(s, 'valmorne', { chatter: true }).open, 'talk', 'un message : le toucher l’ouvre en entier');
+  assert.doesNotMatch(tickerText(s, 'valmorne').text, /confiance/, 'V19.3 : blabla masqué, le bandeau ne le cite pas');
   s.chronicle = [{ text: 'Conquête de Branvale', category: 'conquest' }];
   assert.equal(tickerText(s, 'valmorne').open, 'journal');
   const ui = readSource('app.js');

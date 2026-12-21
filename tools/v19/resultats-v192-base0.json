@@ -1,0 +1,107 @@
+{
+ "date": "2026-12-14",
+ "version": "19.1.0",
+ "secondes": 55,
+ "resultats": {
+  "iles normal ia-courte": {
+   "parties": 40,
+   "erreurs": 0,
+   "nationsParCaractere": {
+    "conquerant": 53,
+    "traitre": 50,
+    "heros": 52,
+    "batisseur": 45
+   },
+   "assautsNations": {
+    "conquerant": 6.02,
+    "traitre": 6.48,
+    "heros": 3.46,
+    "batisseur": 4.8
+   },
+   "assautsParAn": {
+    "conquerant": 1.05,
+    "traitre": 1.01,
+    "heros": 0.51,
+    "batisseur": 0.69
+   },
+   "ecartVsTraitre": {
+    "conquerant": -7.1,
+    "batisseur": -25.9,
+    "heros": -46.6
+   },
+   "assautsBarbares": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "conquetes": {
+    "conquerant": 1.62,
+    "traitre": 2.14,
+    "heros": 2,
+    "batisseur": 1.38
+   },
+   "vainqueurPct": {
+    "conquerant": 12.5,
+    "traitre": 15,
+    "heros": 42.5,
+    "batisseur": 30,
+    "joueur": 0
+   },
+   "joueurGagnePct": 0,
+   "fins": {
+    "turn-limit": 40
+   }
+  },
+  "tout": {
+   "parties": 40,
+   "erreurs": 0,
+   "nationsParCaractere": {
+    "conquerant": 53,
+    "traitre": 50,
+    "heros": 52,
+    "batisseur": 45
+   },
+   "assautsNations": {
+    "conquerant": 6.02,
+    "traitre": 6.48,
+    "heros": 3.46,
+    "batisseur": 4.8
+   },
+   "assautsParAn": {
+    "conquerant": 1.05,
+    "traitre": 1.01,
+    "heros": 0.51,
+    "batisseur": 0.69
+   },
+   "ecartVsTraitre": {
+    "conquerant": -7.1,
+    "batisseur": -25.9,
+    "heros": -46.6
+   },
+   "assautsBarbares": {
+    "conquerant": 0,
+    "traitre": 0,
+    "heros": 0,
+    "batisseur": 0
+   },
+   "conquetes": {
+    "conquerant": 1.62,
+    "traitre": 2.14,
+    "heros": 2,
+    "batisseur": 1.38
+   },
+   "vainqueurPct": {
+    "conquerant": 12.5,
+    "traitre": 15,
+    "heros": 42.5,
+    "batisseur": 30,
+    "joueur": 0
+   },
+   "joueurGagnePct": 0,
+   "fins": {
+    "turn-limit": 40
+   }
+  }
+ }
+}

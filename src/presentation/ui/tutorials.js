@@ -11,11 +11,12 @@ import {
 import { proposalsToAnswer } from '../../domain/game-engine.js';
 import { SAVE_KEY } from '../guide-input.js';
 import { $, toast } from './base.js';
-import { eventPopup, showProposalPopups } from './event-popups.js';
+import { eventPopup } from './event-popups.js';
 import { showGame, showWelcome } from './game-flow.js';
 import { glideTo, render, setScale, setTx, setTy, updateLabelScale } from './map-view.js';
 import { hydrateState, moveSource, profile, save, selected, setMoveSource, setSelected, setState, state } from './session.js';
 import { pauseRealtime } from './realtime-ui.js';
+import { troopTapOptions } from './province-sheet.js';
 
 export let tutorialShown = new Set();
 // V14.4 (Jack) : bulles d'explication seulement pendant les 2 premières vraies parties (compteur du profil), sauf si le
@@ -60,7 +61,7 @@ export function placeTutorial(){const bubble=$('#tutorialBubble');if(!bubble)ret
 export function raiseMiniTuto(){const box=$('#miniTuto');if(tutoStep===null||chapterScreen||!box.showPopover)return;const host=[...document.querySelectorAll('dialog[open]')].at(-1)||document.body;
   for(const el of [$('#tutoShade'),$('#tutoDot'),box]){if(!el)continue;try{if(el.matches(':popover-open'))el.hidePopover();if(el.parentElement!==host)host.append(el);if(el===box||!el.hidden)el.showPopover();}catch{}}}
 export let tutoStep=null,tutoTimer=0,tutoTargetEl=null;
-let chapterScreen=false,tutoItem=null,glided='',doneText='',doneUntil=0,proposalOpen=false;
+let chapterScreen=false,tutoItem=null,glided='',doneText='',doneUntil=0;
 const seenInfos=()=>state?.tutorialRun?.infos||[];
 function tutoVisible(sel){const el=document.querySelector(sel);if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect();if(r.width<1||r.height<1)return false;
   const top=[...document.querySelectorAll('dialog[open]')].at(-1);return top?top.contains(el):!el.closest('dialog');}
@@ -76,7 +77,7 @@ function inFree(pt){if(!pt)return false;const f=$('#viewport').getBoundingClient
 /** La caméra glisse vers les provinces de l'étape (une fois en arrivant), puis vers la province à toucher si elle sort du cadre. */
 function tutoCamera(v,item){if(document.querySelector('dialog[open]'))return;
   const key=`${tutoStep}:`;if(!glided.startsWith(key)&&v.focus?.length){glided=`${key}focus`;glideTo(v.focus,freeArea());return;}
-  const id=item?.province;if(!id||glided===`${key}${id}`)return;
+  const id=item?.province||item?.badge;if(!id||glided===`${key}${id}`)return;
   if(!inFree(provincePoint(id))){glided=`${key}${id}`;glideTo(moveSource&&moveSource!==id?[moveSource,id]:[id],freeArea());}}
 /** Voile et point : le point au centre de la cible (le repère de la province pour la carte) ; une info est seulement entourée. */
 function placeMarks(el,item){const dot=$('#tutoDot'),shade=$('#tutoShade');if(!dot||!shade)return;
@@ -131,11 +132,13 @@ function setTutoStep(i,{fromResume=false}={}){
   if(lastShown!==i){lastShown=i;showTuto();}
   if(TUTORIAL_STEPS[i].setup==='propose-alliance')openProposal();
 }
-/** Chapitre 6 : la proposition de Roc-Épine s'affiche (Oui / Non) ; refusée, elle revient (le tutoriel ne se bloque jamais). */
-function openProposal(){const list=proposalsToAnswer(state,state.playerNationId).filter(p=>p.from===TUTO_ALLY);if(!list.length||proposalOpen||$('#eventDialog').open)return;proposalOpen=true;
-  showProposalPopups(list).then(()=>{proposalOpen=false;save();refreshTuto();},()=>{proposalOpen=false;});}
-function keepProposal(){if(alliedWithAlly(state)||proposalOpen||$('#eventDialog').open)return;
-  if(!proposalsToAnswer(state,state.playerNationId).some(p=>p.from===TUTO_ALLY))tutorialSetup(tutoStep,state);openProposal();}
+/**
+ * Chapitre 6 : la proposition de Roc-Épine attend dans Échanges (V19.3 : ligne « À répondre », Oui / Non) ; le point montre
+ * « Échanges », puis « Oui ». Refusée, elle revient (le tutoriel ne se bloque jamais).
+ */
+function openProposal(){refreshTuto();}
+function keepProposal(){if(alliedWithAlly(state))return;
+  if(!proposalsToAnswer(state,state.playerNationId).some(p=>p.from===TUTO_ALLY)&&tutorialSetup(tutoStep,state)){save();if($('#talkDialog')?.open)$('#talkBtn')?.click();}}
 /** Geste réel du joueur (émis par l'interface) : fait avancer l'étape s'il est celui qu'elle attend. */
 export function tuto(event){
   if(tutoStep===null||!state||chapterScreen)return;const hint=tutorialHint(tutoStep,event);if(hint)toast(hint);
@@ -191,6 +194,7 @@ export async function startTutorial({resume=false,chapter=0}={}){
   if(state&&!isTutorial(state))save(); // la vraie partie en cours (⚙ → Tutoriel) est écrite AVANT d'être remplacée en mémoire
   const saved=resume?loadTutorial(decodeTuto):null;
   setActiveMap(tutoMap); // V20 : la mini-carte du tutoriel
+  troopTapOptions.inTutorial='troops'; // V19.4 : la pastille ouvre la fiche « Troupes » (chapitre « Bouger »)
   setState(saved?hydrateState(saved):createTutorialState({chapter}));if(!state)setState(createTutorialState({chapter}));
   setSelected(null);setMoveSource(null);setScale(1);setTx(0);setTy(0);updateLabelScale();$('#moveBanner').hidden=true;$('#provinceSheet').hidden=true;save();showGame();
   tutoStep=Math.max(0,Math.min(TUTORIAL_STEPS.length-1,Number(state.tutorialRun?.step)||0));glided='';tutoRunning();

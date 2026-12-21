@@ -70,7 +70,7 @@ test('tutoriel : étapes courtes, une idée chacune, dans l’ordre des thèmes,
   assert.match(TUTORIAL_STEPS.find(x => x.id === 'bataille').done, new RegExp(`${R.battle.assaults} assauts`));
   assert.match(text('famine'), new RegExp(`${R.food.famineDesertPct} % de l’armée déserte chaque jour`));
   assert.match(text('ile'), /phare 🗼/);
-  assert.match(text('fin'), /5 capitales/); assert.match(text('fin'), /alliance/);
+  assert.match(text('fin'), /tout le territoire/); // V19.6 (alliance et 20 ans : aide « Fin de partie »)
   assert.match(text('cadeau'), /🎁/);
 });
 
@@ -92,6 +92,7 @@ test('tutoriel : partie d’entraînement en temps réel, scénario fixe, sauveg
   assert.equal(s.provinces.t03.buildings.port, 1); assert.equal(s.provinces.t03.warships, 2);
   assert.equal(s.settings.hints, false);
   assert.ok(foodProduction(s, ME) >= foodConsumption(s, ME), 'vivres à l’équilibre ou positifs au départ');
+  assert.ok(foodProduction(s, ME) - foodConsumption(s, ME) <= 40 * R.food.hundredths, 'légèrement positifs (une ferme de plus reste utile)');
   assert.equal(aiGoldPct(s), 0);
   const store = memoryStorage(), old = createGameState({ map, playerNationId: ME, seed: 'x' }); old.tutorialMode = true;
   store.setItem(TUTO_SAVE_KEY, encodeSave(old));

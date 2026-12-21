@@ -35,6 +35,7 @@ test('V18.3 → V20 : chapitres courts avec une mission ; obligatoires = chapitr
 test('V18.3 → V20 : progression « Chapitre X/6 » et mission dans chaque bulle', () => {
   const v = tutorialStepView(chapterStart(1) + 1);
   assert.equal(v.progress, 'Chapitre 2/6');
+  assert.match(tutorialText('bienvenue'), /conquérir tout Arken/); // V19.6 : victoire solo = tout le territoire
   assert.equal(v.stepProgress, `2/${chapterLength(1)}`);
   assert.equal(v.mission, TUTORIAL_CHAPTERS[1].mission);
 });

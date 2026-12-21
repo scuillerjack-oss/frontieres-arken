@@ -125,14 +125,19 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
   // after400v185 : V18.5 (vivres : les troupes mangent plus, fermes plus utiles, grenier de 60 jours ; l'IA bâtit 2 fermes à la fois).
   // after400v19001 : V19.0.1 (deux convois ennemis sans navire de guerre se croisent : les troupes embarquées se battent — un
   // combat en mer de plus dans ces 400 jours, au lieu d'un « croisement sans combat »).
-  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v19001, '400 jours plus tard : état identique, au bit près');
+  // after400v195 : V19.5 (unités rééquilibrées, blindés d'élite, IA qui épargne pour ses troupes lourdes et bâtit plus d'usines ;
+  // les troupes de la sauvegarde gardent leur nombre, seules leurs forces changent).
+  // after400v1966 : V19.6.6 = V19.5 + V19.2 (caractères des dirigeants : Conquérant qui ne s'allie que par intérêt et arme sa flotte, Traître
+  // qui ne mène plus que ses coups et ne trahit que s'il peut frapper, Bâtisseur qui n'attaque qu'une fois par 120 jours ; abandon d'un allié).
+  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v1966, '400 jours plus tard : état identique, au bit près');
 });
 
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {
   const frame = map.frame, P = wrapPeriod(frame);
   const view = readFileSync(join(root, 'src/presentation/ui/map-view.js'), 'utf8');
-  assert.match(view, /const cover=zoomOneScale\(frameSize,ZOOM_REFERENCE\);/);
-  assert.match(view, /minZoom=wrapMinZoom\(frameSize,FRAME,PERIOD,undefined,ZOOM_REFERENCE\)/);
+  // V19.4 : cadre de référence divisé par viewScale (1 sur le super-continent, 1,6 sur les îles : carte entière agrandie).
+  assert.match(view, /const ref=\{width:ZOOM_REFERENCE\.width\/viewScale,height:ZOOM_REFERENCE\.height\/viewScale\},cover=zoomOneScale\(frameSize,ref\);/);
+  assert.match(view, /minZoom=wrapMinZoom\(frameSize,FRAME,PERIOD,undefined,ref\)/);
   assert.match(view, /MAX_ZOOM = 3,/);
   assert.deepEqual(ZOOM_REFERENCE, { width: 1536, height: 1536 });
   const pts = map.provinces.flatMap(d => d.geometry.points), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);

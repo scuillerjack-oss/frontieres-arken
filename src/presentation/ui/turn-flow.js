@@ -31,10 +31,12 @@ import { tutoStep, tutorial, tutorialShown } from './tutorials.js';
 import { playTurnAnimation } from './turn-anim.js';
 import { bindRealtimeJournal, realtimeJournalHtml } from './realtime-ui.js';
 import { realtimeText } from '../realtime-view.js';
+import { chatterOn, isChatterEntry } from '../echanges-view.js';
+const hiddenChatter=e=>!chatterOn()&&isChatterEntry(e); // V19.3 : le blabla masqué n'apparaît pas au journal
 
 export function renderJournal(permanent=false){
   // V17.3 : en temps réel, « Récent » = les derniers faits du journal permanent (rempli chaque jour), les plus récents d'abord.
-  const entries=(permanent?state.chronicle:state.mode==='realtime'?[...(state.chronicle||[])].slice(-40).reverse():state.turnJournal||state.journal||[]).map(entry=>sanitizeJournalEntry(entry.text?entry:journalEntry(entry,map,state.playerNationId))).filter(Boolean);
+  const entries=(permanent?state.chronicle:state.mode==='realtime'?[...(state.chronicle||[])].slice(-40).reverse():state.turnJournal||state.journal||[]).map(entry=>sanitizeJournalEntry(entry.text?entry:journalEntry(entry,map,state.playerNationId))).filter(Boolean).filter(e=>!hiddenChatter(e));
   const rt=state.mode==='realtime'; // V17.3 : plus de « tour » en temps réel ; alertes et décisions en tête du journal récent
   $('#journalDialog').dataset.permanent=permanent?'true':'false';$('#journalMode').textContent=permanent?'JOURNAL PERMANENT':rt?`JOURNAL · ${formatDate(state.day).toUpperCase()}`:'RÉCAPITULATIF INTER-TOUR';
   $('#journalTabs').innerHTML=`<button data-journal="recent" class="${permanent?'':'active'}">${rt?'Récent':'Inter-tour'}</button><button data-journal="history" class="${permanent?'active':''}">Historique</button>`;
@@ -74,7 +76,7 @@ ${endTokensHtml(record.tokens)}${endTitlesHtml(record.titles)}${endStoryHtml(saf
  */
 function showRealtimeEnd(go,record,{me,mine,won,title}){
   const story=safeEndStory(),name=id=>nation(id).name;
-  const conquest=go.reason==='capitals'||go.reason==='last-nation';
+  const conquest=['conquest','capitals','last-nation'].includes(go.reason); // V19.6 : 'conquest' = tout le territoire
   $('#endKicker').textContent=realtimeEndKicker(go);$('#endTitle').textContent=title;
   $('#endDialog').dataset.result=go.reason==='player-eliminated'||!won&&conquest?'defeat':won?'victory':'end';
   // V17.20 : victoire en alliance — le joueur gagne, quel que soit son rang au classement (donné pour mémoire).

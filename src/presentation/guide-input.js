@@ -1,3 +1,4 @@
+import { endgameHelpText } from '../domain/victory-texts.js';
 import { LAND_UNIT_TYPES, RULES } from '../domain/constants.js';
 import { fortReductionPct } from '../domain/combat.js';
 import { MYSTERY_HELP } from './mystery-island-view.js';
@@ -18,11 +19,12 @@ export const TUTORIAL_GUIDE = Object.freeze([
   { id:'build', title:'Construire', text:`Banque : +${or(MONTH.bank)}. Usine : +${or(MONTH.factory)}. Port : +${or(MONTH.port)} et navires. Ferme : +${RT.food.farmDaily} vivres / jour par niveau. Forteresse : −${fortReductionPct(1)} / −${fortReductionPct(2)} / −${fortReductionPct(3)} % de dégâts reçus en défense (niveaux 1 à 3).` },
   // V20 : ce que disaient les anciennes bulles longues (devenues une phrase) reste lisible ici, sans perte.
   { id:'build-more', title:'Chantiers', text:'Tout chantier est payé tout de suite et livré après sa durée (affichée dans « Construire »). Une forteresse cache aussi vos troupes aux autres nations. L’usine permet les blindés, l’artillerie et le ballon.' },
-  { id:'food', title:'Vivres et famine', text:`Chaque province produit ${RT.food.provinceDaily} vivres par jour ; les troupes mangent 1 vivre par jour pour ${RT.food.goldPerRation} or de troupes. Réserve à 0 : famine, −${100 - Math.round(RT.food.famineFireFactor * 100)} % de dégâts et ${RT.food.famineDesertPct} % de l’armée déserte chaque jour.` },
+  { id:'food', title:'Vivres et famine', text:`Chaque province produit ${RT.food.provinceDaily} vivres par jour ; les troupes mangent 1 vivre par jour pour ${String(RT.food.goldPerRation).replace('.', ',')} or de troupes. Réserve à 0 : famine, −${100 - Math.round(RT.food.famineFireFactor * 100)} % de dégâts et ${RT.food.famineDesertPct} % de l’armée déserte chaque jour.` },
   { id:'attack', title:'Attaque et guerre', text:'Attaquer une nation, c’est entrer en guerre avec elle. On n’attaque jamais un allié : alliance = passage libre chez lui. Deux armées ennemies qui se croisent en chemin (même route, routes qui se coupent, armée rattrapée) se battent aussitôt : ⚔ sur la carte.' },
   { id:'battle', title:'Batailles', text:`Une bataille commence à l’arrivée : ${RT.battle.assaults} assauts, un tous les ${RT.battle.assaultEveryDays} jours. Les renforts rejoignent le prochain assaut. « Retraite » sur la fiche ⚔. Sans prise au dernier assaut, l’attaquant se replie.` },
   { id:'diplomacy', title:'Diplomatie', text:`Une IA répond à une proposition en quelques jours (${RT.diplomacy.aiAnswerMaxDays} au plus). En guerre, proposez un cessez-le-feu : payez pour l’obtenir, ou exigez de l’or si vous dominez. S’il refuse, aucun or ne bouge.` },
   // V18.2 : petites notifications d'une ligne (coin en haut à droite), message complet au toucher.
+  { id:'abandon', title:'Alliés qui lâchent', text:`Un allié en guerre à vos côtés contre plus fort peut vous lâcher si vous êtes en perdition (capitale perdue…) : il rompt et paie l’ennemi pour la paix. Le Héros ne lâche jamais. Après un abandon, plus jamais d’alliance entre eux ; après une rupture du Conquérant, 1 an d’attente.` },
   { id:'history', title:'Alertes et journal', text:'Deux petites notifications d’une ligne au plus, en haut à droite, annoncent les faits sans arrêter le temps (sauf un convoi neutre croisé en mer : pause et question). Touchez-en une pour lire le message entier et agir. Le Journal garde les alertes et tout l’historique.' },
   // V18.4 : Grouper refait (bêta de Jack du 12/12/2026).
   { id:'group', title:'Grouper ses armées ⚑', text:'« ＋ Grouper » : touchez vos provinces et choisissez « Tout » ou « 50 % » pour chacune (une armée en route peut aussi venir). Puis « Destination » : touchez n’importe quelle province, et « Oui, envoyer ». Toutes arrivent le même jour.' },
@@ -36,7 +38,8 @@ export const TUTORIAL_GUIDE = Object.freeze([
   // V19.0.1 (règle de Jack du 14/12/2026 : troupes ennemies qui se croisent, sur terre ou en mer → combat automatique, sans bonus).
   { id:'seaclash', title:'Rencontres en mer', text:'Deux convois ennemis qui se croisent se battent toujours, sans bonus pour personne : les navires tirent, et les troupes à bord se battent entre elles, même sans navire de guerre. Convoi neutre croisé : pause et question « Engager le combat ? ». Convoi allié : rien.' },
   // V17.20 : 20 ans au plus (le chrono n'est qu'un garde-fou) ; victoire en alliance.
-  { id:'endgame', title:'Fin de partie', text:`Une partie dure au plus 20 ans (fin le 31 décembre 2046) ; la courte, 7 ans. 5 capitales tenues (ou seul en jeu) : victoire totale. Plus que vous et vos alliés, sans guerre 15 jours : victoire en alliance, ou continuer. Au dernier jour, le classement 🏆 désigne le vainqueur.` },
+  // V19.6 : victoire solo = tout le territoire (texte commun : domain/victory-texts.js, aucun chiffre en dur).
+  { id:'endgame', title:'Fin de partie', text: endgameHelpText() },
   { id:'ranking', title:'Classement 🏆', text:`${RT.ranking.province} points par province, +${RT.ranking.capital} par capitale, 1 point par ${RT.ranking.troopGoldPerPoint} or de troupes et de trésor, 1 par ${RT.ranking.noFamineDaysPerPoint} jours sans famine. Mis à jour tous les ${RT.ranking.refreshEveryDays} jours.` },
   { id:'coalition', title:'Coalition', text:`Une nation qui tient ${RULES.coalition.formProvinces} provinces, avec ${RULES.coalition.formLead} d’avance sur la deuxième, déclenche une coalition : selon leur caractère, les dirigeants IA se liguent contre elle, vous compris si c’est vous. Elle prend fin à ${RULES.coalition.dissolveProvinces} provinces ou moins.` },
   { id:'balloon', title:'Ballon d’observation', text:`Construit dans une province avec usine (${RULES.balloon.cost} or, ${DUR.balloon} jours), un seul à la fois. Touchez 🎈 pour l’envoyer : ${DUR.balloonHop} jours par île, il montre tout de l’île survolée. La nation survolée le voit et peut l’abattre, sans guerre.` },
@@ -98,7 +101,8 @@ export function guideForMap(m) {
   out.splice(out.findIndex(x => x.id === 'map') + 1, 0, CONTINENT_GUIDE);
   if (m.wild) out.splice(out.findIndex(x => x.id === 'continent') + 1, 0, Object.freeze({ ...BARBARIANS_GUIDE, text: barbarianHelpText(m) })); // V19 : Terres sauvages (V19.1 : texte de la carte jouée)
   // V19.1 : pas de victoire par conquête tant qu'il reste des Barbares (fin de partie).
-  if (m.wild) { const i = out.findIndex(x => x.id === 'endgame'); if (i >= 0) out[i] = Object.freeze({ ...out[i], text: `${out[i].text} Ici, tant qu’il reste une terre barbare, ni victoire totale ni victoire en alliance : soumettez-les toutes.` }); }
+  // V19.6 : texte de la carte jouée (terres barbares comprises dans « tout le territoire »).
+  if (m.wild) { const i = out.findIndex(x => x.id === 'endgame'); if (i >= 0) out[i] = Object.freeze({ ...out[i], text: endgameHelpText(m) }); }
   return Object.freeze(out);
 }
 /** Une aide de la carte jouée, par identifiant (null si elle n'existe pas sur cette carte). */

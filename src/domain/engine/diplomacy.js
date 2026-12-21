@@ -84,6 +84,8 @@ function openWar(state, attacker, defender, reason) {
   if (reason === 'combat') state.events.push({ turn: state.turn, type: 'diplomacy', nationId: attacker, target: defender, relation: 'war', reason: 'combat' });
   if (wasAllied) {
     state.events.push({ turn: state.turn, type: 'betrayal', nationId: attacker, target: defender });
+    // V19.2 (Jack, 21/12) : une alliance trahie ne se renoue plus jamais dans la partie (leaders.js, betrayedPair).
+    if (state.mode === 'realtime') (state.diplomacy.betrayals ||= {})[`${attacker}>${defender}`] = state.turn;
     reputation(state, attacker).betrayals++;
     if (state.controllers?.[attacker] === 'ai' && archetypeOf(state, attacker) === 'traitre') reveal(state, attacker, 'betrayal');
   } else if (truce) {
@@ -143,11 +145,16 @@ function dropProposals(state, a, b) {
   state.diplomacy.proposals = (state.diplomacy.proposals || []).filter(p => !([p.from, p.to].includes(a) && [p.from, p.to].includes(b)));
 }
 /**
- * Une proposition d'IA est-elle encore valable ? Tour par tour : PROPOSAL_TURNS tours. V17.5, temps réel : 180 jours
- * exactement depuis le jour où elle a été faite (RULES.realtime.diplomacy.proposalDays).
+ * Une proposition d'IA est-elle encore valable ? Tour par tour : PROPOSAL_TURNS tours (inchangé). Temps réel :
+ * RULES.realtime.diplomacy.proposalDays jours exactement depuis le jour où elle a été faite (V17.5 : 180 ; V19.3, Jack : 60,
+ * soit 2 mois de jeu). Une offre de vieille sauvegarde sans jour se compte en périodes de 30 jours (2 périodes).
  */
 export function proposalAlive(state, p) {
-  if (state.mode === 'realtime' && Number.isFinite(p.day)) return state.day - p.day < RULES.realtime.diplomacy.proposalDays;
+  if (state.mode === 'realtime') {
+    const R = RULES.realtime, days = R.diplomacy.proposalDays;
+    if (Number.isFinite(p.day)) return state.day - p.day < days;
+    return p.turn > state.turn - Math.max(1, Math.round(days / R.daysPerPeriod));
+  }
   return p.turn > state.turn - PROPOSAL_TURNS;
 }
 export function activeProposal(state, from, to, action) {
@@ -184,11 +191,19 @@ function makeCeasefire(state, a, b) {
 export function resolveAllianceBreaks(state, orders) {
   for (const o of orders.filter(x => x.kind === 'diplomacy' && x.action === 'break').sort((a, b) => a.nationId.localeCompare(b.nationId) || a.target.localeCompare(b.target))) {
     if (state.nations[o.nationId]?.eliminated || state.nations[o.target]?.eliminated || !pairTreaty(state, o.nationId, o.target, 'alliance')) continue;
-    const strikes = o.war || orders.some(m => m.kind === 'move' && !m.passage && m.nationId === o.nationId && state.provinces[m.toId]?.ownerId === o.target);
+    const moves = orders.some(m => m.kind === 'move' && !m.passage && m.nationId === o.nationId && state.provinces[m.toId]?.ownerId === o.target);
+    // V19.2 (Jack, 21/12 : « une trahison, c'est une attaque ») : une IA qui trahissait avec ses seules troupes stationnées chez
+    // l'allié, reparties entre-temps, n'a plus de quoi frapper : simple rupture, pas de trahison sans attaque.
+    const stationedLeft = !o.stationedStrike || (state.stationed || []).some(e => e.nationId === o.nationId && state.provinces[e.provinceId]?.ownerId === o.target && Object.entries(e.units || {}).some(([k, v]) => k !== 'warship' && v > 0));
+    const strikes = (o.war && stationedLeft) || moves;
     if (strikes) { openWar(state, o.nationId, o.target, 'betrayal'); continue; }
     state.diplomacy.treaties = state.diplomacy.treaties.filter(t => !(t.type === 'alliance' && t.parties?.includes(o.nationId) && t.parties?.includes(o.target)));
     addTension(state, o.nationId, o.target, 15, 'alliance-broken');
     state.events.push({ turn: state.turn, type: 'alliance-broken', nationId: o.nationId, target: o.target });
+    // V19.2 : abandon d'un allié en perdition — annonce publique (« C abandonne B et demande la paix à A »).
+    // V19.2 (2e relecture) : mémoire de la rupture datée ICI, quand elle a vraiment lieu (pas de réalliance pendant 1 an).
+    if (o.abandon || o.idleBreak) { const plan = ((state.ai ||= {}).plans ||= {})[o.nationId] ||= {}; (plan[o.abandon ? 'abandoned' : 'idleBroke'] ||= {})[o.target] = state.turn; }
+    if (o.abandon) state.events.push({ turn: state.turn, type: 'ally-abandoned', nationId: o.nationId, target: o.target, enemy: o.abandon.enemy, amount: o.abandon.amount || 0, public: true });
     startStationGrace(state, o.nationId, o.target); // V17.19 : temps réel — renvoi des troupes stationnées au bout de ~10 s réelles
   }
 }
@@ -211,7 +226,8 @@ export function resolveDiplomacy(state, orders, random, map = null) {
       dropProposals(state, o.nationId, o.target);
       // V13.2 : une trêve reproposée après un refus le dit ; une IA qui perd ou qui a été repoussée offre de l'or.
       const refused = refusalsOf(state, o.nationId, o.target, o.action);
-      const gold = o.action === 'ceasefire' ? aiCeasefireGold(state, o.nationId, o.target, refused.count) : 0;
+      // V19.2 : un cessez-le-feu rémunéré choisi par l'IA (abandon d'un allié) garde son tribut.
+      const gold = o.action === 'ceasefire' ? (o.custom && o.amount > 0 ? Math.min(o.amount, Math.max(0, state.nations[o.nationId].treasury)) : aiCeasefireGold(state, o.nationId, o.target, refused.count)) : 0;
       const msg = aiOfferTalk(state, map, o.nationId, o.target, o.action, { again: refused.count > 0, gold });
       state.diplomacy.proposals ||= [];
       state.diplomacy.proposals.push({ from: o.nationId, to: o.target, action: o.action, turn: state.turn, ...(state.mode === 'realtime' ? { day: state.day } : {}), talkId: msg.id, amount: gold, ...(refused.count ? { refusedBefore: refused.count, lastRefusedTurn: refused.turn } : {}) });
