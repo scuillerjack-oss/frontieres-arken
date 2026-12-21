@@ -47,28 +47,29 @@ const totals = (s, id) => {
 // --- Règles -----------------------------------------------------------------------------------------------------------
 test('V17.4 : règles de la nourriture lues dans RULES.realtime.food, ferme dans RULES.buildings (temps réel seulement)', () => {
   assert.equal(F.hundredths, 100); assert.equal(F.provinceDaily, 22); assert.equal(F.farmDaily, 12); assert.equal(F.farmMax, 5); // V18.5 : 8 → 22, 10 → 12
-  assert.deepEqual(F.farmCosts, [20, 25, 30, 35, 40]); assert.equal(F.farmDays, 60); assert.equal(F.startReserve, 1500); assert.equal(F.granaryDays, 60); assert.equal(F.goldPerRation, 6); assert.equal(F.aiFarmParallel, 2); // V18.5
+  assert.deepEqual(F.farmCosts, [20, 25, 30, 35, 40]); assert.equal(F.farmDays, 60); assert.equal(F.startReserve, 1500); assert.equal(F.granaryDays, 60); assert.equal(F.goldPerRation, 7); assert.equal(F.aiFarmParallel, 2); // V18.5 ; V19.5 : 6 → 7
   assert.equal(F.alertDays, 10); assert.equal(F.famineFireFactor, .7); assert.equal(F.famineDesertPct, 1); assert.equal(F.aiReserveDays, 15);
   assert.deepEqual(RULES.buildings.farm, { costs: [20, 25, 30, 35, 40], turns: 2, max: 5, realtimeOnly: true });
   assert.equal(RULES.realtime.durations.buildings.farm, 60);
-  // V18.5 : 1 vivre par jour pour 6 or de troupes (20 avant) : fantassin 0,17, cavalier 0,67, blindé 5, canon 4,17, navire 10,83 (centièmes).
-  assert.deepEqual(['infantry', 'cavalry', 'armor', 'artillery', 'warship'].map(E.rationOf), [17, 67, 500, 417, 1083]);
+  // V18.5 : 1 vivre par jour pour 6 or de troupes (20 avant). V19.5 : 1 pour 7 or, nouveaux prix (cavalier 25, blindé 80, canon 30) :
+  // fantassin 0,14, cavalier 0,71, blindé 11,43, canon 4,29, navire 9,29 (centièmes).
+  assert.deepEqual(['infantry', 'cavalry', 'armor', 'artillery', 'warship'].map(E.rationOf), [14, 71, 1143, 429, 929]);
 });
 
-test('V17.4 (V18.5) : départ — production 88, consommation 99,44 (une ferme à prévoir), réserve 1 500, grenier 60 jours (chaque nation)', () => {
+test('V17.4 (V18.5, V19.5) : départ — production 88, consommation 94,77 (une ferme à prévoir), réserve 1 500, grenier 60 jours (chaque nation)', () => {
   const s = game();
   for (const id of NATIONS) {
     const f = E.foodStatus(s, id);
-    assert.equal(f.production, 8800, id); assert.equal(f.consumption, 9944, id); assert.equal(f.perDay, -1144, id);
+    assert.equal(f.production, 8800, id); assert.equal(f.consumption, 9477, id); assert.equal(f.perDay, -677, id); // V19.5 (V18.5 : 9 944)
     assert.equal(f.reserve, 150000, id); assert.equal(f.granary, 528000, id); assert.equal(f.famine, false); assert.equal(f.alert, false);
   }
   // V17.16 : plus de complément de départ pour Valmorne — même départ que les autres nations.
   const v = E.foodStatus(E.createRealtimeGame({ map, playerNationId: ME, seed: 'v174' }), ME);
-  assert.equal(v.production, 8800); assert.equal(v.consumption, 9944);
+  assert.equal(v.production, 8800); assert.equal(v.consumption, 9477);
   day(s);
-  assert.equal(E.foodStatus(s, ME).reserve, 148856, '−11,44 vivres le premier jour, compté en centièmes');
+  assert.equal(E.foodStatus(s, ME).reserve, 149323, '−6,77 vivres le premier jour, compté en centièmes');
   day(s, 9);
-  assert.equal(E.foodStatus(s, ME).reserve, 138560, 'exactement −114,4 en 10 jours, sans arrondi');
+  assert.equal(E.foodStatus(s, ME).reserve, 143230, 'exactement −67,7 en 10 jours, sans arrondi');
 });
 
 // --- Ferme ------------------------------------------------------------------------------------------------------------
@@ -146,10 +147,10 @@ test('V17.4 : grenier plafonné à 60 jours de production (V18.5, 180 avant), su
 
 test('V17.4 : alerte quand la réserve tiendra moins de 10 jours (une fois, puis tous les 30 jours), rien si la production suffit', () => {
   const s = game(), cap = capital(s);
-  s.provinces[cap].units.infantry += 168;            // V18.5 : + 28,56 / jour → consommation 128, production 88 : −40 / jour
-  const f = E.foodOf(s, ME);
-  assert.equal(E.foodStatus(s, ME).perDay, -4000);
-  f.reserve = 4000 * 11;                             // 11 jours
+  s.provinces[cap].units.infantry += 168;            // V19.5 : + 23,52 / jour → consommation 118,29, production 88 : −30,29 / jour
+  const f = E.foodOf(s, ME), need = -E.foodStatus(s, ME).perDay;
+  assert.equal(need, 3029);
+  f.reserve = need * 11;                             // 11 jours
   const alerts = () => s.events.filter(e => e.type === 'food-alert' && e.nationId === ME);
   day(s);                                           // reste 10 jours : pas encore
   assert.equal(alerts().length, 0);
@@ -159,7 +160,7 @@ test('V17.4 : alerte quand la réserve tiendra moins de 10 jours (une fois, puis
   day(s, 5);
   assert.equal(alerts().length, 1, 'une seule fois');
   // Rappel tous les 30 jours tant que la réserve reste basse (on la remet à 9 jours chaque jour).
-  for (let i = 0; i < 30; i++) { f.reserve = 4000 * 10; day(s); }
+  for (let i = 0; i < 30; i++) { f.reserve = need * 10; day(s); }
   assert.equal(alerts().length, 2, 'rappel 30 jours après');
   // Production suffisante : aucune alerte, même réserve vide.
   const t = game(); t.provinces[capital(t)].buildings.farm = 1; E.foodOf(t, ME).reserve = 0; day(t, 40); // V18.5 : une ferme couvre le départ
@@ -297,7 +298,7 @@ test('V17.4 : IA — une ferme quand la production prévue passe sous 110 % de l
   // Recrutements commandés : comptés dans la consommation prévue.
   const u = game(), base = plannedConsumption(u, id);
   E.queueRecruitment(u, { nationId: id, provinceId: u.nations[id].capitalId, type: 'infantry' });
-  assert.equal(plannedConsumption(u, id), base + 340); // V18.5 : 20 fantassins × 0,17
+  assert.equal(plannedConsumption(u, id), base + 20 * E.rationOf('infantry')); // V18.5 : 20 fantassins × 0,17 (V19.5 : × 0,14)
   // Tour par tour : jamais.
   const tpt = createGameState({ map, playerNationId: ME, seed: 'tpt' });
   assert.equal(aiFarmOrders(tpt, id), null);
@@ -340,7 +341,7 @@ test('V17.4 : sauvegarde — réserve, famine et report de désertion gardés ; 
   const old = JSON.parse(encodeSave(s)); for (const n of Object.values(old.nations)) delete n.food;
   const loaded = decodeRealtimeSave(JSON.stringify(old)).state;
   assert.equal(E.foodStatus(loaded, ME).reserve, 150000);
-  day(loaded); assert.equal(E.foodStatus(loaded, ME).reserve, 148856);
+  day(loaded); assert.equal(E.foodStatus(loaded, ME).reserve, 149323); // V19.5 (V18.5 : 148 856)
 });
 
 test('V17.4 : food.js et food-view.js purs (ni DOM, ni hasard, ni date), modules en cache hors ligne', () => {
@@ -360,8 +361,8 @@ test('V17.4 : textes — vivres (entiers depuis la V17.10.2), « +N / jour », l
   assert.equal(vivres(92250), '922'); assert.equal(vivres(99), '0'); assert.equal(vivres(-99), '0');
   assert.equal(perDayText(250), '+2 / jour'); assert.equal(perDayText(-4000), '−40 / jour'); assert.equal(perDayText(0), '±0 / jour');
   const s = game(), cap = capital(s);
-  assert.deepEqual(foodHud(s, ME), { reserve: '1 500', perDay: '−11 / jour', tone: 'ok', note: 'Production 88 · consommation 99',
-    label: 'Vivres : 1 500, −11 / jour. Production 88 · consommation 99' });
+  assert.deepEqual(foodHud(s, ME), { reserve: '1 500', perDay: '−6 / jour', tone: 'ok', note: 'Production 88 · consommation 94',
+    label: 'Vivres : 1 500, −6 / jour. Production 88 · consommation 94' }); // V19.5 (V18.5 : −11, 99)
   assert.equal(provinceFoodLine(s, cap), '🌾 +22 vivres / jour');
   s.provinces[cap].buildings.farm = 2;
   assert.equal(provinceFoodLine(s, cap), '🌾 +46 vivres / jour · ferme niveau 2');

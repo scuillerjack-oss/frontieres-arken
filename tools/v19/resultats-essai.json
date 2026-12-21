@@ -1,0 +1,64 @@
+{
+ "date": "2026-12-15",
+ "version": "19.1.1",
+ "secondes": 144,
+ "resultats": {
+  "sauvage normal batisseur": {
+   "parties": 10,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 30,
+    "elimine": 20,
+    "rangMoyen": 2.4
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 20.01
+   },
+   "recruesIA": {
+    "infantry": 62.3,
+    "cavalry": 15.5,
+    "artillery": 11.3,
+    "armor": 10.8,
+    "warship": 0
+   },
+   "recruesJoueur": {
+    "infantry": 66,
+    "cavalry": 18.1,
+    "artillery": 7.6,
+    "armor": 8.3,
+    "warship": 0
+   },
+   "orRecruesIAParPartie": 8510,
+   "armee5IA": {
+    "infantry": 64.7,
+    "cavalry": 9.7,
+    "artillery": 7.8,
+    "armor": 17.8,
+    "warship": 0
+   },
+   "armeeFinIA": {
+    "infantry": 46.8,
+    "cavalry": 15.3,
+    "artillery": 15.1,
+    "armor": 22.8,
+    "warship": 0
+   },
+   "famine": {
+    "iaNationsPct": 12.5,
+    "iaJoursMoyens": 5,
+    "joueurPct": 10,
+    "joueurJoursMoyens": 3
+   },
+   "barbaresIA": {
+    "prises": 42,
+    "repoussees": 1,
+    "perduesPct": 2.3
+   },
+   "fins": {
+    "turn-limit": 8,
+    "player-eliminated": 2
+   }
+  }
+ }
+}

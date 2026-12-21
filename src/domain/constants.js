@@ -14,13 +14,17 @@ export const NATION_IDS = Object.freeze(['arken', 'valdor', 'kael', 'sol', 'nery
 export const LAND_UNIT_TYPES = Object.freeze(['infantry', 'cavalry', 'armor', 'artillery']);
 export const NAVAL_UNIT_TYPES = Object.freeze(['warship']);
 // V17.15 (Jack) : menu Recrutement du moins puissant (en haut, le moins cher) au plus puissant (en bas, le plus cher).
-export const RECRUIT_ORDER = Object.freeze(['infantry', 'cavalry', 'artillery', 'armor', 'warship']);
+// V19.5 : le blindé devient l'unité d'élite (80 or) : il passe en bas, après le navire de guerre (65 or, qui ne se bat qu'en mer).
+export const RECRUIT_ORDER = Object.freeze(['infantry', 'cavalry', 'artillery', 'warship', 'armor']);
 // V17.4 : la ferme (temps réel seulement, 5 niveaux, docs/V17-cahier-des-charges.md §4.1).
 export const BUILDING_TYPES = Object.freeze(['bank', 'factory', 'fort', 'port', 'farm']);
 // Troupes de départ (create-game-state.js) : la capitale, et chacune des 3 autres provinces d'une nation.
 // V16.2 : la garnison de l'île mystérieuse en dérive (mystery-island.js).
 export const START_UNITS = Object.freeze({
-  capital: Object.freeze({ infantry: 200, cavalry: 10, armor: 6, artillery: 2 }),
+  // V19.5 : 3 blindés (avant 6) — le blindé devient une unité d'élite (80 or, 550 PV / 350 dégâts ; avant 30 or, 240 / 120) :
+  // 3 blindés V19.5 pèsent plus que 6 d'avant (1 650 PV / 1 050 dégâts contre 1 440 / 720) pour une valeur proche (240 or
+  // contre 180), donc des vivres de départ proches (avec 6, 480 or de blindés : famine la 1re année, cahier V19.5).
+  capital: Object.freeze({ infantry: 200, cavalry: 10, armor: 3, artillery: 2 }),
   province: Object.freeze({ infantry: 40, cavalry: 0, armor: 0, artillery: 0 })
 });
 
@@ -31,11 +35,13 @@ export const RULES = Object.freeze({
   buildings: { bank:{cost:30,turns:3,max:1}, factory:{cost:40,turns:3,max:1}, fort:{costs:[20,35,50],turns:2,max:3}, port:{cost:40,turns:3,max:1},
     // V17.4 : ferme à niveaux (temps réel seulement), lue dans RULES.realtime.food : 20 / 25 / 30 / 35 / 40 or, 60 jours le niveau.
     farm:{costs:[...REALTIME_RULES.food.farmCosts],turns:REALTIME_RULES.food.farmDays/REALTIME_RULES.daysPerPeriod,max:REALTIME_RULES.food.farmMax,realtimeOnly:true} },
+  // V19.5 : prix par lot dans l'ordre du menu Recruter (RECRUIT_ORDER) : 20 < 25 < 30 < 65 (navire, en mer seulement) < 80 (cavalerie 20 → 25, artillerie
+  // 25 → 30, blindés 30 → 80 (unité d'élite, bêta de Jack du 20/12) ; fantassins et navire inchangés). Forces : RULES.combat.units.
   units: {
     infantry:{label:'Infanterie',amount:20,cost:20,turns:1,power:1},
-    cavalry:{label:'Cavalerie',amount:5,cost:20,turns:1,power:3},
-    armor:{label:'Blindés',amount:1,cost:30,turns:2,power:12,requiresFactory:true},
-    artillery:{label:'Artillerie',amount:1,cost:25,turns:2,power:10,defensePower:5,requiresFactory:true}, // V17.15 : power 8 → 10
+    cavalry:{label:'Cavalerie',amount:5,cost:25,turns:1,power:3},
+    armor:{label:'Blindés',amount:1,cost:80,turns:2,power:12,requiresFactory:true},
+    artillery:{label:'Artillerie',amount:1,cost:30,turns:2,power:10,defensePower:5,requiresFactory:true}, // V17.15 : power 8 → 10
     warship:{label:'Navire de guerre',amount:1,cost:65,turns:3,power:30,requiresFactory:true,requiresPort:true}
   },
   // Forteresse : −5 % de dégâts reçus par niveau (V16.0 ; V13.3 : −10 %), niveau 0 à 3, appliqué UNIQUEMENT au défenseur
@@ -55,11 +61,16 @@ export const RULES = Object.freeze({
     passes:3,
     units:{
       infantry:{hp:10,damage:5},
-      cavalry:{hp:35,damage:20},
-      armor:{hp:240,damage:120},
+      cavalry:{hp:46,damage:23},
+      armor:{hp:550,damage:350},
       // V17.15 (Jack : « l'artilleur n'est pas assez puissant pour ce qu'il coûte : plutôt que de le rendre moins cher, le rendre
       // un peu plus puissant ») : 60 → 90 PV, 90 → 110 dégâts. Reste entre la cavalerie et le blindé (ordre du recrutement).
-      artillery:{hp:90,damage:110},
+      // V19.5 (Jack, 15/12/2026 : du plus faible au plus fort dans le menu Recruter, le plus fort est le plus cher ; renforcer
+      // plutôt qu'affaiblir) — par LOT : fantassins 200 PV / 100 dégâts (20 or, inchangés) < cavaliers 230 / 115 (25 or ; avant
+      // 175 / 100 pour 20 or) < artilleur 280 / 170 (30 or ; avant 90 / 110 pour 25 or) < blindé 550 / 350 (80 or ; avant 240 / 120
+      // pour 30 or ; bêta de Jack du 20/12 : « unité d'élite, plus chère et plus puissante, qui peut changer une bataille »). Vérifié aussi en PV et dégâts « moyens » (multiplicateurs ci-dessous) et en duels à or égal : chaque troupe a
+      // un contre (docs/V19.5-cahier-des-charges.md, tests/v19-5-unites.test.js).
+      artillery:{hp:280,damage:170},
       warship:{hp:700,damage:260}
     },
     // multipliers[tireur][cible] (1 par défaut).
@@ -82,7 +93,13 @@ export const RULES = Object.freeze({
   // V14.1 : marge de débarquement 0,25 → 0,10, sauf vers une capitale (0,35) ; rassemblement dès la moitié des forces utiles.
   // V15.1 : `lateTurn` = à partir de ce tour, plus personne ne s'endort ; `finishProvinces` = nation assez affaiblie pour être achevée ;
   // `capitalBusyMargin` = marge de débarquement sur une capitale dont la nation se bat déjà ailleurs.
-  ai:{ attackShares:[.35,.5,.7,.9], landingExtraMargin:.1, capitalLandingMargin:.35, capitalBusyMargin:.25, stagingFactor:.5, lateTurn:45, lateBlindFactor:2, finishProvinces:3, builderLateTurn:45, builderLateStrength:1, builderSpendLots:3, baseAtCapital:{ batisseur:1, traitre:1 } },
+  // V19.5 : `recruitMix` = mélange visé par l'IA, en part de l'or de son armée terrestre (engine/ai.js, aiRecruitType) ;
+  // `recruitMixBy` = mélange propre à un caractère (Conquérant et Bâtisseur : plus de troupes lourdes) ;
+  // `heavyReserve` = or gardé après un lot « lourd » (artillerie / blindés) en plus du recrutement ordinaire (avant : 40, blindés seulement) ;
+  // `factoryTarget` = usines voulues selon le caractère (avant : une seule), à partir de `factoryMinProvinces` provinces, en gardant `factoryReserve` or.
+  ai:{ recruitMix:{ infantry:.4, cavalry:.15, artillery:.15, armor:.3 },
+    recruitMixBy:{ conquerant:{ infantry:.3, cavalry:.15, artillery:.15, armor:.4 }, batisseur:{ infantry:.3, cavalry:.1, artillery:.2, armor:.4 } },
+    heavyReserve:40, factoryTarget:{ conquerant:2, batisseur:2, traitre:2, heros:1 }, factoryMinProvinces:3, factoryReserve:20, attackShares:[.35,.5,.7,.9], landingExtraMargin:.1, capitalLandingMargin:.35, capitalBusyMargin:.25, stagingFactor:.5, lateTurn:45, lateBlindFactor:2, finishProvinces:3, builderLateTurn:45, builderLateStrength:1, builderSpendLots:3, baseAtCapital:{ batisseur:1, traitre:1 } },
   // V15.3 : bonus de chaque nation, en %, sur les mêmes mécaniques que les atouts (src/domain/nations.js pour les textes).
   // Modestes et servant aussi aux IA. Calibrés par simulation : docs/V15-cahier-des-charges.md, Réalisé V15.3.
   nationBonus:{ valmorne:{ recruit:15 }, 'roc-epine':{ fort:15 }, noireflamme:{ build:10 }, oroel:{ naval:10 }, aurel:{ gold:4 } },
@@ -115,7 +132,8 @@ export const RULES = Object.freeze({
   // (capitale ou non, port construit, tour de jeu), multipliée par (1 + growthPerTurn × (tour − 1)).
   vision:{
     provinceEstimate:{ infantry:60 },
-    capitalEstimate:{ infantry:200, cavalry:10, armor:6, artillery:2 },
+    // V19.5 : 3 blindés (capitale de départ du temps réel, RULES.realtime.start ; avant 6 = START_UNITS).
+    capitalEstimate:{ infantry:200, cavalry:10, armor:3, artillery:2 },
     portWarshipsEstimate:1,
     growthPerTurn:.03
   },

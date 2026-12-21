@@ -263,7 +263,7 @@ function openForceSelection(fromId,toId){
   const etaDays=(units,ships)=>safeEngine(()=>exactTravelDays(map,state,state.playerNationId,fromId,toId,units,ships)?.days,null)??(plan?planDays(plan):bySea?seaDays(route.turns):0);
   // V17.13 (bêta de Jack : « 1 300 soldats contre 1 000 sur l'île mystérieuse et je me suis fait déglinguer ») : issue probable
   // de l'attaque, calculée avec le vrai moteur (3 assauts, sans renfort), seulement si la garnison est visible. Une garnison se
-  // mesure en PV : 18 blindés (240 PV chacun) pèsent autant que 430 fantassins. L'allié qui partira avec vous est compté.
+  // mesure en PV (V19.5 : PV lus dans RULES.combat.units, plus de chiffre écrit en dur). L'allié qui partira avec vous est compté.
   const showForecast=(units,ships)=>{const box=$('#attackForecast');if(!box)return;const known=attack&&rtOn()&&provinceTroopView(state,map,toId).known;
     if(!known||!Object.values(units).some(Boolean)){box.hidden=true;return;}
     const mode=bySea?'landing':'land',allies=safeEngine(()=>jointAllies(state,state.playerNationId,toId).map(({ally,pact})=>({ally,c:allyContribution(state,map,ally,toId,pact)})).filter(x=>x.c),[]);
@@ -271,7 +271,7 @@ function openForceSelection(fromId,toId){
     if(!f){box.hidden=true;return;}
     const n=x=>Math.round(x).toLocaleString('fr-FR');
     box.className=`forecast ${f.captured?'win':'lose'}`;box.hidden=false;
-    box.innerHTML=`⚖ Issue probable aujourd’hui (3 assauts, sans renfort) : <b>${f.captured?'victoire':'défaite'}</b> — ${f.captured?`il resterait environ ${n(f.attackerUnitsLeft)} unités${allies.length?' (avec votre allié)':''}`:`la garnison garderait environ ${n(f.defenderUnitsLeft)} unités sur ${n(f.defenderUnits)}`}.<small>Vos forces : ${n(f.attackerHp)} PV · en face : ${n(f.defenderHp)} PV. Une garnison se compte en PV, pas en nombre (un blindé = 240 PV, un fantassin = 10).${plan?' Elle peut changer d’ici votre arrivée.':''}</small>${allies.map(({ally,c})=>`<small>🤝 ${nation(ally).short} partira avec vous le même jour (≈ ${n(Object.values(c.units).reduce((a,b)=>a+b,0))} unités, comptées ci-dessus).</small>`).join('')}`;};
+    box.innerHTML=`⚖ Issue probable aujourd’hui (3 assauts, sans renfort) : <b>${f.captured?'victoire':'défaite'}</b> — ${f.captured?`il resterait environ ${n(f.attackerUnitsLeft)} unités${allies.length?' (avec votre allié)':''}`:`la garnison garderait environ ${n(f.defenderUnitsLeft)} unités sur ${n(f.defenderUnits)}`}.<small>Vos forces : ${n(f.attackerHp)} PV · en face : ${n(f.defenderHp)} PV. Une garnison se compte en PV, pas en nombre (un blindé = ${n(RULES.combat.units.armor.hp)} PV, un fantassin = ${n(RULES.combat.units.infantry.hp)}).${plan?' Elle peut changer d’ici votre arrivée.':''}</small>${allies.map(({ally,c})=>`<small>🤝 ${nation(ally).short} partira avec vous le même jour (≈ ${n(Object.values(c.units).reduce((a,b)=>a+b,0))} unités, comptées ci-dessus).</small>`).join('')}`;};
   document.querySelectorAll('[data-force]').forEach(i=>i.oninput=updateSummary);
   document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{const mode=b.dataset.preset;if(mode==='manual'){document.querySelector('[data-force]')?.focus();return;
     }const chosen=forceSelection(available,mode);for(const k of LAND_UNIT_TYPES)document.querySelector(`[data-force="${k}"]`).value=chosen[k];

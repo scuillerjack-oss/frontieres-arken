@@ -109,7 +109,9 @@ test('l\'IA n\'insiste plus : 6 tours d\'attente après un refus, plus rien apr�
   s.diplomacy.wars[0].started = s.turn - 10;
   resolveInterturn(s, map);
   assert.equal(proposalsToAnswer(s, 'valmorne').length, 0, 'pas de nouvelle offre juste après un refus');
-  s.diplomacy.refusals['oroel>valmorne>ceasefire'] = { count: 2, turn: s.turn - 20 };
+  // V19.5 : refus d'il y a 10 tours (au-delà des 6 tours d'attente, en deçà des 20 tours de mémoire). Avant : « − 20 », refus
+  // déjà presque oublié — le test ne passait que parce que l'IA, sans or, ne pouvait pas payer son offre.
+  s.diplomacy.refusals['oroel>valmorne>ceasefire'] = { count: 2, turn: s.turn - 10 };
   for (let i = 0; i < 3; i++) resolveInterturn(s, map);
   assert.equal(proposalsToAnswer(s, 'valmorne').length, 0, 'deux refus : il n\'insiste plus');
 });

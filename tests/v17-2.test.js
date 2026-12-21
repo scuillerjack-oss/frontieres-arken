@@ -71,6 +71,8 @@ function compareWithTurnBased({ def, atk, fort, cav = 0, armor = 0, art = 0, def
   const s = siege({ def, atk, fort, seed: `eq-${def}-${atk}-${fort}` });
   s.provinces.p04.units.armor = defArmor; s.provinces.p04.wounds = { infantry: wounds };
   Object.assign(s.provinces.p02.units, { cavalry: cav, armor, artillery: art });
+  // V19.5 : 6 blindés d'élite mangent 69 vivres / jour — fermes au maximum pour qu'aucune famine (désertion) ne fausse la comparaison.
+  s.provinces.p01.buildings.farm = 5; s.provinces.p02.buildings.farm = 5;
   const m = send(s, 'p02', 'p04', { infantry: atk, cavalry: cav, armor, artillery: art });
   untilDay(s, m.arriveDay - 1);
   const copy = structuredClone(s), ev = s.events.length;
@@ -301,7 +303,7 @@ test('V17.2 : navires au port réparés en 90 / 120 / 150 jours (versés tous le
 });
 
 test('V17.2 : fireFactor — 1 par défaut (rien ne change), 0,7 = 70 % des dégâts de toutes les unités du camp', () => {
-  const att = normalizeForce({ units: { infantry: 200, cavalry: 10, armor: 5, artillery: 2 } }), def = normalizeForce({ units: inf(300) });
+  const att = normalizeForce({ units: { infantry: 200, cavalry: 10, armor: 5, artillery: 2 } }), def = normalizeForce({ units: inf(600) }); // V19.5 : 600 (avec 300, la garnison tombait en une passe : pertes plafonnées)
   const base = resolveBattle({ defender: def, attackers: [{ id: 'a', force: att }] });
   const one = resolveBattle({ defender: def, attackers: [{ id: 'a', force: att, fireFactor: 1 }], defenderFireFactor: 1 });
   assert.deepEqual(one, base);
