@@ -10,7 +10,9 @@ import { actionModal } from './province-sheet.js';
 import { state } from './session.js';
 import { tuto, tutorial } from './tutorials.js';
 import { realtimeText } from '../realtime-view.js';
-import { formatDate, formatShortDate } from '../../domain/game-engine.js';
+import { formatDate, formatShortDate, respondToProposal } from '../../domain/game-engine.js';
+import { saveAfterOrder } from './realtime-ui.js'; // V19.3 : sauvegarde après une réponse en temps réel
+import { announcementLines, chatterOn, echangesBadgeCount, proposalLines } from '../echanges-view.js';
 
 // --- V11 : personnalités des dirigeants, fil d'échanges et tension ------------------------------------------
 // Les appels au moteur V11 sont protégés : une erreur ne doit jamais bloquer la carte ni la fin du tour.
@@ -28,7 +30,9 @@ export function nationPanel(id){const t=tensionWith(id),revealed=Boolean(state.l
   <div class="tension ${t.cls}" role="meter" aria-label="Tension avec ${nation(id).short}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${t.value}"><div class="tension-top"><span>Tension</span>\
 <b>${t.long}</b></div><div class="tension-track"><i style="width:${t.pct}%"></i></div><div class="tension-scale"><span>calme</span><span>tendu</span><span>hostile</span><span>guerre</span></div></div>
   <button id="nationTalk" class="talk-launch">✉ Échanger publiquement</button></div>`;}
-export function updateTalkBadge(){const n=safeEngine(()=>talkBadgeCount(state),0),badge=$('#talkBadge');badge.hidden=!n;badge.textContent=n;$('#talkBtn').classList.toggle('has-mail',n>0);}
+// V19.3 : le badge ne compte que ce qui reste visible — blabla masqué : les propositions qui attendent une réponse.
+export function updateTalkBadge(){const n=safeEngine(()=>echangesBadgeCount(state),0),badge=$('#talkBadge');badge.hidden=!n;badge.textContent=n;$('#talkBtn').classList.toggle('has-mail',n>0);
+  badge.setAttribute('aria-label',chatterOn()?'messages qui vous sont adressés':'propositions qui attendent votre réponse');}
 // V17.3 : en temps réel, la date (jour du message s'il est connu, sinon le mois de sa période) à la place de « T3 ».
 const rtOn=()=>state?.mode==='realtime',monthOf=turn=>formatDate((Math.max(1,turn)-1)*30+1).replace(/^\S+ /,'');
 const talkWhen=item=>rtOn()?(Number.isFinite(item.day)?formatShortDate(item.day):monthOf(item.turn)):`T${item.turn}`;
@@ -39,7 +43,31 @@ aria-label="Ton ${tone.label.toLowerCase()}">${tone.icon}</span><small>${talkWhe
    ${item.replyTo&&item.replyToFrom?`<small class="talk-reply">en réponse à ${item.replyToFrom===state.playerNationId?'vous':nation(item.replyToFrom).short}</small>`:''}
    <p>${escapeHtml(state.mode==='realtime'?realtimeText(item.text):item.text)}</p>${item.awaitingReply?`<button class="talk-answer" data-reply="${escapeHtml(item.id)}" data-to="${item.from}">Répondre</button>`:''}</article>`;}
 function plannedTalk(){return(state.orders||[]).filter(o=>o.kind==='talk'&&o.status==='pending'&&o.nationId===state.playerNationId);}
+// V19.3 (Jack : « les seules communications : les propositions des autres nations et le fait que d'autres nations sont en
+// guerre ou en alliance ») : blabla masqué (echanges-view.js, ECHANGES.chatter), une ligne par proposition ou annonce.
+const lineWhen=x=>rtOn()?(Number.isFinite(x.day)?formatShortDate(x.day):monthOf(x.turn)):`T${x.turn}`;
+function proposalLine(p){const from=nation(p.from);
+  return`<article class="echange-line proposal-line" style="--nation:${from.color||'#888'}" data-proposal="${escapeHtml(p.key)}">${nationBadge(p.from)}<p>${escapeHtml(p.text)}${p.again?` <small>(déjà refusée ${p.again>1?`${p.again} fois`:'une fois'})</small>`:''}</p><small>${lineWhen(p)}</small><span class="echange-answer"><button class="cancel" data-answer-from="${p.from}" data-accept="0">Non</button><button class="primary" data-answer-from="${p.from}" data-accept="1">Oui</button></span></article>`;}
+function announceLine(a){const n=nation(a.a===state.playerNationId?a.b:a.a);
+  return`<article class="echange-line announce-line ${a.kind}${a.mine?' to-me':''}" style="--nation:${n.color||'#888'}" data-announce="${escapeHtml(a.key)}"><p>${escapeHtml(a.text)}</p><small>${lineWhen(a)}</small></article>`;}
+function answerProposal(from,accept){
+  const p=safeEngine(()=>proposalLines(state,id=>nation(id).short),[]).find(x=>x.from===from),alliance=p?.action==='alliance';
+  const r=safeEngine(()=>respondToProposal(state,{from,accept}),{ok:false,error:'Réponse impossible'});
+  render();if(r.ok&&rtOn())saveAfterOrder();toast(r.ok?(accept?(alliance?`Alliance conclue avec ${nation(from).short} · passage libre dans vos territoires`:`Cessez-le-feu avec ${nation(from).short}${r.gold?` · +${r.gold} or`:''}`):`Proposition de ${nation(from).short} refusée`):r.error);
+  openTalk();
+}
+function openEchanges(){
+  const name=id=>nation(id).short,props=safeEngine(()=>proposalLines(state,name),[]);
+  const news=safeEngine(()=>announcementLines(state,name,{nationIds:map.nations.map(n=>n.id),provinceName:id=>map.provinces.find(p=>p.id===id)?.name||id}),[]);
+  $('#talkKicker').textContent=rtOn()?`PROPOSITIONS ET ANNONCES · ${formatDate(state.day).toUpperCase()}`:`PROPOSITIONS ET ANNONCES · TOUR ${state.turn}`;
+  $('#talkBody').innerHTML=`<h3 class="echange-h">À répondre</h3><div class="echange-list proposals">${props.length?props.map(proposalLine).join(''):'<p class="talk-empty">Aucune proposition en attente.</p>'}</div>
+   <h3 class="echange-h">Guerres et alliances</h3><div class="echange-list announces">${news.length?news.map(announceLine).join(''):'<p class="talk-empty">Aucune guerre ni alliance annoncée pour l’instant.</p>'}</div>`;
+  document.querySelectorAll('[data-answer-from]').forEach(b=>b.onclick=()=>answerProposal(b.dataset.answerFrom,b.dataset.accept==='1'));
+  if(!$('#talkDialog').open)$('#talkDialog').showModal();
+  tutorial('echanges','Échanges','Ici : les propositions des autres nations (répondez Oui ou Non) et les guerres, alliances et ruptures entre nations.');
+}
 export function openTalk(){
+  if(!chatterOn())return openEchanges();
   const feed=safeEngine(()=>talkFeed(state),[]),planned=plannedTalk(),others=map.nations.filter(n=>n.id!==state.playerNationId);
   $('#talkKicker').textContent=rtOn()?`FIL PUBLIC DES DIRIGEANTS · ${formatDate(state.day).toUpperCase()}`:`FIL PUBLIC DES DIRIGEANTS · TOUR ${state.turn}`;
   $('#talkBody').innerHTML=`<div class="talk-start"><small>Lancer un échange avec</small><div class="talk-nations">${others.map(n=>`<button data-talk-nation="${n.id}" style="--nation:${n.color}">${crestGlyph(n.crest)} ${n.short}</button>`).join('')}</div></div>

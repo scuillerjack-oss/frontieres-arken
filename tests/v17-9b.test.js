@@ -20,16 +20,20 @@ test('V17.9b : parties courtes complètes — aucune exception, aucun invariant 
   Math.random = () => { throw new Error('Math.random appelé pendant une simulation'); };
   let conquests = 0;
   try {
+    let checked = 0;
     for (const [i, player] of [[0, false], [1, false], [2, true]]) {
       const g = playBattery(`v179b-test-${i}`, { short: true, nation: NATIONS[i], player, saveChecks: 1 });
       assert.equal(g.error, null, g.error);
       assert.deepEqual(g.violations, [], g.violations.join(' ; '));
       assert.equal(g.troopDriftDays, 0, 'troupes créées ou perdues sans raison');
-      assert.equal(g.saveChecks, 1);
+      // V19.3 : une partie peut finir (joueur éliminé) avant son jour de vérification tiré à la graine ; au moins une le vérifie.
+      assert.ok(g.saveChecks === 1 || (g.saveChecks === 0 && g.reason !== 'turn-limit'), `vérification de sauvegarde (${g.reason}, j${g.endDay})`);
+      checked += g.saveChecks;
       assert.deepEqual(g.saveMismatch, []);
       assert.ok(['turn-limit', 'capitals', 'last-nation', 'player-eliminated', 'peace'].includes(g.reason));
       conquests += g.conquests;
     }
+    assert.ok(checked >= 2, 'sauvegarde/reprise vérifiée sur au moins deux parties');
     // V19.5 (garnisons plus solides : blindés d'élite, artillerie renforcée) : sur les îles, deux de ces 3 parties courtes ne
     // voient plus de conquête (débarquements repoussés) ; la carte bouge sur l'ensemble (avant : au moins 1 par partie).
     assert.ok(conquests >= 3, `la carte bouge (${conquests} conquêtes)`);

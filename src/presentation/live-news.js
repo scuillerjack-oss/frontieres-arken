@@ -2,6 +2,7 @@
 // Brouillard : seulement les événements que le joueur connaît, avec les mêmes fonctions que le journal
 // (eventKnownToPlayer / journalEntry). Rien n'est inventé ni deviné : une nation sans nouvelle = « Rien de connu ».
 import { eventKnownToPlayer, journalEntry } from '../domain/game-engine.js';
+import { ECHANGES } from './echanges-view.js';
 
 /** Sortes d'événements annoncées (celles du récapitulatif inter-tour ; les lignes propres au joueur tombent d'elles-mêmes). */
 export const NEWS_TYPES = Object.freeze(new Set(['bombardment', 'hostility-war', 'auto-war', 'battle', 'conquest', 'field-battle',
@@ -32,11 +33,12 @@ export function shortNews(text) {
  * Annonces du dernier tour résolu, par nation : { [nationId]: [{ type, text, provinceId, priority }] }, au plus
  * MAX_NEWS_PER_NATION chacune, les plus importantes d'abord. Toutes les nations de `nationIds` ont une entrée.
  */
-export function nationAnnouncements(state, map, nationIds = map.nations.map(n => n.id)) {
+export function nationAnnouncements(state, map, nationIds = map.nations.map(n => n.id), { chatter = ECHANGES.chatter } = {}) {
   const me = state.playerNationId, last = state.turn - 1, out = Object.fromEntries(nationIds.map(id => [id, []]));
   const seen = new Set();
   (state.events || []).forEach((e, order) => {
     if (e.turn !== last || !NEWS_TYPES.has(e.type)) return;
+    if (e.type === 'talk' && !chatter) return; // V19.3 : blabla masqué
     if (!eventKnownToPlayer(state, map, e)) return;
     const actor = actorOf(e, me, nationIds);
     if (!actor) return;

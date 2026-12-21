@@ -145,11 +145,16 @@ function dropProposals(state, a, b) {
   state.diplomacy.proposals = (state.diplomacy.proposals || []).filter(p => !([p.from, p.to].includes(a) && [p.from, p.to].includes(b)));
 }
 /**
- * Une proposition d'IA est-elle encore valable ? Tour par tour : PROPOSAL_TURNS tours. V17.5, temps réel : 180 jours
- * exactement depuis le jour où elle a été faite (RULES.realtime.diplomacy.proposalDays).
+ * Une proposition d'IA est-elle encore valable ? Tour par tour : PROPOSAL_TURNS tours (inchangé). Temps réel :
+ * RULES.realtime.diplomacy.proposalDays jours exactement depuis le jour où elle a été faite (V17.5 : 180 ; V19.3, Jack : 60,
+ * soit 2 mois de jeu). Une offre de vieille sauvegarde sans jour se compte en périodes de 30 jours (2 périodes).
  */
 export function proposalAlive(state, p) {
-  if (state.mode === 'realtime' && Number.isFinite(p.day)) return state.day - p.day < RULES.realtime.diplomacy.proposalDays;
+  if (state.mode === 'realtime') {
+    const R = RULES.realtime, days = R.diplomacy.proposalDays;
+    if (Number.isFinite(p.day)) return state.day - p.day < days;
+    return p.turn > state.turn - Math.max(1, Math.round(days / R.daysPerPeriod));
+  }
   return p.turn > state.turn - PROPOSAL_TURNS;
 }
 export function activeProposal(state, from, to, action) {
