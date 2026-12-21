@@ -3,6 +3,7 @@ import { SHORT_GAME_LENGTH } from '../domain/game-length.js';
 import { storyFromOldSave } from '../domain/story.js';
 import { ensureLeaders, initialTension, ARCHETYPE_TO_LEGACY_TRAIT } from '../domain/leaders.js';
 import { sanitizeHelpMissions } from '../domain/realtime/help-missions.js';
+import { sanitizeRewards } from '../domain/rewards.js';
 import { ensureMysteryIsland } from '../domain/mystery-island.js';
 
 const WOUND_TYPES = [...LAND_UNIT_TYPES, 'warship'];
@@ -152,6 +153,7 @@ function completeRealtime(copy) {
   copy.rt = copy.rt && typeof copy.rt === 'object' ? copy.rt : {};
   // V17.16 : rencontres en mer à décider (champ absent tant qu'il n'y en a jamais eu : empreinte des anciennes parties intacte).
   sanitizeHelpMissions(copy); // V17.16.1 : missions d'aide (champ absent des anciennes sauvegardes : rien à faire)
+  sanitizeRewards(copy); // V21 : récompenses des pubs de la partie (champ absent des anciennes sauvegardes : rien à faire)
   // V17.19 : renvois différés après une rupture d'alliance (champ absent tant qu'il n'y en a jamais eu).
   if ('stationGrace' in copy) copy.stationGrace = Array.isArray(copy.stationGrace) ? copy.stationGrace.filter(g => g && typeof g === 'object' && typeof g.nationId === 'string' && typeof g.host === 'string' && Number.isFinite(g.until))
     .map(g => ({ ...g, since: Number.isFinite(g.since) ? g.since : g.until - (Number(g.days) || 10), days: Number.isFinite(g.days) ? g.days : 10 })) : [];

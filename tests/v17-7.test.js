@@ -1,11 +1,11 @@
 // V17.7 — Monétisation du temps réel (docs/V17-cahier-des-charges.md §10 et §12 « V17.7 ») : compteur de minutes de jeu,
-// pub récompensée 🎁, pub imposée aux moments calmes, Premium (×2 + plus de pub imposée), Pack = Premium + 3 jetons.
+// pub récompensée 🎁, pub imposée (V21 : déclenchée par Recruter / Construire), Premium (×2 + plus de pub imposée), Pack = Premium + 3 jetons.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  CALM_MOMENTS, FORCED_EVERY_MS, MINUTE_MS, REWARDED_MAX_MS, REWARDED_MIN_MS, adTimerSnapshot, applyGiftReward, createAdTimer,
+  FORCED_TRIGGERS, FORCED_GRACE_MS, FORCED_EVERY_MS, MINUTE_MS, REWARDED_MAX_MS, REWARDED_MIN_MS, adTimerSnapshot, applyGiftReward, createAdTimer,
   forcedAdCheck, forcedShown, giftAvailable, giftDelayMs, giftInMs, giftUsed, playMinutes, restoreAdTimer, rewardGold, tickAdTimer
 } from '../src/presentation/ad-timer.js';
 import { showForcedAd, showRewardedAd, registerNativeAds, resetAdsSession, adsRefusedThisSession, forcedAdsAllowed } from '../src/presentation/ads.js';
@@ -25,7 +25,8 @@ function play(t, minutes, start = t.lastNow) {
   for (let i = 0; i < minutes * 60; i++) { now += 1000; tickAdTimer(t, { now, running: true }); }
   return now;
 }
-const calm = { moment: 'pause', premium: false, tutorial: false, refused: false, action: false };
+// V21 : la pub imposée n'est plus liée à un « moment calme » mais à une action du joueur (Recruter / Construire).
+const calm = { trigger: 'recruit', premium: false, tutorial: false, refused: false, action: false };
 
 test('V17.7 compteur : minutes de jeu = horloge qui tourne ; pauses, menus et gel du téléphone exclus', () => {
   const t = createAdTimer({ seed: 's', now: 0 });
@@ -45,19 +46,18 @@ test('V17.7 compteur : minutes de jeu = horloge qui tourne ; pauses, menus et ge
   assert.doesNotMatch(read('src/presentation/ad-timer.js'), /speed\b|msPerDay/);
 });
 
-test('V17.7 🎁 : apparaît 5 à 10 min de jeu après la précédente (tirage à graine), reste tant qu’on ne l’a pas touchée', () => {
+test('V21 🎁 : apparaît 5 min de jeu après la précédente récompense (délai minimal fixe), reste tant qu’on ne l’a pas touchée', () => {
   const delays = Array.from({ length: 200 }, (_, n) => giftDelayMs('graine', n));
   for (const d of delays) assert.ok(d >= REWARDED_MIN_MS && d <= REWARDED_MAX_MS, String(d));
-  assert.equal(REWARDED_MIN_MS, 5 * MIN); assert.equal(REWARDED_MAX_MS, 10 * MIN);
-  assert.ok(new Set(delays).size > 50, 'les délais varient');
+  assert.equal(REWARDED_MIN_MS, 5 * MIN); assert.equal(REWARDED_MAX_MS, 5 * MIN, 'V21 : 5 min fixes');
   assert.deepEqual(delays, Array.from({ length: 200 }, (_, n) => giftDelayMs('graine', n)), 'déterministe');
   assert.doesNotMatch(read('src/presentation/ad-timer.js'), /Math\.random|Date\.now|new Date/);
   const t = createAdTimer({ seed: 'graine', now: 0 });
   assert.equal(giftAvailable(t), false, 'pas d’icône au début');
   play(t, 4.9, 0);
   assert.equal(giftAvailable(t), false, 'jamais avant 5 min');
-  play(t, 10.2 - 4.9);
-  assert.equal(giftAvailable(t), true, 'toujours là après 10 min');
+  play(t, 5.2 - 4.9);
+  assert.equal(giftAvailable(t), true, 'là après 5 min');
   play(t, 30);
   assert.equal(giftAvailable(t), true, 'elle reste tant qu’on ne l’a pas touchée');
   assert.equal(giftInMs(t), 0);
@@ -68,8 +68,8 @@ test('V17.7 🎁 : apparaît 5 à 10 min de jeu après la précédente (tirage �
   assert.equal(giftAvailable(t), true, 'pub fermée avant la fin : l’icône reste');
   giftUsed(t, { rewarded: true });
   assert.equal(giftAvailable(t), false);
-  assert.ok(giftInMs(t) >= 5 * MIN && giftInMs(t) <= 10 * MIN);
-  play(t, 10.1);
+  assert.equal(giftInMs(t), 5 * MIN);
+  play(t, 5.1);
   assert.equal(giftAvailable(t), true);
 });
 
@@ -87,18 +87,19 @@ test('V17.7 🎁 : récompense = un mois de revenus (revenu par tour × 30 ÷ 50
   assert.equal(applyGiftReward(state, 'oroel', 20, { rewarded: true }), 0, 'nation éliminée : rien');
 });
 
-test('V17.7 pub imposée : au plus une par 10 min de jeu, seulement à un moment calme', () => {
+test('V21 pub imposée : au plus une par 10 min de jeu, SEULEMENT quand le joueur touche Recruter ou Construire', () => {
   const t = createAdTimer({ seed: 'x', now: 0 });
   assert.equal(FORCED_EVERY_MS, 10 * MIN);
   let now = play(t, 9.9, 0);
   assert.deepEqual(forcedAdCheck(t, calm), { ok: false, reason: 'too-soon' });
   now = play(t, 0.2, now);
-  for (const moment of CALM_MOMENTS) assert.equal(forcedAdCheck(t, { ...calm, moment }).ok, true, moment);
-  assert.deepEqual(CALM_MOMENTS, ['pause', 'menu', 'home', 'return']);
-  for (const moment of [null, 'day', 'battle', 'order', 'alert']) assert.equal(forcedAdCheck(t, { ...calm, moment }).reason, 'not-calm', String(moment));
+  for (const trigger of FORCED_TRIGGERS) assert.equal(forcedAdCheck(t, { ...calm, trigger }).ok, true, trigger);
+  assert.deepEqual(FORCED_TRIGGERS, ['recruit', 'build']);
+  // Jamais toute seule : ni pause, ni menu, ni retour à l'accueil, ni retour dans le jeu, ni rien.
+  for (const trigger of [null, undefined, 'pause', 'menu', 'home', 'return', 'day', 'battle', 'move', 'alert']) assert.equal(forcedAdCheck(t, { ...calm, trigger }).reason, 'no-trigger', String(trigger));
   forcedShown(t);
-  assert.equal(forcedAdCheck(t, { ...calm, moment: 'menu' }).reason, 'too-soon', 'une seule par fenêtre de 10 min');
-  // Sur 60 min de jeu avec un moment calme à chaque minute : au plus 6 pubs imposées.
+  assert.equal(forcedAdCheck(t, { ...calm, trigger: 'build' }).reason, 'too-soon', 'une seule par fenêtre de 10 min');
+  // Sur 60 min de jeu avec une action à chaque minute : au plus 6 pubs imposées.
   let shown = 1;
   for (let m = 0; m < 60; m++) { now = play(t, 1, now); if (forcedAdCheck(t, calm).ok) { forcedShown(t); shown++; } }
   assert.ok(shown <= 7, String(shown)); // 1 + 6
@@ -113,10 +114,11 @@ test('V17.7 pub imposée : jamais en tutoriel, jamais pour un Premium, jamais pe
   assert.equal(forcedAdCheck(t, { ...calm, premium: true }).reason, 'premium');
   assert.equal(forcedAdCheck(t, { ...calm, action: true }).reason, 'action');
   assert.equal(forcedAdCheck(t, { ...calm, refused: true }).reason, 'refused');
-  for (const moment of CALM_MOMENTS) {
-    assert.equal(forcedAdCheck(t, { ...calm, moment, premium: true }).ok, false);
-    assert.equal(forcedAdCheck(t, { ...calm, moment, tutorial: true }).ok, false);
-    assert.equal(forcedAdCheck(t, { ...calm, moment, refused: true }).ok, false);
+  for (const trigger of FORCED_TRIGGERS) {
+    assert.equal(forcedAdCheck(t, { ...calm, trigger, premium: true }).ok, false);
+    assert.equal(forcedAdCheck(t, { ...calm, trigger, tutorial: true }).ok, false);
+    assert.equal(forcedAdCheck(t, { ...calm, trigger, refused: true }).ok, false);
+    assert.equal(forcedAdCheck(t, { ...calm, trigger, gameOver: true }).ok, false);
   }
   // Regarder une pub 🎁 en entier remet le compteur à zéro ; fermée avant la fin, non (mais c'est un refus).
   giftUsed(t, { rewarded: true });
@@ -211,7 +213,7 @@ test('V17.7 écran Premium clair (mode test) et boutique', () => {
   assert.match(boostScreenHtml(p, '2026-11-20'), /Premium actif/);
 });
 
-test('V17.7 branchements : 🎁 sur le bord de la carte, pubs aux moments calmes, temps arrêté pendant la pub, plus de pub de début de partie', () => {
+test('V17.7 / V21 branchements : 🎁 sur le bord de la carte, pub sur Recruter / Construire seulement, temps arrêté pendant la pub, plus de pub de début de partie', () => {
   const html = read('index.html');
   assert.match(html, /<button id="giftBtn" class="gift-btn"[^>]*hidden>/);
   assert.match(html, /<div id="premiumBody">/);
@@ -221,24 +223,25 @@ test('V17.7 branchements : 🎁 sur le bord de la carte, pubs aux moments calmes
   const flow = readSource('src/presentation/ui/game-flow.js');
   assert.doesNotMatch(flow, /showGameStartAd|showForcedAd|adPlaying/, 'plus de pub au début de la partie');
   const rt = readSource('src/presentation/ui/realtime-ui.js');
-  assert.match(rt, /if \(pausing\) calmMoment\('pause'\)/);
-  assert.match(rt, /if \(menuOpen && !menuWasOpen\) calmMoment\('menu'\)/);
-  assert.match(rt, /CALM_MENUS = \['#settingsDialog', '#helpDialog', '#palmaresDialog'\]/, 'jamais à l’ouverture de l’écran Premium (V17.9 : ni des Atouts, une boutique)');
-  assert.match(rt, /calmMoment\('return'\)/);
+  // V21 : plus aucune pub à la pause, à l'ouverture d'un menu, au retour dans le jeu ni à l'accueil.
+  assert.doesNotMatch(rt, /calmMoment|CALM_MENUS|actionAd/);
+  const sheet = readSource('src/presentation/ui/province-sheet.js');
+  assert.match(sheet, /recruit:\(\)=>afterAd\('recruit',openRecruit\),build:\(\)=>afterAd\('build',openBuild\)/);
+  assert.match(sheet, /async function afterAd\(trigger,open\)\{try\{await actionAd\(trigger\);\}catch\{\}open\(\);\}/, 'la fenêtre s’ouvre toujours après');
   assert.match(rt, /syncAds\(\{ now: t, onScreen: true, running: isClockRunning\(clock\) \}\)/);
   assert.match(rt, /openPremium\(\{ from: 'fast' \}\)/);
   assert.match(rt, /ad: document\.body\.dataset\.adPlaying === '1'/, 'le temps s’arrête pendant une pub');
   const ui = readSource('src/presentation/ui/ad-ui.js');
-  assert.match(ui, /calmMoment\('home', \{ tutorial: leftTutorial \}\)/, 'retour à l’accueil depuis le tutoriel : pas de pub');
-  assert.match(ui, /premium: profile\?\.premium === true, tutorial, refused: adsRefusedThisSession\(\), action: playerActing\(\)/);
+  assert.doesNotMatch(ui, /calmMoment/);
+  assert.match(ui, /forcedAdCheck\(t, \{ trigger, premium: profile\?\.premium === true, tutorial, refused: adsRefusedThisSession\(\), action: playerActing\(\)/);
   assert.match(ui, /isTutorial\(state\) \|\| tutoStep !== null;/); // V17.9 : plus de mini tuto
   assert.match(ui, /if \(moveSource \|\| redirecting \|\| groupSel\) return true;/); // V17.18 : choix d'une redirection compris
   assert.match(ui, /battlesOf\(state, state\.playerNationId\)\.length/);
   assert.match(ui, /document\.body\.dataset\.adPlaying = '1'[\s\S]*showRewardedAd[\s\S]*finally \{ delete document\.body\.dataset\.adPlaying;/);
-  assert.match(ui, /applyGiftReward\(game, me, gold, \{ rewarded: true \}\)/);
+  assert.match(ui, /applyReward\(game, me, kind, \{ incomePerTurn: giftIncome\(game, me\), rewarded: true \}\)/);
   assert.doesNotMatch(ui, /giftUsed\(timer, \{ rewarded: false \}\)/, 'refus : l’icône reste');
   assert.match(ui, /\$\('#giftLater'\)\.onclick = \(\) => \$\('#actionDialog'\)\.close\(\);/, '« Plus tard » : rien ne change');
-  assert.match(rt, /if \(!isNewGame\(state\)\) calmMoment\('return'\)/, 'jamais de pub au début d’une nouvelle partie');
+  assert.match(ui, /export const markNewGame = game => \{ if \(!game\) return; freshGames\.add\(game\); newGameStarted\(ensure\(performance\.now\(\)\)\); persist\(\); \};/, 'nouvelle partie : 10 min avant la 1re pub');
   assert.match(flow, /markNewGame\(state\);\$\('#nationDialog'\)\.close\(\);save\(\);/);
   assert.match(flow, /export function showWelcome\(\)\{\n  if\(state&&!\$\('#gameScreen'\)\.hidden\)save\(\);/, 'retour à l’accueil : la partie est écrite (bug trouvé en V17.7)');
   assert.match(read('app.js'), /installAds\(\)/);

@@ -1,4 +1,4 @@
-# Fiche de rentabilité — FRONTIÈRES: ARKEN (V14.4, mise à jour V17.7 : voir la dernière section)
+# Fiche de rentabilité — FRONTIÈRES: ARKEN (V14.4, mise à jour V21 : voir la dernière section)
 
 Règle du studio : « aucun jeu à perte ». Cette fiche se met à jour avant chaque publication.
 Tous les chiffres sont des **ordres de grandeur prudents**, pas des promesses. Les vrais chiffres viendront d'AdMob et de la Play Console après la sortie.
@@ -194,3 +194,40 @@ Est-ce raisonnable face à l'économie existante ?
 - Effet sur les achats de jetons : négligeable (quelques jetons par mois pour un très bon joueur, contre 50 pour tout maximiser).
   Effet attendu : une récompense concrète qui donne envie de finir les parties (rétention).
 - Ce n'est pas de l'or ni des troupes : la règle d'or est respectée (jetons → atouts plafonnés à +10 %).
+
+## V21 — modèle économique du temps réel (décisions de Jack du 21/12/2026)
+
+Détail complet : `docs/V21-modele-economique.md`. Calcul : `node tools/v21/economie-v21.mjs`. Toujours en mode test (aucune
+vraie clé AdMob, aucun vrai produit Play Billing).
+
+Ce qui change :
+- **Plus aucune pub au lancement d'une partie** : une nouvelle partie remet le compteur à zéro (10 min de jeu actif avant la 1re).
+- **Pub imposée seulement quand le joueur touche Recruter ou Construire**, au plus une toutes les 10 min de jeu actif (pause,
+  menus, arrière-plan et tutoriel exclus), jamais pendant une bataille ou une décision, jamais pour un Premium, jamais après un
+  refus, 2 min de grâce à l'ouverture de l'appli. Les pubs « moment calme » (pause, menu, retour) sont supprimées.
+- **🎁 au choix, pour la partie en cours** : production +20 % pendant 6 mois, fantassins (valeur d'un mois de revenus), un mois
+  d'or, ou un bâtiment gratuit posé tout de suite ; au plus une toutes les 5 min de jeu actif.
+- **Missions : 5 par partie** (plus journalières), 5/5 = 2 jetons ; **V21.0.1 : au plus 2 parties récompensées par jour**
+  (4 jetons/jour par les missions), pour protéger la vente de jetons. Sans effet sur les chiffres ci-dessous (un joueur moyen
+  fait moins d'une partie par jour) ; tout maximiser (50 jetons) demande au moins 13 jours de missions.
+- Inchangés : Premium 1,99 €, Pack 2,99 €, jetons, atouts, jetons de victoire ; les cartes restent gratuites.
+
+Pubs imposées par partie (vitesse ×1 : 1 an de jeu ≈ 6 min) : 2 ans (~12 min) → 0 à 1 ; ~1 h 30 (15 ans) → au plus 9,
+~6 à 8 attendues ; 20 ans (~2 h) → au plus 12.
+
+| Pour 10 000 joueurs actifs / mois | Prudent (bas) | Central | Optimiste (haut) |
+|---|---|---|---|
+| Pubs imposées (sur action) | 9 € | 143 € | 1 062 € |
+| Pubs récompensées 🎁 | 10 € | 207 € | 2 086 € |
+| Premium + Pack (net) | 113 € | 317 € | 635 € |
+| Jetons (net) | 30 € | 95 € | 202 € |
+| **Total net par mois** | **162 €** | **762 €** | **3 986 €** |
+| Environ après cotisations (~22 %) | ~126 € | ~594 € | ~3 109 € |
+| Joueurs pour 1 000 € nets | ~62 000 | ~13 100 | ~2 500 |
+| Coût de fonctionnement | 0 € | 0 € | 0 € |
+
+**Seuil de rentabilité : 1 joueur** (0 € de coût de fonctionnement).
+
+Lecture honnête : environ 10 % de moins que la projection V17.7 (184 / 856 / 4 074 €), parce que la pub est moins fréquente
+et moins intrusive ; en échange, moins de risque de faire fuir les joueurs. Le scénario prudent repose surtout sur le Premium.
+ARKEN seul reste un complément de revenu, pas un salaire. À remplacer par les vrais chiffres d'AdMob dès le test fermé.

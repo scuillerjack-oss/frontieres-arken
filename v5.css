@@ -896,6 +896,12 @@ body.rt-on #missionsBtn{display:flex;flex:1;position:relative;color:#ffe9b8;back
 .mission-side{display:grid;justify-items:end;gap:2px}
 .mission-state{font-size:.78rem;font-weight:800;color:#c3d3db}.mission-done .mission-state{color:#62ed99}.mission-progress .mission-state{color:#ffd867}
 .missions-summary{margin:4px 0 10px}
+/* V21 : choix du bonus de la pub récompensée 🎁 ; bâtiment gratuit dans la fiche Construire */
+.reward-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:8px 0}
+.reward-card{display:flex;align-items:center;gap:10px;text-align:left;min-height:56px;padding:8px 10px;border-radius:10px;border:1px solid #2f6a85;background:#0f2e40;color:#fff}
+.reward-card b{display:block;color:var(--gold)}.reward-card small{display:block;color:#cfe3ee;font-size:.82em}
+.reward-card:disabled{opacity:.5}.reward-icon{font-size:1.5em;min-width:1.6em;text-align:center}
+.free-build{margin-left:6px;border-color:var(--gold);color:var(--gold)}.free-build-note{color:var(--gold);margin:4px 0}
 /* V20 — tutoriel sur sa mini-carte : POINT PULSANT sur ce qu'il faut toucher, VOILE autour (le reste de l'écran légèrement
    assombri), info entourée en vert (une seule fois), ✓ de réussite avec son « pourquoi », barre des chapitres. */
 #tutoShade[popover],#tutoDot[popover]{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;color:inherit}
