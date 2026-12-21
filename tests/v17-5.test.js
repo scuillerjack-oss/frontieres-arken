@@ -50,7 +50,7 @@ test('V17.5 : RULES.realtime.ai — rythme des règles « par tour » en jours, 
   assert.deepEqual({ ...R.ai.pace }, { recruit: 30, ship: 30, landing: 30, attack: 30 });
   assert.equal(R.ai.decisionEveryDays, 10); assert.equal(R.ai.offsetDays, 2);
   assert.ok(R.ai.balloonReserve < RULES.balloon.aiReserve, 'épargne du ballon plus courte qu\'au tour par tour');
-  assert.equal(R.diplomacy.easyAttackEveryDays, 30); assert.equal(R.diplomacy.proposalDays, 180); assert.equal(R.diplomacy.aiAnswerMaxDays, 10);
+  assert.equal(R.diplomacy.easyAttackEveryDays, 30); assert.equal(R.diplomacy.proposalDays, 60); /* V19.3 : 2 mois (Jack, 15/12/2026) */ assert.equal(R.diplomacy.aiAnswerMaxDays, 10);
 });
 
 test('V17.5 : calendrier — chaque IA décide 3 fois par période de 30 jours, jamais deux le même jour, (jour + 2 i) % 10 = 0', () => {
@@ -117,7 +117,7 @@ test('V17.5 : une demande d\'aide et une trêve payée attendent aussi la décis
   assert.equal(E.spendableTreasury(t, ME), 100 - amount);
 });
 
-test('V17.5 : une proposition d\'une IA au joueur reste valable 180 jours exactement', () => {
+test('V17.5 : une proposition d\'une IA au joueur reste valable proposalDays jours exactement (V19.3 : 60)', () => {
   // Aucune IA ne joue pendant l'essai (rien d'autre ne change la guerre) ; Roc-Épine l'est le temps de proposer.
   const s = game({ seed: 'prop', ais: [] });
   war(s, ME, AI);
@@ -129,10 +129,10 @@ test('V17.5 : une proposition d\'une IA au joueur reste valable 180 jours exacte
   s.controllers[AI] = 'human';
   const p = s.diplomacy.proposals.find(x => x.from === AI);
   assert.ok(p, 'proposition publiée tout de suite (le joueur répond quand il veut)'); assert.equal(p.day, 13);
-  untilDay(s, 13 + 179);
-  assert.ok(proposalsToAnswer(s, ME).some(x => x.from === AI), 'encore valable au 179e jour');
-  untilDay(s, 13 + 180);
-  assert.ok(!proposalsToAnswer(s, ME).some(x => x.from === AI), 'expirée au 180e jour');
+  untilDay(s, 13 + R.diplomacy.proposalDays - 1);
+  assert.ok(proposalsToAnswer(s, ME).some(x => x.from === AI), 'encore valable la veille de l’échéance');
+  untilDay(s, 13 + R.diplomacy.proposalDays);
+  assert.ok(!proposalsToAnswer(s, ME).some(x => x.from === AI), 'expirée à l’échéance');
 });
 
 test('V17.5 : la ferme passe avant le recrutement (§4.5) ; sans or pour la ferme, l\'IA ne recrute pas', () => {

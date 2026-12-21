@@ -120,6 +120,7 @@ const ASSETS=[
   './src/presentation/guide-input.js',
   './src/presentation/launch-view.js',
   './src/presentation/leaders-view.js',
+  './src/presentation/echanges-view.js',
   './src/presentation/map-orders-view.js',
   './src/presentation/map-view-model.js',
   './src/presentation/native-play.js',

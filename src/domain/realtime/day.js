@@ -210,7 +210,7 @@ function periodEnd(state, map) {
   // Récapitulatif des revenus de la période (sans bandeau) : ce qui est réellement entré au trésor.
   const me = state.playerNationId;
   if (me && state.nations[me] && !state.nations[me].eliminated) state.events.push({ turn: state.turn, type: 'income', nationId: me, amount: rt.periodIncome[me] || 0, days: R.daysPerPeriod, ...incomeBreakdown(state, me) });
-  // Engagements d'aide, guerres d'hostilité, propositions expirées (180 jours), dérive de la tension (cahier §2.2 : 30 j).
+  // Engagements d'aide, guerres d'hostilité, propositions expirées (proposalDays : 60 jours depuis la V19.3), dérive de la tension (cahier §2.2 : 30 j).
   // V17.5 : les paroles des IA passent à leur décision (aiTalkOfDay), plus en fin de période.
   expireHelpPacts(state);
   hostilityWars(state, (a, b, value) => hostilityWar(state, a, b, value));
