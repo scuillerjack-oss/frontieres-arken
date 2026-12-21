@@ -84,7 +84,7 @@ test('V18.5 : classement — l’or des troupes est compté sur leur coût de re
 test('V18.5 : tutoriel — l’entraînement reste sans famine (fermes niveau 3), l’étape « ferme » dit pourquoi en bâtir', () => {
   const s = createTutorialState({ map: mapById(ISLANDS_MAP_ID) }), f = E.foodStatus(s, TUTO_NATION);
   assert.ok(f.production >= f.consumption, `production ${f.production} / consommation ${f.consumption}`);
-  assert.match(read('src/presentation/tutorial.js'), /plus l’armée grandit, plus il faut de fermes/);
+  assert.match(read('src/presentation/tutorial.js'), /Plus de fermes, plus de soldats nourris/); // V20 : le ✓ de l'étape « ferme »
 });
 
 test('V18.5 : partie IA de 3 ans — fermes nombreuses, famine rare', () => {

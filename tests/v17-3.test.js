@@ -224,7 +224,7 @@ test('V17.3 + V17.4 : famine — un bandeau au début, puis au plus un rappel to
   assert.match(ui, /drawFoodHud\(\)/);
   assert.match(read('index.html'), /<button id="foodStat" type="button" class="hud-stat food-stat" hidden><small>🌾 VIVRES<\/small><b id="foodReserve">/);
   assert.match(ui, /export const sheetSlots=\{food:id=>\{const line=provinceFoodLine\(state,id\)/, 'ligne 🌾 dans l’emplacement de la fiche');
-  assert.match(ui, /x\.type==='farm'\?`\$\{x\.cost\?\?'—'\} or · \$\{farmCardText\(x\.count\)\.days\} jours/, 'carte Ferme dans Construction');
+  assert.match(ui, /x\.type==='farm'\?`\$\{x\.cost\?\?'—'\} or · (<span data-duration="farm">)?\$\{farmCardText\(x\.count\)\.days\} jours/, 'carte Ferme dans Construction');
 });
 test('V17.3 : message d’événement — pause, armées en approche, dernier fait du journal, troupes en route', () => {
   const s = game();

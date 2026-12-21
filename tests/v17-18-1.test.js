@@ -185,13 +185,13 @@ test('V17.18.1 : la bulle d’aide se place sous le bandeau de déplacement quan
 });
 
 // --- Relecture de la V17.18 (ajoutée à la V17.18.1) ------------------------------------------------------------------------
-test('V17.18.1 : textes d’itinéraire cohérents (repart le jour même) ; « ＋ Grouper » masqué pendant le tutoriel', () => {
+test('V17.18.1 : textes d’itinéraire cohérents (repart le jour même) ; V20 : « ＋ Grouper » appris dans le tutoriel', () => {
   const tuto = read('src/presentation/tutorial.js'), journal = read('src/domain/engine/journal.js'), ui = read('src/presentation/ui/realtime-ui.js');
   assert.doesNotMatch(tuto, /1 jour d’escale/);
-  assert.match(tuto, /repart le jour même de chaque étape/);
   assert.doesNotMatch(journal, /repartent demain/);
   assert.match(journal, /vos troupes repartent aussitôt vers/);
-  assert.match(ui, /\$\{token\.own && !isTutorial\(state\) \? '<button class="cancel" id="rtGroup">＋ Grouper<\/button>' : ''\}/);
+  // V20 : « ＋ Grouper » s'apprend dans le tutoriel (chapitre « Bouger ») : il n'y est plus masqué.
+  assert.match(ui, /\$\{token\.own \? '<button class="cancel" id="rtGroup">＋ Grouper<\/button>' : ''\}/);
 });
 
 test('V17.18.1 : version 17.18.1, cahier et retours de bêta à jour', () => {
