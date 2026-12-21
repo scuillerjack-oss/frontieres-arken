@@ -84,6 +84,8 @@ function openWar(state, attacker, defender, reason) {
   if (reason === 'combat') state.events.push({ turn: state.turn, type: 'diplomacy', nationId: attacker, target: defender, relation: 'war', reason: 'combat' });
   if (wasAllied) {
     state.events.push({ turn: state.turn, type: 'betrayal', nationId: attacker, target: defender });
+    // V19.2 (Jack, 21/12) : une alliance trahie ne se renoue plus jamais dans la partie (leaders.js, betrayedPair).
+    ((state.diplomacy.betrayals ||= {}))[`${attacker}>${defender}`] = state.turn;
     reputation(state, attacker).betrayals++;
     if (state.controllers?.[attacker] === 'ai' && archetypeOf(state, attacker) === 'traitre') reveal(state, attacker, 'betrayal');
   } else if (truce) {
@@ -184,7 +186,11 @@ function makeCeasefire(state, a, b) {
 export function resolveAllianceBreaks(state, orders) {
   for (const o of orders.filter(x => x.kind === 'diplomacy' && x.action === 'break').sort((a, b) => a.nationId.localeCompare(b.nationId) || a.target.localeCompare(b.target))) {
     if (state.nations[o.nationId]?.eliminated || state.nations[o.target]?.eliminated || !pairTreaty(state, o.nationId, o.target, 'alliance')) continue;
-    const strikes = o.war || orders.some(m => m.kind === 'move' && !m.passage && m.nationId === o.nationId && state.provinces[m.toId]?.ownerId === o.target);
+    const moves = orders.some(m => m.kind === 'move' && !m.passage && m.nationId === o.nationId && state.provinces[m.toId]?.ownerId === o.target);
+    // V19.2 (Jack, 21/12 : « une trahison, c'est une attaque ») : une IA qui trahissait avec ses seules troupes stationnées chez
+    // l'allié, reparties entre-temps, n'a plus de quoi frapper : simple rupture, pas de trahison sans attaque.
+    const stationedLeft = !o.stationedStrike || (state.stationed || []).some(e => e.nationId === o.nationId && state.provinces[e.provinceId]?.ownerId === o.target && Object.entries(e.units || {}).some(([k, v]) => k !== 'warship' && v > 0));
+    const strikes = (o.war && stationedLeft) || moves;
     if (strikes) { openWar(state, o.nationId, o.target, 'betrayal'); continue; }
     state.diplomacy.treaties = state.diplomacy.treaties.filter(t => !(t.type === 'alliance' && t.parties?.includes(o.nationId) && t.parties?.includes(o.target)));
     addTension(state, o.nationId, o.target, 15, 'alliance-broken');

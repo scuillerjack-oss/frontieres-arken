@@ -526,7 +526,7 @@ function aiPlan(state, map, nationId) {
   // qu'il vient de trahir).
   const plant = arch === 'traitre' && !lastStrike ? traitorPlant(state, map, nationId, owned) : null;
   // Troupes en route ou en place : il garde son masque (sauf si son coup tarde trop : 12 périodes après le délai prévu).
-  if (arch === 'traitre' && !lastStrike && plant !== 'strike' && !(plant === 'wait' && isRealtime(state) && state.turn < (aiMemory(state, nationId).strikeTurn || 0) + 12)) traitorPrepare(state, nationId);
+  if (arch === 'traitre' && !lastStrike && plant !== 'strike' && !(plant === 'wait' && isRealtime(state) && state.turn < (aiMemory(state, nationId).strikeTurn || 0) + 12)) traitorPrepare(state, nationId, map);
   // V17.5 : en temps réel, marge d'attaque corrigée par RULES.realtime.ai.marginAdd (la bataille en 3 assauts, les renforts
   // et les réactions de l'IA favorisent la défense : réglage d'équilibre, pas une règle nouvelle).
   const base0 = levelOf(state), level = isRealtime(state) ? { ...base0, marginAdd: (base0.marginAdd || 0) + RULES.realtime.ai.marginAdd } : base0;
@@ -710,13 +710,15 @@ function stageToFront(state, map, nationId, owned, base, targets) {
  */
 // V13 : pas de guerre entre alliés — le Traître ROMPT d'abord l'alliance (ordre 'break' préparé avant ses attaques,
 // pour qu'il puisse viser son allié), puis frappe dans le même inter-tour : c'est la trahison (V11 conservé).
-function traitorPrepare(state, nationId) {
+function traitorPrepare(state, nationId, map) {
   const mem = aiMemory(state, nationId), mark = mem.mark;
   if (!mark || !pairTreaty(state, nationId, mark, 'alliance') || state.turn < mem.strikeTurn || humanSpared(state, mark)) return; // V17.19 : répit du Facile
   state.orders = state.orders.filter(o => !(o.kind === 'diplomacy' && openOrder(o) && o.nationId === nationId && o.target === mark));
   // Délai largement dépassé : rupture + déclaration de guerre, même sans invasion prête.
   const r = queueDiplomaticOrder(state, { nationId, target: mark, action: 'break' });
-  if (r.ok && state.turn >= mem.strikeTurn + 6) state.orders.find(o => o.id === r.orderId).war = true;
+  // V19.2 (Jack, 21/12 : « une trahison, c'est une attaque ») : seulement s'il a une armée qui peut frapper sa marque tout de suite ;
+  // sinon pas de guerre (traitorStrike annule la rupture sans invasion : il garde son masque).
+  if (r.ok && state.turn >= mem.strikeTurn + 6 && (!map || canStrikeNow(state, map, nationId, mark) === 'army')) state.orders.find(o => o.id === r.orderId).war = true;
 }
 /** V17.19 : les troupes de `nationId` stationnées dans `provinceId` prendraient-elles la province (garnison réelle × marge) ? */
 function insideWins(state, nationId, provinceId, margin) {
@@ -758,7 +760,7 @@ function traitorPlant(state, map, id, owned) {
       // Le coup : rupture + déclaration de guerre (trahison publique) ; les troupes stationnées attaquent sur place.
       state.orders = state.orders.filter(o => !(o.kind === 'diplomacy' && openOrder(o) && o.nationId === id && o.target === mark));
       const r = queueDiplomaticOrder(state, { nationId: id, target: mark, action: 'break' });
-      if (r.ok) { state.orders.find(o => o.id === r.orderId).war = true; mem.strikeTurn = state.turn; mem.plantedDay = null; state.ai.rtStats ||= {}; state.ai.rtStats.traitorPlants = (state.ai.rtStats.traitorPlants || 0) + 1; return 'strike'; }
+      if (r.ok) { Object.assign(state.orders.find(o => o.id === r.orderId), { war: true, stationedStrike: true }); mem.strikeTurn = state.turn; mem.plantedDay = null; state.ai.rtStats ||= {}; state.ai.rtStats.traitorPlants = (state.ai.rtStats.traitorPlants || 0) + 1; return 'strike'; }
       return null;
     }
     const abroad = (state.stationed || []).filter(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === mark).reduce((n, e) => n + combatValue(legacyForce(e)), 0);
@@ -809,6 +811,22 @@ function graceStrike(state, map, id, arch) {
  * guerre dans le même ordre (trahison) ; ses troupes stationnées chez le joueur attaquent sur place. Sinon il garde son masque.
  * Répit du Facile respecté. Renvoie true s'il frappe.
  */
+/**
+ * V19.2 (Jack, 21/12/2026) — l'IA peut-elle attaquer `target` tout de suite ? Une attaque gagnante en simulation depuis une de ses
+ * provinces (terre ou débarquement) — 'army' — ou ses troupes stationnées chez lui (elles attaquent sur place) — 'stationed'.
+ * Sans cela, elle ne trahit pas.
+ */
+export function canStrikeNow(state, map, id, target) {
+  // Une attaque que la simulation du vrai combat donne gagnante (marge de son caractère), par la terre ou par la mer (escorte).
+  const margin = archMargin(state, id, archetypeOf(state, id) || 'batisseur') + (levelOf(state).marginAdd || 0) + RULES.realtime.ai.marginAdd;
+  const wins = (p, d) => d.type === 'land' ? aiAttackSlice(state, map, id, p.id, d.id, margin, 'land')
+    : aiAttackSlice(state, map, id, p.id, d.id, margin + RULES.ai.landingExtraMargin, 'landing', availableForces(state, p.id).warships || 0, d.via);
+  if (map.provinces.some(p => state.provinces[p.id]?.ownerId === id && legalDestinations(map, state, p.id).some(d => state.provinces[d.id]?.ownerId === target && wins(p, d)))) return 'army';
+  if ((state.stationed || []).some(e => e.nationId === id && state.provinces[e.provinceId]?.ownerId === target && LAND_UNIT_TYPES.some(k => (e.units?.[k] || 0) > 0))) return 'stationed';
+  return false;
+}
+/** V19.2 : ordre de trahison justifié par les seules troupes stationnées — à la résolution, sans elles, simple rupture (diplomacy.js). */
+const markStationedOnly = (state, orderId, how) => { if (how === 'stationed') state.orders.find(x => x.id === orderId).stationedStrike = true; };
 function traitorLastStrike(state, map, id) {
   const me = state.playerNationId, o = state.endOffer;
   if (!isRealtime(state) || !me || me === id || state.controllers?.[me] !== 'human' || state.nations[me]?.eliminated) return false;
@@ -817,7 +835,10 @@ function traitorLastStrike(state, map, id) {
   state.orders = state.orders.filter(x => !(x.kind === 'diplomacy' && openOrder(x) && x.nationId === id && x.target === me));
   const r = queueDiplomaticOrder(state, { nationId: id, target: me, action: 'break' });
   if (!r.ok) return false;
-  state.orders.find(x => x.id === r.orderId).war = true;
+  // V19.2 (Jack, 21/12 : « une trahison, c'est une attaque ») : la guerre seulement s'il a de quoi frapper tout de suite ; sinon,
+  // simple rupture (le joueur ne gagne pas en alliance pour autant).
+  const how = canStrikeNow(state, map, id, me);
+  if (how) { state.orders.find(x => x.id === r.orderId).war = true; markStationedOnly(state, r.orderId, how); }
   const mem = aiMemory(state, id); mem.mark = me; mem.strikeTurn = state.turn; mem.plantedDay = null;
   state.ai.rtStats ||= {}; state.ai.rtStats.traitorLastStrikes = (state.ai.rtStats.traitorLastStrikes || 0) + 1;
   return true;
@@ -836,7 +857,8 @@ function noCrowning(state, map, id, arch) {
   state.orders = state.orders.filter(x => !(x.kind === 'diplomacy' && openOrder(x) && x.nationId === id && x.target === me));
   const r = queueDiplomaticOrder(state, { nationId: id, target: me, action: 'break' });
   if (!r.ok) return false;
-  if (arch === 'conquerant' && perceivedStrength(state, map, id, me) <= c.crownWarRatio * strengthOf(state, id)) state.orders.find(x => x.id === r.orderId).war = true;
+  const how = arch === 'conquerant' && perceivedStrength(state, map, id, me) <= c.crownWarRatio * strengthOf(state, id) ? canStrikeNow(state, map, id, me) : false;
+  if (how) { state.orders.find(x => x.id === r.orderId).war = true; markStationedOnly(state, r.orderId, how); }
   state.ai.rtStats ||= {}; state.ai.rtStats.crownBreaks = (state.ai.rtStats.crownBreaks || 0) + 1;
   return true;
 }
@@ -846,7 +868,7 @@ function traitorStrike(state, nationId) {
   const brk = (state.orders || []).find(o => o.kind === 'diplomacy' && o.action === 'break' && o.status === 'pending' && o.nationId === nationId && o.target === mark);
   if (!brk || brk.war || humanSpared(state, mark)) return;
   // V17.19 : des troupes déjà stationnées chez sa marque qui la prendraient de l'intérieur : la rupture devient une trahison.
-  if (isRealtime(state) && (state.stationed || []).some(e => e.nationId === nationId && state.provinces[e.provinceId]?.ownerId === mark && insideWins(state, nationId, e.provinceId, PERS().traitre.plantMargin))) { brk.war = true; return; }
+  if (isRealtime(state) && (state.stationed || []).some(e => e.nationId === nationId && state.provinces[e.provinceId]?.ownerId === mark && insideWins(state, nationId, e.provinceId, PERS().traitre.plantMargin))) { brk.war = true; brk.stationedStrike = true; return; }
   const invading = state.orders.some(o => o.kind === 'move' && o.status === 'pending' && !o.passage && o.nationId === nationId && state.provinces[o.toId]?.ownerId === mark);
   if (!invading) state.orders.splice(state.orders.indexOf(brk), 1);
 }

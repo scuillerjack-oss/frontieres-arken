@@ -334,3 +334,66 @@ test('V19.2 (3e relecture) : le Conquérant ne réaccepte pas un Traître démas
   assert.match(text, /Après un abandon, plus jamais d’alliance entre eux/);
   assert.match(text, /rupture du Conquérant, 1 an d’attente/);
 });
+
+// --- V19.2 (Jack, 21/12/2026) : trahison = attaque ; plus jamais d'alliance avec son traître ---------------------------
+test('V19.2 (Jack, 21/12) : une nation trahie ne se réallie plus jamais avec son traître (Héros compris), ni par l’IA ni avec le joueur', async () => {
+  const { acceptsAlliance, betrayedPair } = await import('../src/domain/leaders.js');
+  const s = withLeader('trahie', 'oroel', 'heros');
+  s.leaders.aurel = { archetype: 'traitre', revealed: false }; s.diplomacy.tensions = {};
+  s.diplomacy.treaties.push({ id: 'al', type: 'alliance', parties: ['aurel', 'oroel'], active: true, started: 5 });
+  E.queueDiplomaticOrder(s, { nationId: 'aurel', target: 'oroel', action: 'break', war: true });
+  E.executePendingOrders(s, map);
+  assert.ok(s.events.some(e => e.type === 'betrayal' && e.nationId === 'aurel' && e.target === 'oroel'));
+  assert.ok(s.diplomacy.wars.some(w => w.active !== false && w.participants.includes('aurel') && w.participants.includes('oroel')), 'la trahison ouvre la guerre');
+  assert.equal(betrayedPair(s, 'oroel', 'aurel'), true);
+  // Paix revenue, des années plus tard : le Héros trahi refuse toujours, et l'IA ne propose pas d'alliance à qui l'a trahie.
+  s.diplomacy.wars = []; s.turn += 100; s.leaders.aurel.revealed = false;
+  assert.equal(acceptsAlliance(s, 'oroel', 'aurel'), false, 'Héros trahi : non');
+  s.controllers.aurel = 'human';
+  E.planAIOrders(s, map, { only: 'oroel' });
+  assert.ok(!s.orders.some(o => o.nationId === 'oroel' && o.action === 'alliance' && o.target === 'aurel'));
+  // Partie à cycles (relecture : sauvage-passif-8, aurel + noireflamme : 12 alliances / 11 trahisons) : au plus 1 trahison par paire.
+  const { playBattery } = await import('../tools/v17/batterie-v17.9b.mjs');
+  let idx = 0; const pairs = [];
+  playBattery('v192-iles-batisseur-5', { player: true, nation: 'valmorne', difficulty: 'normal', invariants: false, saveChecks: 0, playerStyle: 'offensif', playerEvery: 5,
+    onDay: g => { for (; idx < g.events.length; idx++) { const e = g.events[idx]; if (e.type === 'betrayal' && !e.truce) pairs.push([e.nationId, e.target].sort().join('+')); } } });
+  assert.ok(pairs.length >= 1);
+  assert.equal(new Set(pairs).size, pairs.length, `trahisons répétées : ${pairs.join(', ')}`);
+});
+
+test('V19.2 (Jack, 21/12) : « une trahison, c’est une attaque » — l’IA ne trahit pas sans pouvoir frapper ; suite proposée au joueur', async () => {
+  const { canStrikeNow } = await import('../src/domain/engine/ai.js');
+  const { betrayalFollowUp } = await import('../src/presentation/overview-view.js');
+  const T = 'roc-epine', s = withLeader('frappe', T, 'traitre');
+  const mark = map.provinces.filter(p => s.provinces[p.id].ownerId === T).flatMap(p => p.landConnections).map(id => s.provinces[id]?.ownerId).find(o => o && o !== T);
+  s.diplomacy.treaties.push({ id: 'al', type: 'alliance', parties: [T, mark], active: true, started: 5 });
+  for (const p of Object.values(s.provinces)) if (p.ownerId === T) p.units = { infantry: 0, cavalry: 0, armor: 0, artillery: 0 };
+  assert.equal(canStrikeNow(s, map, T, mark), false, 'aucune armée : pas de trahison possible');
+  // Coup du Traître très en retard, sans armée : pas de guerre (il garde son masque), donc pas de trahison sans attaque.
+  s.ai.plans = { [T]: { mark, strikeTurn: s.turn - 10 } };
+  E.planAIOrders(s, map, { only: T });
+  E.executePendingOrders(s, map);
+  assert.ok(!s.events.some(e => e.type === 'betrayal' && e.nationId === T), 'pas de trahison sans moyen');
+  // Avec une grosse armée à la frontière : il peut frapper.
+  const border = map.provinces.find(p => s.provinces[p.id].ownerId === T && p.landConnections.some(id => s.provinces[id]?.ownerId === mark));
+  s.provinces[border.id].units.infantry = 6000;
+  assert.equal(canStrikeNow(s, map, T, mark), 'army');
+  // Trahison prévue avec les seules troupes stationnées, reparties avant la résolution : simple rupture, pas de guerre.
+  const u = withLeader('partie', T, 'traitre');
+  u.diplomacy.treaties.push({ id: 'al', type: 'alliance', parties: [T, mark], active: true, started: 5 });
+  const r = E.queueDiplomaticOrder(u, { nationId: T, target: mark, action: 'break', war: true });
+  u.orders.find(o => o.id === r.orderId).stationedStrike = true;
+  E.executePendingOrders(u, map);
+  assert.ok(!u.events.some(e => e.type === 'betrayal'), 'sans troupes sur place : pas de trahison');
+  assert.ok(u.events.some(e => e.type === 'alliance-broken' && e.nationId === T));
+  // Côté joueur : d'où attaquer après « Trahir », et ses troupes stationnées qui frappent sur place.
+  const p = withLeader('joueur', T, 'traitre'), me = 'valmorne';
+  const ally = map.provinces.filter(d => p.provinces[d.id].ownerId === me).flatMap(d => d.landConnections).map(id => p.provinces[id]?.ownerId).find(o => o && o !== me);
+  const f = betrayalFollowUp(p, me, ally, id => E.legalDestinations(map, p, id));
+  assert.ok(f.from && p.provinces[f.from].ownerId === me, 'une province d’où attaquer');
+  const inside = map.provinces.find(d => p.provinces[d.id].ownerId === ally).id;
+  (p.stationed ||= []).push({ nationId: me, provinceId: inside, units: { infantry: 50, cavalry: 0, armor: 0, artillery: 0 }, warships: 0 });
+  assert.deepEqual(betrayalFollowUp(p, me, ally, id => E.legalDestinations(map, p, id)).stationed, [inside]);
+  const ui = (await import('node:fs')).readFileSync(new URL('../src/presentation/ui/diplomacy-screen.js', import.meta.url), 'utf8');
+  assert.match(ui, /kicker:'TRAHISON · GUERRE'/); assert.match(ui, /Choisir la province à attaquer/);
+});

@@ -352,8 +352,10 @@ export function recentlyBroke(state, a, b) {
   const mem = state.ai?.plans?.[a], P = RULES.realtime?.ai?.personality || {};
   const within = (turn, periods) => Number.isFinite(turn) && state.turn - turn < (periods ?? 0);
   // Abandon (Jack, 15/12) : une fois par paire — après avoir abandonné une nation, plus jamais d'alliance avec elle dans la partie.
-  return within(mem?.idleBroke?.[b], P.conquerant?.refuseAfterBreakPeriods) || Number.isFinite(mem?.abandoned?.[b]);
+  return within(mem?.idleBroke?.[b], P.conquerant?.refuseAfterBreakPeriods) || Number.isFinite(mem?.abandoned?.[b]) || betrayedPair(state, a, b);
 }
+/** V19.2 (Jack, 21/12/2026) : l'un a trahi l'alliance de l'autre (temps réel) — plus jamais d'alliance entre eux dans la partie. */
+export const betrayedPair = (state, a, b) => state.mode === 'realtime' && Boolean(state.diplomacy?.betrayals?.[`${a}>${b}`] || state.diplomacy?.betrayals?.[`${b}>${a}`]);
 /**
  * V19.2 (Jack, 15/12/2026) — une alliance utile aux conquêtes du Conquérant `c` avec `n` : jamais avec sa proie du moment
  * (state.ai.plans[c].prey) ; oui contre un ennemi commun (une nation en guerre contre les deux) ; oui pour couvrir son flanc quand
