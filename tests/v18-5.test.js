@@ -18,17 +18,19 @@ import { root } from './helpers/sources.js';
 const F = RULES.realtime.food, ME = 'valmorne';
 const read = f => readFileSync(join(root, f), 'utf8');
 
-test('V18.5 : réglages — province 22, ferme +12, 1 vivre pour 6 or de troupes, grenier 60 jours, réserve 1 500, IA 2 fermes de front', () => {
-  assert.deepEqual([F.provinceDaily, F.farmDaily, F.goldPerRation, F.granaryDays, F.startReserve, F.aiFarmParallel], [22, 12, 6, 60, 1500, 2]);
+test('V18.5 : réglages — province 22, ferme +12, 1 vivre pour 7 or de troupes (V19.5 ; 6 avant), grenier 60 jours, réserve 1 500, IA 2 fermes de front', () => {
+  assert.deepEqual([F.provinceDaily, F.farmDaily, F.goldPerRation, F.granaryDays, F.startReserve, F.aiFarmParallel], [22, 12, 7, 60, 1500, 2]);
   assert.deepEqual(F.farmCosts, [20, 25, 30, 35, 40]); assert.equal(F.farmMax, 5); assert.equal(F.farmDays, 60);
 });
 
 test('V18.5 : 1 000 fantassins demandent des fermes — sans ferme une nation de 4 provinces en nourrit ~500, 1 000 en exigent ~7 niveaux', () => {
   const ration = E.rationOf('infantry');                          // centièmes / jour
   const base = 4 * F.provinceDaily * F.hundredths;               // 4 provinces, sans ferme
-  assert.ok(Math.floor(base / ration) < 600, `${Math.floor(base / ration)} fantassins nourris sans ferme`);
+  // V19.5 (1 vivre pour 7 or au lieu de 6, pour que cavaliers, artillerie et blindés plus chers ne mettent pas tout le monde en
+  // famine) : ~630 fantassins sans ferme (V18.5 : ~520) et 5 niveaux de ferme pour 1 000 (V18.5 : 7). Les fermes restent indispensables.
+  assert.ok(Math.floor(base / ration) < 650, `${Math.floor(base / ration)} fantassins nourris sans ferme`);
   const levels = Math.ceil((1000 * ration - base) / (F.farmDaily * F.hundredths));
-  assert.ok(levels >= 6 && levels <= 9, `${levels} niveaux de ferme pour 1 000 fantassins (V18.4 : ${Math.ceil((1000 * 5 - 3200) / 1000)})`);
+  assert.ok(levels >= 5 && levels <= 9, `${levels} niveaux de ferme pour 1 000 fantassins (V18.4 : ${Math.ceil((1000 * 5 - 3200) / 1000)})`);
 });
 
 test('V18.5 : ancienne sauvegarde à grosse réserve — ramenée au grenier de 60 jours, jamais de famine au chargement', () => {
@@ -98,7 +100,7 @@ test('V18.5 : partie IA de 3 ans — fermes nombreuses, famine rare', () => {
 });
 
 test('V18.5 : version 18.5.0, cahier, outil de mesure', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '19.3.0');
+  assert.equal(JSON.parse(read('package.json')).version, '19.6.7');
   assert.match(read('docs/V18.5-cahier-des-charges.md'), /## Réalisé/);
   assert.match(read('tools/v18/nourriture-v18.mjs'), /partFermes/);
 });

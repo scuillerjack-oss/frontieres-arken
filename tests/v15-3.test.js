@@ -105,7 +105,7 @@ test('Facile : l’IA attend et ose moins, Difficile : elle dépense davantage',
   const orders = difficulty => { const s = allAi(game({ difficulty, seed: 'f1' })); setArch(s, 'roc-epine', 'conquerant'); s.turn = 3; s.ai.plannedTurn = null; planAIOrders(s, map); return s.orders.filter(o => o.nationId === 'roc-epine' && o.kind === 'move' && s.provinces[o.toId]?.ownerId !== 'roc-epine'); };
   assert.ok(RULES.difficulty.facile.warDelay > 0 && RULES.difficulty.facile.marginAdd > 0 && RULES.difficulty.facile.ambition === false && RULES.difficulty.facile.oneAttack);
   assert.ok(orders('facile').length <= orders('normal').length);
-  const spent = difficulty => { const s = allAi(game({ difficulty, seed: 'f2' })); setArch(s, 'roc-epine', 'conquerant'); s.turn = 12; s.provinces.p05.buildings.factory = 1; s.provinces.p05.buildings.port = 1; s.provinces.p05.warships = 5; s.nations['roc-epine'].treasury = 500; s.ai.plannedTurn = null; planAIOrders(s, map); return s.orders.filter(o => o.nationId === 'roc-epine' && o.kind === 'recruitment' && o.type === 'armor').length; };
+  const spent = difficulty => { const s = allAi(game({ difficulty, seed: 'f2' })); setArch(s, 'roc-epine', 'conquerant'); s.turn = 12; s.provinces.p05.buildings.factory = 1; s.provinces.p05.buildings.port = 1; s.provinces.p05.warships = 5; s.nations['roc-epine'].treasury = 500; s.ai.plannedTurn = null; planAIOrders(s, map); return s.orders.filter(o => o.nationId === 'roc-epine' && o.kind === 'recruitment' && RULES.units[o.type]?.requiresFactory).length; }; // V19.5 : troupes lourdes (blindés ou artillerie)
   assert.ok(spent('difficile') > spent('normal'));
 });
 test('jetons et atouts : les mêmes à tous les niveaux', () => {
@@ -159,7 +159,7 @@ test('Bâtisseur : sage avant la fin de partie, il attaque ensuite avec son tré
   assert.equal(builderAwake(before, map, 'roc-epine'), false); assert.equal(builderAwake(after, map, 'roc-epine'), true);
   planAIOrders(before, map); planAIOrders(after, map);
   const invade = s => s.orders.filter(o => o.kind === 'move' && o.nationId === 'roc-epine' && s.provinces[o.toId].ownerId !== 'roc-epine');
-  const armor = s => s.orders.filter(o => o.kind === 'recruitment' && o.nationId === 'roc-epine' && o.type === 'armor').length;
+  const armor = s => s.orders.filter(o => o.kind === 'recruitment' && o.nationId === 'roc-epine' && RULES.units[o.type]?.requiresFactory).length; // V19.5 : troupes lourdes
   assert.equal(invade(before).length, 0, 'il ne se bat que menacé');
   assert.ok(invade(after).length >= 1, 'il part à la conquête');
   assert.ok(armor(after) > armor(before), 'son or devient une armée');

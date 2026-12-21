@@ -191,7 +191,7 @@ test('V19.3 règle 10 : module pur, en cache hors ligne', () => {
     const src = read(f).replace(/\/\/.*$/gm, '');
     assert.doesNotMatch(src, /document\.|window\.|localStorage/, 'aucun DOM');
   }
-  assert.equal(JSON.parse(read('package.json')).version, '19.3.0');
+  assert.equal(JSON.parse(read('package.json')).version, '19.6.7');
 });
 
 test('V19.3 (Jack, 15/12) : une proposition reste valable 2 mois de jeu (60 jours) en temps réel ; tour par tour inchangé', async () => {
@@ -224,4 +224,28 @@ test('V19.3 (Jack, 15/12) : une proposition reste valable 2 mois de jeu (60 jour
   const tb = createGameState({ map, playerNationId: ME, seed: 'v19-3-tpt' });
   tb.turn = 10; assert.equal(PROPOSAL_TURNS, 6);
   assert.equal(proposalAlive(tb, { turn: 5, day: 1 }), true); assert.equal(proposalAlive(tb, { turn: 4 }), false);
+});
+
+test('V19.3 × V19.2 / V19.6 : tribut, abandon d’un allié, guerre permanente avec les Barbares', () => {
+  const s = game('v19-3-v192');
+  setRelation(s, { nationId: 'oroel', target: ME, type: 'war' }); s.events = [];
+  // Cessez-le-feu avec tribut (abandon d'un allié en perdition) : une proposition comme une autre, avec son or.
+  s.diplomacy.proposals = [{ from: 'oroel', to: ME, action: 'ceasefire', turn: s.turn, day: s.day, amount: 150 }];
+  assert.equal(proposalLines(s, name)[0].text, `${name('oroel')} vous propose un cessez-le-feu et vous offre 150 or.`);
+  assert.equal(echangesBadgeCount(s), 1);
+  // Annonce de l'abandon : une seule ligne (la rupture du même jour n'est pas répétée).
+  const ev = e => s.events.push({ turn: s.turn, day: s.day, ...e });
+  ev({ type: 'alliance-broken', nationId: 'oroel', target: 'aurel' });
+  ev({ type: 'ally-abandoned', nationId: 'oroel', target: 'aurel', enemy: ME, amount: 150, public: true });
+  const lines = announcementLines(s, name, { nationIds: NATIONS });
+  assert.deepEqual(lines.map(a => a.text), [`💔 ${name('oroel')} abandonne ${name('aurel')} et vous demande la paix.`]);
+  assert.ok(lines[0].mine);
+  // Guerre permanente avec les Barbares : ni proposition, ni badge, ni annonce de guerre entre nations.
+  ev({ type: 'barbarian-war', nationId: ME });
+  assert.equal(proposalLines(s, name).length, 1);
+  assert.equal(echangesBadgeCount(s), 1);
+  assert.equal(announcementLines(s, name, { nationIds: NATIONS }).length, 1);
+  assert.equal(announcementOf({ type: 'barbarian-war', nationId: ME }, ME, name), null);
+  // Une guerre où les Barbares seraient nommés comme « nation » n'est pas annoncée (ils ne sont pas une nation de la carte).
+  assert.equal(announcementLines({ events: [{ type: 'diplomacy', nationId: 'barbares', target: ME, relation: 'war', turn: 1 }], playerNationId: ME }, name, { nationIds: NATIONS }).length, 0);
 });

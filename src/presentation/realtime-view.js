@@ -8,6 +8,7 @@
 // Les convois sont vus de tous en mer ; composition pour soi, ses alliés, ou si les troupes du port de départ sont connues.
 
 import { ECHANGES, visibleJournalEntries } from './echanges-view.js';
+import { victoryRemainingText } from '../domain/victory-texts.js';
 import { LAND_UNIT_TYPES, RULES } from '../domain/constants.js';
 import { barbarianEventText } from '../domain/barbarian-texts.js';
 import { formatDate, formatShortDate } from '../domain/realtime/clock.js';
@@ -248,6 +249,13 @@ export function eventBanners(events, me, names) {
       const forAll = e.type === 'barbarian-notice' || e.type === 'barbarian-invasion' || e.type === 'barbarian-capital' || e.type === 'barbarian-remaining'; // V19.1 : victoire retenue par les Barbares
       if (t && (forAll || t.mine)) out.push({ key: `${e.type}:${e.provinceId || ''}:${e.day ?? e.turn}:${e.assault || ''}`, kind: 'barbarians', tone: t.tone, icon: t.icon, text: t.text.replace(/^🪓 /, ''), short: t.short,
         action: (e.provinceId || e.provinceIds?.[0]) ? { type: 'province', provinceId: e.provinceId || e.provinceIds[0] } : { type: 'journal' } });
+      continue;
+    }
+    // V19.6 : victoire solo retenue (capitales tenues ou dernière nation, mais tout le territoire n'est pas pris) : pour tous.
+    if (e.type === 'victory-remaining') {
+      const t = victoryRemainingText(e, me, names.nation, names.province);
+      out.push({ key: `victory-remaining:${e.nationId}:${e.left}:${e.day ?? e.turn}`, kind: 'barbarians', tone: t.tone, icon: t.icon, text: t.text.replace(/^🏁 /, ''), short: t.short,
+        action: e.provinceIds?.[0] ? { type: 'province', provinceId: e.provinceIds[0] } : { type: 'journal' } });
       continue;
     }
     if (e.type === 'conquest' && (e.defender === me || (e.newOwnerId || e.attacker) === me)) {

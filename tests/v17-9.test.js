@@ -74,7 +74,7 @@ test('tutoriel : étapes courtes, une idée chacune, dans l’ordre des thèmes,
   assert.match(text('famine'), new RegExp(`${R.food.famineDesertPct} % de l’armée déserte chaque jour`));
   assert.match(text('ile'), /phare 🗼/);
   assert.match(text('classement'), new RegExp(`${R.ranking.province} par province, \\+${R.ranking.capital} par capitale`));
-  assert.match(text('fin'), /31 décembre 2046/); assert.match(text('fin'), /5 capitales/); assert.match(text('fin'), /victoire en alliance/); // V17.20
+  assert.match(text('fin'), /31 décembre 2046/); assert.match(text('fin'), /tout le territoire/); /* V19.6 */ assert.match(text('fin'), /victoire en alliance/); // V17.20
   assert.match(text('cadeau'), /🎁/); assert.match(text('cadeau'), /Jamais pendant le tutoriel/);
 });
 
@@ -98,7 +98,8 @@ test('tutoriel : partie d’entraînement en temps réel, scénario fixe, sauveg
   assert.equal(s.provinces.p03.buildings.port, 1); assert.equal(s.provinces.p03.warships, 3);
   assert.equal(s.balloons.length, 1); assert.equal(s.settings.hints, false);
   assert.ok(foodProduction(s, ME) >= foodConsumption(s, ME), 'vivres à l’équilibre ou positifs au départ (pas de « −25/j »)');
-  assert.ok(foodProduction(s, ME) - foodConsumption(s, ME) <= 10 * R.food.hundredths, 'légèrement positifs');
+  // V19.5 (1 vivre pour 7 or au lieu de 6, 3 blindés de départ) : +21,9 / jour au lieu de +5 environ ; le tutoriel (équipe V20) n'est pas touché ici.
+  assert.ok(foodProduction(s, ME) - foodConsumption(s, ME) <= 25 * R.food.hundredths, 'légèrement positifs');
   assert.equal(aiGoldPct(s), 0);
   // Une ancienne partie de tutoriel au tour par tour (V14.3) n'est jamais reprise.
   const store = memoryStorage(), old = createGameState({ map, playerNationId: ME, seed: 'x' }); old.tutorialMode = true;

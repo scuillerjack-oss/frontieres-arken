@@ -79,6 +79,12 @@ export function announcementOf(e, me, name, provinceName = id => id) {
       if (e.truce) return out('betrayal', B === me ? `🗡 Trahison : ${name(A)} rompt la trêve et vous attaque.` : A === me ? `🗡 Vous rompez la trêve avec ${name(B)} : c’est la guerre.` : `🗡 Trahison : ${name(A)} rompt la trêve et attaque ${name(B)}.`);
       return out('betrayal', B === me ? `🗡 Trahison : ${name(A)}, votre allié, vous attaque.` : A === me ? `🗡 Vous trahissez ${name(B)}, votre allié : c’est la guerre.` : `🗡 Trahison : ${name(A)} attaque son allié ${name(B)}.`);
     case 'alliance-broken': return out('break', B === me ? `💔 ${name(A)} rompt son alliance avec vous.` : A === me ? `💔 Vous rompez votre alliance avec ${name(B)}.` : `💔 ${name(A)} rompt son alliance avec ${name(B)}.`);
+    // V19.2 : abandon d'un allié en perdition (rupture + cessez-le-feu demandé à son ennemi, avec tribut) — public.
+    case 'ally-abandoned': {
+      const C = e.enemy, left = B === me ? `${name(A)} vous abandonne` : A === me ? `Vous abandonnez ${name(B)}` : `${name(A)} abandonne ${name(B)}`;
+      const peace = C === me ? 'vous demande la paix' : A === me ? `demandez la paix à ${name(C)}` : `demande la paix à ${name(C)}`;
+      return { ...out('break', `💔 ${left} et ${peace}.`), mine: mine || C === me };
+    }
     case 'help-answer': if (B !== me) return null;
       return out('help', `${e.accepted ? '🤝' : '✋'} ${name(A)} ${e.accepted ? 'accepte' : 'refuse'} ${helpWhat(e, name, provinceName)}.`);
     case 'help-broken': if (B !== me) return null;
@@ -92,8 +98,9 @@ export function announcementOf(e, me, name, provinceName = id => id) {
  * « c'est la guerre » — n'en fait qu'une). La ligne gardée est la plus parlante (WAR_RANK), à défaut la première publiée.
  * Seulement entre nations de la carte (`nationIds`).
  */
-const GROUP = { war: 'war', betrayal: 'war' };
-const warRank = (e, a) => a.kind === 'betrayal' ? 3 : e.type === 'diplomatic-action' ? 2 : 1;
+const GROUP = { war: 'war', betrayal: 'war', break: 'break' };
+// Ligne gardée : trahison > déclaration > autre guerre ; abandon d'un allié (V19.2, plus parlant) > simple rupture.
+const warRank = (e, a) => a.kind === 'betrayal' ? 3 : e.type === 'diplomatic-action' || e.type === 'ally-abandoned' ? 2 : 1;
 export function announcementLines(state, name, { me = state.playerNationId, nationIds = null, provinceName, limit = ECHANGES.maxAnnouncements } = {}) {
   const known = nationIds ? new Set(nationIds) : null, best = new Map();
   (state.events || []).forEach((e, index) => {

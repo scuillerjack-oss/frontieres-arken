@@ -18,6 +18,7 @@ const allAi = (seed, nation = 'valmorne') => { const s = E.createRealtimeGame({ 
 test('V17.9b : parties courtes complètes — aucune exception, aucun invariant violé, troupes conservées, sauvegarde/reprise identique', () => {
   const random = Math.random;
   Math.random = () => { throw new Error('Math.random appelé pendant une simulation'); };
+  let conquests = 0;
   try {
     let checked = 0;
     for (const [i, player] of [[0, false], [1, false], [2, true]]) {
@@ -30,9 +31,12 @@ test('V17.9b : parties courtes complètes — aucune exception, aucun invariant 
       checked += g.saveChecks;
       assert.deepEqual(g.saveMismatch, []);
       assert.ok(['turn-limit', 'capitals', 'last-nation', 'player-eliminated', 'peace'].includes(g.reason));
-      assert.ok(g.conquests > 0, 'la carte bouge');
+      conquests += g.conquests;
     }
     assert.ok(checked >= 2, 'sauvegarde/reprise vérifiée sur au moins deux parties');
+    // V19.5 (garnisons plus solides : blindés d'élite, artillerie renforcée) : sur les îles, deux de ces 3 parties courtes ne
+    // voient plus de conquête (débarquements repoussés) ; la carte bouge sur l'ensemble (avant : au moins 1 par partie).
+    assert.ok(conquests >= 3, `la carte bouge (${conquests} conquêtes)`);
   } finally { Math.random = random; }
 });
 

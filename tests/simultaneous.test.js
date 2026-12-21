@@ -77,8 +77,8 @@ test('croisement : A attaque B pendant que B attaque A (p03 ↔ p07) : choc en r
 
 test('B2 corrigé : deux nations attaquent la même cible : tous les attaquants combattent', () => {
   const s = freshState({ allHuman: true });
-  s.provinces.p04.units.infantry = 500;
-  queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p04', toId: 'p05', units: { infantry: 500 } });
+  s.provinces.p04.units.infantry = 700; // V19.5 : capitale à 3 blindés d'élite (1 650 PV)
+  queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p04', toId: 'p05', units: { infantry: 700 } });
   queueMoveOrder(s, map, { nationId: 'noireflamme', fromId: 'p09', toId: 'p05', units: { infantry: 100 } });
   resolveInterturn(s, map);
   const onP05 = s.events.filter(e => (e.type === 'battle' || e.type === 'conquest') && e.provinceId === 'p05');
@@ -109,7 +109,7 @@ test('B2 : l\'ordre de saisie et les identifiants n\'influencent pas l\'issue', 
 test('plusieurs attaques d\'une même nation contre une cible : forces combinées en un combat', () => {
   const s = freshState({ allHuman: true });
   queueMoveOrder(s, map, { nationId: 'roc-epine', fromId: 'p06', toId: 'p04', units: { infantry: 40 } });
-  queueMoveOrder(s, map, { nationId: 'roc-epine', fromId: 'p05', toId: 'p04', units: { infantry: 200, armor: 6 } });
+  queueMoveOrder(s, map, { nationId: 'roc-epine', fromId: 'p05', toId: 'p04', units: { infantry: 200, armor: 3 } });
   resolveInterturn(s, map);
   const f = battles(s);
   assert.equal(f.length, 1);
@@ -118,8 +118,8 @@ test('plusieurs attaques d\'une même nation contre une cible : forces combinée
 
 test('transfert amical appliqué avant les attaques (renfort arrive à temps)', () => {
   const s = freshState({ allHuman: true });
-  queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p01', toId: 'p04', units: { infantry: 200, armor: 6 } });
-  queueMoveOrder(s, map, { nationId: 'roc-epine', fromId: 'p05', toId: 'p04', units: { infantry: 200, armor: 6 } });
+  queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p01', toId: 'p04', units: { infantry: 200, armor: 3 } });
+  queueMoveOrder(s, map, { nationId: 'roc-epine', fromId: 'p05', toId: 'p04', units: { infantry: 200, armor: 3 } });
   resolveInterturn(s, map);
   assert.equal(s.provinces.p04.ownerId, 'valmorne');
   assert.equal(battles(s)[0].type, 'battle');

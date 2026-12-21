@@ -76,7 +76,7 @@ ${endTokensHtml(record.tokens)}${endTitlesHtml(record.titles)}${endStoryHtml(saf
  */
 function showRealtimeEnd(go,record,{me,mine,won,title}){
   const story=safeEndStory(),name=id=>nation(id).name;
-  const conquest=go.reason==='capitals'||go.reason==='last-nation';
+  const conquest=['conquest','capitals','last-nation'].includes(go.reason); // V19.6 : 'conquest' = tout le territoire
   $('#endKicker').textContent=realtimeEndKicker(go);$('#endTitle').textContent=title;
   $('#endDialog').dataset.result=go.reason==='player-eliminated'||!won&&conquest?'defeat':won?'victory':'end';
   // V17.20 : victoire en alliance — le joueur gagne, quel que soit son rang au classement (donné pour mémoire).

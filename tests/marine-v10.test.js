@@ -110,7 +110,7 @@ test('débarquement sur un point de port NON construit : combat en mode landing,
 test('débarquement repoussé : les survivants rembarquent et rentrent par la même route', () => {
   const s = fresh();
   s.provinces.p03.buildings.port = 1; s.provinces.p03.units.infantry = 300; s.provinces.p03.warships = 3;
-  Object.assign(s.provinces.p14.units, { infantry: 200, cavalry: 10, armor: 6, artillery: 2 }); // garnison solide
+  Object.assign(s.provinces.p14.units, { infantry: 200, cavalry: 10, armor: 2, artillery: 0 }); // garnison solide (V19.5 : unités plus fortes, garnison allégée pour que des survivants rembarquent)
   queueMoveOrder(s, map, { nationId: 'valmorne', fromId: 'p03', toId: 'p14', units: { infantry: 300 }, warships: 3 });
   resolveInterturn(s, map); resolveInterturn(s, map);
   assert.equal(s.provinces.p14.ownerId, 'oroel');
