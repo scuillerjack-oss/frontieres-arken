@@ -312,5 +312,5 @@ test('V19 : modules purs (sans DOM, sans hasard, sans date), en cache hors ligne
     assert.ok(!/\bdocument\.|\bwindow\.|Math\.random|Date\.now|new Date/.test(src), `${f} pur`);
   }
   assert.ok(sw.includes('./assets/carte-arken-v19-sauvage.jpg'));
-  assert.equal(JSON.parse(read('package.json')).version, '19.6.7');
+  assert.equal(JSON.parse(read('package.json')).version, '21.0.0');
 });
