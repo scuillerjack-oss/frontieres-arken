@@ -20,6 +20,7 @@ const ASSETS=[
   './src/domain/alliances-more-lines.js',
   './src/domain/alliances.js',
   './src/domain/boosts.js',
+  './src/domain/rewards.js',
   './src/domain/combat.js',
   './src/domain/constants.js',
   './src/domain/difficulty.js',
@@ -156,6 +157,7 @@ const ASSETS=[
   './src/presentation/troop-sheet-view.js',
   './src/presentation/projects-view.js',
   './src/presentation/missions-view.js',
+  './src/presentation/rewards-view.js',
   './src/state/create-game-state.js'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));

@@ -260,7 +260,7 @@ export const TUTORIAL_TIPS = Object.freeze({
   'ile': { title: 'L’île mystérieuse', text: 'Une garnison neutre garde une super banque. Qui la prend gagne aussi un 2e ballon, et son phare 🗼 lui montre toute flotte qui s’approche.' },
   'classement': { title: 'Le classement 🏆', text: `Points : ${R.ranking.province} par province, +${R.ranking.capital} par capitale, et des points pour les troupes, le trésor et les jours sans famine. Mis à jour tous les ${R.ranking.refreshEveryDays} jours.` },
   'fin': { title: 'La fin de la partie', text: `${soloVictoryText()} ${allianceVictoryText()} ${timeLimitText({ playTime: true })}` }, // V19.6
-  'cadeau': { title: 'La 🎁', text: `Une 🎁 apparaît parfois à gauche de la carte : une courte pub, si vous voulez, contre un mois de revenus (${R.ads.rewardMinGold} or au moins). Jamais pendant le tutoriel.` }
+  'cadeau': { title: 'La 🎁', text: `Une 🎁 apparaît à gauche de la carte (au plus toutes les ${R.ads.rewardedMinMinutes} min de jeu) : si vous voulez, une courte pub contre un bonus POUR CETTE PARTIE, au choix : production, troupes, or ou bâtiment gratuit. Jamais pendant le tutoriel.` }
 });
 /** Texte d'une étape ou d'une bulle contextuelle (tests, aide). */
 export const tutorialText = id => TUTORIAL_STEPS.find(s => s.id === id)?.text || TUTORIAL_TIPS[id]?.text || '';

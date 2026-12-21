@@ -269,7 +269,7 @@ test('V19.4 (20/12) : bouton 🎯 Missions comme Journal — les 5 missions du j
   assert.equal(missionsBadge(p, date).text, '1/5');
   assert.equal(missionState({ done: false, progress: 0 }), 'todo');
   const index = read('index.html'), ui = read('src/presentation/ui/boosts-ui.js');
-  assert.match(index, /<button id="missionsBtn" aria-label="Missions du jour"><i aria-hidden="true">🎯<\/i><span>Missions<\/span>/);
+  assert.match(index, /<button id="missionsBtn" aria-label="Missions de la partie"><i aria-hidden="true">🎯<\/i><span>Missions<\/span>/);
   assert.ok(index.indexOf('id="missionsBtn"') < index.indexOf('id="journalBtn"'), 'à côté du Journal');
   assert.match(index, /<dialog id="missionsDialog"/);
   assert.match(ui, /\$\('#missionsBtn'\)\?\.addEventListener\('click',openMissions\)/);

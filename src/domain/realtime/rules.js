@@ -224,8 +224,20 @@ export const REALTIME_RULES = freezeDeep({
       share: { facile: .25, normal: .4, difficile: .5 }, minTroops: 250, cavalryShare: .2, noticeDays: 30, campaignDays: 365 },
     ai: { margin: 1.5, conquerorMargin: 2, dangerRatio: .7, heroShare: .3 }
   },
-  // §10 Pubs et Premium (V17.7)
-  ads: { rewardedMinMinutes: 5, rewardedMaxMinutes: 10, forcedEveryMinutes: 10, rewardMinGold: 10, rewardRoundTo: 5 },
+  // §10 Pubs et Premium (V17.7) — V21 (décisions de Jack du 21/12/2026, docs/V21-modele-economique.md) :
+  // - pub imposée : au plus 1 toutes les `forcedEveryMinutes` minutes de jeu ACTIF, déclenchée SEULEMENT quand le joueur touche
+  //   une des actions `forcedTriggers` ; jamais dans les `forcedGraceMinutes` premières minutes de jeu d'une session (lancement
+  //   de l'appli) ; une nouvelle partie remet le compteur à zéro (10 min de jeu avant la 1re) : jamais de pub au lancement ;
+  // - pub récompensée 🎁 : délai minimal `rewardedMinMinutes` (= max) de jeu actif entre deux récompenses ; récompenses
+  //   POUR LA PARTIE EN COURS, au choix (`rewards`), toutes calibrées autour d'un mois de revenus.
+  ads: { rewardedMinMinutes: 5, rewardedMaxMinutes: 5, forcedEveryMinutes: 10, forcedGraceMinutes: 2, forcedTriggers: ['recruit', 'build'],
+    rewardMinGold: 10, rewardRoundTo: 5,
+    rewards: {
+      gold: { months: 1 },                                 // un mois de revenus (10 or au moins)
+      production: { pct: 20, days: 180, maxDays: 360 },    // +20 % de revenus pendant 6 mois de jeu (cumulable jusqu'à 12 mois)
+      troops: { goldPerLot: 20, minLots: 1, maxLots: 10 },  // fantassins (lots de 20) pour la valeur d'un mois de revenus, à la capitale
+      building: { maxStock: 3 }                            // 1 bâtiment posé tout de suite, sans coût ni délai (3 en réserve au plus)
+    } },
   premium: { priceEur: 1.99, starterPackEur: 2.99, starterPackTokens: 3 },
   // §11 Sauvegarde
   save: { everyDays: 10, minIntervalMs: 1000, schema: 13 }

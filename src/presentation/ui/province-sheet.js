@@ -6,7 +6,7 @@ import {
   availableForces, bombardStatus, buildingIncome, embarkStatus, guestsAt, hasPassage, isPortPoint,
   legalDestinations, queueBombard, queueConstruction, queueMoveOrder, queueRecruitment, seaMoveRefusal,
   seaRoutesFrom, shipRepairInfo, spendableTreasury, stationedAt, planItinerary, queueRouteOrder, exactTravelDays, jointAllies, allyContribution, attackForecast, ralliesOf,
-  homeDanger, lockDaysLeft, lockedAt, executePendingOrders, recruitmentBatchRefusal
+  homeDanger, lockDaysLeft, lockedAt, executePendingOrders, recruitmentBatchRefusal, constructionCheck, placeRewardBuilding, rewardBuildingsLeft
 } from '../../domain/game-engine.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { graceDaysLeft, graceSecondsLeft } from '../../domain/passage.js';
@@ -27,6 +27,7 @@ import { $, buildingNames, icons, nation, province, toast, unitKeys } from './ba
 import { farmCardText, provinceFoodLine } from '../food-view.js';
 import { balloonBuildCard, balloonSheetChips, bindBalloonBuild, bindBalloonChips } from './balloon-ui.js';
 import { openDiplomacy } from './diplomacy-screen.js';
+import { actionAd } from './ad-ui.js'; // V21 : pub imposée déclenchée seulement par Recruter / Construire
 import { moveDestinations, render } from './map-view.js';
 import { groupHooks, groupSel, moveSource, redirectPick, redirecting, selected, setGroupSel, setMoveSource, setRedirecting, setSelected, state } from './session.js';
 import { nationChips, openTalkCompose, safeEngine } from './talk-screen.js';
@@ -112,7 +113,7 @@ class="guest-note">🛡 ${troops.guestNote}</small>`:''}</span>`
   // V17.18 (Jack, 8 h 30) : sélection multiple — « ＋ Grouper » sur une province à soi qui a des troupes (ou des troupes stationnées).
   if(rtOn()&&!isTutorial(state)&&(mine||mineHere)&&LAND_UNIT_TYPES.some(k=>availableForces(state,selected,state.playerNationId)[k]>0))actions.push(['group','＋ Grouper']);
   setSheetHtml($('#sheetActions'),actions.map(([id,label,off])=>`<button data-sheet-action="${id}" class="${id==='diplo'||id==='talk'?'secondary':''}"${off?' disabled style="opacity:.55" title="Aide promise : rappel impossible avant la fin (sauf grand danger chez vous)"':''}>${label}</button>`).join(''));$('#provinceSheet').dataset.province=selected;$('#provinceSheet').dataset.view='province';$('#provinceSheet').hidden=false;placeTutorial();
-  document.querySelectorAll('[data-sheet-action]').forEach(button=>button.onclick=()=>({move:startMove,group:()=>groupHooks?.start({type:'province',fromId:selected}),recruit:openRecruit,build:openBuild,bombard:openBombard,diplo:()=>openDiplomacy(p.ownerId),talk:()=>openTalkCompose(p.ownerId)})[button.dataset.sheetAction]());
+  document.querySelectorAll('[data-sheet-action]').forEach(button=>button.onclick=()=>({move:startMove,group:()=>groupHooks?.start({type:'province',fromId:selected}),recruit:()=>afterAd('recruit',openRecruit),build:()=>afterAd('build',openBuild),bombard:openBombard,diplo:()=>openDiplomacy(p.ownerId),talk:()=>openTalkCompose(p.ownerId)})[button.dataset.sheetAction]());
   bindBalloonChips(showProvinceSheet);
   document.querySelectorAll('[data-cancel-bombard]').forEach(b=>b.onclick=()=>{const r=cancelPendingOrder(state,b.dataset.cancelBombard);if(!r.ok)return toast(r.error);render();showProvinceSheet();toast('Bombardement annulé ; les navires sont de nouveau disponibles.');});
   if(!mine&&troops.known)tutorial('intelligence','Renseignement',TUTORIAL_GUIDE.find(x=>x.id==='intelligence').text);
@@ -337,6 +338,8 @@ function openRecruit(){
   };
   tutorial('recruit','Recruter par lots','Chaque + ajoute un lot : 20 fantassins ou 5 cavaliers. Le prix total s’affiche en bas. Touchez le nom d’une troupe pour voir ses PV et ses dégâts.');
 }
+/** V21 : le joueur touche Recruter ou Construire → pub imposée éventuelle (règles dans ad-timer.js), puis la fenêtre s'ouvre toujours. */
+async function afterAd(trigger,open){try{await actionAd(trigger);}catch{}open();}
 function openBuild(){
   const where=selected; // V17.18.1 : province fixée à l'ouverture
   const p=state.provinces[where],orders=state.orders.filter(o=>o.kind==='construction'&&o.provinceId===where&&o.status==='pending'),active=state.productionQueue.filter(o=>o.kind==='building'&&o.provinceId===where);
@@ -345,14 +348,17 @@ function openBuild(){
     count=(p.buildings[type]||0)+orders.filter(o=>o.type===type).length+active.filter(o=>o.type===type).length,cost=Array.isArray(rule.costs)?rule.costs[count]:rule.cost;const built=p.buildings[type]||0;
     return{type,rule,cost,turns:rule.turns,count,built,queued:count-built};
     }).map(x=>({...x,reason:buildingUnavailableReason({type:x.type,label:buildingNames[x.type],rule:x.rule,count:x.count,built:x.built,portSite:p.portSite,cost:x.cost??0,
-    spendable:spendableTreasury(state,state.playerNationId)})}));
+    spendable:spendableTreasury(state,state.playerNationId)})})).map(x=>({...x,freeOk:!safeEngine(()=>constructionCheck(state,{nationId:state.playerNationId,provinceId:where,type:x.type},{free:true}).error,'?')}));
+  const freeLeft=rewardBuildingsLeft(state,state.playerNationId); // V21 : bâtiments gratuits des pubs récompensées (partie en cours)
   actionModal('Construction',province(where).name,
     `<div class="treasury-context"><span>Trésor actuel</span><b>${state.nations[state.playerNationId].treasury} or</b></div><div class="treasury-context"><span>Disponible après réserves</span><b>${spendableTreasury(state,
-    state.playerNationId)} or</b></div><p>Les nouvelles constructions sont payées maintenant et livrées après leur durée.</p><div class="action-list">${items.map(x=>`<div class="action-card"><span>\
+    state.playerNationId)} or</b></div><p>Les nouvelles constructions sont payées maintenant et livrées après leur durée.</p>${freeLeft?`<p class="free-build-note" data-free-left="${freeLeft}">🎁 ${freeLeft} bâtiment${freeLeft>1?'s':''} gratuit${freeLeft>1?'s':''} (pub récompensée) : posé tout de suite, sans payer ni attendre.</p>`:''}<div class="action-list">${items.map(x=>`<div class="action-card"><span>\
 <b>${icons[x.type]} ${buildingNames[x.type]}</b><small>${x.type==='farm'?`${x.cost??'—'} or · ${farmCardText(x.count).days} jours · <b class="food-tag">${farmCardText(x.count).gain}</b>`:`${x.cost??'—'} or · ${dur(x.turns,productionDays('building',x.type,x.turns))}`}${x.type==='farm'?'':buildingIncome(x.type)?` · <b class="income-tag">rapporte ${perTurn(buildingIncome(x.type))}</b>`:x.type==='fort'?` · <b class="fort-tag">${fortBuildText(state,
     where)}</b>`:''}${x.built?` · ${x.type==='fort'||x.type==='farm'?`niveau ${x.built} construit`:`${x.built} déjà construite${x.built>1?'s':''}`}`:''}${x.queued>0?` · ${x.queued} en construction`:''}</small>${x.reason?`<small \
-class="prereq">⚠ ${x.reason}</small>`:''}</span><button data-build="${x.type}" ${x.reason?'disabled':''}>Vérifier</button></div>`).join('')}${balloonBuildCard(where)}</div>`);
+class="prereq">⚠ ${x.reason}</small>`:''}</span><button data-build="${x.type}" ${x.reason?'disabled':''}>Vérifier</button>${freeLeft&&x.freeOk?`<button class="free-build" data-free-build="${x.type}">🎁 Gratuit</button>`:''}</div>`).join('')}${balloonBuildCard(where)}</div>`);
   bindBalloonBuild(where,showProvinceSheet); // V16.1 : ballon d'observation (usine requise)
+  document.querySelectorAll('[data-free-build]').forEach(button=>button.onclick=()=>{const type=button.dataset.freeBuild;const r=placeRewardBuilding(state,{nationId:state.playerNationId,provinceId:where,type});
+    if(!r.ok)return toast(r.error);$('#actionDialog').close();render();showProvinceSheet();toast(`🎁 ${buildingNames[type]} posé${type==='fort'||type==='farm'?' (niveau suivant)':''} gratuitement`);});
   document.querySelectorAll('[data-build]').forEach(button=>button.onclick=()=>{const type=button.dataset.build,item=items.find(x=>x.type===type);if(!item||item.reason)return;
     confirmationModal('Confirmer la construction',
     `<div class="order-detail"><span>Action : construire ${buildingNames[type]}</span><span>Province : ${province(where).name}</span><span>Quantité : 1 bâtiment (${dur(item.turns,productionDays('building',type,item.turns))})</span><span>\

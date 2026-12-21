@@ -14,6 +14,7 @@
 // s'ajoute à l'atout. `bonusPct` reste l'atout seul (joueur humain) ; le moteur lit `effectPct`. Pas de bonus dans le tutoriel.
 import { RULES } from './constants.js';
 import { aiGoldPct } from './difficulty.js';
+import { rewardProductionPct } from './rewards.js'; // V21 : bonus de production d'une pub récompensée (partie en cours)
 
 export const BOOST_KEYS = Object.freeze(['gold', 'recruit', 'build', 'fort', 'naval']);
 export const BOOST_MAX_LEVEL = 10;
@@ -68,7 +69,7 @@ function addCredit(state, nationId, key, hundredths) {
 /** Or : surplus de revenu du tour (à ajouter au revenu de base). Met à jour le crédit. */
 export function goldBonus(state, nationId, baseIncome) {
   // V15.3 : Difficile peut ajouter un bonus d'or aux IA (annoncé au joueur, jamais à l'humain).
-  const pct = effectPct(state, nationId, 'gold') + (state.controllers?.[nationId] === 'ai' ? aiGoldPct(state) : 0);
+  const pct = effectPct(state, nationId, 'gold') + (state.controllers?.[nationId] === 'ai' ? aiGoldPct(state) : 0) + rewardProductionPct(state, nationId);
   if (!pct || baseIncome <= 0) return 0;
   return addCredit(state, nationId, 'gold', int(baseIncome) * pct);
 }
