@@ -58,6 +58,11 @@ function group(dir, names, first) {
   if (present.join() !== [...names].sort().join()) throw new Error(`${dir} : liste à tenir à jour dans tests/helpers/sources.js`);
   return [first, ...names.map(n => `${dir}/${n}.js`)];
 }
+/** V21 : récompenses des pubs récompensées (module du domaine, pur). */
+export const DOMAIN_MODULES_V21 = Object.freeze(['src/domain/rewards.js']);
+/** V21 : modules de présentation purs (fenêtre de choix du bonus 🎁). */
+export const PRESENTATION_MODULES_V21 = Object.freeze(['src/presentation/rewards-view.js']);
+
 export const appFiles = () => group('src/presentation/ui', UI, 'app.js');
 export const engineFiles = () => [...group('src/domain/engine', ENGINE, 'src/domain/game-engine.js'), ...group('src/domain/realtime', REALTIME, null).slice(1)];
 export const realtimeFiles = () => group('src/domain/realtime', REALTIME, null).slice(1);

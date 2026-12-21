@@ -1,24 +1,30 @@
-// V17.7 — Compteur de MINUTES DE JEU pour les pubs du temps réel (docs/V17-cahier-des-charges.md §10). Module PUR : aucun
-// DOM, aucune minuterie, aucun stockage, aucun hasard : l'heure et l'état du jeu sont toujours fournis.
+// V17.7 — Compteur de MINUTES DE JEU pour les pubs du temps réel (docs/V17-cahier-des-charges.md §10), revu en V21
+// (décisions de Jack du 21/12/2026, docs/V21-modele-economique.md). Module PUR : aucun DOM, aucune minuterie, aucun
+// stockage, aucun hasard : l'heure et l'état du jeu sont toujours fournis.
 //
-// Minutes de jeu = temps réel pendant lequel l'horloge des jours TOURNE (pauses, menus hors jeu, pub en cours et appli en
-// arrière-plan exclus). En ×2 (Premium), une minute reste une minute.
+// Minutes de jeu = temps réel pendant lequel l'horloge des jours TOURNE (pauses, menus hors jeu, pub en cours, tutoriel et
+// appli en arrière-plan exclus). En ×2 (Premium), une minute reste une minute.
 //
-// - Pub récompensée (🎁) : disponible 5 à 10 min de jeu après la précédente (tirage à graine), elle reste disponible tant
-//   que le joueur ne l'a pas regardée en entier (« Plus tard » ou pub fermée avant la fin : elle reste). Récompense = un mois de revenus (revenu par tour ÷ 2, arrondi au multiple de 5
-//   supérieur, au moins 10 or). La regarder remet à zéro le compteur de pub imposée.
-// - Pub imposée : au plus une toutes les 10 min de jeu, et seulement à un MOMENT CALME (pause, menu hors jeu, retour au
-//   menu, retour dans le jeu). Jamais pendant une action, jamais dans le tutoriel, jamais pour un Premium, jamais après
-//   un refus (pub récompensée fermée avant la fin) jusqu'au prochain lancement.
+// - Pub récompensée (🎁) : disponible 5 min de jeu après la précédente récompense (délai minimal, pour qu'on ne puisse pas
+//   les enchaîner), elle reste tant que le joueur ne l'a pas regardée en entier. Le joueur CHOISIT sa récompense (or,
+//   production, troupes, bâtiment gratuit : domain/rewards.js), pour la partie en cours. La regarder remet à zéro le
+//   compteur de pub imposée.
+// - Pub imposée (V21) : au plus une toutes les 10 min de jeu, et SEULEMENT quand le joueur touche une action
+//   (Recruter, Construire : FORCED_TRIGGERS) — jamais toute seule, jamais si le joueur ne touche pas l'écran. Jamais au
+//   lancement d'une partie (une nouvelle partie remet le compteur à zéro), jamais dans les 2 premières minutes de jeu
+//   après l'ouverture de l'appli, jamais pendant une bataille ou une décision en cours, jamais dans le tutoriel, jamais pour
+//   un Premium, jamais après un refus (pub récompensée fermée avant la fin) jusqu'au prochain lancement.
 import { RULES } from '../domain/constants.js';
+import { monthGold } from '../domain/rewards.js';
 
 const A = RULES.realtime.ads;
 export const MINUTE_MS = 60000;
 export const FORCED_EVERY_MS = A.forcedEveryMinutes * MINUTE_MS;
 export const REWARDED_MIN_MS = A.rewardedMinMinutes * MINUTE_MS;
 export const REWARDED_MAX_MS = A.rewardedMaxMinutes * MINUTE_MS;
-/** Moments calmes reconnus : ⏸, ouverture d'un menu hors jeu, retour à l'accueil, retour dans le jeu. */
-export const CALM_MOMENTS = Object.freeze(['pause', 'menu', 'home', 'return']);
+export const FORCED_GRACE_MS = A.forcedGraceMinutes * MINUTE_MS;
+/** V21 : actions du joueur qui peuvent déclencher la pub imposée (toucher Recruter ou Construire). */
+export const FORCED_TRIGGERS = Object.freeze([...A.forcedTriggers]);
 
 // Petit hachage déterministe (FNV-1a) : même graine => mêmes délais.
 function hash(text) {
@@ -26,7 +32,7 @@ function hash(text) {
   for (const c of String(text)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
   return h >>> 0;
 }
-/** Délai (ms de jeu) avant la n-ième icône 🎁 : entre 5 et 10 min, à la seconde près. */
+/** Délai (ms de jeu) avant la n-ième icône 🎁 : entre rewardedMin et rewardedMax minutes (V21 : 5 min fixes), à la seconde près. */
 export function giftDelayMs(seed, n) {
   const span = (REWARDED_MAX_MS - REWARDED_MIN_MS) / 1000;
   return REWARDED_MIN_MS + (hash(`${seed}|cadeau|${n}`) % (span + 1)) * 1000;
@@ -35,7 +41,7 @@ export function giftDelayMs(seed, n) {
 const num = v => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
 /** Nouveau compteur (début de session). `playMs` : minutes déjà jouées (reprise d'un compteur enregistré). */
 export function createAdTimer({ seed = 'arken', now = 0 } = {}) {
-  return { seed: String(seed), playMs: 0, lastNow: now, running: false, gifts: 0, giftAtMs: giftDelayMs(seed, 0), lastForcedMs: 0, forced: 0 };
+  return { seed: String(seed), playMs: 0, lastNow: now, running: false, gifts: 0, giftAtMs: giftDelayMs(seed, 0), lastForcedMs: 0, forced: 0, sessionStartMs: 0 };
 }
 /** Compteur relu (téléphone) : tout champ invalide est remplacé ; l'heure repart de `now`, le temps arrêté ne compte pas. */
 export function restoreAdTimer(raw, { seed = 'arken', now = 0 } = {}) {
@@ -44,6 +50,7 @@ export function restoreAdTimer(raw, { seed = 'arken', now = 0 } = {}) {
   t.playMs = num(raw.playMs); t.gifts = Math.floor(num(raw.gifts)); t.forced = Math.floor(num(raw.forced));
   t.giftAtMs = Number.isFinite(Number(raw.giftAtMs)) ? num(raw.giftAtMs) : t.playMs + giftDelayMs(t.seed, t.gifts);
   t.lastForcedMs = Math.min(num(raw.lastForcedMs), t.playMs);
+  t.sessionStartMs = t.playMs; // V21 : nouveau lancement de l'appli = 2 min de jeu sans pub imposée
   return t;
 }
 /** Ce qui se garde sur le téléphone (jamais dans la partie). */
@@ -62,13 +69,10 @@ export function tickAdTimer(t, { now, running, speedup = 1 }) {
 }
 export const playMinutes = t => t.playMs / MINUTE_MS;
 
-/** Récompense de la pub 🎁 : un mois de revenus (revenu par tour × 30 ÷ incomeDays), arrondi au multiple de 5 supérieur, 10 or minimum. */
-export function rewardGold(incomePerTurn) {
-  const month = num(incomePerTurn) * RULES.realtime.daysPerPeriod / RULES.realtime.incomeDays;
-  return Math.max(A.rewardMinGold, Math.ceil(month / A.rewardRoundTo) * A.rewardRoundTo);
-}
+/** Récompense « or » de la pub 🎁 : un mois de revenus, 10 or minimum (domain/rewards.js, V21). */
+export const rewardGold = incomePerTurn => monthGold(incomePerTurn);
 
-/** Verse la récompense 🎁 au trésor du joueur (seulement si la pub a été vue en entier). Renvoie l'or versé (0 sinon). */
+/** Ancienne récompense unique (V17.7, or seulement), gardée pour les tests : V21 passe par applyReward (domain/rewards.js). */
 export function applyGiftReward(state, nationId, gold, { rewarded }) {
   const n = state?.nations?.[nationId];
   if (!rewarded || !n || n.eliminated || !(gold > 0)) return 0;
@@ -95,18 +99,22 @@ export function giftUsed(t, { rewarded }) {
   return t;
 }
 
+/** V21 : une nouvelle partie commence : il faudra 10 min de jeu (actif) avant la 1re pub imposée (jamais de pub au lancement). */
+export function newGameStarted(t) { t.lastForcedMs = t.playMs; return t; }
+
 /**
- * Peut-on imposer une pub maintenant ? Renvoie { ok, reason }. `moment` : un des CALM_MOMENTS (sinon : pas un moment
- * calme). `action` : le joueur est en train d'agir (choix d'une destination, fenêtre de décision, fiche ou ordre en cours,
- * bataille du joueur en cours). `refused` : une pub a été refusée pendant ce lancement.
+ * Peut-on imposer une pub maintenant ? Renvoie { ok, reason }. `trigger` : l'action que le joueur vient de toucher (un des
+ * FORCED_TRIGGERS ; sinon : 'no-trigger', la pub ne part jamais toute seule). `action` : une décision ou une bataille du
+ * joueur est en cours (choix d'une destination, fenêtre de décision, bataille). `refused` : une pub a été refusée pendant ce lancement.
  */
-export function forcedAdCheck(t, { moment = null, premium = false, tutorial = false, refused = false, action = false, gameOver = false } = {}) {
+export function forcedAdCheck(t, { trigger = null, premium = false, tutorial = false, refused = false, action = false, gameOver = false } = {}) {
   if (premium) return { ok: false, reason: 'premium' };
   if (tutorial) return { ok: false, reason: 'tutorial' };
   if (refused) return { ok: false, reason: 'refused' };
-  if (!CALM_MOMENTS.includes(moment)) return { ok: false, reason: 'not-calm' };
+  if (!FORCED_TRIGGERS.includes(trigger)) return { ok: false, reason: 'no-trigger' };
+  if (gameOver) return { ok: false, reason: 'game-over' };
   if (action) return { ok: false, reason: 'action' };
-  if (gameOver && moment !== 'home') return { ok: false, reason: 'game-over' };
+  if (t.playMs - num(t.sessionStartMs) < FORCED_GRACE_MS) return { ok: false, reason: 'grace' };
   if (t.playMs - t.lastForcedMs < FORCED_EVERY_MS) return { ok: false, reason: 'too-soon' };
   return { ok: true, reason: '' };
 }

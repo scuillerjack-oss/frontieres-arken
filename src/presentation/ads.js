@@ -10,8 +10,9 @@
 //
 // Règles (CLAUDE.md, « règles du studio », V17) :
 //   - V17.7 : la pub de début de partie est SUPPRIMÉE (showGameStartAd n'est plus appelé, gardé pour le tour par tour
-//     testé). Pub imposée = showForcedAd, au plus une toutes les 10 min de jeu et seulement à un moment calme : la
-//     décision (moment calme, action en cours, tutoriel, Premium, refus, 10 min) est prise par ad-timer.js (pur) ;
+//     testé). Pub imposée = showForcedAd, au plus une toutes les 10 min de jeu ; V21 : SEULEMENT quand le joueur touche
+//     Recruter ou Construire (jamais toute seule) : la décision (action déclenchante, bataille ou décision en cours,
+//     tutoriel, Premium, refus, 10 min, 2 min après l'ouverture) est prise par ad-timer.js (pur) ;
 //   - jamais de pub imposée dans le tutoriel ni pour un Premium (Pack débutant compris) ;
 //   - si le joueur ferme une pub proposée sans la mériter (refus), plus AUCUNE pub imposée jusqu'au prochain lancement ;
 //   - pas de pub disponible = le jeu continue.
@@ -37,7 +38,7 @@ const session = { refused: false };
 export const adsRefusedThisSession = () => session.refused;
 export function resetAdsSession() { session.refused = false; }
 
-const PLACEHOLDER_TEXT = { rewarded: 'Publicité récompensée', start: 'Publicité de début de partie', forced: 'Publicité (moment calme)' };
+const PLACEHOLDER_TEXT = { rewarded: 'Publicité récompensée', start: 'Publicité de début de partie', forced: 'Publicité' };
 function placeholder(doc, { kind, ms, label = '' }) {
   return new Promise(resolve => {
     if (!doc?.body) return resolve({ shown: false, rewarded: false });
@@ -79,7 +80,7 @@ export async function showGameStartAd({ profile, doc = globalThis.document, ms =
 }
 
 /**
- * V17.7 — Publicité IMPOSÉE à un moment calme. L'appelant a déjà vérifié forcedAdCheck (ad-timer.js) ; cette fonction
+ * V17.7 — Publicité IMPOSÉE (V21 : déclenchée par Recruter / Construire). L'appelant a déjà vérifié forcedAdCheck (ad-timer.js) ; cette fonction
  * revérifie ce qui ne dépend pas du moment : Premium, tutoriel, refus de la session. Ne bloque jamais le jeu.
  */
 export async function showForcedAd({ profile, doc = globalThis.document, ms = AD_PLACEHOLDER_MS, inTutorial = false, enabled = ADS_ENABLED, native = nativeAds } = {}) {

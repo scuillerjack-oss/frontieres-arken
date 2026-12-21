@@ -191,7 +191,7 @@ test('V19.3 règle 10 : module pur, en cache hors ligne', () => {
     const src = read(f).replace(/\/\/.*$/gm, '');
     assert.doesNotMatch(src, /document\.|window\.|localStorage/, 'aucun DOM');
   }
-  assert.equal(JSON.parse(read('package.json')).version, '20.0.0');
+  assert.equal(JSON.parse(read('package.json')).version, '21.0.2');
 });
 
 test('V19.3 (Jack, 15/12) : une proposition reste valable 2 mois de jeu (60 jours) en temps réel ; tour par tour inchangé', async () => {

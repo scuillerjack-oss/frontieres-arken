@@ -14,7 +14,9 @@
 import { SCENARIOS as V14, netAchat, TVA, COMMISSION_GOOGLE } from '../economie-v14-4.mjs';
 import { REALTIME_RULES } from '../../src/domain/realtime/rules.js';
 
-const ADS = REALTIME_RULES.ads, PREMIUM = REALTIME_RULES.premium;
+// V21 : cette projection est HISTORIQUE (règles V17.7 : 🎁 toutes les 5 à 10 min, pub imposée aux moments calmes). Les
+// règles du jeu ont changé (tools/v21/economie-v21.mjs) : la cadence V17.7 est figée ici pour garder ses chiffres publiés.
+const ADS = Object.freeze({ forcedEveryMinutes: 10, rewardedMinMinutes: 5, rewardedMaxMinutes: 10 }), PREMIUM = REALTIME_RULES.premium;
 
 export const JOUEURS = 10000;
 export const COUT_FONCTIONNEMENT_MENSUEL = 0;

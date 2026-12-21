@@ -6,6 +6,7 @@ import { legalDestinations, seaMoveRefusal } from './sea-routes.js';
 import { nationName, safeNum, spendableTreasury, sum } from './shared.js';
 import { lockRefusal } from '../realtime/help-missions.js';
 import { isMysteryIsland } from '../mystery-island.js';
+import { rewardBuildingsLeft, takeRewardBuilding } from '../rewards.js';
 
 /** V16.2 : refus clair sur l'île mystérieuse (rien ne s'y construit ni ne s'y recrute ; seule la super banque existe). */
 export const MYSTERY_BUILD_REFUSAL = 'Île mystérieuse : on n’y construit rien et on n’y recrute personne (seule la super banque existe). Pour la garder, envoyez-y des troupes.';
@@ -67,6 +68,38 @@ export function buildingCount(state, provinceId, type) {
 export const FARM_IN_PROGRESS = 'Ferme : un niveau est déjà en construction, attendez qu’il soit terminé';
 export const FARM_REALTIME_ONLY = 'Ferme : seulement dans une partie en temps réel';
 export const FORT_IN_PROGRESS = 'Forteresse : un niveau est déjà en construction, attendez qu’il soit terminé';
+/** V21 : raison du refus d'une construction (ou null) et son coût, sans rien modifier ; `free` : bâtiment gratuit (pub récompensée), sans contrôle du trésor. */
+export function constructionCheck(state, { nationId, provinceId, type }, { free = false } = {}) {
+  const p = state.provinces[provinceId], r = RULES.buildings[type];
+  if (!p || p.ownerId !== nationId) return { error: 'Province non contrôlée' };
+  if (isMysteryIsland(provinceId)) return { error: MYSTERY_BUILD_REFUSAL };
+  if (!r) return { error: 'Construction indisponible' };
+  if (underAttack(state, provinceId)) return { error: UNDER_ATTACK_BUILD_REFUSAL };
+  if (r.realtimeOnly && state.mode !== 'realtime') return { error: FARM_REALTIME_ONLY };
+  if (type === 'port' && !p.portSite) return { error: landOnlyGame(state) ? NO_SEA_REFUSAL : 'Cette province ne peut pas accueillir de port' };
+  const count = buildingCount(state, provinceId, type);
+  if (count >= (r.max ?? Infinity)) return { error: BUILDING_CAP_ERRORS[type] || 'Maximum atteint dans cette province' };
+  if (type === 'fort' && count > (p.buildings.fort || 0)) return { error: FORT_IN_PROGRESS };
+  if (type === 'farm' && count > (p.buildings.farm || 0)) return { error: FARM_IN_PROGRESS };
+  const cost = Array.isArray(r.costs) ? r.costs[count] : r.cost;
+  if (!free && spendableTreasury(state, nationId) < cost) return { error: 'Trésor insuffisant ou réservé à un cessez-le-feu', cost };
+  return { error: null, cost, count };
+}
+/**
+ * V21 : bâtiment GRATUIT d'une pub récompensée 🎁 (docs/V21-modele-economique.md §3) : posé tout de suite, sans payer ni
+ * attendre, mêmes plafonds et interdits qu'une construction normale (province à soi, pas attaquée, maximum, un niveau à la fois).
+ */
+export function placeRewardBuilding(state, { nationId, provinceId, type }) {
+  if (rewardBuildingsLeft(state, nationId) <= 0) return { ok: false, error: 'Aucun bâtiment gratuit en réserve' };
+  const check = constructionCheck(state, { nationId, provinceId, type }, { free: true });
+  if (check.error) return { ok: false, error: check.error };
+  takeRewardBuilding(state, nationId);
+  const p = state.provinces[provinceId];
+  p.buildings[type] = Math.min((p.buildings[type] || 0) + 1, RULES.buildings[type].max ?? Infinity);
+  state.events.push({ turn: state.turn, type: 'project-started', kind: 'construction', productionType: type, provinceId, nationId, amount: 1, reward: true });
+  state.events.push({ turn: state.turn, type: 'production-complete', kind: 'building', productionType: type, provinceId, nationId, amount: 1, reward: true });
+  return { ok: true, type, provinceId, left: rewardBuildingsLeft(state, nationId) };
+}
 export function queueConstruction(state, { nationId, provinceId, type }) {
   const p = state.provinces[provinceId], r = RULES.buildings[type];
   if (!p || p.ownerId !== nationId) return { ok: false, error: 'Province non contrôlée' };

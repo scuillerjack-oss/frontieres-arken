@@ -322,7 +322,7 @@ export const TUTORIAL_TIPS = Object.freeze({
   'ile': { title: 'L’île mystérieuse', text: 'Sa garnison neutre garde une super banque, un 2e ballon et un phare 🗼.', target: null },
   'classement': { title: 'Le classement 🏆', text: `Provinces, capitales, troupes et trésor donnent des points, recomptés tous les ${R.ranking.refreshEveryDays} jours.`, target: null },
   'fin': { title: 'La fin de la partie', text: soloVictoryText(), target: null }, // V19.6 : tout le territoire ; alliance et 20 ans dans l'aide « Fin de partie »
-  'cadeau': { title: 'La 🎁', text: 'La 🎁 : une courte pub, si vous voulez, contre un mois de revenus.', target: '#giftBtn' }
+  'cadeau': { title: 'La 🎁', text: 'La 🎁 : une pub facultative contre un bonus de votre choix pour cette partie.', target: '#giftBtn' }
 });
 /** Texte d'une étape ou d'une bulle contextuelle (tests, aide). */
 export const tutorialText = id => TUTORIAL_STEPS.find(s => s.id === id)?.text || TUTORIAL_TIPS[id]?.text || '';

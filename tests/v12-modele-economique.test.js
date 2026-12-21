@@ -9,7 +9,7 @@ import { incomeFor, queueConstruction, queueMoveOrder, queueRecruitment, queueDi
 import { encodeSave, decodeSave } from '../src/persistence/save-codec.js';
 import { BOOST_KEYS, bonusPct, buildTurnsGained, setPlayerBonuses, recruitPreview } from '../src/domain/boosts.js';
 import {
-  createProfile, encodeProfile, decodeProfile, exportProfile, importProfile, upgradeBoost, canUpgradeBoost, boostCost,
+  createProfile, GAME_REWARD_TOKENS, encodeProfile, decodeProfile, exportProfile, importProfile, upgradeBoost, canUpgradeBoost, boostCost,
   dailyMissions, isAdDay, missionStatus, addMissionProgress, recordAdWatched, missionDeltas, applyPurchase, canPurchase,
   PRODUCTS, ALLOWED_GRANTS, MISSION_CATALOG
 } from '../src/domain/profile.js';
@@ -182,45 +182,44 @@ test('V12 : sans atouts, le moteur reste identique et déterministe ; les atouts
 });
 
 // --- Missions ---------------------------------------------------------------------------------------------------
-test('V12 missions : 5 par jour, déterministes selon la date, sans doublon de type', () => {
+// V21 (Jack, 21/12/2026) : les missions sont PAR PARTIE (identifiant = graine de la partie), plus journalières.
+test('V21 missions : 5 par partie, déterministes selon la partie, sans doublon de type, toujours une mission de durée', () => {
   for (const date of dates(120)) {
-    const m = dailyMissions(date);
-    assert.equal(m.length, 5, date);
-    assert.deepEqual(dailyMissions(date), m);
+    const id = `arken-${date}`, m = dailyMissions(id);
+    assert.equal(m.length, 5, id);
+    assert.deepEqual(dailyMissions(id), m);
     assert.equal(new Set(m.map(x => x.group)).size, 5);
-    assert.equal(m.filter(x => x.ad).length, isAdDay(date) ? 1 : 0);
-    if (isAdDay(date)) assert.equal(m[4].id, 'publicite', 'la 5e est la mission publicité');
+    assert.equal(m.filter(x => x.group === 'duree').length, 1, 'toujours une mission « tenir N ans »');
+    assert.equal(m.filter(x => x.ad).length, isAdDay(id) ? 1 : 0);
+    if (isAdDay(id)) assert.equal(m[4].id, 'publicite', 'la 5e est la mission publicité');
   }
-  const distinct = new Set(dates(30).map(d => dailyMissions(d).map(x => x.id).join(',')));
-  assert.ok(distinct.size > 10, 'les missions changent d\'un jour à l\'autre');
-  for (const m of MISSION_CATALOG) assert.ok(m.target > 0 && m.target <= 100, 'missions faciles');
+  const distinct = new Set(dates(30).map(d => dailyMissions(`arken-${d}`).map(x => x.id).join(',')));
+  assert.ok(distinct.size > 10, 'les missions changent d\'une partie à l\'autre');
+  assert.deepEqual(dailyMissions(null), [], 'hors partie : aucune mission');
 });
 
-test('V12 missions : la mission publicité tombe environ 7 jours sur 10 (sur un an)', () => {
-  const all = dates(365), ad = all.filter(isAdDay).length / all.length;
-  assert.ok(ad > 0.62 && ad < 0.78, `taux ${ad}`);
-});
-
-test('V12 missions : 5/5 = 1 jeton, une seule fois par jour ; progression cumulée sur les parties du jour', () => {
-  const date = '2026-10-16', p = createProfile();
-  const missions = dailyMissions(date);
+test('V21 missions : 5/5 = 2 jetons, une seule fois par partie ; nouvelle partie = nouvelles missions', () => {
+  const game = 'arken-mabc1', p = createProfile();
+  const missions = dailyMissions(game);
   const half = Object.fromEntries(missions.map(m => [m.metric, Math.ceil(m.target / 2)]));
-  addMissionProgress(p, date, half); // 1re partie du jour
+  addMissionProgress(p, game, half);
   assert.equal(p.tokens, 0);
-  const second = addMissionProgress(p, date, half); // 2e partie du même jour
-  assert.equal(second.tokens, 1);
-  assert.equal(p.tokens, 1);
-  assert.equal(missionStatus(p, date).done, 5);
-  assert.equal(addMissionProgress(p, date, half).tokens, 0, 'pas de 2e jeton le même jour');
-  assert.equal(p.tokens, 1);
-  // Lendemain : tout recommence.
-  const next = '2026-10-17';
+  const second = addMissionProgress(p, game, half);
+  assert.equal(second.tokens, GAME_REWARD_TOKENS);
+  assert.equal(GAME_REWARD_TOKENS, 2);
+  assert.equal(p.tokens, 2);
+  assert.equal(missionStatus(p, game).done, 5);
+  assert.equal(addMissionProgress(p, game, half).tokens, 0, 'pas de 2e récompense dans la même partie');
+  // Nouvelle partie : tout recommence.
+  const next = 'arken-mabc2';
   assert.equal(missionStatus(p, next).done, 0);
   const full = Object.fromEntries(dailyMissions(next).map(m => [m.metric, m.target]));
-  assert.equal(addMissionProgress(p, next, full).tokens, 1);
-  assert.equal(p.tokens, 2);
-  // Retour en arrière sur un jour déjà récompensé (horloge changée) : pas de nouveau jeton.
-  assert.equal(addMissionProgress(p, date, Object.fromEntries(missions.map(m => [m.metric, m.target]))).tokens, 0);
+  assert.equal(addMissionProgress(p, next, full).tokens, 2);
+  assert.equal(p.tokens, 4);
+  // Retour sur une partie déjà récompensée : pas de nouveaux jetons.
+  assert.equal(addMissionProgress(p, game, Object.fromEntries(missions.map(m => [m.metric, m.target]))).tokens, 0);
+  // Hors partie (tutoriel, accueil) : rien ne compte.
+  assert.deepEqual(addMissionProgress(p, null, full), { completed: [], tokens: 0, limited: false });
 });
 
 test('V12 missions : la publicité de mission se compte via recordAdWatched', () => {

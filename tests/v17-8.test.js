@@ -307,11 +307,11 @@ test('V17.8 (relecture) : offre de paix en attente = le joueur agit → jamais d
   // playerActing : vrai dès que l'offre est en attente (avant même que la fenêtre ne soit rouverte au retour dans le jeu).
   assert.match(ad, /export function playerActing\(\) \{[^}]*if \(peaceOfferPending\(state\)\) return true;/);
   assert.match(rt, /for \(let i = 0; i < days && !state\.gameOver && !peaceOfferPending\(state\) && !allianceVictoryPending\(state\); i\+\+\) advanceDay\(state, map\);/); // V17.20
-  // La règle de pub refuse un moment calme « retour » quand le joueur agit.
+  // La règle de pub refuse une pub (V21 : déclenchée par « Recruter ») quand le joueur agit (offre en attente, bataille…).
   const { createAdTimer, forcedAdCheck } = await import('../src/presentation/ad-timer.js');
   const t = createAdTimer({ seed: 1 }); t.playMs = 3600000; t.lastForcedMs = -3600000;
-  assert.equal(forcedAdCheck(t, { moment: 'return', action: false }).ok, true);
-  assert.equal(forcedAdCheck(t, { moment: 'return', action: true }).ok, false);
+  assert.equal(forcedAdCheck(t, { trigger: 'recruit', action: false }).ok, true);
+  assert.equal(forcedAdCheck(t, { trigger: 'recruit', action: true }).ok, false);
   // Côté moteur : une offre en attente le reste après une sauvegarde (c'est le cas de la reprise).
   const s = game(); allyAll(s); untilDay(s, 91); s.endOffer.offerDay = 91; // V17.20 : offre de paix d'une ancienne partie
   assert.equal(E.peaceOfferPending(decodeRealtimeSave(encodeSave(s)).state), true);

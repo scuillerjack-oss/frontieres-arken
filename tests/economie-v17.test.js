@@ -35,11 +35,11 @@ test('V17.7 rentabilité : 0 € de coût, seuil de rentabilité = 1 joueur, obj
   }
 });
 
-test('V17.7 rentabilité : mêmes règles que le jeu (cadence des pubs, prix du Premium et du Pack)', () => {
+test('V17.7 rentabilité : règles V17.7 figées (projection historique ; V21 : tools/v21/economie-v21.mjs), prix du Premium et du Pack', () => {
   const ads = RULES.realtime.ads, premium = RULES.realtime.premium;
   assert.equal(MINUTES_ENTRE_PUBS_IMPOSEES, ads.forcedEveryMinutes);
   assert.equal(MINUTES_ENTRE_PUBS_IMPOSEES, 10);
-  assert.equal(MINUTES_ENTRE_PUBS_RECOMPENSEES, (ads.rewardedMinMinutes + ads.rewardedMaxMinutes) / 2);
+  assert.equal(MINUTES_ENTRE_PUBS_RECOMPENSEES, 7.5, 'V17.7 : 🎁 toutes les 5 à 10 min (7,5 en moyenne)');
   assert.equal(PRIX.premium, 1.99); assert.equal(PRIX.premium, premium.priceEur);
   assert.equal(PRIX.pack_debutant, 2.99); assert.equal(PRIX.pack_debutant, premium.starterPackEur);
   assert.ok(rapport().netPremium > 1.3 && rapport().netPremium < 1.5, 'Premium ~1,41 € net (TVA 20 %, Google 15 %)');

@@ -97,7 +97,7 @@ function openNationChoice(){
   $('#nationChoices').innerHTML=map.nations.map(n=>`<button class="nation" data-nation="${n.id}" style="--nation:${n.color}"><i></i><span class="nation-choice"><b>${n.name}</b>\
 <small data-nation-bonus>${nationChoiceText(n.id,mapId)}</small></span></button>`).join('');showMap();
   document.querySelectorAll('[data-nation]').forEach(b=>b.onclick=async()=>{const previousLeaders=lastLeaders();stopTuto();setActiveMap(newGameMap(mapId)); /* V19 : super-continent des nouvelles parties = avec les Terres sauvages */try{localStorage.setItem(LAST_MAP_KEY,mapId);}catch{}setState(applyBoosts(createRealtimeGame({map,playerNationId:b.dataset.nation,previousLeaders,seed:'arken-'+Date.now().toString(36),difficulty:level,gameLength}))); /* V17.9 : toujours en temps réel (le tour par tour n'est plus jouable) */rememberLeaders(state);markNewGame(state);$('#nationDialog').close();save();recordGameStarted(profile);saveMyProfile();
-    // V17.7 : plus de publicité au début de la partie (cahier V17 §10.2) : la pub imposée ne passe qu'à un moment calme (ui/ad-ui.js).
+    // V17.7 : plus de publicité au début de la partie (cahier V17 §10.2) : V21 : la pub imposée ne part que quand le joueur touche Recruter / Construire, 10 min de jeu après le début de la partie (ui/ad-ui.js).
     setSelected(null);setMoveSource(null);setScale(1);setTx(0);setTy(0);updateLabelScale();if(aiGoldPct(state))toast(`Niveau Difficile : les IA reçoivent +${aiGoldPct(state)} % d’or sur leurs revenus.`);showGame();
       await showIntro();tutorial('identity','Vous dirigez '+nation(state.playerNationId).name,TUTORIAL_GUIDE[0].text.replace('{nation}',nation(state.playerNationId).name));
       tutorial('map','Votre carte stratégique',TUTORIAL_GUIDE[1].text);

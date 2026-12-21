@@ -1,7 +1,7 @@
 // Interface — V17.3 : partie en TEMPS RÉEL, interface définitive façon AM 3 (cahier V17 §1, §6, §8, §11, §12 « V17.3 »).
 // - En bas à droite : la date (« 12 mars 2027 ») et ▶ Play / ⏸ Pause / ⏩ ×2 (cadenas sans Premium → écran Premium,
 //   V17.7 : ui/premium-ui.js). Toucher la date : les troupes en route, avec « Rappeler ».
-// - V17.7 : pubs (ui/ad-ui.js) : icône 🎁 et pub imposée aux moments calmes (⏸, menu hors jeu, retour dans le jeu).
+// - V17.7 : pubs (ui/ad-ui.js) : icône 🎁 ; V21 : la pub imposée ne part plus jamais d'ici (seulement sur Recruter / Construire).
 // - En haut au centre : le message d'événement (dernier fait connu ; le toucher ouvre le Journal).
 // - Dessous : les alertes en bandeaux (attaque en approche, conquête, proposition, ballon, famine à venir). Elles
 //   n'arrêtent JAMAIS le temps (décision de Jack, §1.1) : la fenêtre de décision s'ouvre en touchant le bandeau, ou plus tard
@@ -40,7 +40,7 @@ import { availableForces, planGroup, queueGroup, reachableProvinces, legalDestin
 import { hasPassage, stationGraces } from '../../domain/passage.js';
 import { openDiplomacy } from './diplomacy-screen.js';
 import { MYSTERY_ISLAND_ID } from '../../domain/mystery-island.js';
-import { calmMoment, isNewGame, syncAds } from './ad-ui.js';
+import { syncAds } from './ad-ui.js';
 import { openPremium, setPremiumFastHandler } from './premium-ui.js';
 import { renderJournal, showEndScreen } from './turn-flow.js';
 import { openTalk } from './talk-screen.js';
@@ -58,10 +58,7 @@ const END_HOLDS = ['#peaceDialog', '#allianceWinDialog', '#nationDialog', '#repl
 // V17.16 : la question « troupes détectées » (rencontre en mer avec une nation neutre) arrête aussi le temps.
 const SEA_HOLDS = ['#seaContactDialog'];
 const OUT_OF_GAME = ['#settingsDialog', '#helpDialog', '#boostDialog', '#palmaresDialog', '#premiumDialog', '#endDialog'].concat(END_HOLDS).concat(SEA_HOLDS);
-// V17.7 : menus hors jeu dont l'ouverture est un « moment calme » pour la pub imposée (jamais l'écran Premium ni la fin).
-// V17.9 : l'écran Atouts n'en fait plus partie (boutique : jamais de pub imposée par-dessus, ad-ui.js ACTION_DIALOGS).
-const CALM_MENUS = ['#settingsDialog', '#helpDialog', '#palmaresDialog'];
-let menuWasOpen = false;
+// V21 : plus de pub « moment calme » (menus, ⏸, retour dans le jeu).
 let tickerOpen = 'journal'; // V17.10.2 : ce que le toucher du bandeau du haut ouvre (« talk » = fil des messages, sinon le Journal)
 let famineDay = null; // jour du dernier bandeau de famine (début ou rappel), pour au plus un rappel tous les 30 jours
 let seaResume = false; // V17.16 : le temps tournait quand la question « troupes détectées » est arrivée → il repart après la réponse
@@ -486,14 +483,13 @@ const outOfGame = () => OUT_OF_GAME.some(sel => $(sel)?.open);
 
 /** Un battement (250 ms) : ordres du joueur partis, jours dus joués, bandeaux, sauvegarde espacée. */
 export function syncRealtime() {
-  if (!onScreen()) { syncAds({ now: now(), onScreen: false, running: false }); menuWasOpen = false; if (clock && state?.mode !== 'realtime') { clock = null; clockGame = null; } if (!realtimeOn() || $('#gameScreen').hidden) leaveRealtime(); return; }
+  if (!onScreen()) { syncAds({ now: now(), onScreen: false, running: false }); if (clock && state?.mode !== 'realtime') { clock = null; clockGame = null; } if (!realtimeOn() || $('#gameScreen').hidden) leaveRealtime(); return; }
   const t = now();
   document.body.classList.add('rt-on', 'live-on');
   if (!clock || clockGame !== state) {
     clock = createDayClock({ now: t, paused: true }); setClockSpeed(clock, savedSpeed(), t); clockGame = state;
     gate = createSaveGate({ day: state.day, now: t }); alerts = []; seen = new Set(); lastAlerts = null; famineDay = state.nations[state.playerNationId]?.food?.famine ? state.day : null;
     refresh(); collectBanners([]);
-    if (!isNewGame(state)) calmMoment('return'); // V17.7 : partie reprise = retour dans le jeu (moment calme), jamais une nouvelle partie
   }
   if (state.gameOver) { syncAds({ now: t, onScreen: true, running: false }); drawDock(); drawTicker(); return; }
   // V17.19 : la vitesse choisie sert au moteur pour convertir les ~10 s du renvoi après rupture en jours (10 en ×1, 20 en ×2).
@@ -501,11 +497,8 @@ export function syncRealtime() {
   if (isClockRunning(clock) && lastBeat) { const rt = state.rt || (state.rt = {}); rt.playMs = (Number(rt.playMs) || 0) + Math.min(1000, Math.max(0, t - lastBeat)); }
   lastBeat = t;
   syncClockHolds(clock, { hidden: document.visibilityState === 'hidden', ad: document.body.dataset.adPlaying === '1', menu: outOfGame() }, t);
-  // V17.7 : minutes de jeu (horloge qui tourne), icône 🎁 ; ouverture d'un menu hors jeu = moment calme.
+  // V17.7 : minutes de jeu (horloge qui tourne), icône 🎁. V21 : plus de pub à l'ouverture d'un menu (seulement sur action).
   syncAds({ now: t, onScreen: true, running: isClockRunning(clock) });
-  const menuOpen = CALM_MENUS.some(sel => $(sel)?.open);
-  if (menuOpen && !menuWasOpen) calmMoment('menu');
-  menuWasOpen = menuOpen;
   let changed = false;
   // V17.9 (relecture) : le début des événements est pris AVANT les ordres exécutés par l'interface : leurs avis (phare,
   // annulations, guerre déclarée…) passent eux aussi par les bandeaux (collectBanners) et les missions.
@@ -605,12 +598,11 @@ export function setRealtimeSpeed(mode) {
     return true;
   }
   if (mode === 'fast' && !isPremium()) { openPremium({ from: 'fast' }); return true; } // V17.7 : vraie offre (achat de test en bêta)
-  const pausing = mode === 'pause' && !clock.paused;
   if (mode === 'pause') { setClockPaused(clock, true, t); saveFor('pause'); }
   else { setClockSpeed(clock, mode === 'fast' ? 2 : 1, t); setClockPaused(clock, false, t); try { if (isPremium()) localStorage.setItem(SPEED_KEY, String(clock.speed)); } catch {} }
   lastDock = ''; lastTicker = ''; drawDock(); drawTicker();
   if (mode === 'pause') tuto('pause'); // V17.9 : tutoriel
-  if (pausing) calmMoment('pause'); // (jamais de pub en tutoriel : ad-ui.js inTutorialNow) V17.7 : ⏸ = moment calme (pub imposée au plus toutes les 10 min de jeu)
+  // V21 : ⏸ ne déclenche plus jamais de pub (pub imposée seulement quand le joueur touche Recruter ou Construire).
   return true;
 }
 /** V17.9 : le tutoriel arrête le temps pendant ses explications (ce n'est pas un « moment calme » : jamais de pub). */
@@ -626,7 +618,7 @@ export function installRealtime() {
     if (!realtimeOn() || !clock) return;
     if (document.visibilityState === 'hidden') { setClockPaused(clock, true, now()); saveFor('hidden'); }
     syncRealtime();
-    if (document.visibilityState === 'visible' && onScreen()) calmMoment('return'); // V17.7 : retour dans le jeu
+    // V21 : jamais de pub au retour dans le jeu (2 min de jeu sans pub après l'ouverture de l'appli, ad-timer.js).
   });
   addEventListener('pagehide', () => { if (realtimeOn()) saveFor('hidden'); });
   $('#liveBar')?.addEventListener('click', event => { if (!realtimeOn() || event.target.closest('#livePause')) return; if (tickerOpen === 'talk') openTalk(); else renderJournal(false); });
