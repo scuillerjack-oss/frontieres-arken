@@ -119,7 +119,7 @@ test('V10 marine : jeton de convoi placé à son étape sur la route, tours rest
 
 test('V10 : PV lisibles dans la fiche (« 8 blindés · 92 % PV »)', () => {
   const hp = Object.fromEntries(Object.entries(RULES.combat.units).map(([k, u]) => [k, u.hp]));
-  const rows = forceHealthRows({ units: { infantry: 200, cavalry: 0, armor: 8, artillery: 0 }, warships: 1, wounds: { armor: Math.round(8 * 240 * .08), infantry: 0, warship: 0 } }, hp);
+  const rows = forceHealthRows({ units: { infantry: 200, cavalry: 0, armor: 8, artillery: 0 }, warships: 1, wounds: { armor: Math.round(8 * hp.armor * .08), infantry: 0, warship: 0 } }, hp);
   assert.deepEqual(rows.map(r => r.text), ['200 fantassins · 100 % PV', '8 blindés · 92 % PV', '1 navire · 100 % PV']);
   assert.equal(rows[1].wounded, true);
 });

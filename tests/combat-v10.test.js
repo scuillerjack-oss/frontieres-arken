@@ -185,14 +185,15 @@ test('B1 : chaque type a des PV et des dégâts dans RULES.combat, multiplicateu
   assert.equal(RULES.combat.passes, 3);
 });
 
-const sameCost = { infantry: 20, cavalry: 5, armor: 1, artillery: 1 }; // unités par lot (coûts 20/20/30/25)
+const sameCost = { infantry: 20, cavalry: 5, armor: 1, artillery: 1 }; // unités par lot (V19.5 : coûts 20/25/80/30)
 test('B1 matchup : l\'artillerie fait mal à l\'infanterie (dégâts par unité de dégâts supérieurs aux autres)', () => {
   const vsInf = k => resolveCombat({ attacker: F({ [k]: 1 }), defender: F({ infantry: 500 }), passes: 1 }).defenderHpLost / RULES.combat.units[k].damage;
   assert.ok(vsInf('artillery') > vsInf('armor'));
   assert.ok(vsInf('artillery') > vsInf('cavalry'));
 });
 test('B1 matchup : l\'artillerie est fragile au contact (la cavalerie la détruit)', () => {
-  const r = resolveCombat({ attacker: F({ cavalry: 10 }), defender: F({ artillery: 2 }) });
+  // V19.5 : artilleur 280 PV (avant 90) — 15 cavaliers (75 or) contre 2 artilleurs (60 or).
+  const r = resolveCombat({ attacker: F({ cavalry: 15 }), defender: F({ artillery: 2 }) });
   assert.equal(r.captured, true);
   assert.ok(r.attacker.units.cavalry >= 5);
 });
@@ -203,7 +204,7 @@ test('B1 matchup : les blindés écrasent la cavalerie (dans les deux sens)', ()
   assert.equal(r.attacker.units.cavalry, 0);
 });
 test('B1 matchup : l\'infanterie en nombre tient tête aux blindés à coût égal', () => {
-  const r = resolveCombat({ attacker: F({ armor: 4 }), defender: F({ infantry: 120 }) }); // 120 or contre 120 or
+  const r = resolveCombat({ attacker: F({ armor: 4 }), defender: F({ infantry: 320 }) }); // V19.5 : 320 or contre 320 or (blindé à 80 or)
   assert.equal(r.captured, false);
 });
 // V13 (test remplacé) : le ballon est supprimé ; un « ballon » d'une vieille force est ignoré et ne donne plus +15 %.
@@ -232,7 +233,8 @@ test('B1 : débarquement : troupes à RULES.combat.landingPenalty de leurs dég�
 
 // --- B2. Trois passes, répartition, déterminisme ---------------------------------------------------------------
 test('B2 : combat en 3 passes au plus, déterministe', () => {
-  const args = { attacker: F({ infantry: 400, cavalry: 10, armor: 3 }), defender: F({ infantry: 400, artillery: 2 }), fortLevel: 1 };
+  // V19.5 (blindés d'élite) : défenseur de 500 fantassins pour que le combat aille aux 3 passes.
+  const args = { attacker: F({ infantry: 400, cavalry: 10, armor: 2 }), defender: F({ infantry: 500, artillery: 2 }), fortLevel: 1 };
   const a = resolveCombat(args), b = resolveCombat(args);
   assert.deepEqual(a, b);
   assert.equal(a.passes.length, 3);

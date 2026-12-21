@@ -172,10 +172,10 @@ test('V17.13 : le Traître annonce un point de rassemblement… et ne vient jama
 });
 
 // --- 5. Issue probable --------------------------------------------------------------------------------------------------
-test('V17.13 : issue probable — 1 300 fantassins contre la garnison de l’île (1 014 unités, dont 18 blindés) : défaite', () => {
+test('V17.13 : issue probable — 1 300 fantassins contre la garnison de l’île (1 005 unités, dont 9 blindés d’élite en V19.5) : défaite', () => {
   const s = game();
   const lose = attackForecast(s, 'p21', [{ nationId: 'valmorne', force: { units: { infantry: 1300 } }, mode: 'landing' }]);
-  assert.equal(lose.captured, false); assert.equal(lose.defenderUnits, 1014);
+  assert.equal(lose.captured, false); assert.equal(lose.defenderUnits, 1005); // V19.5 (avant 1 014, dont 18 blindés)
   assert.ok(lose.defenderHp > lose.attackerHp);
   const win = attackForecast(s, 'p21', [{ nationId: 'valmorne', force: { units: { infantry: 1200, cavalry: 60, armor: 20, artillery: 20 } }, mode: 'landing' }]);
   assert.equal(win.captured, true);

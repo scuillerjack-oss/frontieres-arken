@@ -99,7 +99,7 @@ test('garnison : neutre, 3 × toutes les troupes d’une nation en début de par
   const nationTotal = Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, ['p01', 'p02', 'p03', 'p04'].reduce((n, id) => n + s.provinces[id].units[k], 0)]));
   assert.deepEqual(nationTotal, nationStartUnits());
   assert.deepEqual(island.units, Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, 3 * nationTotal[k]])));
-  assert.deepEqual(island.units, { infantry: 960, cavalry: 30, armor: 18, artillery: 6 });
+  assert.deepEqual(island.units, { infantry: 960, cavalry: 30, armor: 9, artillery: 6 }); // V19.5 : 9 blindés d'élite (avant 18)
   assert.deepEqual(mysteryGarrison(), island.units);
   assert.equal(island.warships, 0);
   assert.deepEqual(island.buildings, { bank: 0, factory: 0, fort: 0, port: 0 });

@@ -1,0 +1,475 @@
+{
+ "date": "2026-12-21",
+ "version": "19.1.1",
+ "secondes": 421,
+ "resultats": {
+  "sauvage normal batisseur": {
+   "parties": 100,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 29,
+    "elimine": 25,
+    "rangMoyen": 2.77
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 20.01
+   },
+   "recruesIA": {
+    "infantry": 39.5,
+    "cavalry": 19.2,
+    "artillery": 15.6,
+    "armor": 25.7,
+    "warship": 0
+   },
+   "recruesJoueur": {
+    "infantry": 41,
+    "cavalry": 19.1,
+    "artillery": 14,
+    "armor": 25.9,
+    "warship": 0
+   },
+   "orRecruesIAParPartie": 10450,
+   "armee5IA": {
+    "infantry": 35.3,
+    "cavalry": 13.5,
+    "artillery": 15.8,
+    "armor": 35.4,
+    "warship": 0
+   },
+   "armeeFinIA": {
+    "infantry": 33.6,
+    "cavalry": 12.9,
+    "artillery": 16.6,
+    "armor": 36.9,
+    "warship": 0
+   },
+   "usinesIA5ans": 1.73,
+   "famine": {
+    "iaNationsPct": 14.5,
+    "iaJoursMoyens": 15,
+    "joueurPct": 17,
+    "joueurJoursMoyens": 23
+   },
+   "barbaresIA": {
+    "prises": 268,
+    "repoussees": 1,
+    "perduesPct": 0.4
+   },
+   "fins": {
+    "turn-limit": 74,
+    "player-eliminated": 25,
+    "capitals": 1
+   }
+  },
+  "sauvage normal opportuniste": {
+   "parties": 100,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 23,
+    "elimine": 49,
+    "rangMoyen": 3.18
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 20.01
+   },
+   "recruesIA": {
+    "infantry": 38.9,
+    "cavalry": 20.2,
+    "artillery": 15.6,
+    "armor": 25.3,
+    "warship": 0
+   },
+   "recruesJoueur": {
+    "infantry": 38.7,
+    "cavalry": 20.5,
+    "artillery": 13.5,
+    "armor": 27.2,
+    "warship": 0
+   },
+   "orRecruesIAParPartie": 8409,
+   "armee5IA": {
+    "infantry": 35.1,
+    "cavalry": 13.4,
+    "artillery": 15.8,
+    "armor": 35.7,
+    "warship": 0
+   },
+   "armeeFinIA": {
+    "infantry": 33.2,
+    "cavalry": 12.6,
+    "artillery": 16.7,
+    "armor": 37.5,
+    "warship": 0
+   },
+   "usinesIA5ans": 1.73,
+   "famine": {
+    "iaNationsPct": 10.3,
+    "iaJoursMoyens": 7,
+    "joueurPct": 17,
+    "joueurJoursMoyens": 10
+   },
+   "barbaresIA": {
+    "prises": 179,
+    "repoussees": 1,
+    "perduesPct": 0.6
+   },
+   "fins": {
+    "player-eliminated": 49,
+    "turn-limit": 51
+   }
+  },
+  "sauvage normal fonceur": {
+   "parties": 100,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 15,
+    "elimine": 59,
+    "rangMoyen": 3.66
+   },
+   "duree": {
+    "medianeAns": 9.9,
+    "victoiresMoyenneAns": 14.01
+   },
+   "recruesIA": {
+    "infantry": 37.2,
+    "cavalry": 19.9,
+    "artillery": 16.3,
+    "armor": 26.5,
+    "warship": 0
+   },
+   "recruesJoueur": {
+    "infantry": 100,
+    "cavalry": 0,
+    "artillery": 0,
+    "armor": 0,
+    "warship": 0
+   },
+   "orRecruesIAParPartie": 6718,
+   "armee5IA": {
+    "infantry": 34.6,
+    "cavalry": 13.5,
+    "artillery": 15.7,
+    "armor": 36.2,
+    "warship": 0
+   },
+   "armeeFinIA": {
+    "infantry": 33.3,
+    "cavalry": 12.8,
+    "artillery": 16.5,
+    "armor": 37.4,
+    "warship": 0
+   },
+   "usinesIA5ans": 1.66,
+   "famine": {
+    "iaNationsPct": 10.8,
+    "iaJoursMoyens": 7,
+    "joueurPct": 79,
+    "joueurJoursMoyens": 197
+   },
+   "barbaresIA": {
+    "prises": 158,
+    "repoussees": 2,
+    "perduesPct": 1.3
+   },
+   "fins": {
+    "turn-limit": 30,
+    "player-eliminated": 59,
+    "alliance": 5,
+    "capitals": 6
+   }
+  },
+  "sauvage normal passif": {
+   "parties": 100,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 0,
+    "elimine": 82,
+    "rangMoyen": 4.49
+   },
+   "duree": {
+    "medianeAns": 8.6,
+    "victoiresMoyenneAns": 0
+   },
+   "recruesIA": {
+    "infantry": 36.7,
+    "cavalry": 20.5,
+    "artillery": 16.2,
+    "armor": 26.5,
+    "warship": 0
+   },
+   "recruesJoueur": {
+    "infantry": 0,
+    "cavalry": 0,
+    "artillery": 0,
+    "armor": 0,
+    "warship": 0
+   },
+   "orRecruesIAParPartie": 5846,
+   "armee5IA": {
+    "infantry": 35.1,
+    "cavalry": 13.6,
+    "artillery": 15.7,
+    "armor": 35.7,
+    "warship": 0
+   },
+   "armeeFinIA": {
+    "infantry": 34.9,
+    "cavalry": 13.2,
+    "artillery": 15.7,
+    "armor": 36.2,
+    "warship": 0
+   },
+   "usinesIA5ans": 1.75,
+   "famine": {
+    "iaNationsPct": 8,
+    "iaJoursMoyens": 7,
+    "joueurPct": 100,
+    "joueurJoursMoyens": 108
+   },
+   "barbaresIA": {
+    "prises": 68,
+    "repoussees": 0,
+    "perduesPct": 0
+   },
+   "fins": {
+    "player-eliminated": 82,
+    "turn-limit": 18
+   }
+  },
+  "iles normal batisseur": {
+   "parties": 40,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 37.5,
+    "elimine": 12.5,
+    "rangMoyen": 2.13
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 20.01
+   },
+   "recruesIA": {
+    "infantry": 32.3,
+    "cavalry": 15.1,
+    "artillery": 12,
+    "armor": 19.9,
+    "warship": 20.7
+   },
+   "recruesJoueur": {
+    "infantry": 37,
+    "cavalry": 17.4,
+    "artillery": 12.2,
+    "armor": 26.2,
+    "warship": 7.1
+   },
+   "orRecruesIAParPartie": 11329,
+   "armee5IA": {
+    "infantry": 30.6,
+    "cavalry": 11,
+    "artillery": 13.2,
+    "armor": 29.1,
+    "warship": 16.2
+   },
+   "armeeFinIA": {
+    "infantry": 27.9,
+    "cavalry": 10.6,
+    "artillery": 14.2,
+    "armor": 30.4,
+    "warship": 17
+   },
+   "usinesIA5ans": 1.61,
+   "famine": {
+    "iaNationsPct": 30,
+    "iaJoursMoyens": 33,
+    "joueurPct": 65,
+    "joueurJoursMoyens": 74
+   },
+   "barbaresIA": {
+    "prises": 0,
+    "repoussees": 0,
+    "perduesPct": 0
+   },
+   "fins": {
+    "player-eliminated": 5,
+    "turn-limit": 35
+   }
+  },
+  "iles normal opportuniste": {
+   "parties": 40,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 42.5,
+    "elimine": 15,
+    "rangMoyen": 2.25
+   },
+   "duree": {
+    "medianeAns": 20,
+    "victoiresMoyenneAns": 20.01
+   },
+   "recruesIA": {
+    "infantry": 32.7,
+    "cavalry": 15.4,
+    "artillery": 12.3,
+    "armor": 20,
+    "warship": 19.6
+   },
+   "recruesJoueur": {
+    "infantry": 32.9,
+    "cavalry": 16.4,
+    "artillery": 12.6,
+    "armor": 27.9,
+    "warship": 10.1
+   },
+   "orRecruesIAParPartie": 9487,
+   "armee5IA": {
+    "infantry": 30.2,
+    "cavalry": 10.8,
+    "artillery": 13.1,
+    "armor": 28.9,
+    "warship": 17
+   },
+   "armeeFinIA": {
+    "infantry": 28.4,
+    "cavalry": 10.2,
+    "artillery": 14.2,
+    "armor": 30.3,
+    "warship": 16.9
+   },
+   "usinesIA5ans": 1.58,
+   "famine": {
+    "iaNationsPct": 26.3,
+    "iaJoursMoyens": 28,
+    "joueurPct": 57.5,
+    "joueurJoursMoyens": 55
+   },
+   "barbaresIA": {
+    "prises": 0,
+    "repoussees": 0,
+    "perduesPct": 0
+   },
+   "fins": {
+    "player-eliminated": 6,
+    "turn-limit": 34
+   }
+  },
+  "iles normal fonceur": {
+   "parties": 40,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 30,
+    "elimine": 47.5,
+    "rangMoyen": 4.05
+   },
+   "duree": {
+    "medianeAns": 12.8,
+    "victoiresMoyenneAns": 12.52
+   },
+   "recruesIA": {
+    "infantry": 27.2,
+    "cavalry": 14.1,
+    "artillery": 11.7,
+    "armor": 18.9,
+    "warship": 28
+   },
+   "recruesJoueur": {
+    "infantry": 100,
+    "cavalry": 0,
+    "artillery": 0,
+    "armor": 0,
+    "warship": 0
+   },
+   "orRecruesIAParPartie": 9101,
+   "armee5IA": {
+    "infantry": 29.2,
+    "cavalry": 10.5,
+    "artillery": 12.7,
+    "armor": 28.5,
+    "warship": 19
+   },
+   "armeeFinIA": {
+    "infantry": 27.5,
+    "cavalry": 10.2,
+    "artillery": 13.6,
+    "armor": 29.4,
+    "warship": 19.2
+   },
+   "usinesIA5ans": 1.63,
+   "famine": {
+    "iaNationsPct": 8.1,
+    "iaJoursMoyens": 8,
+    "joueurPct": 100,
+    "joueurJoursMoyens": 167
+   },
+   "barbaresIA": {
+    "prises": 0,
+    "repoussees": 0,
+    "perduesPct": 0
+   },
+   "fins": {
+    "player-eliminated": 19,
+    "turn-limit": 9,
+    "alliance": 12
+   }
+  },
+  "iles normal passif": {
+   "parties": 40,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 0,
+    "elimine": 82.5,
+    "rangMoyen": 4.63
+   },
+   "duree": {
+    "medianeAns": 6.8,
+    "victoiresMoyenneAns": 0
+   },
+   "recruesIA": {
+    "infantry": 26.5,
+    "cavalry": 14.3,
+    "artillery": 12.5,
+    "armor": 19.5,
+    "warship": 27.2
+   },
+   "recruesJoueur": {
+    "infantry": 0,
+    "cavalry": 0,
+    "artillery": 0,
+    "armor": 0,
+    "warship": 0
+   },
+   "orRecruesIAParPartie": 5985,
+   "armee5IA": {
+    "infantry": 29.9,
+    "cavalry": 11,
+    "artillery": 13,
+    "armor": 28.8,
+    "warship": 17.4
+   },
+   "armeeFinIA": {
+    "infantry": 27.7,
+    "cavalry": 10.5,
+    "artillery": 13.5,
+    "armor": 30,
+    "warship": 18.3
+   },
+   "usinesIA5ans": 1.69,
+   "famine": {
+    "iaNationsPct": 8.1,
+    "iaJoursMoyens": 9,
+    "joueurPct": 100,
+    "joueurJoursMoyens": 93
+   },
+   "barbaresIA": {
+    "prises": 0,
+    "repoussees": 0,
+    "perduesPct": 0
+   },
+   "fins": {
+    "turn-limit": 7,
+    "player-eliminated": 33
+   }
+  }
+ }
+}
