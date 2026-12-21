@@ -1,5 +1,6 @@
 // Moteur — journal : quels événements le joueur connaît, et leur récit.
 
+import { victoryRemainingText } from '../victory-texts.js';
 import { helpJournalText } from '../alliances.js';
 import { fortReductionPct } from '../combat.js';
 import { RULES } from '../constants.js';
@@ -223,7 +224,8 @@ export function journalEntry(event, map, playerNationId = null) {
     case 'coalition-dissolved': return { priority:5, type:'COALITION', category:'neutral', public:true,
       text: event.reason === 'eliminated' ? `${nationName(map,event.nationId)} a disparu : la coalition n’a plus d’objet.` : event.reason === 'deserted' ? `Plus personne ne fait front contre ${event.nationId === playerNationId ? 'vous' : nationName(map,event.nationId)} : la coalition est dissoute. Les guerres déjà ouvertes continuent.` : `${event.nationId === playerNationId ? 'Vous ne tenez' : `${nationName(map,event.nationId)} ne tient`} plus que ${safeNum(event.provinces)} provinces : la coalition est dissoute. Les guerres déjà ouvertes continuent.` };
     case 'game-over': return { priority:5, type:'FIN DE PARTIE', category: event.winnerId===playerNationId?'conquest':'foreign-conflict', public:true,
-      text: event.reason==='capitals' ? `${nationName(map,event.winnerId)} tient les cinq capitales : victoire !` :
+      text: event.reason==='conquest' ? `${nationName(map,event.winnerId)} tient tout le territoire d’Arken : conquête du monde !` : // V19.6
+        event.reason==='capitals' ? `${nationName(map,event.winnerId)} tient les cinq capitales : victoire !` :
         // V17.8 : fins du temps réel (dernière nation debout, paix générale, dernier jour au classement à points).
         event.reason==='last-nation' ? `${nationName(map,event.winnerId)} est la dernière nation debout : conquête du monde !` :
         event.reason==='peace' ? `Paix générale : la partie s’arrête au classement actuel. ${nationName(map,event.winnerId)} termine en tête.` :
@@ -336,11 +338,14 @@ export function journalEntry(event, map, playerNationId = null) {
       if (event.noHome) return { priority:3, type:'PASSAGE', category:'lost', text:`Guerre entre ${nationName(map,event.nationId)} et ${nationName(map,event.target)} : sans aucune province où se replier, les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} stationnées à ${where} se dispersent.` };
       return { priority:3, type:'PASSAGE', category:'lost', text:`Plus d’alliance avec ${nationName(map,event.target)} et plus aucune province où rentrer : ${safeNum(event.amount)} unités perdues à ${where}.` };
     // V19 : les Barbares (préavis, invasion, assauts, prises, fin de campagne, garnisons) — publics.
-    case 'barbarian-notice': case 'barbarian-invasion': case 'barbarian-siege': case 'barbarian-assault': case 'barbarian-capture': case 'barbarian-capital': case 'barbarian-retreat': case 'barbarian-growth': case 'barbarian-remaining': case 'barbarian-field-battle': {
+    case 'barbarian-notice': case 'barbarian-invasion': case 'barbarian-siege': case 'barbarian-assault': case 'barbarian-capture': case 'barbarian-capital': case 'barbarian-retreat': case 'barbarian-growth': case 'barbarian-remaining': case 'barbarian-field-battle': case 'barbarian-war': case 'barbarian-postponed': {
       const t = barbarianEventText(event, playerNationId, id => nationName(map, id), id => provinceDef(map, id)?.name || '?');
       if (!t) return null;
       return { priority: event.type === 'barbarian-growth' ? 1 : t.mine ? 4 : 3, type: t.title, category: t.mine ? (t.tone === 'good' ? 'combat' : 'under-attack') : 'foreign-conflict', public: true, text: t.text };
     }
+    // V19.6 : victoire solo retenue — il reste des provinces à conquérir (public).
+    case 'victory-remaining': { const t = victoryRemainingText(event, playerNationId, id => nationName(map, id), id => provinceDef(map, id)?.name || '?');
+      return { priority: t.mine ? 4 : 3, type: t.title, category: t.mine ? 'conquest' : 'foreign-conflict', public: true, text: t.text }; }
     // V16.2 : le co-propriétaire de l'île mystérieuse perd sa part (alliance rompue, île perdue, nation éliminée).
     case 'mystery-coowner-lost': {
       const me = event.nationId === playerNationId && playerNationId !== null;
@@ -437,7 +442,7 @@ export function buildTurnJournal(state, map, fromIndex = state.lastJournalEventI
   const priority = new Set(['difficulty-gold','bombardment','assault','battle-reinforced','battle-retreat','bombard-ordered','bombard-stopped','hostility-warning','hostility-war','auto-war','convoy-rerouted','stationed-recalled','station-grace','stationed-lost','final-turns','income','battle','conquest',
     'field-battle','diplomacy','diplomatic-action','ceasefire-offer','war-chest','capital-plunder','elimination','attack-cancelled','production-held','production-suspended','lighthouse','production-lost','retreat-lost','interception','convoy-arrived',
     'coalition-formed','coalition-joined','coalition-left','coalition-dissolved','convoy-departed','convoy-returning','game-over','talk','betrayal','reveal','tension','alliance-broken','help-answer','help-broken','help-ended','movement','balloon-report','balloon-moved','balloon-spotted','balloon-shot','mystery-coowner-lost','route-stopped','army-redirected','redirect-failed','group-planned','group-gathered','rally-set','joint-launch','aid-lock','aid-extend','aid-leave','aid-unlock','stationed-betrayal','sea-contact','sea-contact-pass','sea-crossing','sea-ambush',
-    'barbarian-notice','barbarian-invasion','barbarian-siege','barbarian-assault','barbarian-capture','barbarian-capital','barbarian-retreat','barbarian-growth','barbarian-remaining','barbarian-field-battle']);
+    'barbarian-notice','barbarian-invasion','barbarian-siege','barbarian-assault','barbarian-capture','barbarian-capital','barbarian-retreat','barbarian-growth','barbarian-remaining','barbarian-field-battle','barbarian-war','barbarian-postponed','victory-remaining']);
   const entries = aggregateEntries(state.events.slice(fromIndex).filter(e => priority.has(e.type) && (e.type !== 'movement' || e.passage) && eventKnownToPlayer(state,map,e)).map(e => journalEntry(e,map,state.playerNationId)).filter(Boolean)).sort((a,b)=>b.priority-a.priority);
   state.lastJournalEventIndex = state.events.length; state.turnJournal = entries; state.journal = entries;
   return entries;

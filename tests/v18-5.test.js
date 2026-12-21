@@ -98,7 +98,7 @@ test('V18.5 : partie IA de 3 ans — fermes nombreuses, famine rare', () => {
 });
 
 test('V18.5 : version 18.5.0, cahier, outil de mesure', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '19.6.1');
+  assert.equal(JSON.parse(read('package.json')).version, '19.6.4');
   assert.match(read('docs/V18.5-cahier-des-charges.md'), /## Réalisé/);
   assert.match(read('tools/v18/nourriture-v18.mjs'), /partFermes/);
 });

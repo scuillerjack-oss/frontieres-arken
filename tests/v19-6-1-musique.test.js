@@ -165,7 +165,7 @@ test('fichiers : partition en cache hors ligne, branchée sur l’interface ; le
   for (const f of PRESENTATION_MODULES_V19_6_1) { assert.ok(sw.includes(`'./${f}'`), f); assert.doesNotMatch(read(f), /document\.|window\.|AudioContext/); }
   assert.doesNotMatch(sw, /\.(mp3|ogg|wav|m4a)/);
   assert.match(readSource('src/presentation/ui/audio.js'), /mood: \(\) => musicMood\(state\)/);
-  assert.equal(JSON.parse(read('package.json')).version, '19.6.1');
+  assert.equal(JSON.parse(read('package.json')).version, '19.6.4');
 });
 test('extraits d’écoute pour Jack : paix et guerre, légers', () => {
   for (const name of ['paix', 'guerre']) {

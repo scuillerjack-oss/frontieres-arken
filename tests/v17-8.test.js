@@ -97,25 +97,33 @@ test('V17.8 : photo du classement tous les 10 jours, jours de famine comptés ch
 });
 
 // --- Fins (§9.1) ----------------------------------------------------------------------------------------------------
-test('V17.8 : conquête — les cinq capitales = victoire immédiate, au jour même ; écran de fin daté', () => {
+test('V17.8 (V19.6) : conquête — les cinq capitales ne suffisent plus ; tout le territoire = victoire immédiate, au jour même ; écran de fin daté', () => {
   const s = game();
   untilDay(s, 40);
   give(s, ['p06', 'p10', 'p16', 'p20'], ME); // V17.14 : capitales hors des ports
   E.advanceDay(s, map);
-  assert.equal(s.gameOver.reason, 'capitals'); assert.equal(s.gameOver.winnerId, ME); assert.equal(s.gameOver.day, 40);
+  assert.ok(!s.gameOver, 'V19.6 : 5 capitales ≠ victoire solo');
+  assert.ok(s.events.some(e => e.type === 'victory-remaining' && e.nationId === ME));
+  give(s, Object.keys(s.provinces).filter(id => id !== 'p21'), ME); // tout sauf l'île mystérieuse
+  const today = s.day;
+  E.advanceDay(s, map);
+  assert.equal(s.gameOver.reason, 'conquest'); assert.equal(s.gameOver.winnerId, ME); assert.equal(s.gameOver.day, today);
   assert.equal(s.gameOver.scoring, 'points'); assert.equal(s.gameOver.ranking[0].nationId, ME);
   const day = s.day; E.advanceDay(s, map); assert.equal(s.day, day, 'le temps s’arrête : plus rien ne bouge');
-  assert.match(realtimeEndKicker(s.gameOver), /^9 FÉVRIER 2027 · CONQUÊTE DU MONDE$/);
-  assert.ok(s.events.some(e => e.type === 'game-over' && e.reason === 'capitals' && e.day === 40));
+  assert.match(realtimeEndKicker(s.gameOver), / · CONQUÊTE DU MONDE$/);
+  assert.ok(s.events.some(e => e.type === 'game-over' && e.reason === 'conquest' && e.day === today));
 });
-test('V17.8 : dernière nation debout = conquête du monde ; défaite du joueur ; une IA seule ne finit pas par la paix', () => {
+test('V17.8 (V19.6) : dernière nation debout sans tout le territoire = pas de victoire ; défaite du joueur ; une IA seule ne finit pas par la paix', () => {
   const s = game();
   // Toutes les autres nations éliminées sans tenir toutes les capitales (une capitale neutre, cas d'école).
   for (const id of NATIONS.filter(x => x !== ME)) { s.nations[id].eliminated = true; }
   give(s, ['p05', 'p06', 'p07', 'p08', 'p09', 'p10', 'p11', 'p12', 'p13', 'p14', 'p15', 'p16', 'p17', 'p18', 'p19', 'p20'], ME);
   s.provinces.p20.ownerId = null; // V17.14 : capitale de Solmara
   E.advanceDay(s, map);
-  assert.equal(s.gameOver.reason, 'last-nation'); assert.equal(s.gameOver.winnerId, ME);
+  assert.ok(!s.gameOver, 'V19.6 : une province reste à prendre');
+  s.provinces.p20.ownerId = ME;
+  E.advanceDay(s, map);
+  assert.equal(s.gameOver.reason, 'conquest'); assert.equal(s.gameOver.winnerId, ME);
   // Défaite : le joueur n'a plus de province.
   const d = game();
   give(d, ['p01', 'p02', 'p03', 'p04'], 'roc-epine');

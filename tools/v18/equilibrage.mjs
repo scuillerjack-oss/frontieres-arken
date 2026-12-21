@@ -137,7 +137,7 @@ async function chef() {
 
 function resume(games) {
   const ok = games.filter(g => !g.error), n = ok.length || 1, pct = f => round(100 * ok.filter(f).length / n);
-  const total = g => g.reason === 'capitals' || g.reason === 'last-nation';
+  const total = g => g.reason === 'conquest' || g.reason === 'capitals' || g.reason === 'last-nation';
   const win = g => g.winner === g.nation || g.reason === 'alliance' && g.rank === 1 || (g.reason === 'alliance' && g.winner === g.nation);
   const won = g => (total(g) && g.winner === g.nation) || g.reason === 'alliance' || (g.reason === 'turn-limit' && g.winner === g.nation);
   const nations = [...new Set(ok.map(g => g.nation))];
