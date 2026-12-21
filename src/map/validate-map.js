@@ -8,11 +8,13 @@ export function validateMapDefinition(map) {
   // V19 : plus les provinces des Terres sauvages (`wild: true`, sans propriétaire au départ : les Barbares), en nombre libre.
   // V22 : plus les provinces des Gardiens de l'île mystérieuse (`guardian: true`, sans propriétaire au départ).
   const wild = (map?.provinces || []).filter(p => (p.wild === true || p.guardian === true) && p.initialOwner == null && !p.neutral);
+  // V20 : la mini-carte du tutoriel (`tutorial: true`) a 3 nations et moins de provinces ; le reste des règles s'applique.
+  const tuto = map?.tutorial === true;
   // V22 : nombre de provinces par nation propre à la carte (`provincesPerNation`, 7 sur la super-carte ; 4 ailleurs).
   const perNation = Number(map?.provincesPerNation) || 4;
-  if (!Array.isArray(map?.provinces) || map.provinces.length - neutral.length - wild.length !== 5 * perNation || neutral.length > 1) errors.push(`expected_${5 * perNation}_provinces`);
+  if (!Array.isArray(map?.provinces) || (!tuto && map.provinces.length - neutral.length - wild.length !== 5 * perNation) || neutral.length > 1) errors.push(`expected_${5 * perNation}_provinces`);
   neutral.push(...wild);
-  if (!Array.isArray(map?.nations) || map.nations.length !== 5) errors.push('expected_5_nations');
+  if (!Array.isArray(map?.nations) || (tuto ? map.nations.length < 2 : map.nations.length !== 5)) errors.push('expected_5_nations');
   const ids = new Set((map?.provinces || []).map(p => p.id));
   if (ids.size !== (map?.provinces || []).length) errors.push('province_ids_not_unique');
   const nationIds = new Set((map?.nations || []).map(n => n.id));
@@ -25,7 +27,7 @@ export function validateMapDefinition(map) {
   }
   const owners = Object.fromEntries([...nationIds].map(id => [id, 0]));
   for (const p of map?.provinces || []) if (!neutral.includes(p)) owners[p.initialOwner]++;
-  for (const [id, count] of Object.entries(owners)) if (count !== perNation) errors.push(`expected_${perNation}_provinces:${id}:${count}`);
+  for (const [id, count] of Object.entries(owners)) if (tuto ? count < 1 : count !== perNation) errors.push(`expected_${perNation}_provinces:${id}:${count}`);
   for (const p of map?.provinces || []) for (const to of p.landConnections || []) {
     const reverse = map.provinces.find(x => x.id === to)?.landConnections || [];
     if (!reverse.includes(p.id)) errors.push(`asymmetric_land_connection:${p.id}:${to}`);

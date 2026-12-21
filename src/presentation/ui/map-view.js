@@ -3,7 +3,7 @@
 import { gameLengthOf } from '../../domain/game-length.js';
 import { RULES } from '../../domain/constants.js';
 import { victoryBlockers, formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations } from '../../domain/game-engine.js';
-import { isTutorial } from '../tutorial.js';
+import { isTutorial, tutorialCamera } from '../tutorial.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { allyBlockedTarget } from '../ceasefire-view.js';
 import { BACK_TO_CAPITAL_LABEL, WHOLE_MAP_LABEL, launchView, showsWholeMap } from '../launch-view.js';
@@ -324,6 +324,16 @@ export function measureFrame(){const viewport=$('#viewport'),svg=$('#map');frame
   clampTransform();updateLabelScale();}
 // Centre la vue sur une province (capitale du joueur au lancement).
 export function focusProvince(id){const d=province(id);if(!mapContentSize.width)return;const k=mapContentSize.width/FRAME.width;tx=(FRAME.width/2-d.markerAnchor.x)*k*scale;ty=(FRAME.height/2-d.markerAnchor.y)*k*scale;clampTransform(0);}
+/**
+ * V20 (tutoriel) : la caméra GLISSE toute seule (≈ 0,9 s) pour montrer les provinces `ids` dans la zone `free` du cadre (hors de
+ * la bulle). Même calcul que les tests (tutorialCamera, tutorial.js).
+ */
+let glideTimer=0;
+export function glideTo(ids,free){if(!mapContentSize.width||!frameSize.width)return false;const k=mapContentSize.width/FRAME.width;
+  const cam=tutorialCamera({map,ids,viewport:frameSize,free:free||{x:0,y:0,width:frameSize.width,height:frameSize.height},cover:k,minScale:minZoom,maxScale:Math.min(MAX_ZOOM,1.35)});
+  if(!cam)return false;const svg=$('#map');svg.style.transition='transform .9s cubic-bezier(.4,0,.2,1)';svg.classList.add('gliding');
+  scale=cam.scale;tx=cam.tx;ty=cam.ty;clampTransform(PAN_SLACK);updateLabelScale();
+  clearTimeout(glideTimer);glideTimer=setTimeout(()=>{svg.style.transition='';svg.classList.remove('gliding');},950);return true;}
 // Les icônes et noms rétrécissent un peu quand on zoome (sinon ils deviendraient énormes) : appliqué en fin de geste.
 // V14.1 : vue de lancement = capitale du joueur au centre de l'écran (zoom juste suffisant), et bouton qui bascule
 // entre « Voir toute la carte » et « Revenir à ma capitale ».

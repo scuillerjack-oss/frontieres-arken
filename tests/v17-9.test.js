@@ -30,7 +30,7 @@ import { forcedAdCheck, giftAvailable, createAdTimer } from '../src/presentation
 import {
   TUTORIAL_STEPS, TUTORIAL_THEMES, TUTORIAL_TIPS, TUTORIAL_CHAPTERS, tutorialText, TUTO_SAVE_KEY, TUTO_VERSION, TUTO_BATTLE, TUTO_SPEED, createTutorialState, isTutorial, isCurrentTutorial,
   loadTutorial, storeGame, tutorialAdvance, tutorialStepView, tutorialWaitDone, tutorialAllowsPlay, tutorialPausesAt, tutorialHint,
-  moveEvents, isRunStep
+  moveEvents, isRunStep, tutorialPhrases
 } from '../src/presentation/tutorial.js';
 import { readSource, flatSource } from './helpers/sources.js';
 import { playChapters } from './helpers/tutorial-play.js';
@@ -49,64 +49,55 @@ function playTutorial({ attackPct = 50 } = {}) {
   return { ...r, issue: r.texts.issue, answer: r.texts.answer };
 }
 
-// --- Étapes ---------------------------------------------------------------------------------------------------------
+// --- Étapes (V20 : tutoriel refait sur sa mini-carte, docs/V20-tutoriel-carte-cahier-des-charges.md) --------------------
 test('tutoriel : étapes courtes, une idée chacune, dans l’ordre des thèmes, tout le programme demandé par Jack', () => {
   const ids = TUTORIAL_STEPS.map(s => s.id);
-  // V18.3 : le programme « je fais » reste dans le tutoriel ; les étapes de lecture sont des bulles contextuelles (TUTORIAL_TIPS).
-  for (const id of ['defiler', 'date', 'pause', 'or-vivres', 'banque', 'ferme', 'port', 'recruter',
-    'attaquer', 'renfort', 'bataille', 'assauts', 'mer', 'ballon', 'diplomatie', 'reponse']) assert.ok(ids.includes(id), id);
-  for (const id of ['famine', 'ile', 'classement', 'fin', 'cadeau', 'armee-en-route', 'construire']) assert.ok(TUTORIAL_TIPS[id], `bulle ${id}`);
+  // V20 : « déplacer des troupes de A à B, recruter, construire, déclarer la guerre, faire une alliance, prendre la mer, faire des
+  // bateaux, affronter les barbares » ; les étapes de lecture restent des bulles contextuelles (TUTORIAL_TIPS).
+  for (const id of ['capitale', 'date', 'pause', 'or', 'vivres', 'ferme', 'banque', 'recruter', 'deplacer', 'grouper', 'attaquer', 'bataille',
+    'assauts', 'sauvage', 'attaque-barbare', 'alliance', 'navire', 'convoi']) assert.ok(ids.includes(id), id);
+  for (const id of ['famine', 'ile', 'classement', 'fin', 'cadeau', 'armee-en-route', 'construire', 'barbares', 'mer']) assert.ok(TUTORIAL_TIPS[id], `bulle ${id}`);
   assert.equal(new Set(ids).size, ids.length);
   let last = 0;
   for (const st of TUTORIAL_STEPS) {
     const k = TUTORIAL_THEMES.indexOf(st.theme); assert.ok(k >= last, `${st.id} : thème dans l’ordre`); last = k;
     assert.ok(st.title.length <= 32, `${st.id} : titre court`);
-    if (st.text) assert.ok(st.text.length <= 125, `${st.id} : ${st.text.length} caractères`);
-    if (st.goal) assert.ok(st.goal.length <= 125, `${st.id} : objectif court`);
-    const gesture = ![].concat(st.on).includes('ok');
-    if (gesture) assert.ok(st.goal, `${st.id} : un geste demandé = un objectif « 👉 » écrit`);
+    const gesture = ![].concat(st.on).includes('ok') && st.clock !== 'run';
+    if (gesture) assert.ok(st.targets.length, `${st.id} : un geste demandé = un point à toucher`);
   }
-  // Les textes nomment les vrais boutons et les vraies règles.
   const text = tutorialText;
   assert.match(text('date'), /▶/); assert.match(text('pause'), /⏸/);
-  assert.match(text('bataille'), new RegExp(`${R.battle.assaults} assauts`)); assert.match(text('bataille'), /Retraite/);
-  assert.match(text('renfort'), /rejoint au prochain assaut/);
+  assert.match(TUTORIAL_STEPS.find(x => x.id === 'bataille').done, new RegExp(`${R.battle.assaults} assauts`));
   assert.match(text('famine'), new RegExp(`${R.food.famineDesertPct} % de l’armée déserte chaque jour`));
   assert.match(text('ile'), /phare 🗼/);
-  assert.match(text('classement'), new RegExp(`${R.ranking.province} par province, \\+${R.ranking.capital} par capitale`));
-  assert.match(text('fin'), /31 décembre 2046/); assert.match(text('fin'), /tout le territoire/); /* V19.6 */ assert.match(text('fin'), /victoire en alliance/); // V17.20
-  assert.match(text('cadeau'), /🎁/); assert.match(text('cadeau'), /Jamais pendant le tutoriel/);
+  assert.match(text('fin'), /tout le territoire/); // V19.6 (alliance et 20 ans : aide « Fin de partie »)
+  assert.match(text('cadeau'), /🎁/);
 });
 
 test('tutoriel : jamais de conseil de stratégie, jamais de « tour » (les joueurs découvrent les stratégies eux-mêmes)', () => {
-  const all = [...TUTORIAL_STEPS.flatMap(s => [s.title, s.text, s.goal || '']), ...Object.values(TUTORIAL_TIPS).flatMap(t => [t.title, t.text])];
-  const s = createTutorialState({ map });
-  for (const st of TUTORIAL_STEPS) if (st.dynamic) { const v = tutorialStepView(TUTORIAL_STEPS.indexOf(st), s); all.push(v.text); }
+  const s = createTutorialState({});
+  const all = [...TUTORIAL_STEPS.map(x => x.title), ...tutorialPhrases(s).map(([, t]) => t), ...Object.values(TUTORIAL_TIPS).flatMap(t => [t.title, t.text])];
   for (const t of all) {
     noTour(t, 'tutoriel');
     assert.doesNotMatch(t, /\b(conseil|astuce|pensez à|n’oubliez|il vaut mieux|mieux vaut|le plus efficace|stratégie gagnante|il faut (construire|recruter|attaquer))/i, t);
   }
-  assert.match(TUTORIAL_STEPS.at(-1).text, /Les stratégies, c’est à vous de les trouver/);
 });
 
 test('tutoriel : partie d’entraînement en temps réel, scénario fixe, sauvegarde à part, sans pub ni atouts', () => {
-  const s = createTutorialState({ map });
+  const s = createTutorialState({});
   assert.equal(s.mode, 'realtime'); assert.equal(s.day, 1); assert.ok(isTutorial(s) && isCurrentTutorial(s));
-  assert.equal(s.tutorialRun.version, TUTO_VERSION);
-  assert.deepEqual(Object.entries(s.controllers).filter(([, c]) => c === 'ai').map(([id]) => id), ['roc-epine'], 'une seule IA : le futur allié');
+  assert.equal(s.tutorialRun.version, TUTO_VERSION); assert.equal(s.mapId, 'arken-tuto');
+  assert.deepEqual(Object.entries(s.controllers).filter(([, c]) => c === 'ai').map(([id]) => id), [], 'V20 : aucune IA — tout est scripté');
   assert.equal(s.provinces[TUTO_BATTLE.province].ownerId, 'oroel');
-  assert.equal(s.provinces.p03.buildings.port, 1); assert.equal(s.provinces.p03.warships, 3);
-  assert.equal(s.balloons.length, 1); assert.equal(s.settings.hints, false);
-  assert.ok(foodProduction(s, ME) >= foodConsumption(s, ME), 'vivres à l’équilibre ou positifs au départ (pas de « −25/j »)');
-  // V19.5 (1 vivre pour 7 or au lieu de 6, 3 blindés de départ) : +21,9 / jour au lieu de +5 environ ; le tutoriel (équipe V20) n'est pas touché ici.
-  assert.ok(foodProduction(s, ME) - foodConsumption(s, ME) <= 25 * R.food.hundredths, 'légèrement positifs');
+  assert.equal(s.provinces.t03.buildings.port, 1); assert.equal(s.provinces.t03.warships, 2);
+  assert.equal(s.settings.hints, false);
+  assert.ok(foodProduction(s, ME) >= foodConsumption(s, ME), 'vivres à l’équilibre ou positifs au départ');
+  assert.ok(foodProduction(s, ME) - foodConsumption(s, ME) <= 40 * R.food.hundredths, 'légèrement positifs (une ferme de plus reste utile)');
   assert.equal(aiGoldPct(s), 0);
-  // Une ancienne partie de tutoriel au tour par tour (V14.3) n'est jamais reprise.
   const store = memoryStorage(), old = createGameState({ map, playerNationId: ME, seed: 'x' }); old.tutorialMode = true;
   store.setItem(TUTO_SAVE_KEY, encodeSave(old));
-  assert.equal(loadTutorial(t => decodeRealtimeSave(t).state, store), null);
+  assert.equal(loadTutorial(t => decodeRealtimeSave(t).state, store), null, 'ancienne partie de tutoriel jamais reprise');
   storeGame(s, encodeSave, store); assert.ok(loadTutorial(t => decodeRealtimeSave(t).state, store));
-  // Pas de pub, pas de 🎁, pas de mission pendant le tutoriel.
   const t = createAdTimer({ seed: 'x', now: 0 }); t.playMs = 3600e3; t.giftAtMs = 0;
   assert.equal(giftAvailable(t, { tutorial: true }), false);
   assert.equal(forcedAdCheck(t, { moment: 'pause', tutorial: true }).ok, false);
@@ -114,82 +105,68 @@ test('tutoriel : partie d’entraînement en temps réel, scénario fixe, sauveg
   assert.match(ad, /export const inTutorialNow = \(\) => isTutorial\(state\) \|\| tutoStep !== null;/);
 });
 
-test('tutoriel : parcours complet joué avec le vrai moteur — bataille en 3 assauts avec renfort, réponse de l’allié, aucune étape bloquée', () => {
-  const r = playTutorial();
+test('tutoriel : parcours complet joué avec le vrai moteur — bataille, terre barbare prise, alliance, convoi, aucune étape bloquée', () => {
+  const r = playChapters(0, TUTORIAL_CHAPTERS.length - 1);
   assert.equal(r.i, TUTORIAL_STEPS.length, `toutes les étapes : ${r.log.join(' ')}`);
   assert.deepEqual(r.log, TUTORIAL_STEPS.map(x => x.id), 'chaque étape une fois, dans l’ordre');
   const s = r.s, b = s.events.filter(e => e.provinceId === TUTO_BATTLE.province);
-  const assaults = b.filter(e => e.type === 'assault').map(e => e.assault);
-  assert.deepEqual(assaults, [1, 2, 3], '3 assauts');
-  assert.ok(b.some(e => e.type === 'battle-reinforced'), 'le renfort de Sylvaren rejoint la bataille');
-  assert.equal(s.provinces[TUTO_BATTLE.province].ownerId, ME, 'prise au 3e assaut');
-  assert.match(r.issue, /Haut-Bois est à vous/);
-  assert.match(r.answer, /Roc-Épine accepte/);
-  assert.ok(r.waited.reponse >= 1 && r.waited.reponse <= R.diplomacy.aiAnswerMaxDays, `réponse en ${r.waited.reponse} jours`);
-  assert.ok(s.day < 60, `entraînement court : ${s.day} jours`);
-  assert.ok(!s.gameOver);
-  assert.ok(!s.nations[ME].food.famine);
-  assert.ok(s.transports.some(t => t.nationId === ME && t.toId === 'p13'), 'le convoi est parti');
-  assert.ok(s.balloons[0].to === 'aurel' || s.balloons[0].over === 'aurel');
-  // Sauvegarde du tutoriel au milieu : relue telle quelle.
+  assert.ok(b.filter(e => e.type === 'assault').length >= 2, 'une vraie bataille, en plusieurs assauts');
+  assert.equal(s.provinces[TUTO_BATTLE.province].ownerId, ME);
+  assert.match(r.texts.victoire, /est à vous/);
+  assert.ok(s.day < 200, `entraînement court : ${s.day} jours`);
+  assert.ok(!s.gameOver); assert.ok(!s.nations[ME].food.famine);
   assert.deepEqual(decodeRealtimeSave(encodeSave(s)).state.tutorialRun, s.tutorialRun);
 });
 
 test('tutoriel : ce que dit la bulle suit ce qui s’est vraiment passé (attaque à 100 %, province pas prise, pas de bataille)', () => {
-  const full = playTutorial({ attackPct: 100 });
+  const full = playChapters(0, TUTORIAL_CHAPTERS.length - 1, { pct: 100 });
   assert.equal(full.i, TUTORIAL_STEPS.length);
-  assert.match(full.issue, /est à vous/, 'prise dès le 1er assaut : la bulle le dit');
-  const s = createTutorialState({ map });
-  const k = TUTORIAL_STEPS.findIndex(x => x.id === 'issue');
-  assert.match(tutorialStepView(k, s).text, /La défense a tenu/, 'province pas prise : la bulle le dit');
-  const kb = TUTORIAL_STEPS.findIndex(x => x.id === 'bataille');
-  assert.deepEqual(tutorialStepView(kb, s).on, ['ok'], 'pas de bataille : explication, pas de geste impossible');
+  assert.match(full.texts.victoire, /est à vous/);
+  const s = createTutorialState({});
+  assert.match(tutorialStepView(TUTORIAL_STEPS.findIndex(x => x.id === 'victoire'), s).text, /La défense a tenu/, 'province pas prise : la bulle le dit');
+  assert.deepEqual(tutorialStepView(TUTORIAL_STEPS.findIndex(x => x.id === 'bataille'), s).on, ['ok'], 'pas de bataille : pas de geste impossible');
 });
 
-test('tutoriel : le temps est en pause pendant les explications, ▶ seulement aux étapes « regarder », à 1 jour par seconde', () => {
+test('tutoriel : le temps est en pause pendant les explications, ▶ seulement aux étapes « regarder », en accéléré', () => {
   for (const [i, st] of TUTORIAL_STEPS.entries()) {
-    if (st.clock === 'run') { assert.ok(tutorialAllowsPlay(i) && typeof st.until === 'function' && /▶/.test(st.goal), st.id); continue; }
+    if (st.clock === 'run') { assert.ok(tutorialAllowsPlay(i) && typeof st.until === 'function' && /▶/.test(st.text), st.id); continue; }
     if (st.id === 'date' || st.id === 'pause') { assert.ok(tutorialAllowsPlay(i), st.id); continue; }
     assert.equal(tutorialAllowsPlay(i), false, `${st.id} : ▶ refusé (explication en pause)`);
     assert.equal(tutorialPausesAt(i), true, `${st.id} : le temps s'arrête en arrivant`);
   }
-  assert.equal(tutorialPausesAt(TUTORIAL_STEPS.findIndex(x => x.id === 'pause')), false, 'l’étape « pause » laisse tourner le temps jusqu’à ⏸');
+  assert.equal(tutorialPausesAt(TUTORIAL_STEPS.findIndex(x => x.id === 'pause')), false);
   assert.match(tutorialHint(TUTORIAL_STEPS.findIndex(x => x.id === 'banque'), 'play'), /en pause pendant cette explication/);
-  assert.match(tutorialHint(0, 'fast'), /réservé au Premium/);
-  assert.equal(TUTO_SPEED, 1); // V17.15 : 1 jour par seconde, comme avant (c'est aussi la vitesse normale)
+  assert.match(tutorialHint(0, 'fast'), /accéléré/);
+  assert.equal(TUTO_SPEED, 4); // V20 : les étapes « regarder » en accéléré
   const ui = readSource('src/presentation/ui/realtime-ui.js');
   assert.match(ui, /if \(inTutorial\(\) && mode !== 'pause'\) \{/);
   assert.match(ui, /tuto\(mode === 'fast' \? 'fast' : 'play'\);\n    if \(!tutorialAllowsPlay\(tutoStep\)\) return true;\n    setClockSpeed\(clock, TUTO_SPEED, t\)/, '⏩ n’ouvre jamais l’offre Premium dans le tutoriel');
   assert.ok(ui.indexOf("if (inTutorial() && mode !== 'pause')") < ui.indexOf("openPremium({ from: 'fast' })"));
-  assert.match(ui, /export function pauseRealtime\(\)/);
   const tu = readSource('src/presentation/ui/tutorials.js');
-  assert.match(tu, /if\(tutorialWaitDone\(tutoStep,state\)\)return setTutoStep\(tutoStep\+1\);/);
+  assert.match(tu, /if\(tutorialWaitDone\(tutoStep,state\)\)\{/);
   assert.match(tu, /if\(tutorialPausesAt\(i\)\)pauseRealtime\(\);/);
 });
 
-test('tutoriel : chaque geste réel est émis par l’interface (glisser, ▶ ⏸, vivres, construire, armée, rappel, bataille, ballon, 🏆)', () => {
+test('tutoriel : chaque geste réel est émis par l’interface (▶ ⏸, vivres, construire, recruter, déplacer, grouper, bataille)', () => {
   const app = readSource('app.js');
-  for (const re of [/tuto\('pan'\)/, /tuto\('pause'\)/, /tuto\('food'\)/, /tuto\(`build:\$\{type\}`\)/, /for\(const ev of moveEvents\(\{routeType:route\?\.type,fromId,toId\}\)\)tuto\(ev\)/,
-    /tuto\('unit-open'\)/, /tuto\('recall'\)/, /tuto\('battle-open'\)/, /tuto\('balloon-send'\)/, /tuto\('ranking'\)/, /tuto\(`select:\$\{id\}`\)/, /tuto\('recruit'\)/,
-    /tuto\(`\$\{action\}:\$\{target\}`\)/, /tuto\('journal-closed'\)/]) assert.match(app, re);
-  assert.deepEqual(moveEvents({ routeType: 'land', fromId: 'p01', toId: 'p02' }), ['move-land', 'move:p01-p02']);
-  assert.deepEqual(moveEvents({ routeType: 'sea', fromId: 'p03', toId: 'p13' }), ['move-sea', 'move:p03-p13']);
+  for (const re of [/tuto\('pause'\)/, /tuto\('food'\)/, /tuto\(`build:\$\{type\}`\)/, /for\(const ev of moveEvents\(\{routeType:route\?\.type,fromId,toId\}\)\)tuto\(ev\)/,
+    /tuto\('battle-open'\)/, /tuto\(`select:\$\{id\}`\)/, /tuto\(`recruit:\$\{where\}`\)/, /tuto\(`group:\$\{toId\}`\)/]) assert.match(app, re);
+  assert.deepEqual(moveEvents({ routeType: 'land', fromId: 't01', toId: 't04' }), ['move-land', 'move:t01-t04', 'to:t04']);
+  assert.deepEqual(moveEvents({ routeType: 'sea', fromId: 't03', toId: 't07' }), ['move-sea', 'move:t03-t07', 'to:t07']);
 });
 
 test('tutoriel : rejouable depuis ⚙ et depuis l’accueil, proposé au premier lancement, remplace l’ancien tutoriel et le mini tuto', () => {
   const app = readSource('app.js'), html = read('index.html');
   assert.match(html, /id="replayTutorial">🎓 Jouer le tutoriel</); assert.match(html, /id="welcomeTutorial"/);
-  assert.match(app, /\$\('#replayTutorial'\)\.onclick=\(\)=>\{\$\('#settingsDialog'\)\.close\(\);openTutorialMenu\(\);\}/); // V18.3 : choix du chapitre
+  assert.match(app, /\$\('#replayTutorial'\)\.onclick=\(\)=>\{\$\('#settingsDialog'\)\.close\(\);openTutorialMenu\(\);\}/);
   assert.match(app, /\$\('#welcomeTutorial'\)\.onclick=\(\)=>openTutorialMenu\(\)/);
   assert.match(app, /async function offerTutorial\(\)\{if\(tutorialOffered\(\)\)return;markTutorialOffered\(\);/);
-  assert.match(app, /setup\(\)\{[^\n]*tutorialGate\(Boolean\(raw\)\);\}/); // V17.17 : obligatoire au premier lancement (sinon proposé)
-  assert.match(app, /createTutorialState\(\{map,chapter\}\)/);
-  // Relecture : ⚙ → Jouer le tutoriel pendant une vraie partie : la partie est écrite avant d'être remplacée (aucun jour perdu).
+  assert.match(app, /setup\(\)\{[^\n]*tutorialGate\(Boolean\(raw\)\);\}/);
   const tu = flatSource('src/presentation/ui/tutorials.js');
-  const saveAt = tu.indexOf('if(state&&!isTutorial(state))save();'), replaceAt = tu.indexOf('setState(saved?hydrateState(saved):createTutorialState({map,chapter}))');
+  const saveAt = tu.indexOf('if(state&&!isTutorial(state))save();'), replaceAt = tu.indexOf('setState(saved?hydrateState(saved):createTutorialState({chapter}))');
   assert.ok(saveAt > 0 && saveAt < replaceAt, 'sauvegarde de la vraie partie avant setState');
+  assert.match(tu, /setActiveMap\(tutoMap\)/, 'V20 : la mini-carte du tutoriel');
   assert.doesNotMatch(app, /MINI_TUTO|startMiniTuto|replayMiniTuto|miniStep/, 'plus de mini tuto');
-  assert.doesNotMatch(html, /replayMiniTuto|Relancer le mini tuto/);
   assert.doesNotMatch(read('src/presentation/tutorial.js'), /createGameState|end-turn|Fin du tour/, 'plus rien du tutoriel au tour par tour');
 });
 

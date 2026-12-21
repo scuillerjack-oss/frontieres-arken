@@ -8,9 +8,11 @@ import { RULES } from '../domain/constants.js';
 const C = RULES.realtime.clock;
 /** Nouvelle horloge, en pause par défaut. `speed` : 1 (1 s par jour) ou 2 (0,5 s par jour, Premium — V17.7 ; V17.15 : deux fois plus vite). */
 export function createDayClock({ now = 0, paused = true, speed = 1 } = {}) {
-  return { lastNow: now, carryMs: 0, paused: Boolean(paused), speed: speed === 2 ? 2 : 1, holds: new Set() };
+  return { lastNow: now, carryMs: 0, paused: Boolean(paused), speed: clockSpeed(speed), holds: new Set() };
 }
-export const msPerDayOf = clock => clock.speed === 2 ? C.fastMsPerDay : C.msPerDay;
+// V20 : 4 = vitesse du tutoriel (étapes « regarder » en accéléré, 0,25 s par jour) ; jamais proposée en vraie partie.
+const clockSpeed = speed => speed === 2 || speed === 4 ? speed : 1;
+export const msPerDayOf = clock => clock.speed === 2 ? C.fastMsPerDay : clock.speed === 4 ? C.msPerDay / 4 : C.msPerDay;
 export const isClockRunning = clock => !clock.paused && clock.holds.size === 0;
 /** ⏸ / ▶ du joueur. */
 export function setClockPaused(clock, paused, now) { clock.lastNow = now; clock.paused = Boolean(paused); return clock; }
@@ -39,7 +41,7 @@ export function dueDays(clock, now) {
 export function setClockSpeed(clock, speed, now) {
   const before = msPerDayOf(clock);
   dueDaysCarry(clock, now);
-  clock.speed = speed === 2 ? 2 : 1;
+  clock.speed = clockSpeed(speed);
   clock.carryMs = Math.floor(clock.carryMs * msPerDayOf(clock) / before);
   return clock;
 }

@@ -473,7 +473,7 @@ test('V17.18 relecture (bug) : un ordre ⚑ qui attend son jour de départ ne re
 });
 
 test('V17.18 : version 17.18.0 (V17.18.1 : 17.18.1, V17.19 : 17.19.0, V17.20 : 17.20.0, V18 : 18.0.0, V18.0.1 : 18.0.1, V18.1 : 18.1.0, V18.2 : 18.2.0, V18.3 : 18.3.0, V18.4 : 18.4.0, V18.5 : 18.5.0)', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '19.6.7');
+  assert.equal(JSON.parse(read('package.json')).version, '22.0.0');
   assert.match(read('docs/V17-cahier-des-charges.md'), /## V17\.18 — rediriger les troupes en déplacement/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 7 h 44 — rediriger les troupes \(traité en V17\.18\)/);
   assert.match(read('docs/BETA-V17-retours-Jack.md'), /01\/12\/2026 — 8 h 02/);

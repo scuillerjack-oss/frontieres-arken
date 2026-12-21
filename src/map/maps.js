@@ -8,6 +8,7 @@ import { continentMap, CONTINENT_MAP_ID } from './arken-v18-continent.js';
 import { continentMapV19 } from './arken-v19-continent.js';
 import { continentMapV191 } from './arken-v191-continent.js';
 import { supercarteMap, SUPERCARTE_MAP_ID } from './arken-v22-supercarte.js';
+import { TUTO_MAP_ID, tutoMap } from './arken-tuto-map.js';
 
 export const ISLANDS_MAP_ID = ARKEN_V9_MAP_ID;
 export { CONTINENT_MAP_ID, SUPERCARTE_MAP_ID };
@@ -19,7 +20,9 @@ export const MAP_CHOICES = Object.freeze([
   // V22 : la super-carte (3e carte, décisions de Jack du 21/12/2026).
   Object.freeze({ id: SUPERCARTE_MAP_ID, label: 'Super-carte', text: 'Le grand continent autour de la Mer intérieure : 7 provinces par nation, une île à vous face à votre port, les Barbares sur la côte du large et sur 5 îles, l’île mystérieuse des Gardiens au centre. Parties de 30 ans.' })
 ]);
-const MAPS = Object.freeze({ [ISLANDS_MAP_ID]: arkenV9Map, [CONTINENT_MAP_ID]: continentMap, [SUPERCARTE_MAP_ID]: supercarteMap });
+// V20 : la mini-carte du tutoriel est connue (reprise de la partie d'entraînement) mais jamais proposée au menu.
+const MAPS = Object.freeze({ [ISLANDS_MAP_ID]: arkenV9Map, [CONTINENT_MAP_ID]: continentMap, [SUPERCARTE_MAP_ID]: supercarteMap, [TUTO_MAP_ID]: tutoMap });
+export { TUTO_MAP_ID, tutoMap };
 /** Carte d'un identifiant ; null si inconnu. */
 export const mapById = id => MAPS[id] || null;
 export const isKnownMapId = id => Boolean(MAPS[id]);
