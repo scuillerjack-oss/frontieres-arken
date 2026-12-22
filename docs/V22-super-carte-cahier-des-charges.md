@@ -212,6 +212,41 @@ PR **#87**. `npm test` local : 1 375 tests, 0 échec (main V20 + V21 intégré).
    propre à la carte.
 6. La répartition 2-2-1 des routes vers l'île des Gardiens (Valmorne seule face au Sanctuaire) : équitable à l'usage ?
 
+## V22.0.1 — après la relecture de la PR #87 (22/12/2026)
+**Relecture indépendante (chef de projet) : rien de bloquant.** Demandes traitées, sur la même branche, version **22.0.1** :
+1. **Textes** : le message « il reste N terres à soumettre » (victoire en alliance retenue, `barbarian-remaining`) compte à part les
+   provinces des Gardiens (« 1 terre barbare et 3 provinces des Gardiens » ; titre 👁 GARDIENS s'il ne reste qu'eux) ; refus de la
+   victoire en alliance : « Il reste des Gardiens… » ; le liseré rouge « en guerre avec les Barbares » n'entoure plus l'île des Gardiens.
+2. **Équilibrage** demandé : seuils en provinces × 1,5 (au lieu de 7/4 : coalition à 11 provinces et 5 d'avance, dissoute à 8 ;
+   nation à achever 5) ; horde × 0,8 (au lieu de 0,6) ; seuils de phase de l'IA étirés à la durée de la partie (183 × 30 / 20 périodes).
+   Leviers supplémentaires essayés (sondes de 10 parties fonceur, 80-90 % de victoires dans tous les cas) puis **retirés** car sans effet
+   mesurable : marge d'attaque des IA − 0,15, quota d'attaques × 1,75 (pire : 90 %), recrutement + 2 lots, garnisons de départ 80.
+   Le code des 3 leviers d'IA reste (à 0 sur la carte : `aiMarginAdd`, `aiAttackScale`, `aiSpendLots`).
+3. **Conquête totale** : nouvelle ligne à l'écran 🏆 « 🏁 Conquête totale : vous tenez X provinces sur 48 — encore N, dont M sans maître ».
+4. **Image** : rendue à 1,1 × le cadre → **2008 × 2090** (330 Ko, avant 2739 × 2850 et 470 Ko) ; netteté vérifiée en zoom moyen
+   (capture `v22-zoom-moyen-915x412.jpg`) ; données de la carte identiques (seul `imagePixels` change).
+
+### Batterie V22.0.1 (`tools/v22/resultats-v2201-final.json`, 150 parties, 50 par profil, Normal, 30 ans, 0 erreur)
+| Profil | Victoires V22.0 → **V22.0.1** | Éliminé | Rang moyen | Provinces du joueur à la fin (sur 48) | Invasions : provinces perdues (> 4) |
+|---|---|---|---|---|---|
+| Fonceur | 91 → **86 %** | 0 → 2 % | 1,19 → 1,40 | moyenne 24, médiane 27, max 32 | 3,0 → 3,3 (24 %) |
+| Bâtisseur | 22 → **24 %** | 0 → 0 % | 2,94 → 2,76 | moyenne 9, max 20 | 3,0 → 4,1 (44 %) |
+| Opportuniste | 35 → **30 %** | 1 → 0 % | 2,38 → 2,58 | moyenne 10, max 25 | 2,4 → 3,5 (45 %) |
+
+- **Objectif « fonceur 1er dans 35-50 % » non atteint** (86 %). Diagnostic (parties suivies mois par mois) : le fonceur prend une
+  nation voisine en 4 mois dès la 1re année (Valmorne de 7 à 1 province) ; l'IA garde ses troupes étalées sur 7 provinces, ne recrute
+  presque pas les 2 premières années et ne renforce une province attaquée que depuis ses voisines directes, avec une décision tous les
+  10 jours. C'est la défense générale de l'IA (`aiDefend`, commune aux 3 cartes), pas un réglage de la carte : à décider avec Jack.
+- **Conquête totale** : toujours aucune en 30 ans ; le joueur le plus actif finit avec 27 provinces en médiane (max 32 sur 48 ;
+  0 partie à 40 ou plus). Règle inchangée, comme demandé ; la ligne 🏆 permet au joueur de voir où il en est.
+- Équité par nation (50 par profil, ± 14 points) : fonceur 70 % en Solmara contre 90 % ailleurs (déjà 70 % en V22.0 : à surveiller) ;
+  bâtisseur et opportuniste dispersés sans ordre stable. Gardiens pris dans 68 à 94 % des parties (médiane 6,6 à 7,9 ans), îles barbares en ~2,7 ans.
+
+### Réalisé V22.0.1
+Tests : `tests/v22-supercarte.test.js` (+3 : seuils/horde/phases, textes Gardiens et liseré, ligne 🏆) ; `npm test` 1 378 tests, 0 échec.
+Parcours Chrome refait (915 × 412) : menu, partie, dézoom, zoom moyen (image 2008 px nette), fiches, débarquement, **écran 🏆** (« vous
+tenez 7 provinces sur 48 — encore 41, dont 13 sans maître »), aide ; aucune erreur de script. Nouvelle capture `v22-classement-915x412.jpg`.
+
 ## Reprise
 - Si une session reprend ce chantier : branche `v22-super-carte` ; batterie `node tools/v22/supercarte.mjs --n=100 --processus=2
   --etiquette=v22-final --cartes=supercarte --profils=fonceur,batisseur,opportuniste --difficultes=normal` (lancée depuis une copie du
