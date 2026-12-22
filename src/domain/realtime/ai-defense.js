@@ -97,10 +97,14 @@ function donorUnits(ctx, q, avail) {
   }
   for (const share of ctx.D.shares || [.85, .7, .5, .35]) {
     const units = sliceOf(avail, Math.min(share, cap));
-    if (!anyLand(units) || combatValue({ units }) < combatValue({ units: { infantry: ctx.D.minSend ?? 20 } })) continue; // V23.0.1 : pas de « renfort » de 1 soldat
-    // Elle tient face à tout voisin hostile avec la marge `menaceMargin` : la même qui déclenche une « menace » à la décision
-    // (V23.0.1) — une donneuse ne redevient donc pas « menacée » à la décision suivante (pas d'allers-retours).
-    if (border && !holdsAgainst(splitForce(provinceForce(p), units).rest, border, fort, breach, ctx.D.menaceMargin ?? .9)) continue;
+    // (V23.0.1 : écarter les petites parts — moins de minSend — a été essayé : le fonceur remonte de 47,5 à 67,5 % sur la super-carte,
+    // 40 mêmes parties. Une petite armée qui part d'une province que l'ennemi ne voit pas est estimée « prudemment » par lui (vision.js) :
+    // elle le dissuade. Effet du brouillard, gardé tel quel ; à revoir avec Jack, cahier V23.0.1.)
+    if (!anyLand(units)) continue;
+    // Elle garde de quoi tenir face à ses voisins hostiles à la marge `donorMargin` (0,9, comme la V17.5). V23.0.1 (relecture) :
+    // la même marge que la province défendue (1 à 1,1) a été essayée contre les allers-retours — le fonceur remontait de 47,5 à
+    // 67,5-77,5 % sur la super-carte (40 mêmes parties) : les troupes qui tournent près du front défendent mieux. Gardé à 0,9.
+    if (border && !holdsAgainst(splitForce(provinceForce(p), units).rest, border, fort, breach, ctx.D.donorMargin ?? .9)) continue;
     return units;
   }
   return null;
@@ -201,7 +205,7 @@ export function aiDefend(state, map, nationId, { alert = false } = {}) {
     if (!t || combatValue(t) < combatValue({ units: { infantry: D.menaceMin ?? 100 } })) continue;
     if (rulesAgainst(state, map, [b.owner]).menace === false) continue; // V23.0.1 : Facile, menace d'un joueur humain
     const p = state.provinces[d.id], g = garrisonForce(state, d.id);
-    if (holdsAgainst(g, t, p.buildings?.fort || 0, fortBreach(state, d.id), D.menaceMargin ?? .9)) continue; // V23.0.1 : même marge que les donneuses
+    if (holdsAgainst(g, t, p.buildings?.fort || 0, fortBreach(state, d.id), D.holdMargin ?? 1)) continue;
     menaces.push({ id: d.id, t, owner: b.owner, gap: combatValue(t) - combatValue(g) });
   }
   menaces.sort((a, b) => Number(b.id === capital) - Number(a.id === capital) || b.gap - a.gap || a.id.localeCompare(b.id));

@@ -226,11 +226,10 @@ test('V23.0.1 : une donneuse garde ce qui la laisse tenir à la marge de « mena
   for (const m of s.marches.filter(x => x.nationId === AI)) {
     const from = s.provinces[m.fromId];
     const enemy = (map.provinces.find(d => d.id === m.fromId).landConnections || []).map(id => s.provinces[id]).filter(p => p.ownerId === ME);
-    for (const e of enemy) assert.ok(holdsAgainst(garrisonForce(s, m.fromId), normalizeForce({ units: e.units }), from.buildings.fort || 0, 0, defenseRules(map).menaceMargin), `${m.fromId} tient encore`);
+    for (const e of enemy) assert.ok(holdsAgainst(garrisonForce(s, m.fromId), normalizeForce({ units: e.units }), from.buildings.fort || 0, 0, defenseRules(map).donorMargin), `${m.fromId} tient encore`);
   }
   // Décision suivante : aucune marche ne repart vers une province qui vient de donner.
   const donors = new Set(s.marches.filter(x => x.nationId === AI).map(x => x.fromId));
   aiDefend(s, map, AI);
   assert.ok(!s.orders.some(o => o.nationId === AI && o.defend && o.status === 'pending' && donors.has(o.finalId || o.toId)), 'pas de renfort vers une donneuse');
-  assert.ok(s.marches.filter(x => x.nationId === AI).every(x => combatValue(legacyForce(x)) >= combatValue({ units: inf(defenseRules(map).minSend) })), 'pas de renfort minuscule');
 });

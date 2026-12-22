@@ -116,12 +116,23 @@ Demandes traitées sur la même branche, version **23.0.1** :
 1. **Facile** : contre un joueur humain, défense allégée — `RULES.difficulty.facile.defense = { maxDonors: 1, menace: false,
    recruit: false }` (alerte gardée), fusionné par `rulesAgainst(state, map, foes)` : seulement quand la menace vient d'un humain
    (armée en route ou masse à la frontière), super-carte comprise ; entre IA, ou en Normal / Difficile, rien ne change.
-2. **Donneuses** : face à une nation DANGEREUSE pour elle (celles qui déclenchent une « menace »), une province ne donne que ce qui la
-   laisse tenir avec la même marge que la province défendue (`holdMargin`, avant 0,9) : plus d'allers-retours (donneuse « menacée » à
-   la décision suivante). Face aux autres voisins hostiles, la règle de la V17.5 (0,9) reste.
-   Mesure (super-carte, fonceur, 40 mêmes parties) : appliqué à TOUS les voisins hostiles, le fonceur remontait de 47,5 à 67,5 % (les
-   donneuses ne donnaient presque plus) → limité aux nations dangereuses : voir le point 3.
-3. **Marge de la super-carte** (fonceur éliminé 24 %) : SONDES_EN_COURS
+2. **Donneuses — demande essayée puis NON retenue (mesures)**. Sondes super-carte, fonceur, **40 mêmes parties** (V23.0.0 : 47,5 % 1er,
+   reproduit à l'identique par le code final) :
+   | Essai | Fonceur 1er (éliminé) |
+   |---|---|
+   | V23.0.0 / code final 23.0.1 en Normal | **47,5 %** (22,5 %) |
+   | Donneuse tient à `holdMargin` (1,1) face à tout voisin hostile | 67,5 % (15 %) |
+   | … seulement face aux nations dangereuses | 70 % (17,5 %) |
+   | Même marge 0,9 pour la donneuse ET pour déclencher une menace | 77,5 % (5 %) |
+   | Sans les petites parts (< 20 fantassins) | 67,5 % (17,5 %) |
+   | 6 donneuses, 4 menaces, 15 lots, 90 jours (pour compenser) | 67,5 % (15 %) |
+   Lecture : les troupes qui « tournent » près du front (une donneuse peut redevenir menacée et être renforcée à son tour) défendent
+   mieux que des donneuses prudentes ; et de petites armées parties d'une province que l'ennemi ne voit pas sont estimées « prudemment »
+   par lui (brouillard, `vision.js`) et le dissuadent. Les deux restent (règle 0,9 de la V17.5, nommée `donorMargin`) ; **à juger par
+   Jack/la relecture** : si ces allers-retours ou ces petites marches gênent à l'écran, il faudra un autre levier pour garder le fonceur
+   sous ~55 %. Ajouté : test qu'une donneuse garde de quoi tenir à `donorMargin` et qu'aucun renfort ne repart vers elle à la décision suivante.
+3. **Marge de la super-carte 1,1 → 1,0 : non retenue** — sonde de 40 parties : fonceur 1er **70 %** (éliminé 17,5 %), hors de 40-55 %.
+   Marge 1,1 gardée (47,5 % / 22,5 % sur ces 40 parties ; 46 % / 24 % sur 100).
 4. **Suites de la V19.6** : `redirect.js` ajoute `crossings` à la liste DROP (une armée redirigée — ordre sans `allowWar` — ne garde
    jamais les traversées en guerre de son ancien ordre) ; fenêtre d'envoi : `truceWarnings` (`src/presentation/truce-warning.js`)
    avertit pour la cible ET pour chaque nation traversée en trêve (un avertissement par nation, les Barbares exclus), dans la fenêtre
@@ -133,7 +144,9 @@ Demandes traitées sur la même branche, version **23.0.1** :
 - Tests (+3 dans `tests/v23-defense-ia.test.js`) : Facile allégé contre un humain (et pas contre une IA, ni en Normal), traversée en
   trêve avertie (un avertissement par nation, pas pour les Barbares), redirection sans traversées ; `tests/v14-0.test.js` (motif de la
   fenêtre d'envoi), versions → 23.0.1. Empreinte de la sauvegarde V17.11 inchangée (vérifiée).
-- VERIFS_EN_COURS
+- Normal / Difficile : parties identiques à la V23.0.0 (sonde de contrôle : mêmes 40 parties, même résultat) → les tableaux de la
+  V23.0.0 restent valables. Facile : mesuré seulement par les tests (pas de batterie).
+- Résultats des sondes : `/tmp/arken-v22-sonde-2301-*` (non versionnés, chiffres ci-dessus).
 
 ## Reprise
 - Batterie « avant » : worktree détaché `/home/claude/arken-avant` (main 852c46c), relancer à l'identique (reprend les morceaux déjà
