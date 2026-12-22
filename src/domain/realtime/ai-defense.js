@@ -39,7 +39,9 @@ const R = RULES.realtime;
 const A = () => R.ai;
 /** Réglages de la V23 (RULES.realtime.ai.defense). */
 let tuning = null;
-export const defenseRules = () => tuning ? { ...(A().defense || {}), ...tuning } : A().defense || {};
+// V23 : une carte peut renforcer la défense (`map.aiDefense`, super-carte : le fonceur y gagnait 91 %), lu à chaque décision
+// (pas de champ dans la sauvegarde : une partie déjà commencée suit sa carte).
+export const defenseRules = (map = null) => ({ ...(A().defense || {}), ...(map?.aiDefense || {}), ...(tuning || {}) });
 /** Outils de mesure seulement (batteries) : essayer d'autres réglages sans toucher RULES (gelé). null : réglages du jeu. */
 export const setDefenseTuning = t => { tuning = t || null; };
 const stat = (state, key, n = 1) => { state.ai ||= {}; state.ai.rtStats ||= {}; state.ai.rtStats[key] = (state.ai.rtStats[key] || 0) + n; };
@@ -52,17 +54,17 @@ export const holdsAgainst = (garrison, threat, fortLevel, breach, margin = 1) =>
 const lastAssaultDay = arriveDay => arriveDay - 1 + (R.battle.assaults - 1) * R.battle.assaultEveryDays;
 const hostileTo = (state, nationId, owner) => owner && owner !== nationId && !pairTreaty(state, nationId, owner, 'alliance') && !pairTreaty(state, nationId, owner, 'ceasefire');
 /** Nation dangereuse pour `nationId` : en guerre contre elle, ou qui a attaqué quelqu'un dans les `aggressorPeriods` dernières périodes. */
-export function dangerousFor(state, nationId, owner) {
+export function dangerousFor(state, nationId, owner, D = defenseRules()) {
   if (!hostileTo(state, nationId, owner)) return false;
   if (pairWar(state, nationId, owner)) return true;
-  return recentAggressions(state, defenseRules().aggressorPeriods ?? 12).some(a => a.attacker === owner);
+  return recentAggressions(state, D.aggressorPeriods ?? 12).some(a => a.attacker === owner);
 }
 /** Plus forte armée d'un voisin hostile, telle que l'IA la voit (`dangerOnly` : seulement les nations dangereuses). */
 function borderThreat(state, map, nationId, def, seen, dangerOnly = false) {
   let best = null;
   for (const n of def.landConnections || []) {
     const owner = state.provinces[n]?.ownerId;
-    if (!hostileTo(state, nationId, owner) || (dangerOnly && !dangerousFor(state, nationId, owner))) continue;
+    if (!hostileTo(state, nationId, owner) || (dangerOnly && !dangerousFor(state, nationId, owner, defenseRules(map)))) continue;
     const f = perceivedForce(state, map, nationId, n, seen); f.units.warship = 0; f.wounds.warship = 0;
     if (!best || combatValue(f) > combatValue(best)) best = f;
   }
@@ -84,7 +86,7 @@ function donorUnits(ctx, q, avail) {
     const keep = combatValue({ units: { infantry: A().capitalGuard || 0 } });
     cap = value <= keep ? 0 : (value - keep) / value;
   }
-  for (const share of defenseRules().shares || [.85, .7, .5, .35]) {
+  for (const share of ctx.D.shares || [.85, .7, .5, .35]) {
     const units = sliceOf(avail, Math.min(share, cap));
     if (!anyLand(units)) continue;
     if (border && !holdsAgainst(splitForce(provinceForce(p), units).rest, border, fort, breach, .9)) continue;
@@ -97,14 +99,14 @@ function affordableLots(ctx) {
   const { state, nationId } = ctx, cost = RULES.units.infantry.cost;
   const gold = Math.min(ctx.budget, spendableTreasury(state, nationId));
   const room = foodProduction(state, nationId) - plannedConsumption(state, nationId), perLot = RULES.units.infantry.amount * rationOf('infantry');
-  return Math.max(0, Math.min(Math.floor(gold / cost), perLot > 0 ? Math.floor(room / perLot) : Infinity, defenseRules().maxLots ?? 10));
+  return Math.max(0, Math.min(Math.floor(gold / cost), perLot > 0 ? Math.floor(room / perLot) : Infinity, ctx.D.maxLots ?? 10));
 }
 /**
  * Défend une province contre `threat` (force estimée). `deadline` : dernier jour utile pour un renfort (null : menace à la
  * frontière, pas encore en marche). Renvoie le nombre d'ordres donnés.
  */
 function defendProvince(ctx, d, threat, { arriveDay = null, deadline = null } = {}) {
-  const { state, map, nationId } = ctx, D = defenseRules(), p = state.provinces[d];
+  const { state, map, nationId } = ctx, D = ctx.D, p = state.provinces[d];
   const fort = p.buildings?.fort || 0, breach = fortBreach(state, d), margin = D.holdMargin ?? 1.1;
   const coming = (state.marches || []).filter(m => m.nationId === nationId && !m.returning && (m.toId === d || m.finalId === d) && (deadline === null || m.arriveDay - 1 <= deadline));
   let garrison = mergeAll([garrisonForce(state, d), ...coming.map(m => legacyForce(m))]);
@@ -163,10 +165,10 @@ function defendProvince(ctx, d, threat, { arriveDay = null, deadline = null } = 
  */
 export function aiDefend(state, map, nationId, { alert = false } = {}) {
   if (state.tutorialMode) return 0;
-  const D = defenseRules(), seen = visibleProvinces(state, map, nationId), capital = state.nations[nationId]?.capitalId;
+  const D = defenseRules(map), seen = visibleProvinces(state, map, nationId), capital = state.nations[nationId]?.capitalId;
   const defs = new Map(map.provinces.map(d => [d.id, d]));
   const owned = map.provinces.filter(d => state.provinces[d.id]?.ownerId === nationId);
-  const ctx = { state, map, nationId, seen, defs, alert, busy: new Set(), budget: Math.floor(spendableTreasury(state, nationId) * (D.recruitShare ?? .7)) };
+  const ctx = { state, map, nationId, seen, defs, alert, D, busy: new Set(), budget: Math.floor(spendableTreasury(state, nationId) * (D.recruitShare ?? .7)) };
   const incoming = [];
   for (const d of owned) {
     const t = incomingThreat(state, map, nationId, d.id, seen);
@@ -197,7 +199,7 @@ export function aiDefend(state, map, nationId, { alert = false } = {}) {
  * Mémoire : state.ai.alerted[nationId] = armées déjà vues.
  */
 export function aiAlerts(state, map, skip = null) {
-  if (!isRealtime(state) || state.tutorialMode || defenseRules().alert === false) return 0;
+  if (!isRealtime(state) || state.tutorialMode || defenseRules(map).alert === false) return 0;
   const marches = state.marches || [];
   let n = 0;
   for (const id of Object.keys(state.nations || {})) {

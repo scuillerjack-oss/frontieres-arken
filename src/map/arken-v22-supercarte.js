@@ -30,6 +30,9 @@ export const supercarteMap = Object.freeze({
   thresholdScale: 1.5,
   // V22.0.1 : leviers d'IA propres à la carte, prêts mais à 0 (essayés sans effet mesurable sur le joueur fonceur : cahier V22) :
   // aiMarginAdd (marge d'attaque), aiAttackScale (attaques par fenêtre), aiSpendLots (recrutement).
+  // V23 : défense de l'IA renforcée sur cette carte (realtime/ai-defense.js) — 4 provinces donneuses, parts plus grandes, marge 1,1,
+  // 3 menaces par décision, recrues jusqu'à 80 % de l'or : le fonceur passe de 91 % (V22.0.1) à 46 % (batterie : cahier V23).
+  aiDefense: Object.freeze({ maxDonors: 4, shares: Object.freeze([.85, .7, .5, .35]), holdMargin: 1.1, hopeless: .6, recruitShare: .8, menaceProvinces: 3 }),
   viewScale: SUPERCARTE_VIEW_SCALE,
   // Chrono propre à la carte (Jack : « au lieu de 20 ans, 30 ») ; partie courte : 10 ans (même rapport). Écrit dans la sauvegarde.
   realtimeYears: Object.freeze({ normal: 30, short: 10 }),

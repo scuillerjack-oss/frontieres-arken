@@ -149,3 +149,13 @@ test('V23 : 3 ans entre IA sur la super-carte — déterministe, aucune erreur, 
   assert.ok(Object.values(a.nations).every(n => n.treasury >= 0), 'aucun trésor négatif');
   assert.ok(combatValue({ units: inf(1) }) > 0);
 });
+
+test('V23 : défense renforcée propre à la super-carte (map.aiDefense) ; les autres cartes gardent le réglage commun', async () => {
+  const { arkenV9Map } = await import('../src/map/arken-v9-map.js');
+  const { continentMapV191 } = await import('../src/map/maps.js');
+  const sc = defenseRules(map), base = defenseRules();
+  assert.equal(sc.maxDonors, 4); assert.equal(sc.holdMargin, 1.1); assert.equal(sc.menaceProvinces, 3); assert.ok(sc.recruitShare <= .8);
+  assert.equal(base.maxDonors, 2); assert.equal(base.holdMargin, 1);
+  for (const m of [arkenV9Map, continentMapV191]) assert.deepEqual(defenseRules(m), base, m.id);
+  assert.equal(sc.alert, true, 'le reste vient du réglage commun');
+});

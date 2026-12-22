@@ -43,8 +43,36 @@ Lecture : sur la super-carte, ce sont la **menace et les recrues défensives** q
 très sensible à toute défense (le fonceur y gagnait déjà peu, 15 à 30 % selon les mesures V19.5-V19.6). Réglage retenu : 2 donneuses,
 marge 1, menace et recrues (compromis entre « plusieurs provinces » demandé et le super-continent).
 
-## Mesure avant / après (batterie `tools/v22/supercarte.mjs`, Normal, 100 parties par carte et par profil)
-À compléter : voir « Réalisé ».
+## Mesure avant / après (batterie `tools/v22/supercarte.mjs`, Normal, 100 parties par carte et par profil, 1 800 parties, 0 erreur)
+Avant = main V22.0.1 (`tools/v23/resultats-v23-avant.json`), après = V23.0.0 (`tools/v23/resultats-v23-apres.json`). Mêmes graines.
+Bruit : ± 10 points à 100 parties, ± 20 à 20 parties (par nation).
+
+| Carte | Profil | 1er du joueur avant → **après** | Éliminé | Rang moyen | Durée médiane |
+|---|---|---|---|---|---|
+| Super-carte | Fonceur | 91 → **72 %** | 1 → 8 % | 1,23 → 1,67 | 30 ans (chrono) |
+| Super-carte | Bâtisseur | 25 → **31 %** | 0 → 1 % | 2,84 → 2,42 | 30 ans |
+| Super-carte | Opportuniste | 32 → **20 %** | 1 → 3 % | 2,42 → 2,97 | 30 ans |
+| Super-continent | Fonceur | 16 → **3 %** | 60 → 74 % | 3,82 → 4,49 | 9,1 → 6,1 ans |
+| Super-continent | Bâtisseur | 28 → **31 %** | 14 → 8 % | 2,84 → 2,54 | 20 ans |
+| Super-continent | Opportuniste | 27 → **22 %** | 28 → 22 % | 3,02 → 3,02 | 20 ans |
+| Îles | Fonceur | 0 → **0 %** | 58 → 62 % | 4,56 → 4,58 | 11,7 → 11,4 ans |
+| Îles | Bâtisseur | 26 → **27 %** | 2 → 2 % | 2,69 → 2,59 | 20 ans |
+| Îles | Opportuniste | 27 → **27 %** | 8 → 7 % | 2,71 → 2,69 | 20 ans |
+
+**Équité par nation de départ (après, 20 parties par nation)** — super-carte fonceur : Valmorne 85, Roc-Épine 90, Noireflamme 35,
+Oroël 65, Solmara 85 ; bâtisseur 25 à 35 partout ; opportuniste 15 à 25 partout. Super-continent bâtisseur 15 à 50, opportuniste
+10 à 30 (dispersion déjà présente avant, sans ordre stable). Îles : bâtisseur 20 à 45, opportuniste 10 à 40.
+
+### Lecture honnête
+- **Super-carte** : le fonceur passe de 91 à **72 %** (8 % éliminé) — net progrès, **cible 35-55 % pas atteinte**. Bâtisseur et
+  opportuniste restent au-dessus de 15 % (31 et 20 %).
+- **Super-continent** : le fonceur y gagnait déjà peu AVANT (16 %, éliminé 60 %) ; la défense le fait tomber à **3 %** (74 % éliminé).
+  Il ne sait pas se défendre (script : tout à l'attaque) : une IA qui le repousse puis contre-attaque l'élimine.
+- **Îles** : le fonceur scripté ne gagne jamais (0 % avant comme après : il ne sait pas jouer la mer) — la cible 35-55 % n'y est pas
+  atteignable en renforçant l'IA ; c'est le joueur simulé qu'il faudrait améliorer.
+- Conclusion : une même défense pour les 3 cartes ne peut pas mettre le fonceur dans 35-55 % partout, car il part de 0, 16 et 91 %.
+  Le levier propre est un **réglage de défense par carte** (même principe que les réglages d'IA par carte de la V22.0.1). Sonde en cours
+  au moment de l'écriture : voir « Suite ».
 
 ## Réalisé
 - `src/domain/realtime/ai-defense.js` (nouveau, ajouté à `sw.js` et `tests/helpers/sources.js`), `ai-schedule.js` (réexport,
