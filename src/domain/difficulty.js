@@ -21,7 +21,13 @@ export function humanSpared(state, targetId, atWar = false) {
   return Boolean(g && !atWar && state?.mode === 'realtime' && state.controllers?.[targetId] === 'human' && !state.tutorialMode && (state.day ?? 0) <= g);
 }
 /** Réglages du niveau de cette partie (RULES.difficulty ; Normal : aucun). */
-export const levelOf = state => ({ ...NEUTRAL, ...RULES.difficulty[difficultyOf(state)] });
+// V22.0.1 : une carte peut rendre ses IA plus entreprenantes (`state.aiMarginAdd`, écrit à la création : super-carte), ajouté à la
+// marge d'attaque du niveau. Absent sur les autres cartes : niveaux inchangés.
+// V22.0.1 : et recruter davantage (`state.aiSpendLots` : au moins ce nombre de lots en plus par décision quand le trésor le permet).
+export const levelOf = state => {
+  const l = { ...NEUTRAL, ...RULES.difficulty[difficultyOf(state)] }, add = Number(state?.aiMarginAdd) || 0, lots = Number(state?.aiSpendLots) || 0;
+  return add || lots ? { ...l, marginAdd: (l.marginAdd || 0) + add, spendLots: Math.max(l.spendLots || 0, lots) } : l;
+};
 export const aiGoldPct = state => state?.tutorialMode ? 0 : levelOf(state).aiGoldPct;
 
 const LABELS = Object.freeze({ facile: 'Facile', normal: 'Normal', difficile: 'Difficile' });

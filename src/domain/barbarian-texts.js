@@ -44,12 +44,14 @@ export function barbarianEventText(e, me, nation, province) {
       text: `🪓 La horde barbare croise ${mine ? 'votre armée' : `une armée ${de(nation(e.nationId))}`} en chemin (vers ${province(e.toId)}) : combat en rase campagne. ${num(e.attackerLosses)} Barbares tombent, ${num(e.defenderLosses)} ${mine ? 'des vôtres' : 'en face'}. Il reste ${num(e.left)} guerriers dans la horde${e.armyLeft ? ` et ${num(e.armyLeft)} dans l’armée` : ', l’armée est anéantie'}.` };
     // V19.1 : victoire en alliance retenue par les Barbares (V19.6 : la victoire solo a son propre message, 'victory-remaining').
     case 'barbarian-remaining': {
-      const n = num(e.left), lands = plural(n, 'terre barbare', 'terres barbares'), why = e.why === 'alliance' ? (mine ? 'Vous et vos alliés êtes les seuls survivants' : `${nation(e.nationId)} et ses alliés sont les seuls survivants`)
+      // V22.0.1 : super-carte — les provinces des Gardiens (e.guardians) ne sont pas des terres barbares.
+      const g = num(e.guardians), n = num(e.left), b = n - g;
+      const lands = g ? [b ? plural(b, 'terre barbare', 'terres barbares') : '', plural(g, 'province des Gardiens', 'provinces des Gardiens')].filter(Boolean).join(' et ') : plural(n, 'terre barbare', 'terres barbares'), why = e.why === 'alliance' ? (mine ? 'Vous et vos alliés êtes les seuls survivants' : `${nation(e.nationId)} et ses alliés sont les seuls survivants`)
         : e.why === 'last-nation' ? (mine ? 'Vous êtes la dernière nation debout' : `${nation(e.nationId)} est la dernière nation debout`)
         : (mine ? 'Vous tenez les 5 capitales' : `${nation(e.nationId)} tient les 5 capitales`);
-      return { title: 'BARBARES', tone: mine ? 'warn' : 'bad', icon: '🪓', mine,
+      return { title: g && !b ? 'GARDIENS' : 'BARBARES', tone: mine ? 'warn' : 'bad', icon: g && !b ? '👁' : '🪓', mine,
         short: mine ? `Il reste ${lands} à soumettre pour gagner` : `${nation(e.nationId)} : encore ${lands} avant la victoire`,
-        text: `🪓 ${why}, mais il reste ${lands} à soumettre pour gagner${n ? ` (${(e.provinceIds || []).map(province).join(', ')})` : ''}. ${mine ? `${n > 1 ? 'Prenez-les' : 'Prenez-la'} : la victoire est à ce prix.` : `Tant que les Barbares tiennent, ${nation(e.nationId)} n’a pas gagné.`}` };
+        text: `${g && !b ? '👁' : '🪓'} ${why}, mais il reste ${lands} à soumettre pour gagner${n ? ` (${(e.provinceIds || []).map(province).join(', ')})` : ''}. ${mine ? `${n > 1 ? 'Prenez-les' : 'Prenez-la'} : la victoire est à ce prix.` : `Tant que ${g && !b ? 'les Gardiens tiennent' : g ? 'Barbares et Gardiens tiennent' : 'les Barbares tiennent'}, ${nation(e.nationId)} n’a pas gagné.`}` };
     }
     // V19.6 : la nation dominante ne touche aucune terre barbare → pas d'invasion (les Barbares ne traversent pas une nation).
     case 'barbarian-postponed': return e.reason === 'no-border' && mine ? { title: 'BARBARES', tone: 'info', icon: '🪓', mine,

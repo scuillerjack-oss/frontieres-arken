@@ -106,7 +106,8 @@ export function attacksInPace(state, nationId, days = A().pace.attack) {
 }
 export function noteAttack(state, nationId) { if (isRealtime(state)) paceOf(state, nationId).attacks.push(state.day); }
 /** Quota d'attaques terrestres de la fenêtre (ARCH_ATTACKS × attacksPerPace, arrondi, au moins 1). */
-export const attackQuota = (state, base) => isRealtime(state) ? Math.max(1, Math.round(base * A().attacksPerPace)) : base;
+// V22.0.1 : une carte plus grande donne plus d'attaques par fenêtre (`state.aiAttackScale`, super-carte ; absent : × 1).
+export const attackQuota = (state, base) => isRealtime(state) ? Math.max(1, Math.round(base * A().attacksPerPace * (Number(state.aiAttackScale) || 1))) : base;
 /** Statistiques des réactions (outil de mesure). */
 const stat = (state, key) => { state.ai ||= {}; state.ai.rtStats ||= {}; state.ai.rtStats[key] = (state.ai.rtStats[key] || 0) + 1; };
 

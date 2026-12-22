@@ -151,12 +151,12 @@ test('V22 : nouvelle partie — 7 provinces chacune, Barbares (bandes 200, îles
   assert.equal(o.gameDays, undefined); assert.equal(o.provincesPerNation, undefined); assert.equal(o.barbarians.guardians, undefined);
   assert.equal(gameDaysOf(o), RULES.realtime.gameDays.normal);
 });
-test('V22 : seuils en provinces à l’échelle (7 / 4) — coalition, nation à achever ; inchangés ailleurs', () => {
+test('V22 : seuils en provinces à l’échelle (× 1,5, V22.0.1) — coalition, nation à achever ; inchangés ailleurs', () => {
   const s = game(), o = { provincesPerNation: undefined };
   assert.equal(scaledProvinces(o, 7), 7);
-  assert.equal(scaledProvinces(s, RULES.coalition.formProvinces), 12);
+  assert.equal(scaledProvinces(s, RULES.coalition.formProvinces), Math.round(RULES.coalition.formProvinces * 1.5));
   assert.deepEqual(coalitionThresholds(o), { ...RULES.coalition });
-  assert.equal(coalitionThresholds(s).dissolveProvinces, 9);
+  assert.equal(coalitionThresholds(s).dissolveProvinces, Math.round(RULES.coalition.dissolveProvinces * 1.5));
   E.updateCoalition?.(s);
   assert.equal(s.coalition ?? null, null, 'personne ne déclenche de coalition au départ');
 });
@@ -205,7 +205,7 @@ test('V22 : victoire « tout le territoire » — les Gardiens et les îles barb
   assert.deepEqual(provincesLeftToConquer(s, 'aurel'), ['s36', 's37', 's38']);
   for (const g of guards) s.provinces[g.id].ownerId = 'aurel';
   assert.equal(conquestVictor(s), 'aurel');
-  const txt = victoryRemainingText({ nationId: 'aurel', left: 4, barbarians: 1, guardians: 3, why: 'capitals', provinceIds: ['s36', 's37', 's38', 's44'] }, 'aurel', id => id, id => def(id).name);
+  const txt = victoryRemainingText({ nationId: 'aurel', left: 4, barbarians: 1, guardians: 3, why: 'capitals', provinceIds: ['s36', 's37', 's38', 's44'] }, 'aurel', id => id, id => def(id)?.name || '?');
   assert.match(txt.text, /1 terre barbare et 3 provinces des Gardiens/);
 });
 
@@ -273,4 +273,26 @@ test('V22 : fichiers hors ligne et pureté', () => {
   const sw = read('sw.js');
   for (const f of [...DOMAIN_MODULES_V22, ...MAP_MODULES_V22, 'assets/carte-arken-v22-supercarte.jpg', 'assets/supercarte-ocean.jpg']) assert.ok(sw.includes(`./${f}`), f);
   for (const f of DOMAIN_MODULES_V22) assert.doesNotMatch(read(f), /document\.|window\.|Math\.random|Date\.now/, f);
+});
+
+// --- V22.0.1 (relecture de la PR #87) -----------------------------------------------------------------------------------
+test('V22.0.1 : seuils × 1,5, horde × 0,8, phases de l’IA étirées à 30 ans ; autres cartes inchangées', async () => {
+  const { scaleTurn } = await import('../src/domain/game-length.js');
+  const s = game();
+  assert.equal(s.provinceScale, 1.5); assert.equal(s.barbarians.hordeScale, .8);
+  assert.equal(scaleTurn(s, 80), Math.round(80 * Math.round(RULES.realtime.phasePeriods.normal * 10958 / RULES.realtime.gameDays.normal) / 80));
+  const o = E.createRealtimeGame({ map: continentMapV191, playerNationId: 'aurel', seed: 'o' });
+  assert.equal(o.provinceScale, undefined); assert.equal(scaleTurn(o, 80), RULES.realtime.phasePeriods.normal);
+  for (const k of ['aiMarginAdd', 'aiAttackScale', 'aiSpendLots']) assert.equal(s[k], undefined, k);
+});
+test('V22.0.1 : textes — « il reste » sépare Barbares et Gardiens ; liseré de guerre sans l’île des Gardiens', async () => {
+  const { barbarianEventText } = await import('../src/domain/barbarian-texts.js');
+  const { territoryBorders } = await import('../src/presentation/map-orders-view.js');
+  const t = barbarianEventText({ type: 'barbarian-remaining', nationId: 'aurel', why: 'alliance', left: 4, guardians: 3, provinceIds: ['s36', 's37', 's38', 's44'] }, 'aurel', id => id, id => def(id)?.name || '?');
+  assert.match(t.text, /1 terre barbare et 3 provinces des Gardiens/);
+  const g = barbarianEventText({ type: 'barbarian-remaining', nationId: 'aurel', why: 'alliance', left: 2, guardians: 2, provinceIds: ['s36', 's37'] }, 'aurel', id => id, id => def(id)?.name || '?');
+  assert.equal(g.title, 'GARDIENS'); assert.doesNotMatch(g.text, /terre barbare/);
+  const s = game(); s.barbarians.wars = ['valmorne'];
+  const war = territoryBorders(s, map).find(b => b.kind === 'war' && b.nationId === 'barbares');
+  assert.ok(war && war.provinceIds.every(id => !def(id).guardian) && war.provinceIds.length === 10);
 });

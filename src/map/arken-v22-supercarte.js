@@ -26,6 +26,10 @@ export const supercarteMap = Object.freeze({
   status: 'v22',
   label: 'Super-carte',
   provincesPerNation: 7,
+  // V22.0.1 : seuils « en provinces » de l'IA et de la coalition × 1,5 (map-scale.js ; V22.0 : × 7 / 4).
+  thresholdScale: 1.5,
+  // V22.0.1 : leviers d'IA propres à la carte, prêts mais à 0 (essayés sans effet mesurable sur le joueur fonceur : cahier V22) :
+  // aiMarginAdd (marge d'attaque), aiAttackScale (attaques par fenêtre), aiSpendLots (recrutement).
   viewScale: SUPERCARTE_VIEW_SCALE,
   // Chrono propre à la carte (Jack : « au lieu de 20 ans, 30 ») ; partie courte : 10 ans (même rapport). Écrit dans la sauvegarde.
   realtimeYears: Object.freeze({ normal: 30, short: 10 }),
@@ -34,7 +38,7 @@ export const supercarteMap = Object.freeze({
   realtimeStart: Object.freeze({ nation: Object.freeze({}) }),
   nations,
   // Garnisons barbares de départ : bandes × 0,8 (200), îles barbares × 0,6 (150) ; horde des invasions × 0,6 — réglés par la batterie (cahier V22).
-  wild: Object.freeze({ ...D.wild, ring: true, garrisonScale: .8, isleScale: .6, hordeScale: .6 }), // horde × 0,6 (batterie : cahier V22)
+  wild: Object.freeze({ ...D.wild, ring: true, garrisonScale: .8, isleScale: .6, hordeScale: .8 }), // horde × 0,8 (V22.0.1 ; V22.0 : 0,6 — batterie : cahier V22)
   guardians: Object.freeze({ ...D.guardians }),
   seaName: D.seaName,
   ring: Object.freeze([...D.ring]),

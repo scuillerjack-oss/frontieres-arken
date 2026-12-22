@@ -73,6 +73,10 @@ export function createGameState({ map, playerNationId, seed = 'arken-v0', diffic
   if (map.mapVersion) state.mapVersion = map.mapVersion;
   // V22 : super-carte — provinces par nation (seuils de l'IA et de la coalition à l'échelle, map-scale.js) ; écrit seulement si ≠ 4.
   if (Number(map.provincesPerNation) && map.provincesPerNation !== 4) state.provincesPerNation = map.provincesPerNation;
+  if (Number(map.thresholdScale) > 0) state.provinceScale = map.thresholdScale; // V22.0.1 : seuils × 1,5
+  if (Number(map.aiMarginAdd)) state.aiMarginAdd = map.aiMarginAdd;
+  if (Number(map.aiSpendLots) > 0) state.aiSpendLots = map.aiSpendLots; // V22.0.1 : IA qui recrutent plus
+  if (Number(map.aiAttackScale) > 0 && map.aiAttackScale !== 1) state.aiAttackScale = map.aiAttackScale; // V22.0.1 : plus d'attaques par fenêtre // V22.0.1 : IA plus entreprenantes sur cette carte
   const barbarians = newBarbariansState(map, state);
   if (barbarians) state.barbarians = barbarians;
   state.tension = initialTension(state);

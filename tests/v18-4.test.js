@@ -129,7 +129,7 @@ test('V18.4 : module pur group-view.js (sans DOM, en cache hors ligne), version 
     assert.doesNotMatch(src, /document\.|window\.|localStorage|Math\.random|Date\.now/);
     assert.ok(read('sw.js').includes(`'./${f}'`), `${f} hors ligne`);
   }
-  assert.equal(JSON.parse(read('package.json')).version, '22.0.0');
+  assert.equal(JSON.parse(read('package.json')).version, '22.0.1');
   assert.match(read('docs/V18.4-cahier-des-charges.md'), /## Réalisé/);
 });
 

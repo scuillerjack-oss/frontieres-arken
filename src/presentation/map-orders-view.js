@@ -1,5 +1,5 @@
 import { LAND_UNIT_TYPES } from '../domain/constants.js';
-import { BARBARIANS_KEY, atWarWithBarbarians, barbarianProvinces } from '../domain/barbarians.js';
+import { BARBARIANS_KEY, atWarWithBarbarians, hordeProvinces } from '../domain/barbarians.js';
 
 export function playerOrderArrows(state,map,playerNationId=state.playerNationId){
   const byId=new Map(map.provinces.map(p=>[p.id,p]));
@@ -157,7 +157,7 @@ export function territoryBorders(state, map) {
   const groups = [{ kind: 'player', nationId: state.playerNationId, provinceIds: own(state.playerNationId) }];
   for (const enemy of nationsAtWarWith(state)) groups.push({ kind: 'war', nationId: enemy, provinceIds: own(enemy) });
   // V19.6 (Jack : « une fois en guerre avec les Barbares, ça se rougit ») : liseré rouge autour des terres barbares.
-  if (atWarWithBarbarians(state, state.playerNationId)) groups.push({ kind: 'war', nationId: BARBARIANS_KEY, provinceIds: barbarianProvinces(state) });
+  if (atWarWithBarbarians(state, state.playerNationId)) groups.push({ kind: 'war', nationId: BARBARIANS_KEY, provinceIds: hordeProvinces(state) }); // V22.0.1 : sans l'île des Gardiens (pas en guerre avec eux)
   // V13.2 (Jack) : liseré VERT autour des alliés — le bleu reste celui du joueur.
   for (const t of state.diplomacy?.treaties || []) if (t.active !== false && t.type === 'alliance' && t.parties?.includes(state.playerNationId))
     for (const ally of t.parties) if (ally !== state.playerNationId) groups.push({ kind: 'ally', nationId: ally, provinceIds: own(ally) });
