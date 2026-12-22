@@ -159,3 +159,60 @@ test('V23 : défense renforcée propre à la super-carte (map.aiDefense) ; les a
   for (const m of [arkenV9Map, continentMapV191]) assert.deepEqual(defenseRules(m), base, m.id);
   assert.equal(sc.alert, true, 'le reste vient du réglage commun');
 });
+
+// --- V23.0.1 : suites de la V19.6 (traversées en guerre) ---------------------------------------------------------------
+test('V23.0.1 : franchir le territoire d\'une nation en trêve avertit comme une attaque directe (truceWarnings)', async () => {
+  const { truceWarnings } = await import('../src/presentation/truce-warning.js');
+  const s = game({ seed: 'treve', atWar: false });
+  s.diplomacy.treaties.push({ type: 'ceasefire', parties: [ME, AI], active: true, turn: s.turn, since: s.turn });
+  const crossings = [{ provinceId: 's03', ownerId: AI }, { provinceId: 's42', ownerId: null }];
+  const w = truceWarnings(s, ME, null, crossings, id => id === AI ? 'Valmorne' : id);
+  assert.equal(w.length, 1, 'la traversée chez Valmorne, pas les Barbares');
+  assert.match(w[0], /Trêve .*Valmorne/);
+  assert.equal(truceWarnings(s, ME, AI, crossings, () => 'Valmorne').length, 1, 'cible et traversée de la même nation : un seul avertissement');
+  assert.deepEqual(truceWarnings(s, ME, 'oroel', [], () => 'Oroël'), [], 'pas de trêve : rien');
+  assert.match(readSource('src/presentation/ui/province-sheet.js'), /truceWarnings\(state,state\.playerNationId,attack\?to\.ownerId:null,crossings,/);
+});
+
+test('V23.0.1 : une armée redirigée perd les traversées en guerre de son ancien ordre (redirect.js, DROP)', async () => {
+  const { redirectArmy } = await import('../src/domain/realtime/redirect.js');
+  const { queueRouteOrder } = await import('../src/domain/realtime/itinerary.js');
+  const s = game({ seed: 'redir' });
+  const r = queueRouteOrder(s, map, { nationId: ME, fromId: 's12', toId: 's01', units: inf(500), allowWar: true });
+  assert.ok(r.ok, r.error); E.executePendingOrders(s, map);
+  const m = s.marches.find(x => x.nationId === ME && x.crossings);
+  assert.ok(m, 'marche avec traversées');
+  E.advanceDay(s, map);
+  const back = redirectArmy(s, map, { nationId: ME, armyKind: 'march', armyId: m.id, toId: 's12' });
+  assert.ok(back.ok, back.error);
+  const after = s.marches.find(x => x.id === m.id);
+  assert.ok(after, 'toujours en marche');
+  assert.equal(after.crossings, undefined, 'plus de traversées');
+  assert.match(readSource('src/domain/realtime/redirect.js'), /'crossings'\]/);
+});
+
+test('V23.0.1 : en Facile, contre un joueur humain, défense allégée (1 donneuse, ni menace ni recrues) — super-carte comprise', async () => {
+  const { rulesAgainst } = await import('../src/domain/realtime/ai-defense.js');
+  assert.deepEqual({ ...RULES.difficulty.facile.defense }, { maxDonors: 1, menace: false, recruit: false });
+  const easy = () => { const s = game({ seed: 'facile' }); s.difficulty = 'facile'; s.nations[AI].treasury = 400; return s; };
+  const s = easy();
+  const r = rulesAgainst(s, map, [ME]);
+  assert.equal(r.maxDonors, 1); assert.equal(r.menace, false); assert.equal(r.recruit, false); assert.equal(r.alert, true);
+  // Contre une autre IA, réglage de la carte inchangé ; en Normal aussi.
+  s.controllers.aurel = 'ai';
+  assert.equal(rulesAgainst(s, map, ['aurel']).maxDonors, 4);
+  const n = game({ seed: 'normal' });
+  assert.equal(rulesAgainst(n, map, [ME]).maxDonors, 4);
+  // Menace massée du joueur : rien en Facile (pas de regroupement ni de recrue), alors qu'en Normal l'IA réagit.
+  const quiet = easy();
+  assert.equal(aiDefend(quiet, map, AI), 0);
+  assert.ok(!quiet.orders.some(o => o.nationId === AI && o.kind === 'recruitment'));
+  const normal = game({ seed: 'menace' }); normal.nations[AI].treasury = 400;
+  assert.ok(aiDefend(normal, map, AI) >= 1);
+  // Attaque réelle du joueur en Facile : une seule province donneuse, aucune recrue défensive.
+  const a = easy();
+  send(a, 's12', 's03', 600);
+  aiDefend(a, map, AI);
+  assert.ok(new Set(defends(a).map(o => o.fromId)).size <= 1);
+  assert.ok(!a.orders.some(o => o.nationId === AI && o.kind === 'recruitment'));
+});

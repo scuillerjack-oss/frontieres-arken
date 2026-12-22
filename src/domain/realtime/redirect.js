@@ -183,7 +183,8 @@ export function queueRedirectOrder(state, map, { nationId, armyKind, armyId, toI
 
 // --- Application ------------------------------------------------------------------------------------------------
 const DROP = ['returning', 'recalled', 'help', 'joint', 'rally', 'rallyGather', 'defend', 'staging', 'route', 'finalId', 'passage', 'hostile', 'targetOwner',
-  'truces', 'warAtDeparture', 'treatiesAtDeparture', 'guest', 'redirected'];
+  'truces', 'warAtDeparture', 'treatiesAtDeparture', 'guest', 'redirected',
+  'crossings']; // V23.0.1 : une redirection (sans allowWar) ne garde jamais les traversées en guerre de l'ancien ordre
 const carryOf = (plan, toId) => plan ? { route: plan.path.slice(1), finalId: toId } : null;
 /** Champs « départ » d'une armée vers `toId` (comme createMarch / embark), recalculés au moment de la redirection. */
 function departureFields(state, nationId, toId) {

@@ -24,6 +24,7 @@ import { combatValue, legacyForce, mergeForce, normalizeForce, provinceForce, re
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { garrisonForce } from '../passage.js';
 import { recentAggressions } from '../leaders.js';
+import { levelOf } from '../difficulty.js';
 import { isMysteryIsland } from '../mystery-island.js';
 import { perceivedForce, visibleProvinces } from '../vision.js';
 import { fortBreach } from '../engine/bombard.js';
@@ -43,6 +44,14 @@ let tuning = null;
 // (pas de champ dans la sauvegarde : une partie déjà commencée suit sa carte).
 export const defenseRules = (map = null) => ({ ...(A().defense || {}), ...(map?.aiDefense || {}), ...(tuning || {}) });
 /** Outils de mesure seulement (batteries) : essayer d'autres réglages sans toucher RULES (gelé). null : réglages du jeu. */
+/**
+ * V23.0.1 : réglages face à une menace venant de `foes` (nations) : en Facile, contre un joueur humain, défense allégée
+ * (RULES.difficulty.facile.defense : alerte + 1 donneuse, sans menace ni recrues défensives), même sur la super-carte.
+ */
+export function rulesAgainst(state, map, foes = []) {
+  const base = defenseRules(map), easy = levelOf(state).defense;
+  return easy && foes.some(id => state.controllers?.[id] === 'human') ? { ...base, ...easy } : base;
+}
 export const setDefenseTuning = t => { tuning = t || null; };
 const stat = (state, key, n = 1) => { state.ai ||= {}; state.ai.rtStats ||= {}; state.ai.rtStats[key] = (state.ai.rtStats[key] || 0) + n; };
 const mergeAll = forces => forces.reduce((f, x) => mergeForce(f, x), normalizeForce({}));
@@ -60,15 +69,15 @@ export function dangerousFor(state, nationId, owner, D = defenseRules()) {
   return recentAggressions(state, D.aggressorPeriods ?? 12).some(a => a.attacker === owner);
 }
 /** Plus forte armée d'un voisin hostile, telle que l'IA la voit (`dangerOnly` : seulement les nations dangereuses). */
-function borderThreat(state, map, nationId, def, seen, dangerOnly = false) {
-  let best = null;
+function borderThreat(state, map, nationId, def, seen, dangerOnly = false, withOwner = false) {
+  let best = null, by = null;
   for (const n of def.landConnections || []) {
     const owner = state.provinces[n]?.ownerId;
     if (!hostileTo(state, nationId, owner) || (dangerOnly && !dangerousFor(state, nationId, owner, defenseRules(map)))) continue;
     const f = perceivedForce(state, map, nationId, n, seen); f.units.warship = 0; f.wounds.warship = 0;
-    if (!best || combatValue(f) > combatValue(best)) best = f;
+    if (!best || combatValue(f) > combatValue(best)) { best = f; by = owner; }
   }
-  return best;
+  return withOwner ? (best ? { force: best, owner: by } : null) : best;
 }
 /**
  * Troupes qu'une province peut envoyer défendre une autre : la plus grande part (`shares`) qui la laisse tenir face à ses
@@ -89,7 +98,8 @@ function donorUnits(ctx, q, avail) {
   for (const share of ctx.D.shares || [.85, .7, .5, .35]) {
     const units = sliceOf(avail, Math.min(share, cap));
     if (!anyLand(units)) continue;
-    if (border && !holdsAgainst(splitForce(provinceForce(p), units).rest, border, fort, breach, .9)) continue;
+    // V23.0.1 : même marge que la province défendue (holdMargin), sinon la donneuse redevient « menacée » à la décision suivante.
+    if (border && !holdsAgainst(splitForce(provinceForce(p), units).rest, border, fort, breach, ctx.D.holdMargin ?? 1)) continue;
     return units;
   }
   return null;
@@ -176,21 +186,26 @@ export function aiDefend(state, map, nationId, { alert = false } = {}) {
   }
   incoming.sort((a, b) => Number(b.id === capital) - Number(a.id === capital) || a.t.arriveDay - b.t.arriveDay || a.id.localeCompare(b.id));
   let n = 0;
-  for (const { id, t } of incoming) n += defendProvince(ctx, id, t.force, { arriveDay: t.arriveDay, deadline: lastAssaultDay(t.arriveDay) });
+  const withRules = (foes, run) => { const saved = ctx.D; ctx.D = rulesAgainst(state, map, foes); try { return run(); } finally { ctx.D = saved; } };
+  for (const { id, t } of incoming) {
+    const foes = [...new Set((state.marches || []).filter(m => (t.marches || []).includes(m.id)).map(m => m.nationId))];
+    n += withRules(foes, () => defendProvince(ctx, id, t.force, { arriveDay: t.arriveDay, deadline: lastAssaultDay(t.arriveDay) }));
+  }
   if (alert || D.menace === false || !isRealtime(state)) return n;
   // Menaces massées aux frontières (nations dangereuses pour elle), la pire d'abord (écart à combler).
   const menaces = [];
   for (const d of owned) {
     if (ctx.busy.has(d.id) || isMysteryIsland(d.id) || battleAt(state, d.id)) continue;
-    const t = borderThreat(state, map, nationId, d, seen, true);
+    const b = borderThreat(state, map, nationId, d, seen, true, true), t = b?.force;
     if (!t || combatValue(t) < combatValue({ units: { infantry: D.menaceMin ?? 100 } })) continue;
+    if (rulesAgainst(state, map, [b.owner]).menace === false) continue; // V23.0.1 : Facile, menace d'un joueur humain
     const p = state.provinces[d.id], g = garrisonForce(state, d.id);
     if (holdsAgainst(g, t, p.buildings?.fort || 0, fortBreach(state, d.id), D.holdMargin ?? 1.1)) continue;
-    menaces.push({ id: d.id, t, gap: combatValue(t) - combatValue(g) });
+    menaces.push({ id: d.id, t, owner: b.owner, gap: combatValue(t) - combatValue(g) });
   }
   menaces.sort((a, b) => Number(b.id === capital) - Number(a.id === capital) || b.gap - a.gap || a.id.localeCompare(b.id));
   for (const m of menaces) ctx.busy.add(m.id);
-  for (const m of menaces.slice(0, D.menaceProvinces ?? 2)) { const k = defendProvince(ctx, m.id, m.t); if (k) { n += k; stat(state, 'menaceDefenses'); } }
+  for (const m of menaces.slice(0, D.menaceProvinces ?? 2)) { const k = withRules([m.owner], () => defendProvince(ctx, m.id, m.t)); if (k) { n += k; stat(state, 'menaceDefenses'); } }
   return n;
 }
 /**

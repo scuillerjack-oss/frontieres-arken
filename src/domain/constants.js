@@ -121,8 +121,9 @@ export const RULES = Object.freeze({
   // plus de troupes) ; humanHeroChance : chance d'intervention du Héros contre un joueur belliqueux (× ce facteur) ;
   // coalitionHumanExtra : provinces de plus pour qu'une coalition se forme contre le joueur ; humanPreyWeight : poids du joueur
   // dans le tirage de la proie du Conquérant ; humanPeaceBonus : chance en plus qu'une IA accepte la trêve proposée par le
-  // joueur.
-  difficulty:{ facile:{ marginAdd:.3, oneAttack:true, warDelay:8, ambition:false, humanGraceDays:365, humanDefense:1.5, humanHeroChance:.5, coalitionHumanExtra:2, humanPreyWeight:.5, humanPeaceBonus:.3 }, normal:{}, difficile:{ marginAdd:-.05, spendLots:2, aiGoldPct:15 } },
+  // joueur. V23.0.1 : defense = défense de l'IA allégée contre un joueur humain en Facile (alerte + 1 province donneuse, ni menace
+  // aux frontières ni recrues défensives ; realtime/ai-defense.js), super-carte comprise.
+  difficulty:{ facile:{ marginAdd:.3, oneAttack:true, warDelay:8, ambition:false, humanGraceDays:365, humanDefense:1.5, humanHeroChance:.5, coalitionHumanExtra:2, humanPreyWeight:.5, humanPeaceBonus:.3, defense:{ maxDonors:1, menace:false, recruit:false } }, normal:{}, difficile:{ marginAdd:-.05, spendLots:2, aiGoldPct:15 } },
   // V15.3 : `builderLateTurn`, `builderLateStrength`, `builderSpendLots` = fin de partie du Bâtisseur (engine/ai.js) ; `baseAtCapital` = part des
   // dirigeants de ce caractère qui gardent leur base navale à leur capitale (graine de la partie) : docs/V15-cahier-des-charges.md, Réalisé V15.3.
   // V15.1 : coalition (engine/coalition.js). Seuils calibrés par simulation : docs/V15-cahier-des-charges.md, Réalisé V15.1.
