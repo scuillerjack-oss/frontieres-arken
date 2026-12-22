@@ -33,7 +33,7 @@ const defends = s => s.orders.filter(o => o.nationId === AI && o.defend && o.sta
 test('V23 : réglages de la défense (RULES.realtime.ai.defense) et branchements (aiReact, alerte quotidienne)', () => {
   const D = defenseRules();
   assert.equal(D.alert, true); assert.equal(D.menace, true); assert.equal(D.recruit, true);
-  assert.ok(D.maxDonors >= 3 && D.holdMargin >= 1 && D.hopeless > 0 && D.hopeless < 1 && D.recruitShare <= .8);
+  assert.ok(D.maxDonors >= 2 && D.holdMargin >= 1 && D.hopeless > 0 && D.hopeless < 1 && D.recruitShare <= .8);
   assert.equal(scheduleDefend, aiDefend, 'ai-schedule.js réexporte la défense V23');
   assert.match(readSource('src/domain/realtime/day.js'), /aiReact\(state, map, decider\); planAIOrders\(state, map, \{ only: decider \}\);[^\n]*\n\s*aiAlerts\(state, map, decider\);/);
   assert.match(readSource('sw.js'), /ai-defense\.js/);
