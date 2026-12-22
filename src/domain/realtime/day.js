@@ -44,7 +44,7 @@ import { aiNationOfDay, endAlertDays, isPeriodEnd, isRealtime, nextAiDays, perio
 import { dailyFood } from './food.js';
 import { departMoves, marchArrivals, marchEncounters } from './marches.js';
 import { joinBattle, resolveBattles } from './battles.js';
-import { aiReact, deferAnswers, releaseAnswers } from './ai-schedule.js';
+import { aiAlerts, aiReact, deferAnswers, releaseAnswers } from './ai-schedule.js';
 import { dailyEnd } from './end.js';
 import { groupRallyCheck, jointDepartures, organizeRallies, waitingDeparture } from './joint.js';
 import { noteAidArrivals, syncHelpMissions } from './help-missions.js';
@@ -241,6 +241,7 @@ export function advanceDay(state, map, { random = () => seededRandom(state) } = 
   const decider = aiNationOfDay(state, day);
   aidMissionReturns(state, map); // V17.16.1 : fin des missions d'aide des IA (prolongation ou retour) avant toute décision, départ aujourd'hui
   if (decider) { aiReact(state, map, decider); planAIOrders(state, map, { only: decider }); aiTalkOfDay(state, map, decider); }
+  aiAlerts(state, map, decider); // V23 : les autres IA visées par une nouvelle armée réagissent aujourd'hui (ai-defense.js)
   executePendingOrders(state, map, { random });
   state.nextAiDay = nextAiDays(state, day + 1);
   // 2) et 3) Marches : avancée, rencontres, arrivées ; convois : un jour de mer, rencontres, débarquements.

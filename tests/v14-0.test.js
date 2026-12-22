@@ -125,7 +125,8 @@ test('fenêtre avant de rompre : la déclaration de guerre et l\'attaque le dise
   assert.match(truceWarning(s, 'valmorne', 'roc-epine', 'Roc-Épine'), /signée avec Roc-Épine ce tour-ci/);
   const app = readSource('app.js');
   assert.match(app, /war:`Déclarer la guerre[^`]*\$\{truceWarning\(state,state\.playerNationId,target/, 'Diplomatie → Déclarer la guerre');
-  assert.match(app, /const truceText=\(\)=>\{const t=truceWarning\(state,state\.playerNationId,to\.ownerId[^\n]*truceNote=attack&&truceText\(\)/, 'préparation d\'une attaque (V17.3 : relu en jours en temps réel)');
+  // V23.0.1 : truceWarnings (cible de l'attaque + nations traversées en guerre, V19.6).
+  assert.match(app, /const truceText=\(\)=>truceWarnings\(state,state\.playerNationId,attack\?to\.ownerId:null,crossings,[^\n]*realtimeText\(t\)[^\n]*truceNote=truceText\(\)/, 'préparation d\'une attaque (V17.3 : relu en jours en temps réel)');
   assert.match(app, /Trésor après ordre[^\n]*truceNote\?/, 'confirmation de l\'attaque');
   assert.match(read('sw.js'), /truce-warning\.js/);
 });

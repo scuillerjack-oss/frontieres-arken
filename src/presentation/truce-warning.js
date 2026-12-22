@@ -14,3 +14,13 @@ export function truceWarning(state, nationId, target, short = 'cette nation') {
   const truce = (state.diplomacy?.treaties || []).some(t => t.active !== false && t.type === 'ceasefire' && t.parties?.includes(nationId) && t.parties?.includes(target));
   return truce ? `Trêve en cours avec ${short} depuis plus de ${TRUCE_BETRAYAL_TURNS} tours : l’attaquer rompt la trêve (guerre), sans trahison.` : '';
 }
+/**
+ * V23.0.1 (suite de la V19.6) : avertissements de trêve pour un ordre qui attaque `target` (null : pas d'attaque directe) et/ou
+ * traverse en guerre les provinces `crossings` ([{ provinceId, ownerId }], ownerId null = Barbares) : une traversée chez une nation
+ * en trêve rompt la trêve comme une attaque directe. Un avertissement par nation (dans l'ordre : cible, puis traversées), sans doublon.
+ * `shortOf(id)` : nom court de la nation.
+ */
+export function truceWarnings(state, nationId, target, crossings = [], shortOf = id => id) {
+  const owners = [...new Set([target, ...(crossings || []).map(c => c.ownerId)].filter(id => id && id !== nationId))];
+  return owners.map(id => truceWarning(state, nationId, id, shortOf(id))).filter(Boolean);
+}

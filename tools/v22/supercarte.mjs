@@ -37,6 +37,8 @@ if (args.includes('--travail')) await travail(); else await chef();
 
 async function travail() {
   const { playBattery } = await import('../v17/batterie-v17.9b.mjs');
+  // V23 : réglages de défense de l'IA à essayer (ARKEN_DEFENSE='{"menace":false}'), sans toucher le jeu.
+  if (process.env.ARKEN_DEFENSE) { try { const m = await import('../../src/domain/realtime/ai-defense.js'); m.setDefenseTuning?.(JSON.parse(process.env.ARKEN_DEFENSE)); } catch (e) { if (!String(e).includes('Cannot find')) throw e; } }
   const NATIONS = ['valmorne', 'roc-epine', 'noireflamme', 'oroel', 'aurel'];
   const profil = opt('profil'), difficulty = opt('difficulte'), carte = opt('carte');
   Math.random = () => { throw new Error('Math.random appelé pendant une simulation'); };
