@@ -30,6 +30,7 @@ import { foodProduction, plannedConsumption } from './food.js';
 import { homeDanger } from './help-missions.js';
 import { planRedirect, queueRedirectOrder, redirectDestinations } from './redirect.js';
 import { invasionThreat } from './invasions.js';
+import { aiDefend as defend } from './ai-defense.js';
 
 const R = RULES.realtime;
 const A = () => R.ai;
@@ -290,51 +291,9 @@ export function aiRedirects(state, map, nationId) {
   }
   return n;
 }
-/**
- * Renfort d'une province menacée par une armée visible qu'elle ne tiendrait pas : une part des troupes d'une province
- * voisine (qui garde de quoi tenir), si elle arrive avant le dernier assaut ; sinon, des fantassins recrutés sur place
- * s'ils sont livrés à temps. Capitale d'abord.
- */
-export function aiDefend(state, map, nationId) {
-  const seen = visibleProvinces(state, map, nationId), capital = state.nations[nationId]?.capitalId;
-  const owned = map.provinces.filter(d => state.provinces[d.id]?.ownerId === nationId)
-    .sort((a, b) => Number(b.id === capital) - Number(a.id === capital) || a.id.localeCompare(b.id));
-  let n = 0;
-  for (const d of owned) {
-    const threat = incomingThreat(state, map, nationId, d.id, seen);
-    if (!threat) continue;
-    const p = state.provinces[d.id], fort = p.buildings?.fort || 0, breach = fortBreach(state, d.id);
-    const help = ownMarchesTo(state, nationId, d.id).filter(m => m.arriveDay - 1 <= lastAssaultDay(threat.arriveDay));
-    const garrison = mergeAll([garrisonForce(state, d.id), ...help.map(m => legacyForce(m))]);
-    if (holds(garrison, threat.force, fort, breach)) continue;
-    const deadline = lastAssaultDay(threat.arriveDay);
-    let sent = false;
-    const donors = (d.landConnections || []).filter(id => state.provinces[id]?.ownerId === nationId && !battleAt(state, id))
-      .sort((a, b) => combatValue({ units: availableForces(state, b) }) - combatValue({ units: availableForces(state, a) }) || a.localeCompare(b));
-    for (const q of donors) {
-      const avail = availableForces(state, q);
-      for (const share of A().reinforceShares) {
-        let units = Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, Math.floor((avail[k] || 0) * share)]));
-        if (state.day + landTravelDays(units, map, q, d.id) - 1 > deadline) units = Object.fromEntries(LAND_UNIT_TYPES.map(k => [k, k === 'cavalry' ? avail.cavalry || 0 : 0]));
-        if (!LAND_UNIT_TYPES.some(k => units[k]) || state.day + landTravelDays(units, map, q, d.id) - 1 > deadline) break;
-        // La province qui donne garde de quoi tenir (menace des voisins et des armées en route vers elle).
-        const rest = splitForce(provinceForce(state.provinces[q]), units).rest, danger = landThreatForce(map, state, nationId, q);
-        if (danger && !holds(rest, danger, state.provinces[q].buildings?.fort || 0, fortBreach(state, q))) continue;
-        if (!holds(mergeForce(garrison, normalizeForce({ units })), threat.force, fort, breach) && share !== A().reinforceShares.at(-1)) continue;
-        const r = queueMoveOrder(state, map, { nationId, fromId: q, toId: d.id, units });
-        if (r.ok) { state.orders.find(o => o.id === r.orderId).defend = true; sent = true; n++; stat(state, 'reinforcements'); }
-        break;
-      }
-      if (sent) break;
-    }
-    // Recrues livrées au plus tard la veille de l'arrivée ennemie (une province assiégée ne livre pas ses recrues).
-    if (sent || !A().emergencyRecruit || state.day + R.durations.units.infantry - 1 > threat.arriveDay - 2) continue;
-    // Pas de recrues d'urgence pour une nation qui ne se nourrit plus (elle garde son or pour la ferme, §4.5).
-    if (foodProduction(state, nationId) < plannedConsumption(state, nationId)) continue;
-    if (spendableTreasury(state, nationId) >= RULES.units.infantry.cost && queueRecruitment(state, { nationId, provinceId: d.id, type: 'infantry' }).ok) { n++; stat(state, 'emergencyRecruits'); }
-  }
-  return n;
-}
+// V23 : la défense de l'IA (renforts depuis plusieurs provinces, alerte le jour même, menaces aux frontières, recrues
+// défensives) vit dans ai-defense.js ; l'ancien aiDefend de la V17.5 (une seule voisine, à la décision) est remplacé.
+export { aiDefend, aiAlerts } from './ai-defense.js';
 /**
  * Ce que fait l'IA du jour AVANT son plan (planAIOrders) : retraites, rappels, renforts. Les réponses dues
  * (releaseAnswers) sont relâchées par day.js juste avant.
@@ -344,5 +303,8 @@ export function aiReact(state, map, nationId) {
   aiRetreats(state, map, nationId);
   aiRedirects(state, map, nationId); // V17.18
   aiRecalls(state, map, nationId);
-  aiDefend(state, map, nationId);
+  defend(state, map, nationId);
+  // V23 : armées déjà traitées à la décision → pas de nouvelle alerte pour elles.
+  state.ai ||= {}; state.ai.alerted ||= {};
+  state.ai.alerted[nationId] = (state.marches || []).filter(m => m.nationId !== nationId && m.hostile && !m.returning && state.provinces[m.toId]?.ownerId === nationId).map(m => m.id);
 }

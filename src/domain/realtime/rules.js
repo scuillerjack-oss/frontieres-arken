@@ -127,6 +127,15 @@ export const REALTIME_RULES = freezeDeep({
     threatExceptTarget: true,
     reinforceShares: [.35, .5, .7], // parts des troupes d'une province voisine envoyées défendre une province menacée
     emergencyRecruit: true,  // menacée sans voisin qui puisse aider : un lot de fantassins sur place s'il arrive à temps
+    // V23 (docs/V23-defense-ia-cahier-des-charges.md, realtime/ai-defense.js) : défense crédible. alert : réaction le jour même
+    // à une nouvelle armée hostile ; renforts depuis maxDonors provinces (shares : parts essayées, la plus grande qui laisse la
+    // province tenir), holdMargin : la province doit tenir face à la menace × cette marge ; hopeless : en dessous de ce rapport
+    // (même tout rassemblé), pas de sacrifice (sauf la capitale) ; menace : armée massée à la frontière par une nation en guerre
+    // contre elle ou qui a attaqué dans les aggressorPeriods dernières périodes (au moins menaceMin fantassins équivalents),
+    // menaceProvinces traitées par décision, renforts à moins de stageDays jours ; recrues défensives : au plus recruitShare de
+    // l'or dépensable par décision, maxLots lots, si les vivres suivent.
+    defense: { alert: true, holdMargin: 1.1, maxDonors: 4, shares: [.85, .7, .5, .35], minSend: 20, hopeless: .6, menace: true, menaceMin: 100,
+      aggressorPeriods: 12, menaceProvinces: 2, stageDays: 60, recruit: true, recruitShare: .7, maxLots: 10 },
     // V17.5b (Jack : personnalités plus vivantes, jamais la même partie) : realtime/personalities.js, engine/ai.js.
     // jitter : variation (±) des seuils de chaque dirigeant, tirée à la graine de la partie. Périodes = 30 jours.
     personality: {
