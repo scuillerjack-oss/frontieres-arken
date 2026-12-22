@@ -133,9 +133,10 @@ export const REALTIME_RULES = freezeDeep({
     // (même tout rassemblé), pas de sacrifice (sauf la capitale) ; menace : armée massée à la frontière par une nation en guerre
     // contre elle ou qui a attaqué dans les aggressorPeriods dernières périodes (au moins menaceMin fantassins équivalents),
     // menaceProvinces traitées par décision, renforts à moins de stageDays jours ; recrues défensives : au plus recruitShare de
-    // l'or dépensable par décision, maxLots lots, si les vivres suivent.
+    // l'or dépensable par décision, maxLots lots, si les vivres suivent. V23.0.1 : menaceMargin = marge d'une province « menacée »
+    // ET de ce que garde une donneuse (la même : une donneuse ne redevient pas menacée, pas d'allers-retours).
     defense: { alert: true, holdMargin: 1, maxDonors: 2, shares: [.7, .5, .35], minSend: 20, hopeless: .5, menace: true, menaceMin: 100,
-      aggressorPeriods: 12, menaceProvinces: 2, stageDays: 60, recruit: true, recruitShare: .7, maxLots: 10 },
+      aggressorPeriods: 12, menaceMargin: .9, menaceProvinces: 2, stageDays: 60, recruit: true, recruitShare: .7, maxLots: 10 },
     // V17.5b (Jack : personnalités plus vivantes, jamais la même partie) : realtime/personalities.js, engine/ai.js.
     // jitter : variation (±) des seuils de chaque dirigeant, tirée à la graine de la partie. Périodes = 30 jours.
     personality: {

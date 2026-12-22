@@ -216,3 +216,21 @@ test('V23.0.1 : en Facile, contre un joueur humain, défense allégée (1 donneu
   assert.ok(new Set(defends(a).map(o => o.fromId)).size <= 1);
   assert.ok(!a.orders.some(o => o.nationId === AI && o.kind === 'recruitment'));
 });
+
+test('V23.0.1 : une donneuse garde ce qui la laisse tenir à la marge de « menace » — pas d\'allers-retours à la décision suivante', () => {
+  const s = game({ seed: 'allers-retours' });
+  s.nations[AI].treasury = 0; // sans recrue : seul le regroupement joue
+  s.provinces.s04.units = inf(500); // Chênemont touche Pierre-Haute (700) : donneuse possible, mais menacée si elle se vide
+  aiDefend(s, map, AI);
+  E.executePendingOrders(s, map);
+  for (const m of s.marches.filter(x => x.nationId === AI)) {
+    const from = s.provinces[m.fromId];
+    const enemy = (map.provinces.find(d => d.id === m.fromId).landConnections || []).map(id => s.provinces[id]).filter(p => p.ownerId === ME);
+    for (const e of enemy) assert.ok(holdsAgainst(garrisonForce(s, m.fromId), normalizeForce({ units: e.units }), from.buildings.fort || 0, 0, defenseRules(map).menaceMargin), `${m.fromId} tient encore`);
+  }
+  // Décision suivante : aucune marche ne repart vers une province qui vient de donner.
+  const donors = new Set(s.marches.filter(x => x.nationId === AI).map(x => x.fromId));
+  aiDefend(s, map, AI);
+  assert.ok(!s.orders.some(o => o.nationId === AI && o.defend && o.status === 'pending' && donors.has(o.finalId || o.toId)), 'pas de renfort vers une donneuse');
+  assert.ok(s.marches.filter(x => x.nationId === AI).every(x => combatValue(legacyForce(x)) >= combatValue({ units: inf(defenseRules(map).minSend) })), 'pas de renfort minuscule');
+});

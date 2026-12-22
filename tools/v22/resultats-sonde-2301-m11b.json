@@ -1,0 +1,114 @@
+{
+ "date": "2026-12-22",
+ "version": "23.0.1",
+ "secondes": 784,
+ "resultats": {
+  "supercarte normal fonceur": {
+   "parties": 40,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 70,
+    "elimine": 17.5,
+    "rangMoyen": 1.93
+   },
+   "duree": {
+    "medianeAns": 30,
+    "victoiresMoyenneAns": 30.02,
+    "victoiresMedianeAns": 30
+   },
+   "invasions": {
+    "total": 79,
+    "parPartie": 1.98,
+    "reportsParPartie": 19.45,
+    "bloqueesSansFrontiere": 518,
+    "bloqueesSansFrontiereParPartie": 12.95,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 78.5,
+    "provincesPerduesMoyenne": 2.67,
+    "plusDe4Pct": 11.4,
+    "zeroPct": 10.1,
+    "issues": {
+     "destroyed": 55,
+     "target-gone": 7,
+     "spent": 11,
+     "repelled": 6
+    }
+   },
+   "barbares": {
+    "iaAttaques": 157,
+    "iaPrises": 156,
+    "iaAttaquesPerduesPct": 0.6,
+    "joueurPrises": 275,
+    "joueurEchecs": 14,
+    "partiesPlusDe6Ans": 39,
+    "priseSiPlusDe6AnsPct": 100,
+    "premierePriseMedianeAns": 2.7,
+    "terresTenuesFinMoyenne": 5.8
+   },
+   "fins": {
+    "turn-limit": 33,
+    "player-eliminated": 7
+   },
+   "retenue": {
+    "parties": 0,
+    "pct": 0,
+    "joueur": 0,
+    "finChrono": 0,
+    "finChronoPct": 0,
+    "delaiMedianJours": 0,
+    "terresRestantesChrono": []
+   },
+   "gardiens": {
+    "prisePct": 65,
+    "premierePriseMedianeAns": 7.6,
+    "parJoueurPct": 2.5,
+    "tenuesFinMoyenne": 0.9,
+    "toutesFinPct": 2.5
+   },
+   "ilesBarbares": {
+    "prisePct": 90,
+    "premierePriseMedianeAns": 2.8,
+    "tenuesFinMoyenne": 2.5
+   },
+   "provincesFin": {
+    "moyenne": 19.8,
+    "mediane": 23,
+    "max": 35,
+    "auMoins40": 0
+   },
+   "debarquementsParPartie": 74.1,
+   "parNation": {
+    "valmorne": {
+     "parties": 8,
+     "gagne": 75,
+     "elimine": 12.5,
+     "rang": 1.75
+    },
+    "roc-epine": {
+     "parties": 8,
+     "gagne": 87.5,
+     "elimine": 12.5,
+     "rang": 1.5
+    },
+    "noireflamme": {
+     "parties": 8,
+     "gagne": 100,
+     "elimine": 0,
+     "rang": 1
+    },
+    "oroel": {
+     "parties": 8,
+     "gagne": 12.5,
+     "elimine": 62.5,
+     "rang": 3.75
+    },
+    "aurel": {
+     "parties": 8,
+     "gagne": 75,
+     "elimine": 0,
+     "rang": 1.63
+    }
+   }
+  }
+ }
+}
