@@ -38,7 +38,10 @@ import { incomingThreat } from './ai-schedule.js';
 const R = RULES.realtime;
 const A = () => R.ai;
 /** Réglages de la V23 (RULES.realtime.ai.defense). */
-export const defenseRules = () => A().defense || {};
+let tuning = null;
+export const defenseRules = () => tuning ? { ...(A().defense || {}), ...tuning } : A().defense || {};
+/** Outils de mesure seulement (batteries) : essayer d'autres réglages sans toucher RULES (gelé). null : réglages du jeu. */
+export const setDefenseTuning = t => { tuning = t || null; };
 const stat = (state, key, n = 1) => { state.ai ||= {}; state.ai.rtStats ||= {}; state.ai.rtStats[key] = (state.ai.rtStats[key] || 0) + n; };
 const mergeAll = forces => forces.reduce((f, x) => mergeForce(f, x), normalizeForce({}));
 const anyLand = u => LAND_UNIT_TYPES.some(k => (u[k] || 0) > 0);

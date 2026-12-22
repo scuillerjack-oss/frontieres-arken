@@ -1,0 +1,61 @@
+// V23 — Parcours réel dans un Chrome mobile simulé (paysage 915 × 412, tactile) : une partie sur chacune des 3 cartes,
+// quelques minutes de jeu en vitesse rapide, aucune erreur de page ; l'IA réagit (alertes, renforts : state.ai.rtStats).
+// Usage (après `node scripts/build.js`) :
+//   mkdir -p /tmp/site && ln -sfn "$PWD/dist" /tmp/site/frontieres-arken && python3 -m http.server 8723 --directory /tmp/site
+//   NODE_PATH=/opt/npm-tools/node_modules node tools/v23/parcours-playwright.mjs [http://localhost:8723/frontieres-arken/] [secondes=150]
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT || '/opt/npm-tools/node_modules/playwright');
+
+const URL = process.argv[2] || 'http://localhost:8723/frontieres-arken/';
+const SECONDS = Number(process.argv[3] || 150);
+const OUT = new globalThis.URL('../../docs/assets/', import.meta.url).pathname;
+const MAPS = [['arken-v9-leonardo', 'iles', 'oroel'], ['arken-v18-continent', 'continent', 'valmorne'], ['arken-v22-supercarte', 'supercarte', 'aurel']];
+const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--no-proxy-server', '--disable-background-networking'] });
+const report = {};
+for (const [mapId, name, nation] of MAPS) {
+  const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; 23078PND5G) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' });
+  await ctx.addInitScript(() => { try { localStorage.setItem('frontieres-arken-tutoriel-propose', 'termine'); } catch {} });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()); });
+  const closeDialogs = async () => {
+    for (let i = 0; i < 6; i++) {
+      const open = await page.$$('dialog[open] button.primary, dialog[open] [data-close], .tuto-bubble button, #tutorialBubble button');
+      if (!open.length) break;
+      await open[0].click().catch(() => {});
+      await page.waitForTimeout(250);
+    }
+  };
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.click('#startNewGame');
+  await page.waitForSelector('#nationDialog[open]');
+  await page.click(`[data-map-choice="${mapId}"]`);
+  await page.click(`[data-nation="${nation}"]`);
+  await page.waitForTimeout(1500);
+  await closeDialogs(); await page.waitForTimeout(600); await closeDialogs();
+  const start = await page.evaluate(() => document.querySelector('#rtDateText')?.textContent);
+  await page.click('#rtPlay').catch(() => {});
+  await page.click('#rtFast').catch(() => {});
+  const t0 = Date.now();
+  while (Date.now() - t0 < SECONDS * 1000) {
+    await page.waitForTimeout(5000);
+    await closeDialogs(); // événements (guerre, alliance…) : on ferme et le temps repart
+    await page.click('#rtPlay').catch(() => {});
+    await page.click('#rtFast').catch(() => {});
+  }
+  await page.click('#rtPause').catch(() => {});
+  const end = await page.evaluate(() => ({ date: document.querySelector('#rtDateText')?.textContent, provinces: document.querySelectorAll('g.province[data-id]').length,
+    stats: window.__arkenState?.ai?.rtStats || null, day: window.__arkenState?.day ?? null, map: window.__arkenState?.mapId ?? null }));
+  await page.screenshot({ path: `${OUT}v23-${name}-915x412.jpg`, type: 'jpeg', quality: 70 });
+  report[name] = { start, ...end, errors };
+  console.log(name, JSON.stringify(report[name]));
+  await ctx.close();
+}
+await browser.close();
+const bad = Object.values(report).some(r => r.errors.length);
+console.log(bad ? 'ERREURS DE PAGE' : 'aucune erreur de page');
+process.exit(bad ? 1 : 0);
