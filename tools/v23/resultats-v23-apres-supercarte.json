@@ -1,0 +1,220 @@
+{
+ "date": "2026-12-22",
+ "version": "23.0.0",
+ "secondes": 2567,
+ "resultats": {
+  "supercarte normal batisseur": {
+   "parties": 100,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 27,
+    "elimine": 2,
+    "rangMoyen": 2.57
+   },
+   "duree": {
+    "medianeAns": 30,
+    "victoiresMoyenneAns": 30.02,
+    "victoiresMedianeAns": 30
+   },
+   "invasions": {
+    "total": 110,
+    "parPartie": 1.1,
+    "reportsParPartie": 25.19,
+    "bloqueesSansFrontiere": 15,
+    "bloqueesSansFrontiereParPartie": 0.15,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 49.1,
+    "provincesPerduesMoyenne": 4.54,
+    "plusDe4Pct": 56,
+    "zeroPct": 22,
+    "issues": {
+     "repelled": 21,
+     "target-gone": 24,
+     "destroyed": 64
+    }
+   },
+   "barbares": {
+    "iaAttaques": 686,
+    "iaPrises": 686,
+    "iaAttaquesPerduesPct": 0,
+    "joueurPrises": 321,
+    "joueurEchecs": 0,
+    "partiesPlusDe6Ans": 100,
+    "priseSiPlusDe6AnsPct": 100,
+    "premierePriseMedianeAns": 2.6,
+    "terresTenuesFinMoyenne": 6.1
+   },
+   "fins": {
+    "turn-limit": 98,
+    "player-eliminated": 2
+   },
+   "retenue": {
+    "parties": 0,
+    "pct": 0,
+    "joueur": 0,
+    "finChrono": 0,
+    "finChronoPct": 0,
+    "delaiMedianJours": 0,
+    "terresRestantesChrono": []
+   },
+   "gardiens": {
+    "prisePct": 95,
+    "premierePriseMedianeAns": 7.9,
+    "parJoueurPct": 31,
+    "tenuesFinMoyenne": 1.65,
+    "toutesFinPct": 17
+   },
+   "ilesBarbares": {
+    "prisePct": 100,
+    "premierePriseMedianeAns": 2.6,
+    "tenuesFinMoyenne": 4.26
+   },
+   "provincesFin": {
+    "moyenne": 10.6,
+    "mediane": 11,
+    "max": 27,
+    "auMoins40": 0
+   },
+   "debarquementsParPartie": 140.9,
+   "parNation": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 0,
+     "rang": 2.3
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 15,
+     "elimine": 5,
+     "rang": 2.65
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 20,
+     "elimine": 0,
+     "rang": 3.1
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 25,
+     "elimine": 5,
+     "rang": 2.75
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 50,
+     "elimine": 0,
+     "rang": 2.05
+    }
+   }
+  },
+  "supercarte normal opportuniste": {
+   "parties": 100,
+   "erreurs": 0,
+   "joueur": {
+    "gagne": 19,
+    "elimine": 6,
+    "rangMoyen": 3.02
+   },
+   "duree": {
+    "medianeAns": 30,
+    "victoiresMoyenneAns": 30.02,
+    "victoiresMedianeAns": 30
+   },
+   "invasions": {
+    "total": 165,
+    "parPartie": 1.65,
+    "reportsParPartie": 23.03,
+    "bloqueesSansFrontiere": 34,
+    "bloqueesSansFrontiereParPartie": 0.34,
+    "cibleEnTetePct": 100,
+    "cibleJoueurPct": 41.2,
+    "provincesPerduesMoyenne": 4.05,
+    "plusDe4Pct": 41.2,
+    "zeroPct": 21.2,
+    "issues": {
+     "destroyed": 92,
+     "target-gone": 40,
+     "repelled": 30,
+     "spent": 3
+    }
+   },
+   "barbares": {
+    "iaAttaques": 719,
+    "iaPrises": 718,
+    "iaAttaquesPerduesPct": 0.1,
+    "joueurPrises": 249,
+    "joueurEchecs": 0,
+    "partiesPlusDe6Ans": 99,
+    "priseSiPlusDe6AnsPct": 100,
+    "premierePriseMedianeAns": 2.6,
+    "terresTenuesFinMoyenne": 5.6
+   },
+   "fins": {
+    "turn-limit": 94,
+    "player-eliminated": 6
+   },
+   "retenue": {
+    "parties": 0,
+    "pct": 0,
+    "joueur": 0,
+    "finChrono": 0,
+    "finChronoPct": 0,
+    "delaiMedianJours": 0,
+    "terresRestantesChrono": []
+   },
+   "gardiens": {
+    "prisePct": 76,
+    "premierePriseMedianeAns": 7.7,
+    "parJoueurPct": 8,
+    "tenuesFinMoyenne": 1.14,
+    "toutesFinPct": 11
+   },
+   "ilesBarbares": {
+    "prisePct": 99,
+    "premierePriseMedianeAns": 2.6,
+    "tenuesFinMoyenne": 3.82
+   },
+   "provincesFin": {
+    "moyenne": 7.7,
+    "mediane": 7,
+    "max": 19,
+    "auMoins40": 0
+   },
+   "debarquementsParPartie": 153.8,
+   "parNation": {
+    "valmorne": {
+     "parties": 20,
+     "gagne": 20,
+     "elimine": 0,
+     "rang": 2.7
+    },
+    "roc-epine": {
+     "parties": 20,
+     "gagne": 10,
+     "elimine": 10,
+     "rang": 3.6
+    },
+    "noireflamme": {
+     "parties": 20,
+     "gagne": 35,
+     "elimine": 5,
+     "rang": 2.6
+    },
+    "oroel": {
+     "parties": 20,
+     "gagne": 20,
+     "elimine": 10,
+     "rang": 3.15
+    },
+    "aurel": {
+     "parties": 20,
+     "gagne": 10,
+     "elimine": 5,
+     "rang": 3.05
+    }
+   }
+  }
+ }
+}

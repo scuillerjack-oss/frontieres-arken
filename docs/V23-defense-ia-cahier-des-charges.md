@@ -71,18 +71,45 @@ Oroël 65, Solmara 85 ; bâtisseur 25 à 35 partout ; opportuniste 15 à 25 part
 - **Îles** : le fonceur scripté ne gagne jamais (0 % avant comme après : il ne sait pas jouer la mer) — la cible 35-55 % n'y est pas
   atteignable en renforçant l'IA ; c'est le joueur simulé qu'il faudrait améliorer.
 - Conclusion : une même défense pour les 3 cartes ne peut pas mettre le fonceur dans 35-55 % partout, car il part de 0, 16 et 91 %.
-  Le levier propre est un **réglage de défense par carte** (même principe que les réglages d'IA par carte de la V22.0.1). Sonde en cours
-  au moment de l'écriture : voir « Suite ».
+  Le levier propre est un **réglage de défense par carte** (même principe que les réglages d'IA par carte de la V22.0.1) : voir V23.0.0 bis.
+
+### Réglage par carte (ajouté après la batterie)
+- `map.aiDefense` (lu à chaque décision, rien dans la sauvegarde) : **super-carte** = 4 provinces donneuses, parts [0,85 ; 0,7 ; 0,5 ;
+  0,35], marge 1,1, abandon sous 0,6, 3 menaces par décision, recrues jusqu'à 80 % de l'or. Îles et super-continent : réglage commun.
+- Super-carte, fonceur, 100 parties (`tools/v23/resultats-v23-supercarte-fonceur.json`, essayé avec `ARKEN_DEFENSE` = mêmes valeurs,
+  donc mêmes parties) : **46 %** 1er (éliminé 24 %, rang 2,0) ; par nation : Valmorne 35, Roc-Épine 60, Noireflamme 50, Oroël 25, Solmara 60.
+- Super-continent, essai d'un réglage plus léger (alerte + 1 donneuse, sans menace ni recrues, 100 parties,
+  `tools/v23/resultats-v23-essai-continent-leger.json`) : fonceur **8 %** (contre 3 % avec le commun et 16 % avant) : écart faible, le
+  réglage commun est gardé (une défense crédible partout, demandée par la mission).
+
+### Tableau final V23.0.0 (100 parties par profil, Normal, 0 erreur)
+| Carte | Fonceur 1er (éliminé) | Bâtisseur 1er | Opportuniste 1er |
+|---|---|---|---|
+| Super-carte (réglage propre) | 91 → **46 %** (1 → 24 %) | 25 → **27 %** | 32 → **19 %** |
+| Super-continent (commun) | 16 → **3 %** (60 → 74 %) | 28 → **31 %** | 27 → **22 %** |
+| Îles (commun) | 0 → **0 %** (58 → 62 %) | 26 → **27 %** | 27 → **27 %** |
+Super-carte (`tools/v23/resultats-v23-apres-supercarte.json` + fonceur ci-dessus) : bâtisseur par nation 15 à 50 %, opportuniste 10 à
+35 % (± 20 points à 20 parties) ; Gardiens pris dans 61 à 95 % des parties, îles barbares 99-100 % ; toutes au chrono (30 ans).
+Les lignes super-continent et îles sont celles de la batterie `v23-apres` (code commun inchangé depuis).
+
+### À décider par Jack
+1. **Super-continent** : le fonceur scripté y tombe de 16 à 3 % (74 % éliminé). Il était déjà sous la cible avant. Garder une IA qui
+   se défend vraiment (recommandé : un humain se défend, lui) ou alléger la défense sur cette carte (8 % mesuré, voir ci-dessus) ?
+2. **Îles** : 0 % avant comme après — c'est le joueur simulé qui ne sait pas jouer la mer, pas l'IA ; la bêta dira.
+3. Super-carte : 46 % pour le fonceur, mais **24 % éliminé** (avant : 1 %) — « parfois éliminé » est atteint, peut-être un peu fort.
 
 ## Réalisé
-- `src/domain/realtime/ai-defense.js` (nouveau, ajouté à `sw.js` et `tests/helpers/sources.js`), `ai-schedule.js` (réexport,
+- `src/map/arken-v22-supercarte.js` (`aiDefense`). `src/domain/realtime/ai-defense.js` (nouveau, ajouté à `sw.js` et `tests/helpers/sources.js`), `ai-schedule.js` (réexport,
   mémoire des alertes à la décision), `day.js` (alerte quotidienne), `rules.js` (`ai.defense`), version 23.0.0.
+- Parcours Playwright (915 × 412, `dist/` sous `/frontieres-arken/`) : une partie sur chaque carte (îles / Oroël, super-continent /
+  Valmorne, super-carte / Solmara), 180 s de jeu chacune en vitesse ×1 (×2 réservé à Premium) = jusqu'au 13 juillet 2027, **aucune
+  erreur de page** ; captures `docs/assets/v23-iles-915x412.jpg`, `v23-continent-915x412.jpg`, `v23-supercarte-915x412.jpg`.
 - Outils : `ARKEN_DEFENSE='{…}'` dans `tools/v22/supercarte.mjs` (essayer un réglage sans toucher le jeu, `setDefenseTuning`) ;
   `tools/v23/parcours-playwright.mjs` (une partie sur chaque carte, temps accéléré, 915 × 412).
-- Tests : `tests/v23-defense-ia.test.js` (8 tests : branchements, renfort de plusieurs provinces qui tient, alerte le jour même
+- Tests : `tests/v23-defense-ia.test.js` (9 tests : branchements, renfort de plusieurs provinces qui tient, alerte le jour même
   et une seule fois, par le vrai calendrier, pas de sacrifice / capitale toujours défendue, menace → regroupement et recrues
   payées, sans or ou sans vivres rien, pas de menace sans nation dangereuse ni contre un allié, tutoriel et humains exclus,
-  3 ans entre IA déterministes) ; versions → 23.0.0 ; empreinte de la sauvegarde V17.11 (`after400v23`).
+  3 ans entre IA déterministes, réglage propre à la super-carte) ; versions → 23.0.0 ; empreinte de la sauvegarde V17.11 (`after400v23`).
 
 ## Reprise
 - Batterie « avant » : worktree détaché `/home/claude/arken-avant` (main 852c46c), relancer à l'identique (reprend les morceaux déjà
@@ -90,4 +117,4 @@ Oroël 65, Solmara 85 ; bâtisseur 25 à 35 partout ; opportuniste 15 à 25 part
   `node tools/v22/supercarte.mjs --n=100 --processus=2 --etiquette=v23-avant --cartes=supercarte,sauvage,iles --profils=fonceur,batisseur,opportuniste --difficultes=normal`
 - Batterie « après » : même commande dans `/home/claude/arken-v23` avec `--etiquette=v23-apres`. Résultats : `tools/v22/resultats-*.json`
   (à copier dans `tools/v23/`), puis remplir le tableau ci-dessus.
-- Restant : tableau avant/après, parcours Playwright, `npm test`, PR vers main (ne pas fusionner).
+- Tout est fait (batteries, tests, parcours, PR #88). Restant : relecture indépendante et décision de Jack (ne pas fusionner sans lui).
