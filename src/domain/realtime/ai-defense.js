@@ -87,7 +87,7 @@ function donorUnits(ctx, q, avail) {
   const { state, map, nationId, seen } = ctx, p = state.provinces[q], def = ctx.defs.get(q);
   const coming = incomingThreat(state, map, nationId, q, seen);
   if (coming) return null; // elle a sa propre menace
-  const border = borderThreat(state, map, nationId, def, seen);
+  const border = borderThreat(state, map, nationId, def, seen), danger = borderThreat(state, map, nationId, def, seen, true);
   const fort = p.buildings?.fort || 0, breach = fortBreach(state, q);
   const value = combatValue({ units: avail });
   let cap = 1;
@@ -98,8 +98,12 @@ function donorUnits(ctx, q, avail) {
   for (const share of ctx.D.shares || [.85, .7, .5, .35]) {
     const units = sliceOf(avail, Math.min(share, cap));
     if (!anyLand(units)) continue;
-    // V23.0.1 : même marge que la province défendue (holdMargin), sinon la donneuse redevient « menacée » à la décision suivante.
-    if (border && !holdsAgainst(splitForce(provinceForce(p), units).rest, border, fort, breach, ctx.D.holdMargin ?? 1)) continue;
+    const rest = splitForce(provinceForce(p), units).rest;
+    // Tout voisin hostile : elle tient (marge 0,9, comme la V17.5). V23.0.1 : face à une nation DANGEREUSE pour elle (celles qui
+    // déclenchent une « menace »), même marge que la province défendue (holdMargin) : sinon elle redevient menacée à la décision
+    // suivante et l'IA ferait des allers-retours.
+    if (border && !holdsAgainst(rest, border, fort, breach, .9)) continue;
+    if (danger && !holdsAgainst(rest, danger, fort, breach, ctx.D.holdMargin ?? 1)) continue;
     return units;
   }
   return null;

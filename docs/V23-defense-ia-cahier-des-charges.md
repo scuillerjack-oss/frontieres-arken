@@ -111,6 +111,30 @@ Les lignes super-continent et îles sont celles de la batterie `v23-apres` (code
   payées, sans or ou sans vivres rien, pas de menace sans nation dangereuse ni contre un allié, tutoriel et humains exclus,
   3 ans entre IA déterministes, réglage propre à la super-carte) ; versions → 23.0.0 ; empreinte de la sauvegarde V17.11 (`after400v23`).
 
+## V23.0.1 — après la relecture de la PR #88 (rien de bloquant)
+Demandes traitées sur la même branche, version **23.0.1** :
+1. **Facile** : contre un joueur humain, défense allégée — `RULES.difficulty.facile.defense = { maxDonors: 1, menace: false,
+   recruit: false }` (alerte gardée), fusionné par `rulesAgainst(state, map, foes)` : seulement quand la menace vient d'un humain
+   (armée en route ou masse à la frontière), super-carte comprise ; entre IA, ou en Normal / Difficile, rien ne change.
+2. **Donneuses** : face à une nation DANGEREUSE pour elle (celles qui déclenchent une « menace »), une province ne donne que ce qui la
+   laisse tenir avec la même marge que la province défendue (`holdMargin`, avant 0,9) : plus d'allers-retours (donneuse « menacée » à
+   la décision suivante). Face aux autres voisins hostiles, la règle de la V17.5 (0,9) reste.
+   Mesure (super-carte, fonceur, 40 mêmes parties) : appliqué à TOUS les voisins hostiles, le fonceur remontait de 47,5 à 67,5 % (les
+   donneuses ne donnaient presque plus) → limité aux nations dangereuses : voir le point 3.
+3. **Marge de la super-carte** (fonceur éliminé 24 %) : SONDES_EN_COURS
+4. **Suites de la V19.6** : `redirect.js` ajoute `crossings` à la liste DROP (une armée redirigée — ordre sans `allowWar` — ne garde
+   jamais les traversées en guerre de son ancien ordre) ; fenêtre d'envoi : `truceWarnings` (`src/presentation/truce-warning.js`)
+   avertit pour la cible ET pour chaque nation traversée en trêve (un avertissement par nation, les Barbares exclus), dans la fenêtre
+   et dans la confirmation.
+
+### Réalisé 23.0.1
+- Code : `src/domain/realtime/ai-defense.js` (`rulesAgainst`, marge des donneuses), `src/domain/constants.js` (`difficulty.facile.defense`),
+  `src/domain/realtime/redirect.js`, `src/presentation/truce-warning.js`, `src/presentation/ui/province-sheet.js` ; version 23.0.1.
+- Tests (+3 dans `tests/v23-defense-ia.test.js`) : Facile allégé contre un humain (et pas contre une IA, ni en Normal), traversée en
+  trêve avertie (un avertissement par nation, pas pour les Barbares), redirection sans traversées ; `tests/v14-0.test.js` (motif de la
+  fenêtre d'envoi), versions → 23.0.1. Empreinte de la sauvegarde V17.11 inchangée (vérifiée).
+- VERIFS_EN_COURS
+
 ## Reprise
 - Batterie « avant » : worktree détaché `/home/claude/arken-avant` (main 852c46c), relancer à l'identique (reprend les morceaux déjà
   faits dans `/tmp/arken-v22-v23-avant`) :

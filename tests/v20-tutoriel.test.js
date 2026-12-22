@@ -196,7 +196,7 @@ test('V20 §4 : les bulles de vraie partie gardent le même format (une phrase +
 });
 
 test('V20 : version 20.0.0, cahier rempli', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '23.0.0');
+  assert.equal(JSON.parse(read('package.json')).version, '23.0.1');
   assert.match(read('docs/V20-tutoriel-carte-cahier-des-charges.md'), /## Réalisé\n- /);
 });
 
