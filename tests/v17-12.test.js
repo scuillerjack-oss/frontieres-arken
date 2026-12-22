@@ -129,7 +129,8 @@ test('V17.12 : une vraie sauvegarde V17.11 (convois en mer) se charge et continu
   // les troupes de la sauvegarde gardent leur nombre, seules leurs forces changent).
   // after400v1966 : V19.6.6 = V19.5 + V19.2 (caractères des dirigeants : Conquérant qui ne s'allie que par intérêt et arme sa flotte, Traître
   // qui ne mène plus que ses coups et ne trahit que s'il peut frapper, Bâtisseur qui n'attaque qu'une fois par 120 jours ; abandon d'un allié).
-  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v1966, '400 jours plus tard : état identique, au bit près');
+  // after400v23 : V23 (défense de l'IA : alerte le jour même, renforts de plusieurs provinces, menaces et recrues défensives).
+  assert.equal(createHash('sha256').update(JSON.stringify(state)).digest('hex'), fx.after400v23, '400 jours plus tard : état identique, au bit près');
 });
 
 test('V17.12 : zoom — zoom max et vue de lancement identiques à la V17.11, zoom min = monde entier (paysage et portrait)', () => {
