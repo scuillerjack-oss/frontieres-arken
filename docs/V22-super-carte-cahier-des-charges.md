@@ -194,6 +194,11 @@ Captures (`docs/assets/`) : `v22-menu-915x412.jpg`, `v22-introduction-915x412.jp
 (île barbare), `v22-attaque-ile-915x412.jpg`, `v22-confirmer-915x412.jpg`, `v22-convoi-915x412.jpg`, `v22-fiche-s35-915x412.jpg`
 (île de Solmara), `v22-aide-915x412.jpg`.
 
+### CI et PR
+PR **#87**. `npm test` local : 1 375 tests, 0 échec (main V20 + V21 intégré). Workflow `Tests` : vert. `APK Android de bêta`
+(lancé à la main sur la branche, il ne tourne seul que sur `main` / `mission/**`) : 1er essai en échec (téléchargement de
+`kotlin-stdlib` refusé par Maven, réseau), relancé : vert. Relecture indépendante : à faire par le chef de projet.
+
 ### À faire valider par Jack (bêta)
 1. **La forme** : un continent en anneau autour de la Mer intérieure (imposé par l'équité stricte qu'il a demandée : 5 parts
    identiques). Lisible et propre au téléphone ? Trop « rond » (souvenir de la « pizza » de la V18) ?
