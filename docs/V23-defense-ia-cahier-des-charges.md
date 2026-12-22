@@ -147,6 +147,9 @@ Demandes traitées sur la même branche, version **23.0.1** :
 - Normal / Difficile : parties identiques à la V23.0.0 (sonde de contrôle : mêmes 40 parties, même résultat) → les tableaux de la
   V23.0.0 restent valables. Facile : mesuré seulement par les tests (pas de batterie).
 - Résultats des sondes : `/tmp/arken-v22-sonde-2301-*` (non versionnés, chiffres ci-dessus).
+- `npm test` : 1 392 tests, 0 échec. Parcours Playwright court (915 × 412, 60 s de jeu par carte, jusqu'au 2 mars 2027 sur les 3
+  cartes) : aucune erreur de page. Script corrigé : il ne clique plus que les boutons visibles (une bulle d'aide cachée bloquait le
+  parcours), et signale un parcours interrompu ; `CARTES=…` pour une seule carte.
 
 ## Reprise
 - Batterie « avant » : worktree détaché `/home/claude/arken-avant` (main 852c46c), relancer à l'identique (reprend les morceaux déjà

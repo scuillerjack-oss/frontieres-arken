@@ -10,8 +10,9 @@ const { chromium } = require(process.env.PLAYWRIGHT || '/opt/npm-tools/node_modu
 const URL = process.argv[2] || 'http://localhost:8723/frontieres-arken/';
 const SECONDS = Number(process.argv[3] || 150);
 const OUT = new globalThis.URL('../../docs/assets/', import.meta.url).pathname;
-const MAPS = [['arken-v9-leonardo', 'iles', 'oroel'], ['arken-v18-continent', 'continent', 'valmorne'], ['arken-v22-supercarte', 'supercarte', 'aurel']];
-const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--no-proxy-server', '--disable-background-networking'] });
+const ALL_MAPS = [['arken-v9-leonardo', 'iles', 'oroel'], ['arken-v18-continent', 'continent', 'valmorne'], ['arken-v22-supercarte', 'supercarte', 'aurel']];
+const MAPS = process.env.CARTES ? ALL_MAPS.filter(m => process.env.CARTES.split(',').includes(m[1])) : ALL_MAPS; // CARTES=iles,continent,supercarte
+const browser = await chromium.launch({ dumpio: Boolean(process.env.DUMPIO), executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--no-proxy-server', '--disable-background-networking'] });
 const report = {};
 for (const [mapId, name, nation] of MAPS) for (let attempt = 1; attempt <= 2; attempt++) {
   const errors = [];
@@ -29,9 +30,11 @@ for (const [mapId, name, nation] of MAPS) for (let attempt = 1; attempt <= 2; at
   page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) errors.push(`${r.status()} ${r.url()}`); });
   const closeDialogs = async () => {
     for (let i = 0; i < 6; i++) {
-      const open = await page.$$('dialog[open] button.primary, dialog[open] [data-close], .tuto-bubble button, #tutorialBubble button');
+      // Seulement les boutons visibles (une bulle d'aide cachée garde son bouton dans la page : display none).
+      const all = await page.$$('dialog[open] button.primary, dialog[open] [data-close], .tuto-bubble button, #tutorialBubble button');
+      const open = []; for (const b of all) if (await b.isVisible().catch(() => false)) open.push(b);
       if (!open.length) break;
-      await open[0].click().catch(() => {});
+      await open[0].click({ timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(250);
     }
   };
@@ -67,6 +70,6 @@ for (const [mapId, name, nation] of MAPS) for (let attempt = 1; attempt <= 2; at
   }
 }
 await browser.close();
-const bad = Object.values(report).some(r => r.errors.length);
-console.log(bad ? 'ERREURS DE PAGE' : 'aucune erreur de page');
+const bad = Object.values(report).some(r => r.errors.length || r.interrupted);
+console.log(bad ? 'ERREURS DE PAGE OU PARCOURS INTERROMPU' : 'aucune erreur de page');
 process.exit(bad ? 1 : 0);
