@@ -30,7 +30,7 @@ from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinat
 
 W, H = 1826, 1900
 CX, CY = 913, 950
-RS = 1.5                    # résolution du rendu de l'image / repère de la carte
+RS = 1.1                    # résolution du rendu de l'image / repère de la carte (V22.0.1 : 1,1 → 2008 px de large ; V22.0 : 1,5)
 rng = np.random.default_rng(20261221)
 
 NATION_META = {

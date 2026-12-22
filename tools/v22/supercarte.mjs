@@ -72,7 +72,7 @@ async function travail() {
     catch (err) { out.push({ i, nation, error: String(err) }); continue; }
     const won = (g.reason === 'conquest' || g.reason === 'capitals' || g.reason === 'last-nation' || g.reason === 'turn-limit' || g.reason === 'peace') ? g.winnerId === nation : g.reason === 'alliance';
     out.push({ i, nation, reason: g.reason, winner: g.winnerId, won, endDay: g.endDay, rank: g.playerRank, error: g.error, ms: Math.round(performance.now() - t),
-      guardFirst: m.guardFirst, guardFirstBy: m.guardFirstBy, guardHeld: m.guardHeld, isleFirst: m.isleFirst, islesHeld: m.islesHeld, landings: m.landings, attacks: m.attacks, firstTake: m.firstTake, wildOwned: m.wildOwned, blocked: m.blocked, wildLeft: m.wildLeft, invasions: (m.history || []).filter(h => !h.postponed), postponed: (m.history || []).filter(h => h.postponed).length, noBorder: (m.history || []).filter(h => h.blocked === 'no-border').length });
+      provincesEnd: g.provinces?.[nation] ?? null, guardFirst: m.guardFirst, guardFirstBy: m.guardFirstBy, guardHeld: m.guardHeld, isleFirst: m.isleFirst, islesHeld: m.islesHeld, landings: m.landings, attacks: m.attacks, firstTake: m.firstTake, wildOwned: m.wildOwned, blocked: m.blocked, wildLeft: m.wildLeft, invasions: (m.history || []).filter(h => !h.postponed), postponed: (m.history || []).filter(h => h.postponed).length, noBorder: (m.history || []).filter(h => h.blocked === 'no-border').length });
   }
   writeFileSync(opt('sortie'), JSON.stringify(out));
 }
@@ -134,6 +134,8 @@ function resume(games) {
     gardiens: { prisePct: pct(g => g.guardFirst !== null), premierePriseMedianeAns: round(median(ok.filter(g => g.guardFirst !== null).map(g => g.guardFirst)) / 365, 1),
       parJoueurPct: pct(g => g.guardFirstBy === g.nation), tenuesFinMoyenne: round(mean(ok.map(g => g.guardHeld || 0)), 2), toutesFinPct: pct(g => g.guardHeld === 3) },
     ilesBarbares: { prisePct: pct(g => g.isleFirst !== null), premierePriseMedianeAns: round(median(ok.filter(g => g.isleFirst !== null).map(g => g.isleFirst)) / 365, 1), tenuesFinMoyenne: round(mean(ok.map(g => g.islesHeld || 0)), 2) },
+    // V22.0.1 : provinces tenues par le joueur à la fin (sur 48) : à quelle distance de la conquête totale ?
+    provincesFin: (() => { const v = ok.map(g => g.provincesEnd).filter(Number.isFinite); return v.length ? { moyenne: round(mean(v), 1), mediane: median(v), max: Math.max(...v), auMoins40: round(100 * v.filter(x => x >= 40).length / v.length) } : null; })(),
     debarquementsParPartie: round(mean(ok.map(g => g.landings || 0)), 1),
     parNation: Object.fromEntries(['valmorne', 'roc-epine', 'noireflamme', 'oroel', 'aurel'].map(id => { const gs = ok.filter(g => g.nation === id);
       return [id, { parties: gs.length, gagne: round(100 * gs.filter(g => g.won).length / Math.max(1, gs.length)), elimine: round(100 * gs.filter(g => g.reason === 'player-eliminated').length / Math.max(1, gs.length)), rang: round(mean(gs.map(g => g.rank || 5)), 2) }]; }))

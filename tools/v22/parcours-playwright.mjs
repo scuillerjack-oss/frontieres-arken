@@ -45,6 +45,7 @@ await closeDialogs();
 const info = await page.evaluate(() => ({ provinces: document.querySelectorAll('g.province[data-id]').length, names: [...document.querySelectorAll('.nation-name')].map(t => t.textContent),
   badges: document.querySelectorAll('.troop-badge.guardian').length, ports: document.querySelectorAll('.port-marker').length, image: document.querySelector('.map-image')?.getAttribute('href') }));
 console.log('carte', JSON.stringify(info));
+console.log('image', JSON.stringify(await page.evaluate(() => { const i = new Image(); i.src = document.querySelector('.map-image')?.getAttribute('href'); return new Promise(r => { i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.onerror = () => r(null); }); })));
 await shot('lancement');
 // Dézoom complet (bouton −) puis zoom moyen
 for (let i = 0; i < 8; i++) { await page.click('#zoomOut').catch(() => {}); await page.waitForTimeout(120); }
@@ -101,6 +102,13 @@ for (const id of ['s38', 's46', 's35']) {
   }
 }
 console.log('fiches', JSON.stringify(sheets, null, 1));
+// Classement 🏆 : progression vers la conquête totale (V22.0.1)
+await page.click('#rankBtn').catch(() => {});
+await page.waitForTimeout(500);
+console.log('classement', JSON.stringify(await page.evaluate(() => document.querySelector('.rank-progress')?.textContent)));
+await shot('classement');
+await page.evaluate(() => document.querySelector('#rankDialog[open] [data-close]')?.click());
+await page.waitForTimeout(300);
 // Aide
 await page.click('#helpBtn').catch(() => {});
 await page.waitForTimeout(500);

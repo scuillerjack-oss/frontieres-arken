@@ -296,3 +296,9 @@ test('V22.0.1 : textes — « il reste » sépare Barbares et Gardiens ; liseré
   const war = territoryBorders(s, map).find(b => b.kind === 'war' && b.nationId === 'barbares');
   assert.ok(war && war.provinceIds.every(id => !def(id).guardian) && war.provinceIds.length === 10);
 });
+test('V22.0.1 : progression vers la conquête totale affichée à l’écran 🏆', async () => {
+  const { conquestProgressText } = await import('../src/presentation/ranking-view.js');
+  assert.equal(conquestProgressText({ held: 20, total: 48, mute: 9 }), '🏁 Conquête totale : vous tenez 20 provinces sur 48 — encore 28, dont 9 sans maître (Barbares, Gardiens).');
+  assert.match(conquestProgressText({ held: 48, total: 48 }), /tout le territoire/);
+  assert.match(read('src/presentation/ui/ranking-ui.js'), /conquestProgressText\(/);
+});

@@ -39,6 +39,15 @@ export function realtimeLengthText(short, m = null) {
     ? `Partie courte : ${yearsOfGame(d)} ans, fin le ${formatDate(d)} (environ ${realTimeText(d)} de jeu). Les dirigeants se pressent plus tôt.`
     : `Partie complète : ${yearsOfGame(d)} ans au plus, du ${formatDate(1)} au ${formatDate(d)} (environ ${realTimeText(d)} de jeu). On gagne avant : conquête de tout le territoire, ou victoire en alliance.`;
 }
+/**
+ * V22.0.1 : où en est la conquête totale (victoire solo = tout le territoire) — ligne de l'écran 🏆, pour le joueur.
+ * `left` = provinces qu'il ne tient pas ; `mute` = parmi elles, les terres sans maître (Barbares, Gardiens).
+ */
+export function conquestProgressText({ held, total, mute = 0 }) {
+  const left = Math.max(0, total - held);
+  return left ? `🏁 Conquête totale : vous tenez ${held} provinces sur ${total} — encore ${left}${mute ? `, dont ${mute} sans maître (Barbares, Gardiens)` : ''}.`
+    : `🏁 Conquête totale : vous tenez tout le territoire.`;
+}
 /** Comment les points sont comptés (écran 🏆 et écran de fin). */
 export const RANKING_RULE = `${K.province} points par province, +${K.capital} par capitale tenue, 1 point par ${K.troopGoldPerPoint} or de troupes, 1 par ${K.treasuryGoldPerPoint} or de trésor, 1 par ${K.noFamineDaysPerPoint} jours sans famine.`;
 const PART_LABELS = [['provinces', 'Provinces'], ['capitals', 'Capitales'], ['troops', 'Troupes'], ['treasury', 'Trésor'], ['food', 'Jours sans famine']];
