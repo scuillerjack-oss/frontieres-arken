@@ -8,7 +8,7 @@ import {
 import { gameDaysOf } from '../../domain/realtime/clock.js';
 import { pairTreaty } from '../../domain/engine/shared.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
-import { allianceVictoryHtml, allianceVictoryTitle, peaceOfferHtml, peaceRankingHtml, rankingHtml } from '../ranking-view.js';
+import { allianceVictoryHtml, allianceVictoryTitle, conquestProgressText, peaceOfferHtml, peaceRankingHtml, rankingHtml } from '../ranking-view.js';
 import { playSfx } from './audio.js';
 import { $, toast } from './base.js';
 import { save, state } from './session.js';
@@ -23,7 +23,10 @@ const detailFor = id => id === me() || pairTreaty(state, me(), id, 'alliance');
 function drawRanking() {
   const snap = rankingSnapshot(state);
   shownDay = snap.day;
-  $('#rankBody').innerHTML = rankingHtml(snap, { me: me(), nations: map.nations, detailFor, nextDay: nextRankingDay(snap.day), gameDays: gameDaysOf(state) });
+  // V22.0.1 : progression vers la conquête totale (toutes les provinces, île mystérieuse des îles exceptée), au-dessus du classement.
+  const ids = Object.keys(state.provinces).filter(id => id !== 'p21'), held = ids.filter(id => state.provinces[id].ownerId === me()).length;
+  const progress = state.nations[me()]?.eliminated ? '' : `<p class="rank-progress">${conquestProgressText({ held, total: ids.length, mute: ids.filter(id => state.provinces[id].ownerId == null).length })}</p>`;
+  $('#rankBody').innerHTML = progress + rankingHtml(snap, { me: me(), nations: map.nations, detailFor, nextDay: nextRankingDay(snap.day), gameDays: gameDaysOf(state) });
 }
 /** 🏆 : classement à points (le temps continue de tourner pendant qu'on le lit). */
 export function openRanking() {

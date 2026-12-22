@@ -6,7 +6,8 @@ import { elapsedText } from './ranking-view.js';
 
 // V17.8 : longueurs en jours (temps réel) et en tours (anciennes parties) ; records du temps réel en années / mois / jours.
 // V17.20 : parties de 20 ans ; celles de 15 ans (5 479 jours, jusqu'à la V17.19) restent comptées à part.
-const LENGTH_NAMES = { [RULES.realtime.gameDays.normal]: '20 ans', [RULES.realtime.formerGameDays]: '15 ans', [RULES.realtime.gameDays.short]: '7 ans (courtes)' };
+const LENGTH_NAMES = { [RULES.realtime.gameDays.normal]: '20 ans', [RULES.realtime.formerGameDays]: '15 ans', [RULES.realtime.gameDays.short]: '7 ans (courtes)',
+  [RULES.realtime.superMapGameDays.normal]: '30 ans (super-carte)', [RULES.realtime.superMapGameDays.short]: '10 ans (courtes, super-carte)' };
 const lengthName = k => LENGTH_NAMES[k] || `${k} tours`;
 
 const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

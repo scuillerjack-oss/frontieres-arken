@@ -830,6 +830,9 @@ body.rt-on:has(#provinceSheet:not([hidden])) .rt-alerts{left:auto;right:6px;widt
 #endDialog>section>.confirm-actions{position:static;background:none;padding-bottom:0;margin-top:8px}
 /* V19 — Les Barbares des Terres sauvages : pastille brune, villes sombres, horde 🪓 en marche ou au siège. */
 .troop-badge.barbarian{--tone:#d9a66b}
+/* V22 : les Gardiens de l'île mystérieuse (super-carte) */
+.troop-badge.guardian{--tone:#c3b2f2}
+.province-label .city.guardian-city{fill:#8f7cc8;stroke:#1d1830}
 .province-label .city.barbarian-city{fill:#8a6d52;stroke:#1d140d}
 .horde-token .horde-body{fill:#3a2a1d;fill-opacity:.94;stroke:#d9a66b;stroke-width:5}
 .horde-token.siege .horde-body{stroke:#ff6b5f}
@@ -918,3 +921,4 @@ body.rt-on #missionsBtn{display:flex;flex:1;position:relative;color:#ffe9b8;back
 .tuto-progress{display:flex;gap:6px;margin:2px 0 10px}
 .tuto-progress i{flex:1;height:8px;border-radius:4px;background:#d9ccb0}
 .tuto-progress i.on{background:#3fcf74}
+.rank-progress{margin:0 0 8px;font-size:.82rem;color:#f5e6b8}

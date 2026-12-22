@@ -147,7 +147,8 @@ test('V17.11 : interface — ancres de port visibles à tous les zooms (R8), pas
   const css = readFileSync(join(root, 'v5.css'), 'utf8');
   assert.doesNotMatch(css, /\.detail-0 \.port-marker/, 'aucun zoom ne cache les ports (retour R8 de Jack)');
   const view = readFileSync(join(root, 'src/presentation/ui/map-view.js'), 'utf8');
-  assert.match(view, /map\.provinces\.filter\(d=>d\.port&&!d\.neutral\)\.forEach\(d=>routeLayer\.push\(portMarker\(d\)\)\)/);
+  // V22 : + pas d'ancre sur les îles sans maître de la super-carte (îles barbares, Gardiens).
+  assert.match(view, /map\.provinces\.filter\(d=>d\.port&&!d\.neutral(&&state\.provinces\[d\.id\]\?\.ownerId!=null)?\)\.forEach\(d=>routeLayer\.push\(portMarker\(d\)\)\)/);
   assert.equal(map.image.href, 'assets/carte-arken-v17-12.jpg'); // V17.12 : îles encore écartées (même dessin)
   assert.ok(readFileSync(join(root, 'sw.js'), 'utf8').includes("'./assets/carte-arken-v17-12.jpg'"));
   // Île mystérieuse : beaucoup plus petite que chaque nation (aire < 1/10 de la plus petite nation).

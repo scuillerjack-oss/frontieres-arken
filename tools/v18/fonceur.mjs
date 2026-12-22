@@ -5,6 +5,7 @@
 // Diplomatie : il accepte les alliances des nations qu'il ne vise pas (protection gratuite), refuse les trêves de sa cible
 // et accepte celles des autres. Variante « fonceur » (défaut, comme un humain) : tous les 30 jours, il propose aussi son
 // alliance aux nations qu'il ne vise pas et une trêve à celles qui l'attaquent ; « fonceur-pur » : jamais.
+import { aiSeaWildAttacks, seaWildOptions, stageToSea } from '../../src/domain/engine/ai-sea-lands.js';
 import { RULES } from '../../src/domain/constants.js';
 import { aiAttackSlice } from '../../src/domain/engine/ai.js';
 
@@ -33,7 +34,9 @@ export function fonceur(s, map, E, { diplomate = true } = {}) {
   const dist = hops(map, s, me, border.map(p => p.id));
   const capitals = others.filter(id => !allied(s, me, id)).map(id => ({ id, cap: s.nations[id].capitalId })).filter(x => s.provinces[x.cap]?.ownerId === x.id && dist.has(x.cap));
   capitals.sort((a, b) => Number(atWar(s, me, b.id)) - Number(atWar(s, me, a.id)) || dist.get(a.cap) - dist.get(b.cap) || a.id.localeCompare(b.id));
-  const prey = capitals[0]?.id || others.find(id => !allied(s, me, id) && mine.some(p => (p.landConnections || []).some(n => s.provinces[n]?.ownerId === id)));
+  const prey = capitals[0]?.id || others.find(id => !allied(s, me, id) && mine.some(p => (p.landConnections || []).some(n => s.provinces[n]?.ownerId === id)))
+    // V22 (super-carte) : une nation qui ne tient plus que son île (aucune frontière terrestre) reste une proie, par la mer.
+    || others.find(id => !allied(s, me, id));
   for (const p of E.proposalsToAnswer(s, me)) E.respondToProposal(s, { nationId: me, from: p.from, accept: p.from !== prey });
   // V19.1 (« pas de victoire tant qu'il reste des Barbares ») : plus aucune capitale ennemie à viser → il soumet les Barbares,
   // comme le ferait Jack (la province barbare la plus proche de ses terres, la moins gardée d'abord).
@@ -53,6 +56,8 @@ export function fonceur(s, map, E, { diplomate = true } = {}) {
   // V19.1 : terres barbares hors de portée directe (elles ne touchent que des alliés) : ordre lointain depuis sa plus grosse
   // armée, à travers ses provinces et celles de ses alliés, si elle bat la garnison (marge 1,2) ; sinon il masse ses troupes.
   if (hunt && !options.length) {
+    // V22 (super-carte) : terres muettes (ou provinces ennemies) au-delà de la mer : débarquement (voir seaStrike).
+    if (seaStrike(s, map, E, me, prey, hunt, barbs)) return;
     const target = [...barbs].sort((a, b) => count(s.provinces[a].units) - count(s.provinces[b].units) || a.localeCompare(b))[0];
     const big = [...mine].sort((a, b) => count(E.availableForces(s, b.id, me)) - count(E.availableForces(s, a.id, me)) || a.id.localeCompare(b.id))[0];
     const gold = Math.max(0, Math.floor(E.spendableTreasury(s, me))), lots = Math.floor(gold / RULES.units.infantry.cost);
@@ -64,7 +69,9 @@ export function fonceur(s, map, E, { diplomate = true } = {}) {
     return;
   }
   const front = options[0];
-  if (!front) return;
+  // V22 (super-carte) : plus rien à prendre par la terre (la nation visée ne tient plus que des îles, ou les terres muettes
+  // sont au-delà de la mer) → débarquement depuis ses points de port, comme le ferait Jack ; sinon il rassemble sur son île.
+  if (!front) { seaStrike(s, map, E, me, prey, hunt, barbs); return; }
   // Tout l'or en infanterie, sur la province de front (jamais de bâtiment).
   const gold = Math.max(0, Math.floor(E.spendableTreasury(s, me)));
   const lots = Math.floor(gold / RULES.units.infantry.cost);
@@ -82,6 +89,8 @@ export function fonceur(s, map, E, { diplomate = true } = {}) {
     const sl = aiAttackSlice(s, map, me, o.from, o.to, 1.2, 'land');
     if (sl && E.queueMoveOrder(s, map, { nationId: me, fromId: o.from, toId: o.to, units: sl }).ok) launched.add(o.from);
   }
+  // V22 : rien de lancé par la terre ce jour-là → la mer (une île ennemie ou muette au bout d'une route).
+  if (!launched.size) seaStrike(s, map, E, me, prey, hunt, barbs);
   // Diplomatie d'un humain : alliance proposée aux voisines qu'il ne vise pas, trêve proposée à ceux qui l'attaquent.
   if (diplomate && s.day % 30 === 0) for (const id of others) {
     if (id === prey || allied(s, me, id)) continue;
@@ -96,4 +105,20 @@ export function fonceur(s, map, E, { diplomate = true } = {}) {
     if (count(units) < 20) continue;
     E.queueRouteOrder(s, map, { nationId: me, fromId: p.id, toId: front.from, units });
   }
+}
+/**
+ * V22 (super-carte) : plus rien à prendre par la terre (la nation visée ne tient plus que des îles, ou les terres muettes sont
+ * au-delà de la mer) → débarquement depuis ses points de port, comme le ferait Jack ; sinon il rassemble vers le point de départ.
+ * Renvoie true s'il y a une cible par la mer.
+ */
+function seaStrike(s, map, E, me, prey, hunt, barbs) {
+  const target = id => { const o = s.provinces[id]?.ownerId; return o == null ? hunt && barbs.has(id) : o !== me && !allied(s, me, o) && (o === prey || atWar(s, me, o)); };
+  const sea = seaWildOptions(s, map, me, target);
+  if (!sea.length) return false;
+  const gold = Math.max(0, Math.floor(E.spendableTreasury(s, me))), lots = Math.floor(gold / RULES.units.infantry.cost);
+  if (lots > 0) E.queueRecruitment(s, { nationId: me, provinceId: sea[0].from, type: 'infantry', lots });
+  const owner = s.provinces[sea[0].to]?.ownerId;
+  if (owner && !atWar(s, me, owner)) E.queueDiplomaticOrder(s, { nationId: me, target: owner, action: 'war' });
+  if (!aiSeaWildAttacks(s, map, me, { finishing: true, isTarget: target, margin: 1.2 })) stageToSea(s, map, me, target);
+  return true;
 }

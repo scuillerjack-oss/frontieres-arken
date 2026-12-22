@@ -44,12 +44,14 @@ export function barbarianEventText(e, me, nation, province) {
       text: `🪓 La horde barbare croise ${mine ? 'votre armée' : `une armée ${de(nation(e.nationId))}`} en chemin (vers ${province(e.toId)}) : combat en rase campagne. ${num(e.attackerLosses)} Barbares tombent, ${num(e.defenderLosses)} ${mine ? 'des vôtres' : 'en face'}. Il reste ${num(e.left)} guerriers dans la horde${e.armyLeft ? ` et ${num(e.armyLeft)} dans l’armée` : ', l’armée est anéantie'}.` };
     // V19.1 : victoire en alliance retenue par les Barbares (V19.6 : la victoire solo a son propre message, 'victory-remaining').
     case 'barbarian-remaining': {
-      const n = num(e.left), lands = plural(n, 'terre barbare', 'terres barbares'), why = e.why === 'alliance' ? (mine ? 'Vous et vos alliés êtes les seuls survivants' : `${nation(e.nationId)} et ses alliés sont les seuls survivants`)
+      // V22.0.1 : super-carte — les provinces des Gardiens (e.guardians) ne sont pas des terres barbares.
+      const g = num(e.guardians), n = num(e.left), b = n - g;
+      const lands = g ? [b ? plural(b, 'terre barbare', 'terres barbares') : '', plural(g, 'province des Gardiens', 'provinces des Gardiens')].filter(Boolean).join(' et ') : plural(n, 'terre barbare', 'terres barbares'), why = e.why === 'alliance' ? (mine ? 'Vous et vos alliés êtes les seuls survivants' : `${nation(e.nationId)} et ses alliés sont les seuls survivants`)
         : e.why === 'last-nation' ? (mine ? 'Vous êtes la dernière nation debout' : `${nation(e.nationId)} est la dernière nation debout`)
         : (mine ? 'Vous tenez les 5 capitales' : `${nation(e.nationId)} tient les 5 capitales`);
-      return { title: 'BARBARES', tone: mine ? 'warn' : 'bad', icon: '🪓', mine,
+      return { title: g && !b ? 'GARDIENS' : 'BARBARES', tone: mine ? 'warn' : 'bad', icon: g && !b ? '👁' : '🪓', mine,
         short: mine ? `Il reste ${lands} à soumettre pour gagner` : `${nation(e.nationId)} : encore ${lands} avant la victoire`,
-        text: `🪓 ${why}, mais il reste ${lands} à soumettre pour gagner${n ? ` (${(e.provinceIds || []).map(province).join(', ')})` : ''}. ${mine ? `${n > 1 ? 'Prenez-les' : 'Prenez-la'} : la victoire est à ce prix.` : `Tant que les Barbares tiennent, ${nation(e.nationId)} n’a pas gagné.`}` };
+        text: `${g && !b ? '👁' : '🪓'} ${why}, mais il reste ${lands} à soumettre pour gagner${n ? ` (${(e.provinceIds || []).map(province).join(', ')})` : ''}. ${mine ? `${n > 1 ? 'Prenez-les' : 'Prenez-la'} : la victoire est à ce prix.` : `Tant que ${g && !b ? 'les Gardiens tiennent' : g ? 'Barbares et Gardiens tiennent' : 'les Barbares tiennent'}, ${nation(e.nationId)} n’a pas gagné.`}` };
     }
     // V19.6 : la nation dominante ne touche aucune terre barbare → pas d'invasion (les Barbares ne traversent pas une nation).
     case 'barbarian-postponed': return e.reason === 'no-border' && mine ? { title: 'BARBARES', tone: 'info', icon: '🪓', mine,
@@ -72,10 +74,11 @@ export function barbarianHelpText(map = null) {
   const g = n('infantry') + n('cavalry'), s = (B.stronghold.infantry || 0) + (B.stronghold.cavalry || 0);
   const wild = (map?.provinces || []).filter(p => p.wild), ring = !map || Boolean(map.wild?.ring);
   const count = wild.length || 6, strong = wild.length ? wild.filter(p => p.stronghold).length : 1;
-  const where = ring ? `tout autour du continent, ${count} longues Terres sauvages` : `à l’est et au sud, les Terres sauvages (${count} provinces)`;
-  return `Super-continent : ${where}. Les Barbares ne sont pas une nation : pas de diplomatie, pas de classement. `
+  const isles = wild.filter(p => p.isle).length; // V22 : super-carte (îles barbares de la Mer intérieure)
+  const where = isles ? `sur la côte du large, ${count - isles} longues Terres sauvages, et ${isles} îles barbares dans la Mer intérieure (on y débarque)` : ring ? `tout autour du continent, ${count} longues Terres sauvages` : `à l’est et au sud, les Terres sauvages (${count} provinces)`;
+  return `${isles ? 'Super-carte' : 'Super-continent'} : ${where}. Les Barbares ne sont pas une nation : pas de diplomatie, pas de classement. `
     + `Les attaquer (ou être envahi) met en guerre avec eux, pour toujours : ni paix ni alliance. Pour gagner seul, il faut tout le territoire, terres barbares comprises ; la victoire en alliance attend aussi la dernière terre barbare. `
-    + `Garnisons toujours visibles : environ ${g} guerriers (${s} dans ${strong > 1 ? `les ${strong} places fortes` : 'la place forte'}), +${B.growthPct} % par an. Prenez-les par la force, seul ou à plusieurs (⚑ Grouper) : `
+    + `Garnisons toujours visibles : environ ${isles ? `${Math.round(g * (Number(map?.wild?.garrisonScale) || 1))} (îles : ${Math.round(g * (Number(map?.wild?.isleScale) || 1))})` : g} guerriers${strong ? ` (${s} dans ${strong > 1 ? `les ${strong} places fortes` : 'la place forte'})` : ''}, +${B.growthPct} % par an. Prenez-les par la force, seul ou à plusieurs (⚑ Grouper) : `
     + `une terre sauvage nourrit ${F.provinceDaily * B.foodFactor} vivres par jour (${B.foodFactor} fois une province) et accepte des fermes, mais rapporte moitié moins d’or. `
     + `Invasions : à partir de la 3e année, tous les 2 à 3 ans, les Barbares frappent la nation qui domine nettement le classement (${Math.round(I.dominance * 100)} % des points de la 2e), avec un préavis de ${I.noticeDays} jours, seulement si elle touche une terre encore barbare (ils partent de là, sans traverser une autre nation). `
     + `Ils prennent province après province jusqu’à être repoussés ou au bout d’un an ; une province prise devient barbare. Plus aucune terre barbare : plus d’invasion.`;

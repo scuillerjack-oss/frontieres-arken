@@ -16,7 +16,7 @@ const counts = (raw, ids) => Object.fromEntries(ids.map(id => [id, int(raw?.[id]
 // V17.8 : en temps réel, la longueur d'une partie est comptée en JOURS (5 479 = 15 ans ; 2 557 = 7 ans, partie courte) :
 // ce sont aussi les clés de gamesByLength, distinctes des 80 / 40 tours des anciennes parties.
 // V17.20 : 7 305 jours = 20 ans ; 5 479 (15 ans, parties jouées jusqu'à la V17.19) reste une partie complète.
-export const FULL_LENGTHS = Object.freeze([DEFAULT_GAME_LENGTH, RULES.realtime.gameDays.normal, RULES.realtime.formerGameDays]);
+export const FULL_LENGTHS = Object.freeze([DEFAULT_GAME_LENGTH, RULES.realtime.gameDays.normal, RULES.realtime.formerGameDays, RULES.realtime.superMapGameDays.normal]); // V22 : 30 ans (super-carte)
 /**
  * V18.0.1 (décision de Jack du 07/12/2026) : une victoire rapporte des jetons d'atout, une seule fois par partie (même mémoire
  * `counted` que le palmarès : rouvrir l'écran de fin ou recharger une partie finie ne redonne rien) ; jamais en tutoriel.
@@ -86,7 +86,7 @@ function factsOf(state) {
   return { won: go.winnerId === me && go.reason !== 'player-eliminated', reason: go.reason, turn: int(go.turn), rank: int(mine?.rank), nationId: me,
     realtime, day: realtime ? int(go.day) : 0, score: realtime && Number.isFinite(mine?.score) ? int(mine.score) : 0,
     difficulty: difficultyOf(state),
-    length: realtime ? (sanitizeGameLength(state.gameLength) === SHORT_GAME_LENGTH ? RULES.realtime.gameDays.short : RULES.realtime.gameDays.normal) : gameLengthOf(state),
+    length: realtime ? (Number.isFinite(state.gameDays) && state.gameDays > 0 ? int(state.gameDays) : sanitizeGameLength(state.gameLength) === SHORT_GAME_LENGTH ? RULES.realtime.gameDays.short : RULES.realtime.gameDays.normal) : gameLengthOf(state),
     coalitionAgainst: marks.some(m => m[1] === 'f' && m[2] === me), lostCapital: marks.some(m => m[1] === 'c' && m[3] === me) };
 }
 /**

@@ -30,10 +30,11 @@
 // L'interface arrête le temps sur la fenêtre d'offre et sur l'écran de fin (§1.1).
 
 import { RULES } from '../constants.js';
-import { barbarianProvinces, barbariansLeft, hasBarbarians } from '../barbarians.js';
+import { barbarianProvinces, barbariansLeft, hasBarbarians, hordeProvinces } from '../barbarians.js';
 import { pairTreaty, pairWar } from '../engine/shared.js';
 import { capitalsVictor } from '../engine/turn.js';
 import { isMysteryIsland } from '../mystery-island.js';
+import { guardianProvinces, isGuardianHeld } from '../guardians.js';
 import { gameDaysOf, isRealtime } from './clock.js';
 import { countFamineDay, isRankingDay, refreshRanking } from './ranking.js';
 
@@ -137,7 +138,7 @@ export function answerAllianceVictory(state, accept) {
   const o = endOfferOf(state), group = allianceGroup(state) || [];
   // V19.2 (relecture V19.1) : une offre gardée par une vieille sauvegarde alors qu'il reste des Barbares est caduque — refusée
   // et effacée (le compteur repartira quand les Barbares seront soumis).
-  if (barbariansLeft(state)) { clearAlliance(o, ['allianceSince', 'allianceOfferDay']); return { ok: false, error: 'Il reste des Barbares : pas de victoire en alliance' }; }
+  if (barbariansLeft(state)) { clearAlliance(o, ['allianceSince', 'allianceOfferDay']); return { ok: false, error: guardianProvinces(state).length && !hordeProvinces(state).length ? 'Il reste des Gardiens sur l’île mystérieuse : pas de victoire en alliance' : 'Il reste des Barbares : pas de victoire en alliance' }; } // V22.0.1 : Gardiens à part
   if (accept) {
     const go = endRealtimeGame(state, 'alliance', state.playerNationId);
     go.allies = group;
@@ -181,7 +182,9 @@ export function noteBarbariansLeft(state, nationId, why, allies = []) {
   const ids = barbarianProvinces(state), r = state.barbarians.remaining;
   if (r && r.nationId === nationId && r.left === ids.length) return;
   state.barbarians.remaining = { nationId, left: ids.length, why, day: state.day };
-  state.events.push({ turn: state.turn, type: 'barbarian-remaining', nationId, why, left: ids.length, provinceIds: ids, allies: [...allies], day: state.day, public: true });
+  // V22.0.1 : Gardiens comptés à part (super-carte) — `guardians` = provinces des Gardiens parmi les `left`.
+  const guardians = ids.filter(id => isGuardianHeld(state, id)).length;
+  state.events.push({ turn: state.turn, type: 'barbarian-remaining', nationId, why, left: ids.length, ...(guardians ? { guardians } : {}), provinceIds: ids, allies: [...allies], day: state.day, public: true });
 }
 // --- V19.6 : victoire solo = tout le territoire ------------------------------------------------------------------------
 /** Provinces à conquérir pour la victoire solo : toutes sauf l'île mystérieuse (neutre, jamais exigée). */
@@ -207,9 +210,10 @@ export function noteVictoryLeft(state, nationId) {
   if (!nationId) { if (state.victoryRemaining) delete state.victoryRemaining; return; }
   const ids = provincesLeftToConquer(state, nationId), r = state.victoryRemaining;
   if (!ids.length || (r && r.nationId === nationId && r.left === ids.length)) return;
-  const barbarians = ids.filter(id => state.provinces[id].ownerId == null).length;
+  const guardians = ids.filter(id => isGuardianHeld(state, id)).length; // V22 : île des Gardiens (super-carte)
+  const barbarians = ids.filter(id => state.provinces[id].ownerId == null).length - guardians;
   state.victoryRemaining = { nationId, left: ids.length, day: state.day };
-  state.events.push({ turn: state.turn, type: 'victory-remaining', nationId, why: capitalsVictor(state) === nationId ? 'capitals' : 'last-nation', left: ids.length, barbarians, provinceIds: ids, day: state.day, public: true });
+  state.events.push({ turn: state.turn, type: 'victory-remaining', nationId, why: capitalsVictor(state) === nationId ? 'capitals' : 'last-nation', left: ids.length, barbarians, ...(guardians ? { guardians } : {}), provinceIds: ids, day: state.day, public: true });
 }
 /**
  * Provinces qui empêchent encore `nationId` de gagner (liseré orange pour le joueur) : vide si sa victoire n'est pas proche.

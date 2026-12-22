@@ -97,8 +97,24 @@ const LAND_ONLY_TEXT = Object.freeze({
   orders: 'Touchez une armée sur la carte : arrivée prévue, composition, « Rappeler ». Toucher la date en bas à droite les liste toutes.',
   balloon: `Construit dans une province avec usine (${RULES.balloon.cost} or, ${DUR.balloon} jours), un seul à la fois. Touchez 🎈 pour l’envoyer : ${DUR.balloonHop} jours par nation voisine, il montre tout des terres survolées. La nation survolée le voit et peut l’abattre, sans guerre.`
 });
+// V22 — La super-carte (Mer intérieure) : la mer existe (ports, convois, navires) mais l'île mystérieuse est celle des
+// Gardiens (3 provinces) ; une aide présente la carte, une autre les Gardiens. Textes ≤ 280 caractères environ par idée.
+const G22 = RT.guardians;
+export const SUPERMAP_GUIDE = Object.freeze({ id: 'supercarte', title: 'La super-carte',
+  text: `Le continent fait le tour de la Mer intérieure : 7 provinces par nation, deux voisines chacune. Votre port ⚓ mène à VOTRE île, face à lui ; de là, ${DUR.sea} jours de mer vers les 2 îles barbares voisines et vers l’île des Gardiens. Toute la mer passe par les îles. Dehors, sur la côte du large, les bandes des Barbares. Partie de 30 ans.` });
+export const GUARDIANS_GUIDE = Object.freeze({ id: 'gardiens', title: 'Les Gardiens de l’île',
+  text: `Au centre, l’île mystérieuse : 3 provinces tenues par les Gardiens, peuple muet. Ils n’envahissent personne, ne parlent à personne. Faibles au début (environ ${(G22.garrison.infantry || 0) + (G22.garrison.cavalry || 0)}), ils grossissent chaque année (+${G22.growthPct} %) et bâtissent forteresses et banques. Les prendre : super banque, +${or(G22.superBank * RT.daysPerPeriod / RT.incomeDays)} chacune, le double au Sanctuaire. Requis pour la victoire solo.` });
+const SUPERMAP_TEXT = Object.freeze({
+  maritime: `Un port ⚓ par nation, relié à son île (${DUR.sea} jours). Chaque île de nation est reliée aux 2 îles barbares voisines et à une province de l’île des Gardiens (${DUR.sea} jours chacune). Sans navires (port + usine) pour l’escorter, un convoi intercepté ne se défend pas. Débarquement : combat à ${Math.round(RULES.combat.landingPenalty * 100)} %.`
+});
 /** Aides de la carte jouée : TUTORIAL_GUIDE sur les îles ; version « terre seule » sur le super-continent. */
 export function guideForMap(m) {
+  if (m?.guardians) {
+    const out = TUTORIAL_GUIDE.filter(x => x.id !== MYSTERY_HELP.id).map(x => SUPERMAP_TEXT[x.id] ? Object.freeze({ ...x, text: SUPERMAP_TEXT[x.id] }) : x);
+    out.splice(out.findIndex(x => x.id === 'map') + 1, 0, SUPERMAP_GUIDE, GUARDIANS_GUIDE, Object.freeze({ ...BARBARIANS_GUIDE, text: barbarianHelpText(m) }));
+    const i = out.findIndex(x => x.id === 'endgame'); if (i >= 0) out[i] = Object.freeze({ ...out[i], text: endgameHelpText(m) });
+    return Object.freeze(out);
+  }
   if (!m?.landOnly) return TUTORIAL_GUIDE;
   const out = TUTORIAL_GUIDE.filter(x => !LAND_ONLY_DROP.has(x.id)).map(x => LAND_ONLY_TEXT[x.id] ? Object.freeze({ ...x, text: LAND_ONLY_TEXT[x.id] }) : x);
   out.splice(out.findIndex(x => x.id === 'map') + 1, 0, CONTINENT_GUIDE);

@@ -39,12 +39,13 @@ import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
-import { mapById, newGameMap, ISLANDS_MAP_ID, CONTINENT_MAP_ID } from '../../src/map/maps.js';
+import { mapById, newGameMap, ISLANDS_MAP_ID, CONTINENT_MAP_ID, SUPERCARTE_MAP_ID } from '../../src/map/maps.js';
 // V18 : --carte=continent fait jouer les parties sur le super-continent (sinon : la carte des îles, comme avant).
 // V19 : --carte=sauvage = le super-continent des nouvelles parties, avec les Terres sauvages des Barbares ; --carte=continent
 // reste la carte de la V18.1 (parties commencées avant la V19, sans Barbares : la référence « avant »).
 const CARTE = process.argv.find(a => a.startsWith('--carte='))?.split('=')[1] || null;
-const map = CARTE === 'sauvage' ? newGameMap(CONTINENT_MAP_ID) : mapById(CARTE === 'continent' ? CONTINENT_MAP_ID : ISLANDS_MAP_ID);
+// V22 : --carte=supercarte = la super-carte (Mer intérieure, Gardiens).
+const map = CARTE === 'supercarte' ? mapById(SUPERCARTE_MAP_ID) : CARTE === 'sauvage' ? newGameMap(CONTINENT_MAP_ID) : mapById(CARTE === 'continent' ? CONTINENT_MAP_ID : ISLANDS_MAP_ID);
 import { RULES } from '../../src/domain/constants.js';
 import * as ENGINE from '../../src/domain/game-engine.js';
 import { advanceDay, aiNationOfDay, answerPeaceOffer, answerSeaContact, createRealtimeGame, gameDaysOf, peaceOfferPending, pendingSeaContacts, queueDiplomaticOrder, realtimeRanking } from '../../src/domain/game-engine.js';

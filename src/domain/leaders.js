@@ -1,10 +1,11 @@
 // V11 — personnalités des dirigeants IA, tension entre nations, impression laissée au joueur.
 // Module pur (aucun DOM, aucun Math.random) : tout aléa est dérivé de state.seed (docs/V11-contrat.md).
+import { scaledProvinces } from './map-scale.js';
 import { scaleTurn } from './game-length.js';
 import { combatValue, provinceForce, legacyForce } from './combat.js';
 import { RULES } from './constants.js';
 
-/** V15.1 : une nation réduite à ce nombre de provinces peut être achevée (doit rester égal à RULES.ai.finishProvinces). */
+/** V15.1 : une nation réduite à ce nombre de provinces peut être achevée (doit rester égal à RULES.ai.finishProvinces ; V22 : à l’échelle de la carte, scaledProvinces). */
 export const FINISH_PROVINCES = 3;
 export const ARCHETYPES = Object.freeze(['heros', 'conquerant', 'traitre', 'batisseur']);
 export const ARCHETYPE_LABELS = Object.freeze({ heros: 'Le Héros', conquerant: 'Le Conquérant', traitre: 'Le Traître', batisseur: 'Le Bâtisseur' });
@@ -319,10 +320,11 @@ function againstThreat(state, target, from) {
   if (!R) return false;
   for (const a of state.ai?.aggressions || []) if (a.turn >= state.turn - R.heros.warMemory && a.attacker !== from && a.attacker !== target) (victims[a.attacker] ||= new Set()).add(a.victim);
   if (Object.values(victims).some(v => v.size >= R.heros.warVictims)) return true;
-  return aliveNations(state).some(id => id !== from && id !== target && Object.values(state.provinces || {}).filter(p => p.ownerId === id).length >= R.batisseur.dangerProvinces);
+  return aliveNations(state).some(id => id !== from && id !== target && Object.values(state.provinces || {}).filter(p => p.ownerId === id).length >= scaledProvinces(state, R.batisseur.dangerProvinces));
 }
 /** V18.2 : partie sur le super-continent (seule carte sans mer : engine/orders.js LAND_ONLY_MAP_IDS). */
-const CONTINENT_IDS = ['arken-v18-continent'];
+// V22 : la super-carte (un continent, 5 nations au contact) suit les mêmes réglages d'alliances avec le joueur.
+const CONTINENT_IDS = ['arken-v18-continent', 'arken-v22-supercarte'];
 const LEVELS = ['facile', 'normal', 'difficile'];
 export const continentTuning = state => {
   if (state?.mode !== 'realtime' || !CONTINENT_IDS.includes(state.mapId) || state.tutorialMode) return null;
@@ -406,7 +408,7 @@ export function ceasefireBias(state, target, from) {
   if (!arch || state.controllers?.[target] !== 'ai') return 0;
   const losing = strengthOf(state, target) < strengthOf(state, from) * .8;
   // V15.1 : ambition — Conquérant et Traître ne laissent pas filer une nation qu'ils peuvent achever (hors partie, même règle pour tous).
-  if ((arch === 'conquerant' || arch === 'traitre') && Object.values(state.provinces || {}).filter(p => p.ownerId === from).length <= FINISH_PROVINCES) return -1;
+  if ((arch === 'conquerant' || arch === 'traitre') && Object.values(state.provinces || {}).filter(p => p.ownerId === from).length <= scaledProvinces(state, FINISH_PROVINCES)) return -1;
   switch (arch) {
     case 'traitre': return 1;
     case 'batisseur': return .35;

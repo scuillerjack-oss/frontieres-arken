@@ -9,7 +9,8 @@ export const safeNum = n => Number.isFinite(Number(n)) ? Number(n) : 0;
 export const deName = name => /^[AEIOUYÉÈÊÎÏÔÖÛÜÀÂaeiouyéèêîïôöûüàâ]/.test(name) ? `d’${name}` : `de ${name}`;
 // V16.2 : la garnison neutre de l'île mystérieuse (propriétaire null, clé 'neutre' dans les combats) a un nom.
 // V19 : sur la carte des Terres sauvages, la garnison sans propriétaire est celle des Barbares.
-export const nationName = (map, id) => id === 'barbares' || ((id === null || id === 'neutre') && map?.wild) ? 'Barbares' : id === null || id === 'neutre' ? 'Garnison neutre' : map.nations.find(n => n.id === id)?.short || 'Nation inconnue';
+// V22 : les Gardiens de l'île mystérieuse (super-carte).
+export const nationName = (map, id) => id === 'gardiens' ? 'Gardiens de l’île' : id === 'barbares' || ((id === null || id === 'neutre') && map?.wild) ? 'Barbares' : id === null || id === 'neutre' ? 'Garnison neutre' : map.nations.find(n => n.id === id)?.short || 'Nation inconnue';
 export const pairWar = (state, a, b) => state.diplomacy.wars.some(w => w.active !== false && w.participants.includes(a) && w.participants.includes(b));
 /** V17.2 : traités en cours entre deux nations (trêve, alliance…), sous forme comparable ('' sans traité). */
 export const treatiesKey = (state, a, b) => (state.diplomacy?.treaties || []).filter(t => t.active !== false && t.parties?.includes(a) && t.parties?.includes(b)).map(t => t.type).sort().join(',');

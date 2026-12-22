@@ -4,7 +4,7 @@
 
 import { LAND_UNIT_TYPES, REALTIME_SCHEMA_VERSION, RULES, START_UNITS } from '../constants.js';
 import { createGameState } from '../../state/create-game-state.js';
-import { nextAiDays, periodOfDay } from './clock.js';
+import { daysOfYears, nextAiDays, periodOfDay } from './clock.js';
 import { foodOf } from './food.js';
 
 /**
@@ -34,6 +34,8 @@ export function createRealtimeGame({ map, playerNationId, seed = 'arken-v0', dif
   applyRealtimeStart(state, map);
   state.schemaVersion = REALTIME_SCHEMA_VERSION;
   state.day = 1;
+  // V22 : chrono propre à la carte (super-carte : 30 ans, courte 10 ans), gardé dans la sauvegarde.
+  if (map.realtimeYears) state.gameDays = daysOfYears(state.gameLength === 40 ? map.realtimeYears.short : map.realtimeYears.normal);
   state.turn = periodOfDay(1);
   for (const n of Object.values(state.nations)) n.goldCarry = 0;  // report des revenus, en 1/60 d'or (§3.1)
   for (const id of Object.keys(state.nations)) foodOf(state, id);   // V17.4 : réserve de 900 vivres (en centièmes, §4.3)

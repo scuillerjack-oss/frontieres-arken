@@ -146,7 +146,8 @@ test('V18.1 : durées de marche cohérentes avec les distances, moyenne de 20 jo
 });
 
 test('V18 : registre des cartes — deux cartes au menu, les îles par défaut, anciennes sauvegardes sur les îles', () => {
-  assert.deepEqual(MAP_CHOICES.map(m => m.id), [ISLANDS_MAP_ID, CONTINENT_MAP_ID]);
+  // V22 : une 3e carte (la super-carte) s'ajoute après les deux premières, qui ne changent pas.
+  assert.deepEqual(MAP_CHOICES.map(m => m.id).slice(0, 2), [ISLANDS_MAP_ID, CONTINENT_MAP_ID]);
   assert.equal(maps.DEFAULT_MAP_ID, ISLANDS_MAP_ID);
   assert.equal(mapById(CONTINENT_MAP_ID), continentMap);
   assert.equal(mapById(ISLANDS_MAP_ID), arkenV9Map);

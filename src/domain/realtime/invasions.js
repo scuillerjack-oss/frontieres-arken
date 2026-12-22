@@ -17,7 +17,9 @@
 import { combatValue, legacyForce, mergeForce, normalizeForce, provinceForce, resolveCombat, toLegacy, totalHp, writeProvinceForce } from '../combat.js';
 import { LAND_UNIT_TYPES, RULES } from '../constants.js';
 import { chance, strengthOf } from '../leaders.js';
-import { BARBARIANS_KEY, barbarianProvinces, enterBarbarianWar, hasBarbarians, isBarbarianProvince, troopCount } from '../barbarians.js';
+import { BARBARIANS_KEY, enterBarbarianWar, hasBarbarians, hordeProvinces as barbarianProvinces, isHordeLand as isBarbarianProvince, troopCount } from '../barbarians.js';
+import { guardiansNewYear } from '../guardians.js';
+// V22 : ici, « barbare » = les Barbares eux-mêmes ; les Gardiens de l'île mystérieuse n'envahissent jamais (guardians.js).
 import { fightAssault, lossCount, refundProduction } from '../engine/battles.js';
 import { pairTreaty } from '../engine/shared.js';
 import { fireFactorFor } from './food.js';
@@ -110,7 +112,9 @@ function homeOf(state, map, atId, fromId = null) {
 }
 /** Horde : share × la valeur de combat de l'armée de la cible, en fantassins et cavaliers, au moins minTroops troupes. */
 export function hordeFor(state, targetId) {
-  const share = I().share[state.difficulty] ?? I().share.normal, cav = I().cavalryShare;
+  // V22 : une carte peut réduire la horde (`state.barbarians.hordeScale`, écrit à la création : super-carte, armées plus grandes et
+  // plus de provinces à traverser — mesuré : 4,8 provinces perdues par invasion à 40 %).
+  const share = (I().share[state.difficulty] ?? I().share.normal) * (Number(state.barbarians?.hordeScale) || 1), cav = I().cavalryShare;
   const unit = combatValue({ units: { infantry: Math.round(1000 * (1 - cav)), cavalry: Math.round(1000 * cav) } }) / 1000 || 1;
   const n = Math.max(I().minTroops, Math.round(share * strengthOf(state, targetId) / unit));
   const cavalry = Math.round(n * cav);
@@ -284,7 +288,7 @@ export function hordeEncounters(state, map, day = state.day) {
 export function barbarianDay(state, map, fought = new Set(), day = state.day) {
   const b = barbariansOf(state);
   if (!b) return;
-  if (day > 1 && (day - 1) % 365 === 0 && b.grownDay !== day) { b.grownDay = day; growGarrisons(state); }
+  if (day > 1 && (day - 1) % 365 === 0 && b.grownDay !== day) { b.grownDay = day; growGarrisons(state); guardiansNewYear(state, day); }
   if (!b.invasion && !b.notice && day >= b.nextDay - I().noticeDays) noticeOf(state, map, b, day);
   if (b.notice && day >= b.notice.launchDay) launch(state, map, b, day);
   const inv = b.invasion;

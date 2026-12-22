@@ -10,6 +10,7 @@ import {
 } from '../tutorial.js';
 import { proposalsToAnswer } from '../../domain/game-engine.js';
 import { SAVE_KEY } from '../guide-input.js';
+import { soloVictoryText } from '../../domain/victory-texts.js'; // V22
 import { $, toast } from './base.js';
 import { eventPopup } from './event-popups.js';
 import { showGame, showWelcome } from './game-flow.js';
@@ -37,7 +38,8 @@ export function tutorial(id,title,text) {
 // (tutorial() retient les bulles vues et respecte les 2 premières parties / 2 bulles par mois). true = bulle affichée.
 // V20 : même format que le tutoriel — une phrase + le point sur l'élément concerné (`target`, s'il est à l'écran).
 let tipEl=null,tipTimer=0;
-export function tip(id){const t=TUTORIAL_TIPS[id];if(!t)return false;const shown=tutorial(`tip-${id}`,t.title,t.text)===true;
+// V22 : « La fin de la partie » lit la carte jouée (super-carte : île des Gardiens comprise).
+export function tip(id){const t=TUTORIAL_TIPS[id];if(!t)return false;const shown=tutorial(`tip-${id}`,t.title,id==='fin'&&map?.guardians?soloVictoryText(map,state):t.text)===true;
   if(shown&&t.target){const el=document.querySelector(t.target);if(el&&el.getClientRects().length){tipEl?.classList.remove('tuto-target');tipEl=el;el.classList.add('tuto-target');clearTimeout(tipTimer);tipTimer=setTimeout(()=>{tipEl?.classList.remove('tuto-target');tipEl=null;},8000);}}
   return shown;}
 /** V20 (relecture) : la bulle fermée (« Compris »), le point de la bulle contextuelle disparaît aussitôt. */

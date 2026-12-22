@@ -11,6 +11,7 @@
 // État (sauvegardé) : state.barbarians = { wild: [ids des terres fertiles], lands: { id: garnison de départ }, nextDay,
 //   notice, invasion, history, grownDay } ; absent sur les îles et sur une partie du super-continent d'avant la V19.
 import { LAND_UNIT_TYPES, RULES } from './constants.js';
+import { guardianGarrison, isGuardianLand } from './guardians.js';
 
 const B = () => RULES.realtime.barbarians;
 /** Clé des Barbares dans les tableaux de pertes et les événements (pas une nation). */
@@ -21,11 +22,15 @@ export const WILD_NAME = 'Terres sauvages';
 export const hasBarbarians = state => Boolean(state?.barbarians && typeof state.barbarians === 'object');
 /** Terre sauvage (fertile), quel que soit son propriétaire. */
 export const isWildLand = (state, provinceId) => hasBarbarians(state) && (state.barbarians.wild || []).includes(provinceId);
+/** V22 : terre des Barbares eux-mêmes (pas une province des Gardiens de l'île mystérieuse). */
+export const isHordeLand = (state, provinceId) => isBarbarianProvince(state, provinceId) && !isGuardianLand(state, provinceId);
 /** Province tenue par les Barbares (sans propriétaire, terre sauvage ou province reprise par une invasion). */
 export const isBarbarianProvince = (state, provinceId) => hasBarbarians(state) && Boolean(state.barbarians.lands?.[provinceId])
   && Boolean(state.provinces?.[provinceId]) && state.provinces[provinceId].ownerId == null;
 /** Toutes les provinces tenues par les Barbares (ordre des identifiants). */
 export const barbarianProvinces = state => hasBarbarians(state) ? Object.keys(state.barbarians.lands || {}).filter(id => isBarbarianProvince(state, id)).sort() : [];
+/** V22 : provinces des Barbares eux-mêmes (sans les Gardiens de l'île mystérieuse) : sources des invasions, croissance, guerre. */
+export const hordeProvinces = state => barbarianProvinces(state).filter(id => !isGuardianLand(state, id));
 /** Multiplicateur des garnisons selon le niveau (Facile 0,7, Normal 1, Difficile 1,2). */
 export const garrisonFactor = state => B().difficulty[state?.difficulty] ?? 1;
 /**
@@ -48,14 +53,20 @@ export function newBarbarianProvince(units) {
   };
 }
 /** État des Barbares d'une nouvelle partie sur une carte qui a des terres sauvages ; null sinon. */
+// V22 : garnison de départ propre à la carte (super-carte : bandes et îles barbares, `map.wild.garrisonScale` / `isleScale`).
+const wildScale = (map, p) => (p.isle ? Number(map?.wild?.isleScale) : Number(map?.wild?.garrisonScale)) || 1;
 export function newBarbariansState(map, state) {
   const wild = (map?.provinces || []).filter(p => p.wild);
-  if (!wild.length) return null;
+  // V22 : les Gardiens de l'île mystérieuse (super-carte) partagent cet état (guardians.js) : provinces muettes, sans invasion.
+  const guards = (map?.provinces || []).filter(p => p.guardian);
+  if (!wild.length && !guards.length) return null;
   const f = garrisonFactor(state);
   return {
     wild: wild.map(p => p.id).sort(),
-    lands: Object.fromEntries(wild.map(p => [p.id, startGarrison(p.stronghold, f)])),
+    lands: Object.fromEntries([...wild.map(p => [p.id, startGarrison(p.stronghold, f * wildScale(map, p))]), ...guards.map(p => [p.id, guardianGarrison(p.sanctuary, f)])]),
     strongholds: wild.filter(p => p.stronghold).map(p => p.id).sort(),
+    ...(Number(map?.wild?.hordeScale) && map.wild.hordeScale !== 1 ? { hordeScale: map.wild.hordeScale } : {}),
+    ...(guards.length ? { guardians: guards.map(p => p.id).sort(), sanctuary: guards.find(p => p.sanctuary)?.id ?? null } : {}),
     nextDay: null, notice: null, invasion: null, history: [], seq: 0, grownDay: 1
   };
 }

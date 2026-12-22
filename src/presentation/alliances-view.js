@@ -19,7 +19,11 @@ export const INTRO_STORY = Object.freeze({
  * V18 : paragraphes de l'introduction selon la carte. Sur le super-continent, les couronnes ne se regardent pas « par-dessus
  * la mer » : elles se partagent un seul continent, sans port ni navire (la carte est présentée en une phrase).
  */
-export function introParagraphs(landOnly = false, wild = false) {
+export function introParagraphs(landOnly = false, wild = false, guardians = false) {
+  // V22 : la super-carte — le continent autour de la Mer intérieure, les îles, les Barbares, les Gardiens.
+  if (guardians) return Object.freeze(['Les cinq couronnes d’Arken se partagent le grand continent qui fait le tour de la Mer intérieure. Vous portez l’une d’elles. Face à votre port, une île est à vous.',
+    'Sur la côte du large et sur cinq îles veillent les Barbares. Au centre de la mer, l’île mystérieuse est gardée par un peuple muet, les Gardiens : faibles aujourd’hui, plus forts chaque année. Nul ne règnera seul sur Arken sans avoir tout soumis.',
+    ...INTRO_STORY.paragraphs.slice(1)]);
   if (!landOnly) return INTRO_STORY.paragraphs;
   return Object.freeze(['Les cinq couronnes d’Arken se partagent un même grand continent. Vous portez l’une d’elles.',
     'Ici, ni port ni navire : toute guerre se fait par la terre. Selon sa place, une nation a deux ou trois voisines.',

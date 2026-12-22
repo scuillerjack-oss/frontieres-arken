@@ -19,7 +19,8 @@ export const referencePxPerUnit = (viewport = REFERENCE_VIEWPORT) => Math.max(vi
  */
 export const ISLANDS_MAP_ID_V19_4 = 'arken-v9-leonardo';
 export const ISLANDS_VIEW_SCALE = 1.6;
-export const viewScaleOf = m => m?.id === ISLANDS_MAP_ID_V19_4 ? ISLANDS_VIEW_SCALE : 1;
+// V22 : une carte peut fixer son agrandissement (`viewScale`, super-carte : 2 — 48 provinces dans le même cadre).
+export const viewScaleOf = m => Number(m?.viewScale) > 0 ? Number(m.viewScale) : m?.id === ISLANDS_MAP_ID_V19_4 ? ISLANDS_VIEW_SCALE : 1;
 
 /** Taille minimale d'une cible tactile (px CSS), recommandation courante (Apple 44 pt, Android 48 dp). */
 export const TOUCH_TARGET_PX = 44;

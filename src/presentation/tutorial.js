@@ -317,6 +317,8 @@ export const TUTORIAL_TIPS = Object.freeze({
   'aide-bloquee': { title: 'L’aide reste sur place', text: `Une aide envoyée chez un allié reste au moins ${R.helpMission.days} jours.`, target: null },
   'rupture': { title: 'Alliance rompue', text: `Les troupes chez l’ex-allié rentrent dans ${R.breakGrace.seconds} secondes (⏳ en haut).`, target: null },
   'barbares': { title: 'Les Barbares', text: 'Pour gagner, il faudra toutes les soumettre : revoyez le chapitre 5 du tutoriel 🎓.', target: '#provinceSheet [data-sheet-action="attack"]' },
+  // V22 : les Gardiens de l'île mystérieuse (super-carte).
+  'gardiens': { title: 'Les Gardiens de l’île', text: 'Muets, ils n’attaquent jamais mais se renforcent chaque année : débarquez tôt, depuis votre île.', target: '#provinceSheet [data-sheet-action="attack"]' },
   'mer': { title: 'La mer', text: 'Depuis votre port, vos troupes prennent la mer : revoyez le chapitre 6 du tutoriel 🎓.', target: '#provinceSheet [data-sheet-action="move"]' },
   'invasion': { title: 'Invasion barbare', text: `Une horde 🪓 frappe la nation en tête ${R.barbarians.invasion.noticeDays} jours après le préavis : renforcez-vous.`, target: null },
   'ile': { title: 'L’île mystérieuse', text: 'Sa garnison neutre garde une super banque, un 2e ballon et un phare 🗼.', target: null },

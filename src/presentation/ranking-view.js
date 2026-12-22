@@ -1,7 +1,7 @@
 // V17.8 — Classement à points, offre de paix générale et fin de partie du temps réel, en HTML / texte. Module pur (sans
 // DOM), testable sous Node. Données : domain/realtime/ranking.js et end.js. Règles : docs/V17-cahier-des-charges.md §9.
 import { RULES } from '../domain/constants.js';
-import { dateOfDay, daysInMonth, formatDate } from '../domain/realtime/clock.js';
+import { dateOfDay, daysInMonth, daysOfYears, formatDate } from '../domain/realtime/clock.js';
 
 const R = RULES.realtime, K = R.ranking;
 const esc = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -30,11 +30,23 @@ export function playTimeText(ms) {
 // V17.15 ; les anciens textes « 1 h 25 » et « 3 h » dataient de 2 s par jour).
 export const yearsOfGame = days => dateOfDay(days).year - R.startDate.year + 1;
 export const realTimeText = days => playTimeText(Math.round(days * R.clock.msPerDay / 300000) * 300000).replace(/^(\d+) h 00$/, '$1 h'); // à 5 min près
-export const realtimeLengthLabel = short => short ? `Courte · ${yearsOfGame(R.gameDays.short)} ans` : `${yearsOfGame(R.gameDays.normal)} ans`;
-export function realtimeLengthText(short) {
+// V22 : chrono propre à la carte choisie (super-carte : 30 ans, courte 10 ans) ; sans carte : la règle commune (20 / 7 ans).
+const lengthDays = (short, m) => m?.realtimeYears ? daysOfYears(short ? m.realtimeYears.short : m.realtimeYears.normal) : short ? R.gameDays.short : R.gameDays.normal;
+export const realtimeLengthLabel = (short, m = null) => short ? `Courte · ${yearsOfGame(lengthDays(true, m))} ans` : `${yearsOfGame(lengthDays(false, m))} ans`;
+export function realtimeLengthText(short, m = null) {
+  const d = lengthDays(short, m);
   return short
-    ? `Partie courte : ${yearsOfGame(R.gameDays.short)} ans, fin le ${formatDate(R.gameDays.short)} (environ ${realTimeText(R.gameDays.short)} de jeu). Les dirigeants se pressent plus tôt.`
-    : `Partie complète : ${yearsOfGame(R.gameDays.normal)} ans au plus, du ${formatDate(1)} au ${formatDate(R.gameDays.normal)} (environ ${realTimeText(R.gameDays.normal)} de jeu). On gagne avant : conquête de tout le territoire, ou victoire en alliance.`;
+    ? `Partie courte : ${yearsOfGame(d)} ans, fin le ${formatDate(d)} (environ ${realTimeText(d)} de jeu). Les dirigeants se pressent plus tôt.`
+    : `Partie complète : ${yearsOfGame(d)} ans au plus, du ${formatDate(1)} au ${formatDate(d)} (environ ${realTimeText(d)} de jeu). On gagne avant : conquête de tout le territoire, ou victoire en alliance.`;
+}
+/**
+ * V22.0.1 : où en est la conquête totale (victoire solo = tout le territoire) — ligne de l'écran 🏆, pour le joueur.
+ * `left` = provinces qu'il ne tient pas ; `mute` = parmi elles, les terres sans maître (Barbares, Gardiens).
+ */
+export function conquestProgressText({ held, total, mute = 0 }) {
+  const left = Math.max(0, total - held);
+  return left ? `🏁 Conquête totale : vous tenez ${held} provinces sur ${total} — encore ${left}${mute ? `, dont ${mute} sans maître (Barbares, Gardiens)` : ''}.`
+    : `🏁 Conquête totale : vous tenez tout le territoire.`;
 }
 /** Comment les points sont comptés (écran 🏆 et écran de fin). */
 export const RANKING_RULE = `${K.province} points par province, +${K.capital} par capitale tenue, 1 point par ${K.troopGoldPerPoint} or de troupes, 1 par ${K.treasuryGoldPerPoint} or de trésor, 1 par ${K.noFamineDaysPerPoint} jours sans famine.`;

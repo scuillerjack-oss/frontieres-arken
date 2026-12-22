@@ -47,9 +47,14 @@ export const periodOfDay = day => Math.floor((Math.max(1, Math.floor(Number(day)
 export const isPeriodEnd = day => day % R.daysPerPeriod === 0;
 const isShort = state => state?.gameLength === 40;
 /** Durée de la partie en jours : 5 479 (15 ans), 2 557 en partie courte (7 ans). */
-export const gameDaysOf = state => isShort(state) ? R.gameDays.short : R.gameDays.normal;
+// V22 : une carte peut avoir son propre chrono (super-carte : 30 ans, partie courte 10 ans), écrit dans la sauvegarde à la
+// création (`state.gameDays`) : une partie garde sa durée quelle que soit la version. Absent : la règle commune (20 / 7 ans).
+export const gameDaysOf = state => Number.isFinite(state?.gameDays) && state.gameDays > 0 ? state.gameDays : isShort(state) ? R.gameDays.short : R.gameDays.normal;
+/** V22 : nombre de jours d'une partie de `years` années (du 1er janvier de la 1re au 31 décembre de la dernière). */
+export const daysOfYears = years => dayOfDate(R.startDate.year + Math.max(1, Math.floor(years)), 1, 1) - 1;
 /** Longueur en périodes de 30 jours (183 ; 86 en partie courte). */
-export const gamePeriodsOf = state => isShort(state) ? R.gamePeriods.short : R.gamePeriods.normal;
+export const gamePeriodsOf = state => Number.isFinite(state?.gameDays) && state.gameDays > 0 ? Math.ceil(state.gameDays / R.daysPerPeriod)
+  : isShort(state) ? R.gamePeriods.short : R.gamePeriods.normal;
 /** Jours des alertes de fin : [{ id, day }] (« Il reste 1 an » / « 6 mois », « Dernier mois »). */
 export function endAlertDays(state) {
   const end = gameDaysOf(state), last = dateOfDay(end);

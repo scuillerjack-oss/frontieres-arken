@@ -65,7 +65,8 @@ test('V18.3 : les étapes de lecture sont devenues des bulles contextuelles de l
     assert.match(all, new RegExp(`tip\\('${id}'\\)`), `bulle « ${id} » déclenchée dans l’interface`);
   // Une seule fois : tip() passe par tutorial(id,…), qui retient les bulles déjà vues (state.tutorial.seen).
   const tu = flatSource('src/presentation/ui/tutorials.js');
-  assert.match(tu, /export function tip\(id\)\{const t=TUTORIAL_TIPS\[id\];if\(!t\)return false;const shown=tutorial\(`tip-\$\{id\}`,t\.title,t\.text\)===true;/);
+  // V22 : le texte de la bulle « fin » suit la carte jouée (super-carte), toujours via tutorial(`tip-${id}`, …).
+  assert.match(tu, /export function tip\(id\)\{const t=TUTORIAL_TIPS\[id\];if\(!t\)return false;const shown=tutorial\(`tip-\$\{id\}`,t\.title,.*?t\.text\)===true;/);
   assert.match(tu, /state\.tutorial\.seen\.includes\(id\)\) return;/);
 });
 
