@@ -29,6 +29,10 @@ import {
   openTutorialMenu, placeTutorial, quitTutorial, raiseMiniTuto, refreshTuto, startTutorial, tuto, tutoNext, tutoStep, tutorial, tutorialShown
 } from './src/presentation/ui/tutorials.js';
 
+// V23.1 : logo du studio au lancement : 1,8 s une fois le jeu prêt, ou jusqu'au premier appui.
+for(const type of ['animationend','pointerdown'])$('#studioSplash')?.addEventListener(type,event=>{if(event.target.id==='studioSplash')event.target.remove();});
+setTimeout(()=>{$('#studioSplash')?.classList.add('ready');setTimeout(()=>$('#studioSplash')?.remove(),2500);},0);
+
 new MutationObserver(()=>{if(tutoStep!==null)raiseMiniTuto();if(tutoStep!==null)queueMicrotask(refreshTuto);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 // V17.13 (bêta de Jack : « quand on glisse à droite ou à gauche, parfois ça dézoome ») : un doigt dont le « lever » n'arrivait
 // pas sur la carte (relâché sur une fiche, une fenêtre, hors de l'écran) restait compté ; le doigt suivant faisait alors un

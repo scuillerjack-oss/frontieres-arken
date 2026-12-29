@@ -11,6 +11,7 @@ const ASSETS=[
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
+  './icons/js-games.webp',
   './assets/carte-arken-v17-12.jpg',
   './assets/continents-decor.jpg',
   './assets/continents-decor-continent.jpg',
