@@ -6,3 +6,12 @@
 /* V17.18 : durées des trajets (« Arrivée dans N jours »), attaque groupée ⚑, bandeau « Rediriger » sur deux lignes au besoin */
 .move-eta{color:#9ff0c0;font-weight:700}#moveEta{margin:6px 0}.unit-row.group-row{grid-template-columns:1fr auto;padding:9px 0}.share-btn{min-width:66px;min-height:40px;border-radius:8px;border:1px solid #8a7246;background:#14384a;color:#fff;font-weight:800}#moveBanner #groupNext{margin-left:8px;border:0;border-radius:12px;padding:4px 9px;background:#c79b4b;color:#07151d;font-weight:800}#moveBanner #groupNext:disabled{opacity:.45}.group-modes{display:flex;gap:6px}.group-modes button{flex:1;padding:10px 6px}.group-row small{display:block;color:#9fb1ba}#moveBanner{white-space:normal;max-width:calc(100vw - 24px);text-align:center}
 .force-presets button.chosen{outline:2px solid var(--gold);color:var(--gold)}
+
+/* V23.1 : logo JS GAMES plein écran au lancement (1,8 s, un appui le passe ; il s'efface même sans JavaScript) */
+#studioSplash{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:#f5eee4;animation:studioOut .4s ease-in 6s forwards}
+#studioSplash.ready{animation:studioLeave 1.8s ease-in forwards}/* le chrono part quand le jeu est prêt (sinon 6 s, même sans JS) */
+body:has(#studioSplash) :is(#miniTuto,#tutoShade,#tutoDot,dialog){visibility:hidden}body:has(#studioSplash) dialog::backdrop{background:none}/* rien devant le logo */
+#studioSplash img{width:min(62vw,60dvh,340px);height:auto;pointer-events:none;animation:studioIn .5s ease-out both}
+@keyframes studioOut{from{opacity:1;visibility:visible}to{opacity:0;visibility:hidden}}@keyframes studioLeave{0%,78%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@keyframes studioIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#studioSplash img{animation:none}}
