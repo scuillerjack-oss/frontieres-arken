@@ -13,5 +13,5 @@ test('V23.1 : le logo du studio s\'affiche au lancement, hors ligne aussi, et ne
   const css = read('styles.css');
   assert.match(css, /#studioSplash\{[^}]*animation:studioOut [^}]*forwards/);
   assert.match(css, /studioOut\{[^}]*\}to\{[^}]*visibility:hidden/, 's\'efface même sans JavaScript');
-  assert.match(read('app.js'), /\['animationend','pointerdown'\]/);
+  assert.match(read('app.js'), /\['animationend','click'\]/);
 });

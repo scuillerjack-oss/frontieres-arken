@@ -30,8 +30,8 @@ import {
 } from './src/presentation/ui/tutorials.js';
 
 // V23.1 : logo du studio au lancement : 1,8 s une fois le jeu prêt, ou jusqu'au premier appui.
-for(const type of ['animationend','pointerdown'])$('#studioSplash')?.addEventListener(type,event=>{if(event.target.id==='studioSplash')event.target.remove();});
-setTimeout(()=>{$('#studioSplash')?.classList.add('ready');setTimeout(()=>$('#studioSplash')?.remove(),2500);},0);
+for(const type of ['animationend','click'])$('#studioSplash')?.addEventListener(type,event=>{if(event.target.id==='studioSplash')event.target.remove();});
+setTimeout(()=>{if(performance.now()>5500){$('#studioSplash')?.remove();return;}$('#studioSplash')?.classList.add('ready');setTimeout(()=>$('#studioSplash')?.remove(),2500);},0);
 
 new MutationObserver(()=>{if(tutoStep!==null)raiseMiniTuto();if(tutoStep!==null)queueMicrotask(refreshTuto);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 // V17.13 (bêta de Jack : « quand on glisse à droite ou à gauche, parfois ça dézoome ») : un doigt dont le « lever » n'arrivait
