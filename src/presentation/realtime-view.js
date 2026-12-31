@@ -378,7 +378,7 @@ export function realtimeText(text) {
   return String(text ?? '')
     .replace(/(\d+) tours? en mer/g, '$1 jours en mer')
     .replace(/\((\d+) tours?\)/g, '($1 jours)')
-    .replace(/(\d+) unités, (\d+) tours\)/g, '$1 unités, $2 jours)')
+    .replace(/(\d+) (unités?), (\d+) tours\)/g, '$1 $2, $3 jours)')
     .replace(/Revenus du tour/g, 'Revenus du mois')
     .replace(/à chaque tour/g, 'sur leurs revenus')
     .replace(/\(à partir du prochain tour\)/g, '(dans les 30 prochains jours)')

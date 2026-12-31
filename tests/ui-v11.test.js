@@ -86,9 +86,9 @@ test('Testeur V10 : le jeton d\'un convoi au départ ne masque plus les ancres d
     assert.ok(at.shifted, `${m.id} décalé`);
     assert.ok(nearest >= 55, `${m.id} : jeton à ${Math.round(nearest)} unités de l'ancre la plus proche`);
   }
-  // En pleine mer, le jeton reste à sa vraie place.
+  // En pleine mer, le jeton reste à sa vraie place. (V23.1.1 : sur une route qui existe ; p07|p13 n'en est pas une sur cette carte.)
   s.transports.length = 0;
-  s.transports.push({ id: 'c3', nationId: 'valmorne', fromId: 'p07', toId: 'p13', via: 'p13', lane: 'p07|p13', stage: 2, turns: 4, units: { infantry: 20 }, warships: 0, wounds: {} });
+  s.transports.push({ id: 'c3', nationId: 'valmorne', fromId: 'p07', toId: 'p17', via: 'p17', lane: 'p07|p17', stage: 2, turns: 4, units: { infantry: 20 }, warships: 0, wounds: {} });
   const [mid] = convoyMarkers(s, map), at = convoyTokenPosition(mid, map);
   assert.equal(at.shifted, false);
   assert.deepEqual({ x: at.x, y: at.y }, mid.position);

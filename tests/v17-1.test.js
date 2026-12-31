@@ -338,6 +338,8 @@ test('V17.1 : moteur temps réel pur (src/domain/realtime/) : ni DOM, ni Math.ra
 // V17.15 : empreintes refaites (artillerie 90 PV / 110 dégâts) ; avec l'ancienne artillerie, identiques à la V17.11 (vérifié).
 // V17.16 : refaites (forteresses −3,33 % par niveau, rencontres en mer) ; le tour par tour garde l'ancienne géographie.
 // V19.5 : refaites (unités rééquilibrées, blindés d'élite, 3 blindés de départ, IA qui recrute toutes les troupes).
+// V23.1.1 : empreintes touchées par le texte du journal seulement (« 1 unité », or d'une trêve) ; hors ces textes et le champ
+// `received`, états, ordres et classements identiques à la 23.1.0 (vérifié sur les 36 parties).
 test('V17.1 : le tour par tour est inchangé (empreintes de la V19.5, graine 0 : IA, joueur scripté, sauvegarde, atouts, tutoriel)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'arken-v171-'));
   for (const [ref, extra] of [['tools/v17/empreintes-tour-par-tour-v19.5.json', []], ['tools/v17/empreintes-tour-par-tour-v19.5-40-tours.json', ['--longueur=40']]]) {

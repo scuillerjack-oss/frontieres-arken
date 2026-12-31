@@ -2,7 +2,7 @@
 // Un ⚔ « n/3 » sur chaque province en bataille (couche #rtBattles dans #mapWorld, copies comprises). Le toucher ouvre la fiche de la bataille : « Assaut 2/3 », date du prochain assaut, camps et PV, bouton « Retraite » pour le
 // joueur qui attaque ; le défenseur est prévenu que ses troupes sont bloquées. Les affrontements sont publics (V10).
 
-import { battleSummary, cancelBombardOrder, formatDate, formatShortDate, retreatFromBattle } from '../../domain/game-engine.js';
+import { battleSummary, cancelBombardOrder, formatDate, formatShortDate, retreatFromBattle, unitWord } from '../../domain/game-engine.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { $, E, nation, province, toast } from './base.js';
 import { actionModal, setLiveUpdate } from './province-sheet.js';
@@ -43,7 +43,7 @@ export function openBattle(id, refresh = after) {
   if (!b) { toast('La bataille est terminée'); return; }
   tuto('battle-open'); // V17.9 : tutoriel
   const s = battleSummary(state, b), me = state.playerNationId, attacking = b.attackers.some(e => e.nationId === me), defending = b.defenderId === me;
-  const rows = s.attackers.map(a => `<span>⚔ ${name(a.nationId)}${a.mode === 'landing' ? ' (débarquement)' : ''} : ${a.nationId === me || defending ? `${a.units} unités · ${a.hp} PV` : 'à l’assaut'}</span>`).join('');
+  const rows = s.attackers.map(a => `<span>⚔ ${name(a.nationId)}${a.mode === 'landing' ? ' (débarquement)' : ''} : ${a.nationId === me || defending ? `${a.units} ${unitWord(a.units)} · ${a.hp} PV` : 'à l’assaut'}</span>`).join('');
   actionModal(`Bataille de ${province(b.provinceId).name}`, `ASSAUT ${s.assaultsDone}/${s.assaults} · ${formatShortDate(state.day)}`,
     `<div class="order-detail" id="rtBattleSheet"><span><b>Assaut ${s.assaultsDone}/${s.assaults}</b> joué · ${s.assaultsDone < s.assaults ? `assaut ${s.nextAssault}/${s.assaults} le ${formatDate(s.nextAssaultDate)}` : 'dernier assaut joué'}</span>
 <span>🛡 ${name(b.defenderId)} défend${defending || attacking ? ` : ${s.defenderHp} PV` : ''}</span>${rows}

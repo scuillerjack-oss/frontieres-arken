@@ -6,10 +6,16 @@ import { fortReductionPct } from '../combat.js';
 import { RULES } from '../constants.js';
 import { ARCHETYPE_LABELS, HOSTILITY_WAR } from '../leaders.js';
 import { visibleProvinces } from '../vision.js';
-import { deName, nationName, provinceDef, safeNum } from './shared.js';
+import { deName, nationName, provinceDef, safeNum, unitWord } from './shared.js';
 import { MYSTERY_ISLAND_ID } from '../mystery-island.js';
 import { formatDate } from '../realtime/clock.js';
 import { barbarianEventText } from '../barbarian-texts.js';
+
+/** V23.1.1 : accords du journal selon le nombre (« 1 unité stationne », « 3 unités stationnent »). */
+const plural = (n, many, one = '') => safeNum(n) > 1 ? many : one;
+const units = n => `${safeNum(n)} ${unitWord(n)}`;
+/** « vos 3 unités » ou « votre unité », « les 3 unités » ou « l’unité ». */
+const ownUnits = (n, many, one) => safeNum(n) > 1 ? `${many} ${units(n)}` : `${one}unité`;
 
 export function eventKnownToPlayer(state, map, event) {
   const player = state.playerNationId;
@@ -79,7 +85,7 @@ export function journalEntry(event, map, playerNationId = null) {
     const atk = [...new Set(event.attackers?.length ? event.attackers : [event.attacker])];
     const defIds = Object.keys(event.lossesByNation || {}).filter(id => !atk.includes(id));
     const co = event.mystery.coOwnerId ? ` ${nationName(map, event.newOwnerId || event.attacker)} la prend avec ${nationName(map, event.mystery.coOwnerId)} : super banque partagée, base commune.` : '';
-    return `\n🏝 Île mystérieuse : ${atk.map(id => nationName(map, id)).join(' et ')} ${atk.length > 1 ? 'attaquent' : 'attaque'} ; ${safeNum(dead(atk))} morts chez les assaillants, ${safeNum(dead(defIds))} chez les défenseurs ; il reste ${safeNum(event.mystery.left)} unités sur l’île.${co}`;
+    return `\n🏝 Île mystérieuse : ${atk.map(id => nationName(map, id)).join(' et ')} ${atk.length > 1 ? 'attaquent' : 'attaque'} ; ${safeNum(dead(atk))} morts chez les assaillants, ${safeNum(dead(defIds))} chez les défenseurs ; il reste ${units(event.mystery.left)} sur l’île.${co}`;
   };
   switch (event.type) {
     case 'battle': {
@@ -130,7 +136,7 @@ export function journalEntry(event, map, playerNationId = null) {
       if (playerNationId === null || event.nationId !== playerNationId) return null;
       const route = `${provinceDef(map,event.fromId)?.name || '?'} → ${provinceDef(map,event.toId)?.name || '?'}`, who = nationName(map,event.target);
       if (event.type === 'sea-contact') return { priority:4, type:'⚠ EN MER', category:'warning',
-        text:`⚠ Troupes détectées : un convoi ${deName(who)} (≈ ${safeNum(event.amount)} unités${event.warships > 0 ? `, dont ${safeNum(event.warships)} navires de guerre` : ''}) croise le vôtre en mer (${route}).` };
+        text:`⚠ Troupes détectées : un convoi ${deName(who)} (≈ ${units(event.amount)}${event.warships > 0 ? `, dont ${safeNum(event.warships)} navires de guerre` : ''}) croise le vôtre en mer (${route}).` };
       if (event.type === 'sea-contact-pass') return { priority:2, type:'EN MER', category:'neutral', text:`Vous laissez passer le convoi ${deName(who)} croisé en mer (${route}) : chacun poursuit sa route.` };
       // Ancien événement (avant la V19.0.1, gardé pour les sauvegardes) : depuis, ces convois se battent (« Combat en pleine mer »).
       return { priority:2, type:'EN MER', category:'neutral', text:`Votre convoi (${route}) a croisé un convoi ennemi ${deName(who)} : aucun navire de guerre de part et d’autre, pas de combat possible.` };
@@ -158,9 +164,9 @@ export function journalEntry(event, map, playerNationId = null) {
       ? `L’escorte repart de ${provinceDef(map,event.fromId)?.name || '?'} (pas de port pour mouiller) vers ${provinceDef(map,event.toId)?.name || '?'} : ${safeNum(event.turns)} tours en mer.`
       : `Convoi embarqué à ${provinceDef(map,event.fromId)?.name || '?'} vers ${provinceDef(map,event.toId)?.name || '?'} : ${safeNum(event.turns)} tours en mer${event.escort ? `, escorté par ${event.escort} navire${event.escort > 1 ? 's' : ''}` : ', sans escorte'}.` };
     case 'convoy-arrived': if (event.passage) return { priority:2, type:'PASSAGE', category:'help', text: event.target === playerNationId && playerNationId !== null
-        ? `🤝 Un convoi de ${nationName(map,event.nationId)} (allié) arrive à ${where} : ${safeNum(event.amount)} unités y stationnent et la défendront avec vous.`
-        : `🤝 Convoi arrivé chez ${nationName(map,event.target)} (allié) à ${where} : ${safeNum(event.amount)} unités y stationnent et la défendront.` };
-      return { priority:2, type:'DÉBARQUEMENT', category:'neutral', text:`${event.returning ? 'Retour au port' : 'Convoi arrivé'} à ${where} : ${safeNum(event.amount)} unités débarquées en renfort.` };
+        ? `🤝 Un convoi de ${nationName(map,event.nationId)} (allié) arrive à ${where} : ${units(event.amount)} y stationne${plural(event.amount, 'nt')} et la défendr${plural(event.amount, 'ont', 'a')} avec vous.`
+        : `🤝 Convoi arrivé chez ${nationName(map,event.target)} (allié) à ${where} : ${units(event.amount)} y stationne${plural(event.amount, 'nt')} et la défendr${plural(event.amount, 'ont', 'a')}.` };
+      return { priority:2, type:'DÉBARQUEMENT', category:'neutral', text:`${event.returning ? 'Retour au port' : 'Convoi arrivé'} à ${where} : ${units(event.amount)} débarquée${plural(event.amount, 's')} en renfort.` };
     case 'convoy-returning': return { priority:2, type:'MARINE', category:'neutral', text: event.reason === 'repelled'
       ? `Débarquement repoussé à ${where} : ${safeNum(event.amount)} survivants rembarquent et rentrent à ${provinceDef(map,event.toId)?.name || 'leur port'} (${safeNum(event.turns)} tours).`
       : event.reason === 'retreat' ? `Retraite à ${where} : ${safeNum(event.amount)} survivants rembarquent et rentrent à ${provinceDef(map,event.toId)?.name || 'leur port'}.`
@@ -252,7 +258,7 @@ export function journalEntry(event, map, playerNationId = null) {
         text: `⚔ Bataille de ${where}, assaut ${safeNum(event.assault)}/${safeNum(event.assaults)} : ${atk} contre ${nationName(map, event.defender)}${mine ? ` (PV perdus : assaillants ${safeNum(event.attackerHpLost)}, défenseurs ${safeNum(event.defenderHpLost)})` : ''}.${next}` };
     }
     case 'battle-reinforced': return { priority:3, type:'⚔ RENFORTS', category: event.nationId === playerNationId ? 'combat' : event.defender === playerNationId ? 'under-attack' : 'foreign-conflict',
-      text:`Renforts ${deName(nationName(map, event.nationId))} à la bataille de ${where} : ${safeNum(event.amount)} unités rejoignent l’assaut ${safeNum(event.assault)}/${safeNum(event.assaults)}.` };
+      text:`Renforts ${deName(nationName(map, event.nationId))} à la bataille de ${where} : ${units(event.amount)} ${plural(event.amount, 'rejoignent', 'rejoint')} l’assaut ${safeNum(event.assault)}/${safeNum(event.assaults)}.` };
     case 'battle-retreat': {
       const to = provinceDef(map, event.toId)?.name || 'leur base', when = event.arriveDay ? `, arrivée le ${formatDate(event.arriveDay)}` : '';
       const why = event.reason === 'retreat' ? 'retraite ordonnée' : event.reason === 'peace' ? 'la guerre est finie' : event.reason === 'captured' ? 'la province est prise par un autre' : event.reason === 'owner-changed' ? 'la province a changé de main' : 'assaut repoussé';
@@ -286,11 +292,12 @@ export function journalEntry(event, map, playerNationId = null) {
       if (event.bonus) parts.push(`${event.nationBonus ? 'bonus' : 'atout'} +${safeNum(event.bonus)}`);
       return { priority:0, type:'REVENUS', category:'treasure', text:`💰 Revenus du tour : +${safeNum(event.amount)} or (${parts.join(' · ')}).` };
     }
-    case 'retreat-lost': if (event.naval) return { priority:2, type:'MARINE', category:'lost', text:`Des navires n’ont plus de port où rentrer (${where} perdue) : ${safeNum(event.amount)} unités perdues en mer.` };
-      return { priority:2, type:'COMBAT', category:'lost', text:`Les survivants d’une attaque n’ont pas pu se replier (province de départ perdue) : ${safeNum(event.amount)} unités perdues.` };
+    case 'retreat-lost': if (event.naval) return { priority:2, type:'MARINE', category:'lost', text:`Des navires n’ont plus de port où rentrer (${where} perdue) : ${units(event.amount)} perdue${plural(event.amount, 's')} en mer.` };
+      return { priority:2, type:'COMBAT', category:'lost', text:`Les survivants d’une attaque n’ont pas pu se replier (province de départ perdue) : ${units(event.amount)} perdue${plural(event.amount, 's')}.` };
     case 'ceasefire-offer': if (event.custom) { const who = nationName(map, event.target), by = nationName(map, event.nationId);
         if (!event.accepted) return { priority:2, type:'DIPLOMATIE', category:'blue', text:`${who} refuse le cessez-le-feu proposé par ${by} ; aucun or n’a changé de mains.` };
-        return { priority:2, type:'DIPLOMATIE', category:'blue', text: event.demand > 0 ? `Cessez-le-feu : ${who} accepte vos conditions et verse ${safeNum(event.demand)} or à ${by}.`.replace('vos conditions', event.nationId === playerNationId ? 'vos conditions' : 'les conditions')
+        return { priority:2, type:'DIPLOMATIE', category:'blue', text: event.demand > 0 ? `Cessez-le-feu : ${who} accepte vos conditions et verse ${safeNum(event.demand) + safeNum(event.received)} or à ${by}.`.replace('vos conditions', event.nationId === playerNationId ? 'vos conditions' : 'les conditions')
+          : event.received > 0 ? `Cessez-le-feu accepté par ${who}, qui verse ${safeNum(event.received)} or à ${by} comme promis.` // V23.1.1 : or de sa propre offre
           : event.amount > 0 ? `Cessez-le-feu accepté par ${who} contre ${safeNum(event.amount)} or, versés par ${by}.` : `Cessez-le-feu sans paiement accepté par ${who}.` }; }
       return {priority:2,type:'DIPLOMATIE',category:'blue',text:event.accepted?`Cessez-le-feu accepté par ${nationName(map,event.target)} contre ${safeNum(event.amount)} or, versés à ${nationName(map,
         event.target)}.`:`Cessez-le-feu refusé par ${nationName(map,event.target)} ; aucun paiement n’a été débité.`};
@@ -327,28 +334,28 @@ export function journalEntry(event, map, playerNationId = null) {
       if (playerNationId !== null && event.target === playerNationId) return { priority:2, type:'BALLON', category:'blue', text:`Ballon ${deName(nationName(map,event.nationId))} abattu.` };
       return { priority:2, type:'BALLON', category:'blue', text:`${nationName(map,event.target)} abat le ballon ${deName(nationName(map,event.nationId))}.` };
     case 'movement': if (event.passage) return { priority:2, type:'PASSAGE', category:'help', text: event.target === playerNationId && playerNationId !== null
-        ? `🤝 ${nationName(map,event.nationId)} (allié) envoie ${safeNum(event.amount)} unités stationner à ${provinceDef(map,event.toId)?.name || 'lieu inconnu'} : elles défendront la province avec vous.`
-        : `🤝 Passage chez ${nationName(map,event.target)} (allié) : ${safeNum(event.amount)} unités stationnent à ${provinceDef(map,event.toId)?.name || 'lieu inconnu'} et la défendront.` };
+        ? `🤝 ${nationName(map,event.nationId)} (allié) envoie ${units(event.amount)} stationner à ${provinceDef(map,event.toId)?.name || 'lieu inconnu'} : elle${plural(event.amount, 's')} défendr${plural(event.amount, 'ont', 'a')} la province avec vous.`
+        : `🤝 Passage chez ${nationName(map,event.target)} (allié) : ${units(event.amount)} stationne${plural(event.amount, 'nt')} à ${provinceDef(map,event.toId)?.name || 'lieu inconnu'} et la défendr${plural(event.amount, 'ont', 'a')}.` };
       return { priority:1,type:'déplacement',category:'neutral',text:`Mouvement vers ${provinceDef(map,event.toId)?.name || 'lieu inconnu'} effectué.` };
     case 'convoy-rerouted': return { priority:3, type:'MARINE', category:'neutral', text: event.landed
-      ? `Plus d’alliance avec ${nationName(map,event.target)} et aucun port ami : le convoi débarque à ${where}, son point de départ, et ses ${safeNum(event.amount)} unités sont rapatriées.`
-      : event.toDeparture ? `Plus d’alliance avec ${nationName(map,event.target)} et aucun port ami : le convoi (${safeNum(event.amount)} unités) revient à ${provinceDef(map,event.toId)?.name || 'son point de départ'}, son point de départ, pour y débarquer (${safeNum(event.turns)} tours).`
-      : `Plus d’alliance avec ${nationName(map,event.target)} : le convoi ne peut plus y accoster et rentre au port ami le plus proche, ${provinceDef(map,event.toId)?.name || 'un port ami'} (${safeNum(event.amount)} unités, ${safeNum(event.turns)} tours).` };
+      ? `Plus d’alliance avec ${nationName(map,event.target)} et aucun port ami : le convoi débarque à ${where}, son point de départ, et ${ownUnits(event.amount, 'ses', 'son ')} ${plural(event.amount, 'sont rapatriées', 'est rapatriée')}.`
+      : event.toDeparture ? `Plus d’alliance avec ${nationName(map,event.target)} et aucun port ami : le convoi (${units(event.amount)}) revient à ${provinceDef(map,event.toId)?.name || 'son point de départ'}, son point de départ, pour y débarquer (${safeNum(event.turns)} tours).`
+      : `Plus d’alliance avec ${nationName(map,event.target)} : le convoi ne peut plus y accoster et rentre au port ami le plus proche, ${provinceDef(map,event.toId)?.name || 'un port ami'} (${units(event.amount)}, ${safeNum(event.turns)} tours).` };
     case 'stationed-recalled': return { priority:3, type:'PASSAGE', category:'neutral', text: event.afterGrace
-      ? (event.nationId === playerNationId ? `Fin du délai après la rupture avec ${nationName(map,event.target)} : vos ${safeNum(event.amount)} unités quittent ${where} et rentrent à ${provinceDef(map,event.toId)?.name || 'leur base'}.`
-        : `Fin du délai après la rupture : les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} quittent ${where} et rentrent à ${provinceDef(map,event.toId)?.name || 'leur base'}.`)
-      : `Plus d’alliance avec ${nationName(map,event.target)} : ${safeNum(event.amount)} unités quittent ${where} et rentrent à ${provinceDef(map,event.toId)?.name || 'leur base'}.` };
+      ? (event.nationId === playerNationId ? `Fin du délai après la rupture avec ${nationName(map,event.target)} : ${ownUnits(event.amount, 'vos', 'votre ')} quitte${plural(event.amount, 'nt')} ${where} et rentre${plural(event.amount, 'nt')} à ${provinceDef(map,event.toId)?.name || 'leur base'}.`
+        : `Fin du délai après la rupture : ${ownUnits(event.amount, 'les', 'l’')} ${deName(nationName(map,event.nationId))} quitte${plural(event.amount, 'nt')} ${where} et rentre${plural(event.amount, 'nt')} à ${provinceDef(map,event.toId)?.name || 'leur base'}.`)
+      : `Plus d’alliance avec ${nationName(map,event.target)} : ${units(event.amount)} quitte${plural(event.amount, 'nt')} ${where} et rentre${plural(event.amount, 'nt')} à ${provinceDef(map,event.toId)?.name || 'leur base'}.` };
     // V17.19 : rupture sans guerre — renvoi différé (compte à rebours d'environ 10 secondes réelles).
     case 'station-grace': {
       const places = (event.provinceIds || []).map(id => provinceDef(map, id)?.name || 'lieu inconnu').join(', ');
       return { priority:4, type:'PASSAGE', category:'neutral', text: event.nationId === playerNationId
-        ? `⏳ Alliance rompue avec ${nationName(map,event.target)} : vos ${safeNum(event.amount)} unités à ${places} rentreront dans ${safeNum(event.seconds)} secondes (${safeNum(event.days)} jours). D’ici là, vous pouvez déclarer la guerre : elles attaqueraient sur place.`
-        : event.target === playerNationId ? `⏳ Alliance rompue avec ${nationName(map,event.nationId)} : ses ${safeNum(event.amount)} unités à ${places} quitteront vos terres dans ${safeNum(event.seconds)} secondes (${safeNum(event.days)} jours). D’ici là, vous pouvez déclarer la guerre : elles se battraient sur place.`
-        : `⏳ Alliance rompue : les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} à ${places} rentreront dans ${safeNum(event.days)} jours.` };
+        ? `⏳ Alliance rompue avec ${nationName(map,event.target)} : ${ownUnits(event.amount, 'vos', 'votre ')} à ${places} rentrer${plural(event.amount, 'ont', 'a')} dans ${safeNum(event.seconds)} secondes (${safeNum(event.days)} jours). D’ici là, vous pouvez déclarer la guerre : elle${plural(event.amount, 's')} attaquerai${plural(event.amount, 'ent', 't')} sur place.`
+        : event.target === playerNationId ? `⏳ Alliance rompue avec ${nationName(map,event.nationId)} : ${ownUnits(event.amount, 'ses', 'son ')} à ${places} quitter${plural(event.amount, 'ont', 'a')} vos terres dans ${safeNum(event.seconds)} secondes (${safeNum(event.days)} jours). D’ici là, vous pouvez déclarer la guerre : elle${plural(event.amount, 's')} se battrai${plural(event.amount, 'ent', 't')} sur place.`
+        : `⏳ Alliance rompue : ${ownUnits(event.amount, 'les', 'l’')} ${deName(nationName(map,event.nationId))} à ${places} rentrer${plural(event.amount, 'ont', 'a')} dans ${safeNum(event.days)} jours.` };
     }
-    case 'stationed-lost': if (event.eliminated) return { priority:3, type:'PASSAGE', category:'lost', text:`${nationName(map,event.nationId)} est éliminée : ses ${safeNum(event.amount)} unités stationnées à ${where} se dispersent.` };
-      if (event.noHome) return { priority:3, type:'PASSAGE', category:'lost', text:`Guerre entre ${nationName(map,event.nationId)} et ${nationName(map,event.target)} : sans aucune province où se replier, les ${safeNum(event.amount)} unités ${deName(nationName(map,event.nationId))} stationnées à ${where} se dispersent.` };
-      return { priority:3, type:'PASSAGE', category:'lost', text:`Plus d’alliance avec ${nationName(map,event.target)} et plus aucune province où rentrer : ${safeNum(event.amount)} unités perdues à ${where}.` };
+    case 'stationed-lost': if (event.eliminated) return { priority:3, type:'PASSAGE', category:'lost', text:`${nationName(map,event.nationId)} est éliminée : ${ownUnits(event.amount, 'ses', 'son ')} stationnée${plural(event.amount, 's')} à ${where} se disperse${plural(event.amount, 'nt')}.` };
+      if (event.noHome) return { priority:3, type:'PASSAGE', category:'lost', text:`Guerre entre ${nationName(map,event.nationId)} et ${nationName(map,event.target)} : sans aucune province où se replier, ${ownUnits(event.amount, 'les', 'l’')} ${deName(nationName(map,event.nationId))} stationnée${plural(event.amount, 's')} à ${where} se disperse${plural(event.amount, 'nt')}.` };
+      return { priority:3, type:'PASSAGE', category:'lost', text:`Plus d’alliance avec ${nationName(map,event.target)} et plus aucune province où rentrer : ${units(event.amount)} perdue${plural(event.amount, 's')} à ${where}.` };
     // V19 : les Barbares (préavis, invasion, assauts, prises, fin de campagne, garnisons) — publics.
     case 'barbarian-notice': case 'barbarian-invasion': case 'barbarian-siege': case 'barbarian-assault': case 'barbarian-capture': case 'barbarian-capital': case 'barbarian-retreat': case 'barbarian-growth': case 'barbarian-remaining': case 'barbarian-field-battle': case 'barbarian-war': case 'barbarian-postponed': {
       const t = barbarianEventText(event, playerNationId, id => nationName(map, id), id => provinceDef(map, id)?.name || '?');
@@ -370,7 +377,7 @@ export function journalEntry(event, map, playerNationId = null) {
       return { priority:1, type:'ITINÉRAIRE', category:'neutral', text:`Escale à ${where} : vos troupes repartent aussitôt vers ${provinceDef(map,event.toId)?.name || '?'}${event.finalId && event.finalId !== event.toId ? ` (destination : ${provinceDef(map,event.finalId)?.name || '?'})` : ''}.` };
     // V17.18 : redirection d'une armée en mouvement (joueur seulement : celles des IA se voient sur la carte).
     case 'army-redirected': if (event.nationId !== playerNationId || playerNationId === null) return null;
-      return { priority:2, type:'ITINÉRAIRE', category:'neutral', text:`🧭 Changement de cap : ${event.armyKind === 'convoy' ? 'votre convoi' : 'votre armée'} (${safeNum(event.amount)} unités) ne va plus à ${provinceDef(map,event.fromId)?.name || '?'} : nouvelle destination ${where}${event.via && event.via !== event.toId ? ` (par ${provinceDef(map,event.via)?.name || '?'})` : ''}, arrivée dans ${safeNum(event.days)} jours environ.` };
+      return { priority:2, type:'ITINÉRAIRE', category:'neutral', text:`🧭 Changement de cap : ${event.armyKind === 'convoy' ? 'votre convoi' : 'votre armée'} (${units(event.amount)}) ne va plus à ${provinceDef(map,event.fromId)?.name || '?'} : nouvelle destination ${where}${event.via && event.via !== event.toId ? ` (par ${provinceDef(map,event.via)?.name || '?'})` : ''}, arrivée dans ${safeNum(event.days)} jours environ.` };
     case 'group-planned': if (event.nationId !== playerNationId || playerNationId === null) return null;
       return { priority:2, type:'RASSEMBLEMENT', category:'neutral', text: event.mode === 'rally'
         ? (safeNum(event.armies) === 1 ? `⚑ Votre armée est en route vers ${where} : sur place le ${formatDate(safeNum(event.arriveDay))}.` : `⚑ ${safeNum(event.armies)} armées en route vers ${where} : toutes sur place le ${formatDate(safeNum(event.arriveDay))}.`)
@@ -395,32 +402,32 @@ export function journalEntry(event, map, playerNationId = null) {
     case 'joint-launch': {
       if (![event.nationId, event.target].includes(playerNationId) || playerNationId === null) return null;
       return { priority:4, type:'ATTAQUE COMMUNE', category:'help', text: event.target === playerNationId
-        ? `🤝 ${nationName(map,event.nationId)} part avec vous vers ${where} : ${safeNum(event.amount)} unités depuis ${provinceDef(map,event.fromId)?.name || '?'}, le même jour que vos troupes.`
-        : `🤝 Vous partez avec ${nationName(map,event.target)} vers ${where} (${safeNum(event.amount)} unités).` };
+        ? `🤝 ${nationName(map,event.nationId)} part avec vous vers ${where} : ${units(event.amount)} depuis ${provinceDef(map,event.fromId)?.name || '?'}, le même jour que vos troupes.`
+        : `🤝 Vous partez avec ${nationName(map,event.target)} vers ${where} (${units(event.amount)}).` };
     }
     // V17.16.1 : aide alliée bloquée N jours chez l'allié (realtime/help-missions.js).
     case 'aid-lock': {
       if (playerNationId === null || ![event.nationId, event.target].includes(playerNationId)) return null;
       const until = Number.isFinite(event.until) ? ` (jusqu’au ${formatDate(event.until)})` : '';
       return event.target === playerNationId
-        ? { priority:4, type:'AIDE', category:'help', text:`🤝 L’aide ${deName(nationName(map,event.nationId))} est arrivée à ${where} : ${safeNum(event.amount)} unités, qui resteront ${safeNum(event.days)} jours${until} pour vous défendre.` }
-        : { priority:3, type:'AIDE', category:'help', text:`🔒 Vos ${safeNum(event.amount)} unités sont arrivées à ${where}, chez ${nationName(map,event.target)} : elles y restent bloquées ${safeNum(event.days)} jours${until}.` };
+        ? { priority:4, type:'AIDE', category:'help', text:`🤝 L’aide ${deName(nationName(map,event.nationId))} est arrivée à ${where} : ${units(event.amount)}, qui rester${plural(event.amount, 'ont', 'a')} ${safeNum(event.days)} jours${until} pour vous défendre.` }
+        : { priority:3, type:'AIDE', category:'help', text:`🔒 ${ownUnits(event.amount, 'Vos', 'Votre ')} ${plural(event.amount, 'sont arrivées', 'est arrivée')} à ${where}, chez ${nationName(map,event.target)} : elle${plural(event.amount, 's')} y reste${plural(event.amount, 'nt')} bloquée${plural(event.amount, 's')} ${safeNum(event.days)} jours${until}.` };
     }
     case 'aid-extend': if (event.target !== playerNationId || playerNationId === null) return null;
       return { priority:3, type:'AIDE', category:'help', text:`🤝 ${nationName(map,event.nationId)} prolonge son aide de ${safeNum(event.days)} jours : la guerre contre ${nationName(map,event.against)} continue${Number.isFinite(event.until) ? ` (jusqu’au ${formatDate(event.until)})` : ''}.` };
     case 'aid-leave': {
       if (playerNationId === null || ![event.nationId, event.target].includes(playerNationId)) return null;
       const home = provinceDef(map,event.toId)?.name || 'chez elle';
-      if (event.nationId === playerNationId) return { priority:3, type:'AIDE', category:'neutral', text:`⚠ Retour anticipé : ${provinceDef(map,event.dangerId)?.name || 'votre capitale'} est en grand danger, vos ${safeNum(event.amount)} unités quittent ${where} avant la fin de l’aide promise.` };
+      if (event.nationId === playerNationId) return { priority:3, type:'AIDE', category:'neutral', text:`⚠ Retour anticipé : ${provinceDef(map,event.dangerId)?.name || 'votre capitale'} est en grand danger, ${ownUnits(event.amount, 'vos', 'votre ')} quitte${plural(event.amount, 'nt')} ${where} avant la fin de l’aide promise.` };
       return event.reason === 'danger'
-        ? { priority:4, type:'AIDE', category:'under-attack', text:`⚠ ${nationName(map,event.nationId)} rappelle son aide avant la fin : ${provinceDef(map,event.dangerId)?.name || 'sa capitale'} est en grand danger. ${safeNum(event.amount)} unités quittent ${where} vers ${home}.` }
-        : { priority:3, type:'AIDE', category:'neutral', text:`🤝 Fin de l’aide ${deName(nationName(map,event.nationId))} : mission accomplie, ses ${safeNum(event.amount)} unités quittent ${where} et rentrent à ${home}.` };
+        ? { priority:4, type:'AIDE', category:'under-attack', text:`⚠ ${nationName(map,event.nationId)} rappelle son aide avant la fin : ${provinceDef(map,event.dangerId)?.name || 'sa capitale'} est en grand danger. ${units(event.amount)} quitte${plural(event.amount, 'nt')} ${where} vers ${home}.` }
+        : { priority:3, type:'AIDE', category:'neutral', text:`🤝 Fin de l’aide ${deName(nationName(map,event.nationId))} : mission accomplie, ${ownUnits(event.amount, 'ses', 'son ')} quitte${plural(event.amount, 'nt')} ${where} et rentre${plural(event.amount, 'nt')} à ${home}.` };
     }
     case 'stationed-betrayal': {
       const guest = nationName(map,event.nationId), host = nationName(map,event.defender), me = playerNationId;
       const head = event.betrayer === event.nationId ? 'Trahison ! ' : event.betrayer === event.defender ? `Trahison ${deName(host)} ! ` : 'Guerre ! ';
-      if (me !== null && event.nationId === me) return { priority:4, type:'TRAHISON', category:'under-attack', text:`⚔ ${head}Vos ${safeNum(event.amount)} unités stationnées à ${where} attaquent la garnison ${deName(host)} (bataille en 3 assauts, sans malus de débarquement).` };
-      if (me !== null && event.defender === me) return { priority:4, type:'TRAHISON', category:'under-attack', text:`⚠ ${head}Les ${safeNum(event.amount)} unités ${deName(guest)} stationnées à ${where} attaquent votre garnison (bataille en 3 assauts).` };
+      if (me !== null && event.nationId === me) return { priority:4, type:'TRAHISON', category:'under-attack', text:`⚔ ${head}${ownUnits(event.amount, 'Vos', 'Votre ')} stationnée${plural(event.amount, 's')} à ${where} attaque${plural(event.amount, 'nt')} la garnison ${deName(host)} (bataille en 3 assauts, sans malus de débarquement).` };
+      if (me !== null && event.defender === me) return { priority:4, type:'TRAHISON', category:'under-attack', text:`⚠ ${head}${ownUnits(event.amount, 'Les', 'L’')} ${deName(guest)} stationnée${plural(event.amount, 's')} à ${where} attaque${plural(event.amount, 'nt')} votre garnison (bataille en 3 assauts).` };
       return { priority:3, type:'TRAHISON', category:'neutral', text:`⚔ ${head}Les troupes ${deName(guest)} stationnées à ${where} attaquent ${host}.` };
     }
     case 'aid-unlock': if (event.nationId !== playerNationId || playerNationId === null) return null;
@@ -434,8 +441,8 @@ const RECRUIT_NAMES = { infantry:'fantassins', cavalry:'cavaliers', armor:'blind
 function balloonReportEntry(event, map) {
   const name = id => provinceDef(map, id)?.name || '?';
   const sites = (event.sites || []).map(x => `${BUILD_NAMES[x.type] || 'construction'} à ${name(x.provinceId)}`).join(', ');
-  const recruits = (event.recruits || []).map(x => `${safeNum(x.amount)} ${RECRUIT_NAMES[x.type] || 'unités'} à ${name(x.provinceId)}`).join(', ');
-  const moves = (event.moves || []).map(x => `${safeNum(x.amount)} unités ${name(x.fromId)} → ${name(x.toId)}${x.sea ? ' par mer' : ''}`).join(', ');
+  const recruits = (event.recruits || []).map(x => `${safeNum(x.amount)} ${RECRUIT_NAMES[x.type] || unitWord(x.amount)} à ${name(x.provinceId)}`).join(', ');
+  const moves = (event.moves || []).map(x => `${units(x.amount)} ${name(x.fromId)} → ${name(x.toId)}${x.sea ? ' par mer' : ''}`).join(', ');
   return { priority:2, type:'BALLON', category:'blue',
     text:`🎈 Ballon au-dessus ${deName(nationName(map,event.over))} : chantiers en cours (${sites || 'aucun'}), recrutements (${recruits || 'aucun'}), troupes en mouvement (${moves || 'aucune'}).` };
 }

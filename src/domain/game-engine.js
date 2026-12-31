@@ -4,7 +4,7 @@
 export { resolveBattle, resolveCombat, provinceForce, combatValue } from './combat.js';
 export { visibleProvinces, provinceIntel, perceivedForce, perceivedStrength, prudentEstimate, visionSharers } from './vision.js';
 export { hasPassage, stationedAt, stationedForce, guestsAt, stationedOf, garrisonForce, PASSAGE_TEXT } from './passage.js';
-export { adviserText, spendableTreasury } from './engine/shared.js';
+export { adviserText, spendableTreasury, unitWord } from './engine/shared.js';
 // V21 : récompenses des pubs récompensées (partie en cours)
 export { REWARD_KINDS, applyReward, giftIncome, monthGold, rewardBuildingsLeft, rewardOffer, rewardProductionDaysLeft, rewardProductionPct, rewardRefusal, troopsFor } from './rewards.js';
 export { buildingIncome, incomeBreakdown, incomeFor, landPower, navalPower } from './engine/income.js';

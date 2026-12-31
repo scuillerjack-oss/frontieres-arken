@@ -3,8 +3,14 @@
 import { LAND_UNIT_TYPES } from '../constants.js';
 
 export const sum = units => LAND_UNIT_TYPES.reduce((n, k) => n + (Number(units?.[k]) || 0), 0);
+/** V23.1.1 : nom hérité de tout objet JavaScript (« toString », « __proto__ », « constructor »…) : jamais une nation. */
+export const isInheritedName = id => typeof id === 'string' && id in Object.prototype;
+/** V23.1.1 : vraie nation de la partie (`state.nations[id]` seul acceptait les noms hérités). */
+export const isNation = (state, id) => typeof id === 'string' && !isInheritedName(id) && Object.hasOwn(state.nations || {}, id);
 export const provinceDef = (map, id) => map.provinces.find(p => p.id === id);
 export const safeNum = n => Number.isFinite(Number(n)) ? Number(n) : 0;
+/** V23.1.1 : « unité » / « unités » selon le nombre (journal et écrans). */
+export const unitWord = n => safeNum(n) > 1 ? 'unités' : 'unité';
 // V13 : élision (« d’Oroël », « de Solmara », « de Valmorne »).
 export const deName = name => /^[AEIOUYÉÈÊÎÏÔÖÛÜÀÂaeiouyéèêîïôöûüàâ]/.test(name) ? `d’${name}` : `de ${name}`;
 // V16.2 : la garnison neutre de l'île mystérieuse (propriétaire null, clé 'neutre' dans les combats) a un nom.

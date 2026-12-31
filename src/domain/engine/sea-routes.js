@@ -43,6 +43,24 @@ export function seaDestinations(map, fromId) {
   }
   return [...out.values()].sort((a, b) => a.id.localeCompare(b.id));
 }
+/**
+ * V23.1.1 : trajet le plus court (en tours) d'un port à un autre par les seules routes maritimes de la carte, d'île en île :
+ * liste des provinces, départ et arrivée compris, ou null. Sert au dessin des convois déroutés (map-orders-view.js).
+ */
+export function seaPath(map, fromId, toId) {
+  const dist = new Map([[fromId, 0]]), prev = new Map(), done = new Set();
+  for (;;) {
+    let cur = null;
+    for (const [id, d] of dist) if (!done.has(id) && (cur === null || d < dist.get(cur) || (d === dist.get(cur) && id < cur))) cur = id;
+    if (cur === null) return null;
+    if (cur === toId) break;
+    done.add(cur);
+    for (const { via, turns } of seaRoutesFrom(map, cur)) if (!done.has(via) && dist.get(cur) + turns < (dist.get(via) ?? Infinity)) { dist.set(via, dist.get(cur) + turns); prev.set(via, cur); }
+  }
+  const path = [toId];
+  while (prev.has(path[0])) path.unshift(prev.get(path[0]));
+  return path;
+}
 /** V13 : point de port = province qui a un emplacement de port sur la carte et une route (construit ou non). */
 export const isPortPoint = (map, id) => Boolean(provinceDef(map, id)?.port) && seaRoutesFrom(map, id).length > 0;
 const ownedPortPoints = (map, state, nationId) => map.provinces.filter(d => state.provinces[d.id]?.ownerId === nationId && isPortPoint(map, d.id));

@@ -6,6 +6,7 @@ export { tensionLevel, leaderHint } from './leaders.js';
 import { MORE_LINES } from './talk-more-lines.js';
 // V14.4 : répliques composées (ouverture + fond + contexte réel + chute) et mémoire anti-répétition par dirigeant.
 import { composeLine, rememberTalk, coreUsed } from './talk-compose.js';
+import { isNation } from './engine/shared.js';
 
 export const TONES = Object.freeze(['hostile', 'neutre', 'amical']);
 export const TALK_LIMIT = 60;          // fil public : 60 derniers échanges (B8, taille de la sauvegarde)
@@ -449,8 +450,8 @@ function nextOrderId(state) {
  */
 export function queueTalk(state, map, { from, to = null, tone, replyTo = null } = {}) {
   if (!TONES.includes(tone)) return { ok: false, error: 'Ton inconnu' };
-  if (!state.nations?.[from] || state.nations[from].eliminated) return { ok: false, error: 'Nation inconnue' };
-  if (to !== null && (!state.nations[to] || to === from)) return { ok: false, error: 'Destinataire invalide' };
+  if (!isNation(state, from) || state.nations[from].eliminated) return { ok: false, error: 'Nation inconnue' };
+  if (to !== null && (!isNation(state, to) || to === from)) return { ok: false, error: 'Destinataire invalide' };
   if (to !== null && state.nations[to].eliminated) return { ok: false, error: 'Cette nation a été éliminée' };
   if (replyTo && !(state.talk || []).some(m => m.id === replyTo)) return { ok: false, error: 'Message introuvable' };
   // V13 : une conversation se termine — on ne répond qu'une fois à un message.
