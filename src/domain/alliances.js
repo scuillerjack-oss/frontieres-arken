@@ -12,6 +12,7 @@ import { publishTalk, neighbors, pickLine } from './talk.js';
 import { MORE_HELP_LINES } from './alliances-more-lines.js';
 import { composeLine } from './talk-compose.js'; // V14.4 : réponses d'aide composées (ouverture + fond + contexte réel)
 import { MYSTERY_ISLAND_ID } from './mystery-island.js';
+import { isNation } from './engine/shared.js';
 
 // V16.2 : 'island' = « Prends l'île mystérieuse avec moi » (attaque commune étendue à l'île, sans nation visée).
 export const HELP_KINDS = Object.freeze(['defend', 'attack', 'island']);
@@ -152,12 +153,12 @@ export const helpPacts = state => (state.diplomacy && Array.isArray(state.diplom
 /** Une demande d'aide est-elle possible ? { ok, error } — messages clairs pour l'interface. */
 export function helpRequestStatus(state, { from, to, kind, target = null, provinceId = null } = {}) {
   if (!HELP_KINDS.includes(kind)) return { ok: false, error: 'Demande inconnue' };
-  if (!state.nations?.[from] || !state.nations?.[to] || from === to) return { ok: false, error: 'Allié invalide' };
+  if (!isNation(state, from) || !isNation(state, to) || from === to) return { ok: false, error: 'Allié invalide' };
   if (state.nations[from].eliminated || state.nations[to].eliminated) return { ok: false, error: 'Cette nation a été éliminée' };
   if (!allied(state, from, to)) return { ok: false, error: 'Seul un allié peut vous venir en aide' };
   if (state.controllers?.[to] !== 'ai') return { ok: false, error: 'Cet allié est dirigé par un joueur' };
   if (target !== null) {
-    if (!state.nations[target] || target === from || target === to) return { ok: false, error: 'Nation visée invalide' };
+    if (!isNation(state, target) || target === from || target === to) return { ok: false, error: 'Nation visée invalide' };
     if (state.nations[target].eliminated) return { ok: false, error: 'Cette nation a été éliminée' };
     if (allied(state, from, target)) return { ok: false, error: 'Cette nation est votre alliée' };
   }

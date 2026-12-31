@@ -4,7 +4,7 @@
 // la bataille navale tout de suite ; « Laisser passer » : rien, les deux convois continuent. Une seule question par paire.
 // V17.17 : après « Laisser passer », le dirigeant IA de l'autre convoi peut attaquer quand même (engine/convoys.js seaAmbushReason).
 
-import { answerSeaContact, pendingSeaContacts } from '../../domain/game-engine.js';
+import { answerSeaContact, pendingSeaContacts, unitWord } from '../../domain/game-engine.js';
 import { $, nation, province, toast } from './base.js';
 import { save, state } from './session.js';
 
@@ -20,7 +20,7 @@ export function seaContactHtml(c) {
     !c.warships && !c.myWarships ? 'Aucun des deux convois n’a de navire de guerre : ce sont les troupes embarquées qui se battraient, sans bonus pour personne.' : '',
     c.truce ? `Une trêve vous lie à ${who} : l’attaquer maintenant peut être vu comme une trahison.` : ''
   ].filter(Boolean).map(t => `<p class="help-intro">${t}</p>`).join('');
-  return `<p>Un convoi ${de(who)} (≈ ${c.amount} unités${ships}) croise le vôtre en mer, sur la route ${province(c.fromId).name} → ${province(c.toId).name}.</p>\
+  return `<p>Un convoi ${de(who)} (≈ ${c.amount} ${unitWord(c.amount)}${ships}) croise le vôtre en mer, sur la route ${province(c.fromId).name} → ${province(c.toId).name}.</p>\
 <p><b>Engager le combat ?</b> Engager déclare la guerre à ${who} et livre la bataille navale tout de suite. Laisser passer : vous ne tirez pas — mais son dirigeant peut décider d’attaquer quand même.</p>${notes}`;
 }
 /**

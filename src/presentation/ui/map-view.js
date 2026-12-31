@@ -2,7 +2,7 @@
 
 import { gameLengthOf } from '../../domain/game-length.js';
 import { RULES } from '../../domain/constants.js';
-import { victoryBlockers, formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations } from '../../domain/game-engine.js';
+import { victoryBlockers, formatDate, groupedAttacksOf, guestsAt, legalDestinations, ralliesOf, reachableProvinces, redirectDestinations, unitWord } from '../../domain/game-engine.js';
 import { isTutorial, tutorialCamera } from '../tutorial.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { allyBlockedTarget } from '../ceasefire-view.js';
@@ -105,7 +105,7 @@ function convoyMarker(m){
 }
 function pathProgress(points,i){let total=0,upto=0;for(let k=1;k<points.length;k++){const d=Math.hypot(points[k].x-points[k-1].x,points[k].y-points[k-1].y);total+=d;if(k<=i)upto+=d;}return total?upto/total:1;}
 function showConvoy(m){
-  const what=m.own?[m.troops?`${m.troops} unités terrestres`:'',m.warships?`${m.warships} navire${m.warships>1?'s':''} de guerre`:'sans escorte'].filter(Boolean).join(' · '):'composition inconnue';
+  const what=m.own?[m.troops?`${m.troops} ${unitWord(m.troops)} terrestre${m.troops>1?'s':''}`:'',m.warships?`${m.warships} navire${m.warships>1?'s':''} de guerre`:'sans escorte'].filter(Boolean).join(' · '):'composition inconnue';
   toast(`${m.returning?'Retour':'Convoi'} de ${nation(m.nationId).short} → ${province(m.toId).name} : ${m.remaining} tour${m.remaining>1?'s':''} restant${m.remaining>1?'s':''} (${what})`);
 }
 // Flèche d'ordre (V10) : part du point de la province de départ et vise le point de la province d'arrivée ;

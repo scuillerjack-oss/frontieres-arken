@@ -5,6 +5,7 @@ import { ensureLeaders, initialTension, ARCHETYPE_TO_LEGACY_TRAIT } from '../dom
 import { sanitizeHelpMissions } from '../domain/realtime/help-missions.js';
 import { sanitizeRewards } from '../domain/rewards.js';
 import { ensureMysteryIsland } from '../domain/mystery-island.js';
+import { isInheritedName } from '../domain/engine/shared.js';
 
 const WOUND_TYPES = [...LAND_UNIT_TYPES, 'warship'];
 /** V5 (V9) -> V6 (V10) : PV pleins (aucune blessure), coût mémorisé sur la production en cours (remboursement B4),
@@ -88,6 +89,19 @@ function migrate10to11(copy) {
   return copy;
 }
 /**
+ * V23.1.1 : sauvegarde abîmée où une nation s'appelle « toString », « __proto__ », « constructor »… : ces noms existent sur
+ * tout objet JavaScript et passaient pour une nation (trésor NaN, plantage). Les lignes qui les citent (ordres, convois,
+ * traités, propositions…) sont retirées ; si c'est la nation du joueur, la sauvegarde est illisible. Rien d'autre ne change.
+ */
+const NATION_LISTS = ['orders', 'lockedOrders', 'transports', 'marches', 'stationed', 'bombardOrders', 'stationGrace', 'talk'];
+const citesInherited = x => Boolean(x) && typeof x === 'object' && Object.values(x).some(v => Array.isArray(v) ? v.some(isInheritedName) : isInheritedName(v));
+function dropInheritedNations(copy) {
+  if (isInheritedName(copy.playerNationId)) throw new Error('invalid_save');
+  const clean = (bag, keys) => { for (const k of keys) if (Array.isArray(bag?.[k]) && bag[k].some(citesInherited)) bag[k] = bag[k].filter(x => !citesInherited(x)); };
+  clean(copy, NATION_LISTS);
+  clean(copy.diplomacy, ['wars', 'treaties', 'proposals', 'help']);
+}
+/**
  * V16.2 : île mystérieuse. Une partie commencée avant la V16.2 sur la carte Leonardo n'a pas de province `p21` : elle est
  * ajoutée au chargement, neutre, avec sa garnison de départ (ensureMysteryIsland). Pas de nouveau schéma : c'est un
  * complément (comme les champs facultatifs de la V13), qui laisse tout le reste de la partie intact et garantit que le
@@ -95,6 +109,7 @@ function migrate10to11(copy) {
  */
 export function migrateSave(raw) {
   const copy = migrateSchema(raw);
+  dropInheritedNations(copy);
   ensureMysteryIsland(copy);
   return copy;
 }

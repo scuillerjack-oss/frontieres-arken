@@ -1,4 +1,5 @@
 import { LAND_UNIT_TYPES } from '../domain/constants.js';
+import { seaPath } from '../domain/engine/sea-routes.js';
 import { BARBARIANS_KEY, atWarWithBarbarians, hordeProvinces } from '../domain/barbarians.js';
 
 export function playerOrderArrows(state,map,playerNationId=state.playerNationId){
@@ -37,6 +38,25 @@ export function pointAlong(points,f){
   for(let i=1;i<points.length;i++){const d=dist(points[i-1],points[i]);if(left<=d||i===points.length-1){const k=d?Math.min(1,left/d):0;return{x:points[i-1].x+(points[i].x-points[i-1].x)*k,y:points[i-1].y+(points[i].y-points[i-1].y)*k};}left-=d;}
   return points.at(-1);
 }
+const hasLane=(map,a,b)=>(map.maritimeRoutes||[]).some(r=>r.includes(a)&&r.includes(b));
+/** Tronçon de route maritime entre deux provinces : ancre → waypoints → ancre (sans route dessinée : tout droit). */
+function lanePoints(map,start,end){
+  const lane=(map.seaLanes||[]).find(l=>(l.from===start.id&&l.to===end.id)||(l.from===end.id&&l.to===start.id));
+  const waypoints=lane?(lane.from===start.id?lane.waypoints:[...lane.waypoints].reverse()):[];
+  return[start.port?.anchor||start.markerAnchor,...waypoints,end.port?.anchor||end.markerAnchor];
+}
+/**
+ * V23.1.1 : un convoi dérouté (alliance rompue) rejoint un port ami qui n'est pas toujours relié par une route directe
+ * (super-carte) : il était dessiné tout droit, sur une route qui n'existe pas. Il suit maintenant les vraies routes, d'île en
+ * île. Dessin seulement : destination, durée et rencontres en mer ne changent pas. Gardé par carte (appelé à chaque image).
+ */
+const detours=new WeakMap();
+function detourOf(map,startId,endId){
+  if(!detours.has(map))detours.set(map,new Map());
+  const known=detours.get(map),key=`${startId}>${endId}`;
+  if(!known.has(key))known.set(key,seaPath(map,startId,endId));
+  return known.get(key);
+}
 /** Partie en mer d'un convoi : ancre de départ → waypoints → ancre du bout de la route (orientée dans son sens). */
 export function convoySeaPath(map,t){
   const byId=id=>map.provinces.find(p=>p.id===id);
@@ -45,9 +65,9 @@ export function convoySeaPath(map,t){
   if(!start||!end)return[];
   // V17.18 : convoi qui a changé de cap en pleine mer : ligne droite depuis le point du changement de cap.
   if(t.seaStart&&Number.isFinite(t.seaStart.x)&&Number.isFinite(t.seaStart.y))return[{x:t.seaStart.x,y:t.seaStart.y},end.port?.anchor||end.markerAnchor];
-  const lane=(map.seaLanes||[]).find(l=>(l.from===startId&&l.to===endId)||(l.from===endId&&l.to===startId));
-  const waypoints=lane?(lane.from===startId?lane.waypoints:[...lane.waypoints].reverse()):[];
-  return[start.port?.anchor||start.markerAnchor,...waypoints,end.port?.anchor||end.markerAnchor];
+  const detour=hasLane(map,startId,endId)?null:detourOf(map,startId,endId);
+  if(detour)return detour.slice(1).flatMap((id,i)=>lanePoints(map,byId(detour[i]),byId(id)).slice(i?1:0));
+  return lanePoints(map,start,end);
 }
 /**
  * Jetons des convois en mer : position = étape atteinte (stage / turns) sur la route, tours restants, étapes.

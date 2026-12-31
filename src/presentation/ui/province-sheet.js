@@ -7,7 +7,7 @@ import {
   availableForces, bombardStatus, buildingIncome, embarkStatus, guestsAt, hasPassage, isPortPoint,
   legalDestinations, queueBombard, queueConstruction, queueMoveOrder, queueRecruitment, seaMoveRefusal,
   seaRoutesFrom, shipRepairInfo, spendableTreasury, stationedAt, planItinerary, queueRouteOrder, exactTravelDays, jointAllies, allyContribution, attackForecast, ralliesOf,
-  homeDanger, lockDaysLeft, lockedAt, executePendingOrders, recruitmentBatchRefusal, constructionCheck, placeRewardBuilding, rewardBuildingsLeft
+  homeDanger, lockDaysLeft, lockedAt, executePendingOrders, recruitmentBatchRefusal, constructionCheck, placeRewardBuilding, rewardBuildingsLeft, unitWord
 } from '../../domain/game-engine.js';
 import { map } from '../../map/maps.js'; // V18 : carte de la partie en cours (îles ou super-continent)
 import { graceDaysLeft, graceSecondsLeft } from '../../domain/passage.js';
@@ -276,9 +276,9 @@ function openForceSelection(fromId,toId){
     const mode=bySea?'landing':'land',allies=safeEngine(()=>jointAllies(state,state.playerNationId,toId).map(({ally,pact})=>({ally,c:allyContribution(state,map,ally,toId,pact)})).filter(x=>x.c),[]);
     const f=safeEngine(()=>attackForecast(state,toId,[{nationId:state.playerNationId,force:{units:{...units,warship:ships}},mode},...allies.map(({ally,c})=>({nationId:ally,force:{units:{...c.units,warship:c.warships}},mode:c.routeType==='sea'?'landing':'land'}))]),null);
     if(!f){box.hidden=true;return;}
-    const n=x=>Math.round(x).toLocaleString('fr-FR');
+    const n=x=>Math.round(x).toLocaleString('fr-FR'),nu=x=>`${n(x)} ${unitWord(Math.round(x))}`;
     box.className=`forecast ${f.captured?'win':'lose'}`;box.hidden=false;
-    box.innerHTML=`⚖ Issue probable aujourd’hui (3 assauts, sans renfort) : <b>${f.captured?'victoire':'défaite'}</b> — ${f.captured?`il resterait environ ${n(f.attackerUnitsLeft)} unités${allies.length?' (avec votre allié)':''}`:`la garnison garderait environ ${n(f.defenderUnitsLeft)} unités sur ${n(f.defenderUnits)}`}.<small>Vos forces : ${n(f.attackerHp)} PV · en face : ${n(f.defenderHp)} PV. Une garnison se compte en PV, pas en nombre (un blindé = ${n(RULES.combat.units.armor.hp)} PV, un fantassin = ${n(RULES.combat.units.infantry.hp)}).${plan?' Elle peut changer d’ici votre arrivée.':''}</small>${allies.map(({ally,c})=>`<small>🤝 ${nation(ally).short} partira avec vous le même jour (≈ ${n(Object.values(c.units).reduce((a,b)=>a+b,0))} unités, comptées ci-dessus).</small>`).join('')}`;};
+    box.innerHTML=`⚖ Issue probable aujourd’hui (3 assauts, sans renfort) : <b>${f.captured?'victoire':'défaite'}</b> — ${f.captured?`il resterait environ ${nu(f.attackerUnitsLeft)}${allies.length?' (avec votre allié)':''}`:`la garnison garderait environ ${nu(f.defenderUnitsLeft)} sur ${n(f.defenderUnits)}`}.<small>Vos forces : ${n(f.attackerHp)} PV · en face : ${n(f.defenderHp)} PV. Une garnison se compte en PV, pas en nombre (un blindé = ${n(RULES.combat.units.armor.hp)} PV, un fantassin = ${n(RULES.combat.units.infantry.hp)}).${plan?' Elle peut changer d’ici votre arrivée.':''}</small>${allies.map(({ally,c})=>`<small>🤝 ${nation(ally).short} partira avec vous le même jour (≈ ${nu(Object.values(c.units).reduce((a,b)=>a+b,0))}, déjà dans ce calcul).</small>`).join('')}`;};
   document.querySelectorAll('[data-force]').forEach(i=>i.oninput=updateSummary);
   document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{const mode=b.dataset.preset;if(mode==='manual'){document.querySelector('[data-force]')?.focus();return;
     }const chosen=forceSelection(available,mode);for(const k of LAND_UNIT_TYPES)document.querySelector(`[data-force="${k}"]`).value=chosen[k];
